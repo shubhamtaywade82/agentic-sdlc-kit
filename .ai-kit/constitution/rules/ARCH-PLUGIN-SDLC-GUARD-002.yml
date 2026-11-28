@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: ARCH-PLUGIN-SDLC-GUARD-002
+title: "plugin-sdlc-guard test imports stay within the allow-list (testing permitted)"
+statement: "Imports from sibling packages must stay within the allow-list for plugins/sdlc-guard."
+rationale: "Mirrors scripts/check-architecture.ts and ARCHITECTURE.md section 6. check-architecture.ts remains the gate until the rule evaluator reproduces its findings (ADR-0023 migration)."
+scope:
+  stacks: []
+  paths:
+    - "plugins/sdlc-guard/src/**/*.test.ts"
+    - "plugins/sdlc-guard/hooks/**/*.test.ts"
+    - "plugins/sdlc-guard/policies/**/*.test.ts"
+    - "plugins/sdlc-guard/src/**/test-*.ts"
+    - "plugins/sdlc-guard/hooks/**/test-*.ts"
+    - "plugins/sdlc-guard/policies/**/test-*.ts"
+  exclude: []
+status: active
+mode: blocking
+check:
+  kind: import-boundary
+  from: "@agentic-sdlc-kit/"
+  allow:
+    - "@agentic-sdlc-kit/contracts"
+    - "@agentic-sdlc-kit/core"
+    - "@agentic-sdlc-kit/mod-sdk"
+    - "@agentic-sdlc-kit/testing"
+  deny:
+    - "@agentic-sdlc-kit/**/dist"
+    - "@agentic-sdlc-kit/**/dist/**"
+source: declared
+confidence: 1
+owner: architecture

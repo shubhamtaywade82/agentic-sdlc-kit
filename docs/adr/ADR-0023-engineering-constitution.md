@@ -104,10 +104,52 @@ A pre-write hook exists only where the host offers one (e.g. Claude Code
 PreToolUse). For other hosts, `kit verify` and CI are the enforcement
 boundary; docs must not claim otherwise.
 
+## Implementation status (M1, this revision)
+
+Implemented and tested:
+
+- Contracts: `EngineeringRule` (lifecycle invariants, including deprecated and
+  retired rules forced to `off`), `Baseline` (with `count`), `RuleResult` and
+  the six outcomes, `rollupRuleGate`, and `VerificationReport.rules`.
+- Core: strict loader (`loadRules`, fail-closed), file-scope resolver
+  (`resolveRules`), ratchet (`applyRatchet`), fingerprints, baseline I/O,
+  the `import-boundary` adapter, `evaluateConstitution`, `applyConstitution`,
+  and `constitutionLessons` for `kit next` task actions.
+- CLI: `kit rules list|resolve|evaluate|baseline [--accept]`; `kit verify`
+  folds the constitution into its report as a `constitution` check.
+- MCP: read-only `kit_rules_resolve` and `kit_rules_evaluate`.
+- Dogfood: 20 rules generated from `scripts/check-architecture.ts`'s
+  package list in `.ai-kit/constitution/rules/`. `check-architecture.ts`
+  remains the gate.
+
+Equivalence evidence:
+
+- An oracle in `import-boundary.test.ts` mirrors the checker's per-file logic
+  across 13 fixtures.
+- On the repository, both gates pass.
+- Four deliberately invalid imports (contracts→core, core→cli, a dist import,
+  a plugin→core import) were flagged by both gates at the same files, and a
+  testing import in a test file was allowed by both.
+
+Known differences and limits:
+
+- `test-*.ts` classification uses glob `*`; the checker uses `[a-z0-9-]`. A
+  file such as `test-Foo.ts` is treated as a test by the rule and as
+  production by the checker.
+- The `.test.tsx` suffix is not a test file for either gate; this is kept
+  deliberately.
+- Import sites inside comments are flagged by both gates (shared limitation).
+- Adapters for `ast-grep`, `linter` and `command` are not implemented. A
+  blocking rule of those kinds reports `adapter-unavailable` and blocks the
+  gate, by design.
+- Not implemented: `kit onboard` (declared-standards harvesting), the learning
+  loop, organization scope, and the ratchet-down workflow beyond the stale
+  count reported in `detail`.
+
 ## Sequencing
 
 1. Dogfood: express `check-architecture.ts` as `import-boundary` rules;
-   `kit verify` evaluates them (this change ships the contract + tests).
+   `kit verify` evaluates them. Done; see Implementation status.
 2. `kit onboard --dry-run` harvesting declared standards + baseline.
 3. `RuleResolver` feeding `kit next` / MCP (fills `advisoryLessons`).
 4. `ast-grep` and `linter` adapters.

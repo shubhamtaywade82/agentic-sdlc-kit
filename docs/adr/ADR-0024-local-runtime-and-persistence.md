@@ -58,9 +58,11 @@ Node versions, and needs explicit dependency approval.
 ### 4. Sequence — embedded first
 
 1. Embedded mode: CLI/MCP process opens local SQLite behind the port.
-2. Move transport-neutral tool dispatch (`callAgentTool`) out of `cli`
-   into `core`, then expand `kit mcp` (rules search/evaluate, project
-   context, memory search; resources; prompts as non-authoritative).
+2. Expand `kit mcp` with read-only constitution tools
+   (`kit_rules_resolve`, `kit_rules_evaluate`; done). Moving the transport-
+   neutral dispatch (`callAgentTool`) out of `cli` into `core` is deferred
+   until a runtime package needs it: no package can import `cli`, but
+   nothing outside `cli` serves tools yet.
 3. **agentic-mods contract = versioned `kit … --json` CLI commands.**
    Mods have no MCP client and `$.process.run` is request/response; the
    existing bridge (`agentic-mods` `packages/core/src/kit-bridge.ts`,

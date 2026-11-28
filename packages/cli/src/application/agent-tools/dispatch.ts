@@ -8,13 +8,20 @@ import {
   AGENT_TOOL_NAMES,
   KitNextInputSchema,
   KitPhaseInputSchema,
+  KitRulesEvaluateInputSchema,
+  KitRulesResolveInputSchema,
   KitStatusInputSchema,
   type AgentToolName,
 } from '@agentic-sdlc-kit/contracts';
 import {
   computeNextAction,
+  evaluateConstitution,
   getFeatureRunState,
+  listRepoFiles,
+  loadRules,
+  profileStacks,
   recordNextOffer,
+  resolveRules,
   runTddPhase,
 } from '@agentic-sdlc-kit/core';
 
@@ -68,6 +75,43 @@ async function kitStatus(input: unknown, ctx: AgentToolContext): Promise<AgentTo
   return { ok: true, value: { featureId: parsed.data.featureId, tasks } };
 }
 
+async function kitRulesResolve(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitRulesResolveInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_rules_resolve: ${parsed.error.message}`);
+  const loaded = await loadRules(ctx.projectRoot);
+  if (!loaded.ok) return fail(loaded.error.message);
+  const stacks = parsed.data.stacks ?? (await profileStacks(ctx.projectRoot));
+  const resolved = resolveRules(loaded.value.rules.map((l) => l.rule), { files: parsed.data.files, stacks });
+  if (!resolved.ok) return fail(resolved.error.message);
+  return {
+    ok: true,
+    value: {
+      rules: resolved.value.map((r) => ({
+        ruleId: r.rule.id,
+        title: r.rule.title,
+        statement: r.rule.statement,
+        mode: r.rule.mode,
+        matchedFiles: r.matchedFiles,
+      })),
+    },
+  };
+}
+
+async function kitRulesEvaluate(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitRulesEvaluateInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_rules_evaluate: ${parsed.error.message}`);
+  const stacks = parsed.data.stacks ?? (await profileStacks(ctx.projectRoot));
+  let files = parsed.data.files;
+  if (files === undefined) {
+    const listed = await listRepoFiles(ctx.projectRoot);
+    if (!listed.ok) return fail(listed.error.message);
+    files = listed.value;
+  }
+  const evaluation = await evaluateConstitution({ projectRoot: ctx.projectRoot, stacks, files });
+  if (!evaluation.ok) return fail(evaluation.error.message);
+  return { ok: true, value: evaluation.value };
+}
+
 export async function callAgentTool(
   name: unknown,
   input: unknown,
@@ -84,6 +128,10 @@ export async function callAgentTool(
         return await kitPhase(input, ctx);
       case 'kit_status':
         return await kitStatus(input, ctx);
+      case 'kit_rules_resolve':
+        return await kitRulesResolve(input, ctx);
+      case 'kit_rules_evaluate':
+        return await kitRulesEvaluate(input, ctx);
     }
   } catch (err) {
     return fail(messageOf(err));

@@ -25,7 +25,13 @@ afterEach(async () => {
 
 describe('agent tool surface', () => {
   it('exposes exactly the three protocol tools', () => {
-    expect([...AGENT_TOOL_NAMES]).toEqual(['kit_next', 'kit_phase', 'kit_status']);
+    expect([...AGENT_TOOL_NAMES]).toEqual([
+      'kit_next',
+      'kit_phase',
+      'kit_status',
+      'kit_rules_resolve',
+      'kit_rules_evaluate',
+    ]);
   });
 
   it('refuses an unknown tool name', async () => {
@@ -77,5 +83,34 @@ describe('agent tool surface', () => {
       { projectRoot: root },
     );
     expect(phase.ok).toBe(false);
+  });
+});
+
+describe('constitution tools (ADR-0023, read-only)', () => {
+  it('kit_rules_resolve rejects unknown keys (no commands in tool input)', async () => {
+    const res = await callAgentTool(
+      'kit_rules_resolve',
+      { files: ['a.ts'], command: ['rm', '-rf', '/'] },
+      { projectRoot: '/nonexistent-kit-root' },
+    );
+    expect(res.ok).toBe(false);
+  });
+
+  it('kit_rules_resolve requires at least one file', async () => {
+    const res = await callAgentTool('kit_rules_resolve', { files: [] }, { projectRoot: '/nonexistent-kit-root' });
+    expect(res.ok).toBe(false);
+  });
+
+  it('kit_rules_evaluate reports an absent constitution as an explicit passing state', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-dispatch-rules-'));
+    try {
+      const res = await callAgentTool('kit_rules_evaluate', {}, { projectRoot: root });
+      expect(res).toEqual({
+        ok: true,
+        value: { rulesDirPresent: false, results: [], gate: 'passed' },
+      });
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
   });
 });

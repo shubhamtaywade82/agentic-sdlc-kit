@@ -8,6 +8,8 @@ export * from './init.js';
 export * from './validate-spec.js';
 export * from './validate-plan.js';
 export * from './verify.js';
+export * from './rules.js';
+export * from './rules-format.js';
 export * from './feature.js';
 export * from './new.js';
 export * from './fix.js';

@@ -12,6 +12,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import {
   KitNextInputSchema,
   KitPhaseInputSchema,
+  KitRulesEvaluateInputSchema,
+  KitRulesResolveInputSchema,
   KitStatusInputSchema,
 } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../version.js';
@@ -34,6 +36,18 @@ const TOOLS = [
     name: 'kit_status',
     description: 'The state of each task in a feature run: its phase and how many attempts it has had.',
     inputSchema: KitStatusInputSchema,
+  },
+  {
+    name: 'kit_rules_resolve',
+    description:
+      'The engineering rules that apply to the given repository-relative files, with the files each rule matched. Read-only.',
+    inputSchema: KitRulesResolveInputSchema,
+  },
+  {
+    name: 'kit_rules_evaluate',
+    description:
+      'Evaluate the project constitution (ADR-0023) over the given files, or the whole repository. Returns per-rule outcomes and the gate status. Read-only.',
+    inputSchema: KitRulesEvaluateInputSchema,
   },
 ] as const;
 

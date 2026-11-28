@@ -69,6 +69,61 @@ describe('verifyCommand', () => {
     }
   });
 
+  it('fails verification when a blocking constitution rule is violated (ADR-0023)', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-verify-rules-'));
+    try {
+      const aiKitDir = path.join(tmp, '.ai-kit');
+      await fs.mkdir(path.join(aiKitDir, 'constitution', 'rules'), { recursive: true });
+      const profile: ProjectProfile = {
+        schemaVersion: 1,
+        name: 'test-cli-app',
+        stack: ['node-typescript'],
+        commands: { test: [['node', '-e', 'process.exit(0)']] },
+      };
+      await fs.writeFile(path.join(aiKitDir, 'project.yml'), serializeProfileYaml(profile), 'utf8');
+      await fs.writeFile(
+        path.join(aiKitDir, 'constitution', 'rules', 'ARCH-CORE-001.yml'),
+        [
+          'schemaVersion: 1',
+          'id: ARCH-CORE-001',
+          'title: t',
+          'statement: s',
+          'rationale: r',
+          'scope:',
+          '  paths:',
+          '    - "packages/core/src/**/*.ts"',
+          'status: active',
+          'mode: blocking',
+          'check:',
+          '  kind: import-boundary',
+          '  from: "@agentic-sdlc-kit/"',
+          '  allow:',
+          '    - "@agentic-sdlc-kit/contracts"',
+          'source: declared',
+          'confidence: 1',
+          'owner: architecture',
+          '',
+        ].join('\n'),
+      );
+      await fs.mkdir(path.join(tmp, 'packages', 'core', 'src'), { recursive: true });
+      const source = await fs.readFile(
+        new URL('../../../core/src/constitution/fixtures/core-imports-cli.txt', import.meta.url),
+        'utf8',
+      );
+      await fs.writeFile(path.join(tmp, 'packages', 'core', 'src', 'a.ts'), source, 'utf8');
+
+      const ctx = makeCtx([], tmp);
+      const r = await verifyCommand.run(ctx);
+      expect(r.exitCode).toBe(1);
+      const text = ctx.out.join('');
+      expect(text).toContain('Status:           FAILED');
+      expect(text).toContain('constitution');
+      expect(text).toContain('packages/core/src/a.ts:1');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('surfaces schema issues when the profile fails validation (no bare error)', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-verify-schema-'));
     try {

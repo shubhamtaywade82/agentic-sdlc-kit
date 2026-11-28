@@ -105,6 +105,9 @@ export const EngineeringRuleSchema = z
     if (rule.mode === 'blocking' && rule.status !== 'active') {
       fail('only active rules may block', ['status']);
     }
+    if ((rule.status === 'deprecated' || rule.status === 'retired') && rule.mode !== 'off') {
+      fail(`${rule.status} rules must be off`, ['mode']);
+    }
     if (rule.supersedes.includes(rule.id)) {
       fail('a rule cannot supersede itself', ['supersedes']);
     }

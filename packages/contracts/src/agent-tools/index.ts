@@ -7,7 +7,13 @@
 
 import { z } from 'zod';
 
-export const AGENT_TOOL_NAMES = ['kit_next', 'kit_phase', 'kit_status'] as const;
+export const AGENT_TOOL_NAMES = [
+  'kit_next',
+  'kit_phase',
+  'kit_status',
+  'kit_rules_resolve',
+  'kit_rules_evaluate',
+] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 
 export const KitNextInputSchema = z.object({ featureId: z.string().min(1) }).strict();
@@ -24,3 +30,23 @@ export type KitPhaseInput = z.infer<typeof KitPhaseInputSchema>;
 
 export const KitStatusInputSchema = z.object({ featureId: z.string().min(1) }).strict();
 export type KitStatusInput = z.infer<typeof KitStatusInputSchema>;
+
+// Read-only engineering-constitution tools (ADR-0023). Neither tool writes
+// state or accepts a command. `stacks` defaults to the project profile.
+const RepoFileSchema = z.string().min(1).max(1024);
+
+export const KitRulesResolveInputSchema = z
+  .object({
+    files: z.array(RepoFileSchema).min(1),
+    stacks: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
+export type KitRulesResolveInput = z.infer<typeof KitRulesResolveInputSchema>;
+
+export const KitRulesEvaluateInputSchema = z
+  .object({
+    files: z.array(RepoFileSchema).optional(),
+    stacks: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
+export type KitRulesEvaluateInput = z.infer<typeof KitRulesEvaluateInputSchema>;

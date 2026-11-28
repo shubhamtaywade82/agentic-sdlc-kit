@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: ARCH-CLI-002
+title: "cli test imports stay within the allow-list (testing permitted)"
+statement: "Imports from sibling packages must stay within the allow-list for packages/cli."
+rationale: "Mirrors scripts/check-architecture.ts and ARCHITECTURE.md section 6. check-architecture.ts remains the gate until the rule evaluator reproduces its findings (ADR-0023 migration)."
+scope:
+  stacks: []
+  paths:
+    - "packages/cli/src/**/*.test.ts"
+    - "packages/cli/hooks/**/*.test.ts"
+    - "packages/cli/policies/**/*.test.ts"
+    - "packages/cli/src/**/test-*.ts"
+    - "packages/cli/hooks/**/test-*.ts"
+    - "packages/cli/policies/**/test-*.ts"
+  exclude: []
+status: active
+mode: blocking
+check:
+  kind: import-boundary
+  from: "@agentic-sdlc-kit/"
+  allow:
+    - "@agentic-sdlc-kit/contracts"
+    - "@agentic-sdlc-kit/core"
+    - "@agentic-sdlc-kit/testing"
+  deny:
+    - "@agentic-sdlc-kit/**/dist"
+    - "@agentic-sdlc-kit/**/dist/**"
+source: declared
+confidence: 1
+owner: architecture

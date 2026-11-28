@@ -79,6 +79,14 @@ describe('EngineeringRuleSchema', () => {
     expect(EngineeringRuleSchema.safeParse(rule({ status })).success).toBe(false);
   });
 
+  it.each(['deprecated', 'retired'])('accepts a %s rule only in off mode', (status) => {
+    const ok = rule({ status, mode: 'off' });
+    expect(EngineeringRuleSchema.safeParse(ok).success).toBe(true);
+    for (const mode of ['shadow', 'advisory'] as const) {
+      expect(EngineeringRuleSchema.safeParse(rule({ status, mode })).success).toBe(false);
+    }
+  });
+
   it('rejects self-supersession', () => {
     expect(EngineeringRuleSchema.safeParse(rule({ supersedes: ['ARCH-CORE-001'] })).success).toBe(false);
   });

@@ -13,6 +13,7 @@
 // See docs/security/SECURITY.md §1 (no false assurance).
 
 import { z } from 'zod';
+import { RuleResultSchema } from '../constitution/result.js';
 
 export const CheckStatusSchema = z.enum(['passed', 'failed', 'skipped', 'blocked']);
 export type CheckStatus = z.infer<typeof CheckStatusSchema>;
@@ -37,6 +38,9 @@ export const VerificationReportSchema = z.object({
     .optional(),
   status: z.enum(['passed', 'failed', 'blocked']),
   checks: z.array(CheckSchema),
+  // Per-rule detail for the engineering constitution (ADR-0023). Absent when
+  // the project has no constitution.
+  rules: z.array(RuleResultSchema).optional(),
 });
 
 export type Check = z.infer<typeof CheckSchema>;

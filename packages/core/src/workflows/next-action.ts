@@ -29,10 +29,10 @@
 //                            feature.verify — honest and safe, because
 //                            verification is idempotent.
 //
-// `advisoryLessons` is empty in this revision: the LessonRef contract
-// is in place and recall wiring ({stack, phase, failureClassification}
-// -> top-N, promotion-gated) is the follow-up (ADR-0021 §4). An empty
-// list is the honest state, not a placeholder promise.
+// `advisoryLessons` on a task action carries the engineering rules that
+// apply to the task's planned files (ADR-0023 §3). Lessons are guidance
+// only: they never authorize or waive a phase. Other actions carry none.
+// An invalid constitution fails the call rather than hiding rules.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -42,6 +42,7 @@ import {
   type Result,
   NEXT_ACTION_SCHEMA_VERSION,
 } from '@agentic-sdlc-kit/contracts';
+import { constitutionLessons } from '../constitution/lessons.js';
 import { loadPlan } from '../planning/parser.js';
 import { assessRecovery } from '../recovery/policy.js';
 import { resolveCommandTimeoutMs } from '../verification/process-runner.js';
@@ -204,6 +205,8 @@ export async function computeNextAction(opts: NextActionOptions): Promise<Result
     taskDef.verification && taskDef.verification.command.length > 0
       ? [...taskDef.verification.command]
       : [];
+  const lessons = await constitutionLessons(opts.projectRoot, taskDef.likelyFiles);
+  if (!lessons.ok) return lessons;
 
   return {
     ok: true,
@@ -218,7 +221,7 @@ export async function computeNextAction(opts: NextActionOptions): Promise<Result
       verificationCommand: command,
       nextInvocation: `kit feature ${opts.featureId} ${phase} ${nextTaskId}`,
       blockingQuestions: recovery.stopReason === null ? [] : [recovery.stopReason],
-      advisoryLessons: [],
+      advisoryLessons: lessons.value,
       ...(recovery.hint !== null ? { recoveryHint: recovery.hint } : {}),
       constraints: {
         timeoutMs: resolveCommandTimeoutMs(),

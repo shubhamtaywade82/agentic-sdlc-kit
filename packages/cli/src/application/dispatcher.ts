@@ -13,6 +13,7 @@ import { elicitCommand } from '../commands/elicit.js';
 import { validatePlanCommand } from '../commands/validate-plan.js';
 import { verifyCommand } from '../commands/verify.js';
 import { rulesCommand } from '../commands/rules.js';
+import { onboardCommand } from '../commands/onboard.js';
 import { featureCommand } from '../commands/feature.js';
 import { newCommand } from '../commands/new.js';
 import { fixCommand } from '../commands/fix.js';
@@ -55,6 +56,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('validate-plan')) registry.register(validatePlanCommand);
   if (!registry.get('verify')) registry.register(verifyCommand);
   if (!registry.get('rules')) registry.register(rulesCommand);
+  if (!registry.get('onboard')) registry.register(onboardCommand);
   if (!registry.get('feature')) registry.register(featureCommand);
   if (!registry.get('new')) registry.register(newCommand);
   if (!registry.get('fix')) registry.register(fixCommand);

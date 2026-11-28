@@ -55,3 +55,6 @@ export * from './agent/index.js';
 
 // ADR-0023 engineering constitution surface:
 export * from './constitution/index.js';
+
+// ADR-0023 §7 onboarding surface (kit onboard --dry-run):
+export * from './onboard/index.js';

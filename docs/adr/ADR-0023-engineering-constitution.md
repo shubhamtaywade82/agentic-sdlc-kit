@@ -142,15 +142,22 @@ Known differences and limits:
 - Adapters for `ast-grep`, `linter` and `command` are not implemented. A
   blocking rule of those kinds reports `adapter-unavailable` and blocks the
   gate, by design.
-- Not implemented: `kit onboard` (declared-standards harvesting), the learning
-  loop, organization scope, and the ratchet-down workflow beyond the stale
-  count reported in `detail`.
+- `kit onboard --dry-run`: reads declared standards (agent instructions,
+  ESLint/Prettier/RuboCop/golangci/tsconfig options, CODEOWNERS presence, ADR
+  titles) and reports them as proposed candidates with source references.
+  It is read-only: the report's `filesWritten` is the literal 0, a test
+  snapshots the tree before and after, and symlinks and oversized files are
+  not read. JS/TS configs are reported as not parsed, never executed.
+- Not implemented: `kit onboard` without `--dry-run` (writing proposed rules
+  and a baseline; refused today), the learning loop, organization scope, and
+  the ratchet-down workflow beyond the stale count reported in `detail`.
 
 ## Sequencing
 
 1. Dogfood: express `check-architecture.ts` as `import-boundary` rules;
    `kit verify` evaluates them. Done; see Implementation status.
-2. `kit onboard --dry-run` harvesting declared standards + baseline.
+2. `kit onboard --dry-run` harvesting declared standards. Done (dry run
+   only). Writing proposed rules and the baseline is next.
 3. `RuleResolver` feeding `kit next` / MCP (fills `advisoryLessons`).
 4. `ast-grep` and `linter` adapters.
 5. Learning loop (after #46/#47); reconcile the two memory models.

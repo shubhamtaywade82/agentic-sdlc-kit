@@ -27,3 +27,4 @@ export * from './scaffolding/index.js';
 export * from './secret-guard/index.js';
 export * from './elicitation/index.js';
 export * from './constitution/index.js';
+export * from './onboard/index.js';

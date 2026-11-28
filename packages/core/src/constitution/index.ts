@@ -12,3 +12,5 @@ export * from './report.js';
 export * from './baseline-draft.js';
 export * from './lessons.js';
 export * from './profile-stacks.js';
+export * from './baseline-diff.js';
+export * from './explain.js';

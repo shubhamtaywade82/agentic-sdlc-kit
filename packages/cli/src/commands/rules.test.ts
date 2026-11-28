@@ -89,7 +89,7 @@ describe('kit rules', () => {
   it('baseline without --accept previews and writes nothing', async () => {
     const c = ctx(['baseline'], root);
     expect((await rulesCommand.run(c)).exitCode).toBe(0);
-    expect(c.out.join('')).toContain('1 baseline entry would be accepted');
+    expect(c.out.join('')).toContain('Baseline diff: 1 added, 0 removed, 0 changed');
     await expect(fs.access(path.join(root, '.ai-kit', 'constitution', 'baseline.json'))).rejects.toThrow();
   });
 
@@ -119,5 +119,35 @@ describe('kit rules', () => {
 
   it('rejects an unknown subcommand with exit 2', async () => {
     expect((await rulesCommand.run(ctx(['frobnicate'], root))).exitCode).toBe(2);
+  });
+
+  it('explain prints the rule and its applicability', async () => {
+    const c = ctx(['explain', 'ARCH-CORE-001'], root);
+    expect((await rulesCommand.run(c)).exitCode).toBe(0);
+    const text = c.out.join('');
+    expect(text).toContain('ARCH-CORE-001  active  blocking  import-boundary');
+    expect(text).toContain('applies to:  1 file(s)');
+    expect(text).toContain('introduced:  none (no committed history)');
+  });
+
+  it('explain --json emits a contract-valid explanation', async () => {
+    const c = ctx(['explain', 'ARCH-CORE-001', '--json'], root);
+    expect((await rulesCommand.run(c)).exitCode).toBe(0);
+    const parsed = JSON.parse(c.out.join(''));
+    expect(parsed.ruleId).toBe('ARCH-CORE-001');
+    expect(parsed.matchedFiles).toBe(1);
+  });
+
+  it('explain without an id is a usage error (exit 2)', async () => {
+    expect((await rulesCommand.run(ctx(['explain'], root))).exitCode).toBe(2);
+  });
+
+  it('baseline --json emits a contract-valid diff and writes nothing without --accept', async () => {
+    const c = ctx(['baseline', '--json'], root);
+    expect((await rulesCommand.run(c)).exitCode).toBe(0);
+    const parsed = JSON.parse(c.out.join(''));
+    expect(parsed.added).toHaveLength(1);
+    expect(parsed.accepted).toBe(false);
+    await expect(fs.access(path.join(root, '.ai-kit', 'constitution', 'baseline.json'))).rejects.toThrow();
   });
 });

@@ -61,3 +61,6 @@ export * from './onboard/index.js';
 
 // Task-scoped project context (roadmap Phase 3):
 export * from './context/index.js';
+
+// Agent regression benchmark (roadmap Phase 5, #46):
+export * from './benchmark/index.js';

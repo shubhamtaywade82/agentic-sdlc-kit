@@ -206,3 +206,23 @@ Known differences and limits:
 - **A fifth rule system / custom approval service / core AST engine /
   automatic promotion of learned rules**: rejected — each would recreate the
   fragmentation this ADR removes.
+
+## Addendum (2026-11-28): reconciliation with the platform roadmap
+
+- **Baseline format stays JSON.** The roadmap proposed
+  `.ai-kit/constitution/baseline.yml`. The implementation writes
+  `baseline.json`, which is tested and already pushed. Rules stay YAML. The
+  roadmap text is superseded on this point.
+- **Stack packs declare `ruleSets`, not `policies`.** `StackPackManifest`
+  replaces the unread `policies: string[]` with typed rule set references.
+  Relative paths only, with traversal rejected. A non-empty legacy `policies`
+  is a validation error, so declared entries are never dropped silently.
+- **Complete rejected alternatives** (roadmap Phase 0): no fifth rule system;
+  no custom approval UI or service; no second hash-chained rule audit log (Git
+  history and PR review are the audit trail); no core AST or Tree-sitter query
+  engine; no LLM-only blocking; no automatic promotion or retirement of
+  learned or project rules; no direct database access from agentic-mods
+  (ADR-0024).
+- **Boundary with `PolicyPack` is unchanged.** `PolicyPack` remains the
+  action-authorization model (ADR-0009, ADR-0020). `EngineeringRule` governs
+  artifacts. Neither reads the other's schema.

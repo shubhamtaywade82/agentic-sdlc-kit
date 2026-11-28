@@ -63,6 +63,16 @@ function renderDecisions(report: OnboardReport): string[] {
   return report.decisions.map((d) => `  ${d.id}  ${d.title}  (${d.path})`);
 }
 
+function renderConflicts(report: OnboardReport): string[] {
+  if (report.conflicts.length === 0) return ['  none'];
+  return report.conflicts.map((c) => `  [${c.kind}] ${c.paths.join(', ')}  ${c.detail}`);
+}
+
+function renderMissingTools(report: OnboardReport): string[] {
+  if (report.missingTools.length === 0) return ['  none'];
+  return report.missingTools.map((t) => `  ${t.tool}  (named in ${t.declaredIn})`);
+}
+
 function renderNotes(report: OnboardReport): string[] {
   return report.notes.map((n) => `  ${n.severity}: ${n.message}`);
 }
@@ -84,6 +94,12 @@ export function renderOnboardReport(report: OnboardReport): string {
     '',
     `Decision records: ${report.decisions.length}`,
     ...renderDecisions(report),
+    '',
+    `Declaration conflicts: ${report.conflicts.length}`,
+    ...renderConflicts(report),
+    '',
+    'Tools named in configuration but not installed (depends on this machine):',
+    ...renderMissingTools(report),
     '',
     'Notes:',
     ...(report.notes.length > 0 ? renderNotes(report) : ['  none']),

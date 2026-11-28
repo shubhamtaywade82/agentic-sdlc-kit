@@ -51,6 +51,22 @@ export const DecisionRecordSchema = z.object({
 });
 export type DecisionRecord = z.infer<typeof DecisionRecordSchema>;
 
+export const DeclarationConflictSchema = z.object({
+  kind: z.enum(['multiple-config-files', 'duplicate-statement']),
+  // The tool whose configuration conflicts, or 'declared-standards' for prose.
+  subject: z.string().min(1),
+  paths: z.array(z.string().min(1)).min(1),
+  detail: z.string().min(1),
+});
+export type DeclarationConflict = z.infer<typeof DeclarationConflictSchema>;
+
+export const MissingToolSchema = z.object({
+  tool: z.string().min(1),
+  // The configuration file that names the tool.
+  declaredIn: z.string().min(1),
+});
+export type MissingTool = z.infer<typeof MissingToolSchema>;
+
 export const OnboardNoteSchema = z.object({
   severity: z.enum(['info', 'warning']),
   message: z.string().min(1),
@@ -71,6 +87,11 @@ export const OnboardReportSchema = z.object({
   candidates: z.array(CandidateStandardSchema),
   decisions: z.array(DecisionRecordSchema),
   notes: z.array(OnboardNoteSchema),
+  // Defaults keep reports written before these fields existed valid.
+  conflicts: z.array(DeclarationConflictSchema).default([]),
+  // Tools that the configuration names but that are not installed. Depends on
+  // the machine running the dry run, and the report says so.
+  missingTools: z.array(MissingToolSchema).default([]),
 });
 export type OnboardReport = z.infer<typeof OnboardReportSchema>;
 

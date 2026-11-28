@@ -68,3 +68,25 @@ describe('OnboardWriteResultSchema', () => {
     expect(OnboardWriteResultSchema.safeParse({ ...write, mode: 'dry-run' }).success).toBe(false);
   });
 });
+
+describe('OnboardReportSchema defaults for conflicts and missing tools', () => {
+  it('accepts a report written before these fields existed', () => {
+    const res = OnboardReportSchema.safeParse({
+      schemaVersion: 1,
+      mode: 'dry-run',
+      filesWritten: 0,
+      revision: null,
+      stacks: [],
+      packageManagers: [],
+      testFrameworks: [],
+      hasCi: false,
+      sources: [],
+      candidates: [],
+      decisions: [],
+      notes: [],
+    });
+    expect(res.success && res.data.conflicts).toEqual([]);
+    expect(res.success && res.data.missingTools).toEqual([]);
+  });
+});
+

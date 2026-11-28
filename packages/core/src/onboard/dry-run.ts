@@ -14,7 +14,9 @@ import {
   type CandidateStandard,
   type DeclaredSource,
   type DeclaredSourceKind,
+  type DeclarationConflict,
   type DecisionRecord,
+  type MissingTool,
   type OnboardNote,
   type OnboardReport,
   type Result,
@@ -33,36 +35,48 @@ import {
   type HarvestResult,
 } from './harvest.js';
 import { listDecisionRecords } from './decisions.js';
+import { findConflicts, toolsMissing } from './conflicts.js';
 
 export const MAX_ONBOARD_FILE_BYTES = 256 * 1024;
 
-interface SourceSpec {
+export interface SourceSpec {
   readonly rel: string;
   readonly kind: DeclaredSourceKind;
   readonly harvest: (content: string) => HarvestResult;
+  // The tool whose configuration this file is. Drives conflict and tool checks.
+  readonly tool?: string;
+  // Two files for the same tool are a conflict. False for tsconfig, where
+  // `extends` makes a base file plus an overriding file the normal layout.
+  readonly multipleIsConflict?: boolean;
 }
 
 const AGENT_HARVEST = (c: string): HarvestResult => harvestInstructionBullets(c);
 const CODEOWNERS_FILES = ['CODEOWNERS', '.github/CODEOWNERS', 'docs/CODEOWNERS'];
+const ESLINT_FLAT = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs'];
+const CODE_CONFIG_NOTE = 'ESLint flat config is code and is not executed';
 
 // Order is the report order. Adding a source is a spec entry, not a code path.
-const SOURCE_SPECS: readonly SourceSpec[] = [
+export const SOURCE_SPECS: readonly SourceSpec[] = [
   ...['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.cursorrules', '.windsurfrules', '.github/copilot-instructions.md'].map(
     (rel): SourceSpec => ({ rel, kind: 'agent-instruction', harvest: AGENT_HARVEST }),
   ),
-  { rel: '.eslintrc.json', kind: 'lint-config', harvest: harvestEslintJson },
-  { rel: 'eslint.config.js', kind: 'lint-config', harvest: codeConfig('ESLint flat config is code and is not executed') },
-  { rel: 'eslint.config.mjs', kind: 'lint-config', harvest: codeConfig('ESLint flat config is code and is not executed') },
-  { rel: 'eslint.config.cjs', kind: 'lint-config', harvest: codeConfig('ESLint flat config is code and is not executed') },
-  { rel: '.rubocop.yml', kind: 'lint-config', harvest: harvestRubocop },
-  { rel: '.golangci.yml', kind: 'lint-config', harvest: harvestGolangci },
-  { rel: '.golangci.yaml', kind: 'lint-config', harvest: harvestGolangci },
-  { rel: '.prettierrc.json', kind: 'formatter-config', harvest: harvestPrettier },
-  { rel: 'tsconfig.json', kind: 'type-config', harvest: harvestTsconfig },
-  { rel: 'tsconfig.base.json', kind: 'type-config', harvest: harvestTsconfig },
-  ...CODEOWNERS_FILES.map(
-    (rel): SourceSpec => ({ rel, kind: 'ownership', harvest: harvestCodeowners }),
+  { rel: '.eslintrc.json', kind: 'lint-config', harvest: harvestEslintJson, tool: 'eslint', multipleIsConflict: true },
+  ...ESLINT_FLAT.map(
+    (rel): SourceSpec => ({
+      rel,
+      kind: 'lint-config',
+      harvest: codeConfig(CODE_CONFIG_NOTE),
+      tool: 'eslint',
+      multipleIsConflict: true,
+    }),
   ),
+  { rel: '.rubocop.yml', kind: 'lint-config', harvest: harvestRubocop, tool: 'rubocop', multipleIsConflict: true },
+  { rel: '.golangci.yml', kind: 'lint-config', harvest: harvestGolangci, tool: 'golangci-lint', multipleIsConflict: true },
+  { rel: '.golangci.yaml', kind: 'lint-config', harvest: harvestGolangci, tool: 'golangci-lint', multipleIsConflict: true },
+  { rel: '.prettierrc.json', kind: 'formatter-config', harvest: harvestPrettier, tool: 'prettier', multipleIsConflict: true },
+  { rel: 'tsconfig.json', kind: 'type-config', harvest: harvestTsconfig, tool: 'typescript', multipleIsConflict: false },
+  { rel: 'tsconfig.base.json', kind: 'type-config', harvest: harvestTsconfig, tool: 'typescript', multipleIsConflict: false },
+  ...CODEOWNERS_FILES.map((rel): SourceSpec => ({ rel, kind: 'ownership', harvest: harvestCodeowners })),
 ];
 
 function codeConfig(note: string): (content: string) => HarvestResult {
@@ -111,17 +125,37 @@ function candidatesFor(spec: SourceSpec, harvest: HarvestResult): CandidateStand
   }));
 }
 
-async function harvestSpec(
-  projectRoot: string,
-  spec: SourceSpec,
-): Promise<{ source: DeclaredSource; candidates: CandidateStandard[] } | null> {
+interface Harvested {
+  readonly source: DeclaredSource;
+  readonly candidates: CandidateStandard[];
+  readonly spec: SourceSpec;
+  readonly present: boolean;
+}
+
+async function harvestSpec(projectRoot: string, spec: SourceSpec): Promise<Harvested | null> {
   const abs = path.join(projectRoot, spec.rel);
   const state = await probe(abs);
   if (state.kind === 'missing') return null;
-  if (state.kind !== 'file') return { source: sourceFor(spec, state, null), candidates: [] };
+  if (state.kind !== 'file') {
+    return { source: sourceFor(spec, state, null), candidates: [], spec, present: true };
+  }
   const content = await fs.readFile(abs, 'utf8');
   const harvest = spec.harvest(content);
-  return { source: sourceFor(spec, state, harvest), candidates: candidatesFor(spec, harvest) };
+  return {
+    source: sourceFor(spec, state, harvest),
+    candidates: candidatesFor(spec, harvest),
+    spec,
+    present: true,
+  };
+}
+
+async function harvestAll(projectRoot: string): Promise<Harvested[]> {
+  const out: Harvested[] = [];
+  for (const spec of SOURCE_SPECS) {
+    const found = await harvestSpec(projectRoot, spec);
+    if (found !== null) out.push(found);
+  }
+  return out;
 }
 
 function notesFor(sources: readonly DeclaredSource[], decisions: readonly DecisionRecord[]): OnboardNote[] {
@@ -145,21 +179,6 @@ function notesFor(sources: readonly DeclaredSource[], decisions: readonly Decisi
   return notes;
 }
 
-async function harvestAll(projectRoot: string): Promise<{
-  sources: DeclaredSource[];
-  candidates: CandidateStandard[];
-}> {
-  const sources: DeclaredSource[] = [];
-  const candidates: CandidateStandard[] = [];
-  for (const spec of SOURCE_SPECS) {
-    const found = await harvestSpec(projectRoot, spec);
-    if (found === null) continue;
-    sources.push(found.source);
-    candidates.push(...found.candidates);
-  }
-  return { sources, candidates };
-}
-
 /**
  * Builds the dry-run onboarding report. Read-only. Fails only when the
  * repository itself cannot be scanned.
@@ -168,9 +187,12 @@ export async function runOnboardDryRun(projectRoot: string): Promise<Result<Onbo
   const scan = await new FileSystemRepositoryScanner().scan(projectRoot);
   if (!scan.ok) return err(Errors.discoveryFailed(scan.error.message, scan.error.details));
 
-  const { sources, candidates } = await harvestAll(projectRoot);
+  const harvested = await harvestAll(projectRoot);
+  const sources = harvested.map((h) => h.source);
+  const candidates = harvested.flatMap((h) => h.candidates);
   const decisions = await listDecisionRecords(projectRoot);
-  const notes: OnboardNote[] = [...notesFor(sources, decisions)];
+  const conflicts: DeclarationConflict[] = findConflicts(harvested, candidates);
+  const missingTools: MissingTool[] = await toolsMissing(projectRoot, harvested);
 
   const report: OnboardReport = {
     schemaVersion: ONBOARD_REPORT_SCHEMA_VERSION,
@@ -184,7 +206,9 @@ export async function runOnboardDryRun(projectRoot: string): Promise<Result<Onbo
     sources,
     candidates,
     decisions,
-    notes,
+    notes: notesFor(sources, decisions),
+    conflicts,
+    missingTools,
   };
   return ok(report);
 }

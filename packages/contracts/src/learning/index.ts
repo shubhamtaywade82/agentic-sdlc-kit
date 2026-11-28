@@ -6,3 +6,4 @@ export * from './promotion.js';
 export * from './experience-episode.js';
 export * from './engineering-memory.js';
 export * from './engineering-lesson.js';
+export * from './learning-event.js';

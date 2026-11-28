@@ -14,6 +14,7 @@ import {
   KitRulesResolveInputSchema,
   KitSearchInputSchema,
   KitStatusInputSchema,
+  KitLearningRecordInputSchema,
   KitVerificationStatusInputSchema,
   type AgentToolName,
 } from '@agentic-sdlc-kit/contracts';
@@ -22,6 +23,7 @@ import {
   evaluateConstitution,
   explainRule,
   getFeatureRunState,
+  appendLearningEvent,
   listDecisionRecords,
   listRepoFiles,
   loadPatterns,
@@ -172,6 +174,13 @@ async function kitPatternsSearch(input: unknown, ctx: AgentToolContext): Promise
   return { ok: true, value: { patterns: hits } };
 }
 
+async function kitLearningRecord(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitLearningRecordInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_learning_record: ${parsed.error.message}`);
+  const res = await appendLearningEvent(ctx.projectRoot, parsed.data);
+  return res.ok ? { ok: true, value: { recorded: res.value.id } } : fail(res.error.message);
+}
+
 async function kitVerificationStatus(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
   const parsed = KitVerificationStatusInputSchema.safeParse(input);
   if (!parsed.success) return fail(`invalid input for kit_verification_status: ${parsed.error.message}`);
@@ -209,6 +218,8 @@ export async function callAgentTool(
         return await kitPatternsSearch(input, ctx);
       case 'kit_verification_status':
         return await kitVerificationStatus(input, ctx);
+      case 'kit_learning_record':
+        return await kitLearningRecord(input, ctx);
     }
   } catch (err) {
     return fail(messageOf(err));

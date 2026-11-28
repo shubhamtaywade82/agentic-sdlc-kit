@@ -85,6 +85,13 @@ describe('verifyCommand', () => {
         await fs.readFile(path.join(tmp, '.ai-kit', 'state', 'last-verify.json'), 'utf8'),
       );
       expect(recorded.status).toBe('passed');
+      const events = await fs.readFile(
+        path.join(tmp, '.ai-kit', 'state', 'learning', 'events.jsonl'),
+        'utf8',
+      );
+      const learned = JSON.parse(events.trim().split('\n').at(-1) ?? '{}');
+      expect(learned.taskType).toBe('verify');
+      expect(learned.outcome).toBe('passed');
     } finally {
       await fs.rm(tmp, { recursive: true, force: true });
     }

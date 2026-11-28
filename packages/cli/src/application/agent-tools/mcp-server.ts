@@ -19,6 +19,7 @@ import {
   KitSearchInputSchema,
   KitStatusInputSchema,
   KitVerificationStatusInputSchema,
+  KitLearningRecordInputSchema,
 } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../version.js';
 import { callAgentTool, type AgentToolContext } from './dispatch.js';
@@ -79,6 +80,12 @@ const TOOLS = [
     name: 'kit_verification_status',
     description: 'The most recent recorded kit verify report in this checkout, or null. Read-only.',
     inputSchema: KitVerificationStatusInputSchema,
+  },
+  {
+    name: 'kit_learning_record',
+    description:
+      'Record one privacy-safe learning event: outcome, identifiers, repository paths and counts. Free text is refused by the schema. Writes to the kit state directory.',
+    inputSchema: KitLearningRecordInputSchema,
   },
 ] as const;
 

@@ -36,6 +36,7 @@ describe('agent tool surface', () => {
       'kit_adr_search',
       'kit_patterns_search',
       'kit_verification_status',
+      'kit_learning_record',
     ]);
   });
 

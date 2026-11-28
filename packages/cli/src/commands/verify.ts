@@ -11,6 +11,8 @@ import {
   evaluateConstitution,
   parseProfileYaml,
   ProcessVerificationRunner,
+  appendLearningEvent,
+  learningEventFromReport,
   recordLastVerify,
   runStrengthCheck,
 } from '@agentic-sdlc-kit/core';
@@ -88,6 +90,12 @@ export const verifyCommand: Command = {
     // record it is a warning: it must not change the verdict of this run.
     const recorded = await recordLastVerify(targetRoot, report);
     if (!recorded.ok) ctx.stderr(`kit verify: warning: ${recorded.error.message}\n`);
+    // The same run, as a privacy-safe learning event (ADR-0025 / roadmap Phase 6). Non-fatal.
+    const learned = await appendLearningEvent(
+      targetRoot,
+      learningEventFromReport(report, profileRes.value.stack, new Date()),
+    );
+    if (!learned.ok) ctx.stderr(`kit verify: warning: ${learned.error.message}\n`);
 
     // Optional strength stage (ADR-0022): `--strength` runs the mutation
     // tool under the profile's budget. Disabled-by-default stays honest —

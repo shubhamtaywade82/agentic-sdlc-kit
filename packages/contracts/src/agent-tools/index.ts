@@ -18,6 +18,7 @@ export const AGENT_TOOL_NAMES = [
   'kit_adr_search',
   'kit_patterns_search',
   'kit_verification_status',
+  'kit_learning_record',
 ] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 
@@ -75,3 +76,6 @@ export const KitSearchInputSchema = z.object({ query: z.string().max(200).option
 export type KitSearchInput = z.infer<typeof KitSearchInputSchema>;
 
 export const KitVerificationStatusInputSchema = z.object({}).strict();
+
+// Submits one privacy-safe learning event. The strict learning event schema refuses free text.
+export { LearningEventSchema as KitLearningRecordInputSchema } from '../learning/learning-event.js';

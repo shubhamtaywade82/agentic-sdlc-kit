@@ -40,6 +40,7 @@ describe('agent tool MCP server', () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       'kit_adr_search',
+      'kit_learning_record',
       'kit_next',
       'kit_patterns_search',
       'kit_phase',

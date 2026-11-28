@@ -102,6 +102,9 @@ export const EngineeringRuleSchema = z
     owner: z.string().min(1),
     patternId: z.string().optional(),
     supersedes: z.array(z.string()).default([]),
+    // Cross-repository sharing (ADR-0027). Off by default: a rule leaves its repository only when
+    // it says so explicitly. Only rules move; patterns, decisions and memory do not.
+    shareable: z.boolean().default(false),
     // Provenance for rules proposed by `kit onboard`: which candidate produced
     // the rule. Lets a re-run reuse the rule id instead of minting a duplicate.
     origin: z

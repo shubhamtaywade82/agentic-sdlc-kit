@@ -18,6 +18,7 @@ import { contextCommand } from '../commands/context.js';
 import { learningCommand } from '../commands/learning.js';
 import { benchCommand } from '../commands/bench.js';
 import { routingCommand } from '../commands/routing.js';
+import { knowledgeCommand } from '../commands/knowledge.js';
 import { featureCommand } from '../commands/feature.js';
 import { newCommand } from '../commands/new.js';
 import { fixCommand } from '../commands/fix.js';
@@ -65,6 +66,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('learning')) registry.register(learningCommand);
   if (!registry.get('bench')) registry.register(benchCommand);
   if (!registry.get('routing')) registry.register(routingCommand);
+  if (!registry.get('knowledge')) registry.register(knowledgeCommand);
   if (!registry.get('feature')) registry.register(featureCommand);
   if (!registry.get('new')) registry.register(newCommand);
   if (!registry.get('fix')) registry.register(fixCommand);

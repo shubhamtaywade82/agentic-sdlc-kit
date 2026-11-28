@@ -8,6 +8,21 @@ import { z } from 'zod';
 
 export const STACK_PACK_MANIFEST_SCHEMA_VERSION = 1 as const;
 
+function isSafeRelativePath(p: string): boolean {
+  if (p.startsWith('/') || /^[A-Za-z]:/.test(p) || p.includes('\\')) return false;
+  return !p.split('/').some((segment) => segment === '..');
+}
+
+export const RuleSetRefSchema = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9-]*$/, 'rule set id must be kebab-case'),
+  // Relative to the pack root: a YAML rule file, or a directory of them.
+  path: z
+    .string()
+    .min(1)
+    .refine(isSafeRelativePath, 'path must be relative to the pack root, without traversal'),
+});
+export type RuleSetRef = z.infer<typeof RuleSetRefSchema>;
+
 export const StackPackManifestSchema = z.object({
   schemaVersion: z.literal(STACK_PACK_MANIFEST_SCHEMA_VERSION),
   id: z.string().regex(/^[a-z][a-z0-9-]*$/, 'stack id must be kebab-case'),
@@ -34,8 +49,15 @@ export const StackPackManifestSchema = z.object({
       }),
     )
     .default([]),
-  // Stack-specific policies (e.g., "always use service objects in Rails").
-  policies: z.array(z.string()).default([]),
+  // Typed EngineeringRule sets shipped with the pack (ADR-0023). Replaces the
+  // opaque `policies` strings, which nothing ever read.
+  ruleSets: z.array(RuleSetRefSchema).default([]),
+  // Removed field. Accepted only when empty, so an old manifest that declares
+  // entries fails loudly instead of losing them.
+  policies: z
+    .array(z.string())
+    .max(0, 'policies was replaced by ruleSets (ADR-0023): move each entry to ruleSets')
+    .optional(),
   // Whether this pack depends on another pack.
   dependsOn: z.array(z.string()).default([]),
 });

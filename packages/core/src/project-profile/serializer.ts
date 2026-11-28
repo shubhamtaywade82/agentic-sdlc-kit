@@ -28,6 +28,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'stack',
   'commands',
   'verification',
+  'constitution',
 ]);
 const COMMAND_CATEGORIES = new Set(['test', 'lint', 'typecheck', 'build']);
 const STRENGTH_SETTINGS_KEYS = new Set(['enabled', 'threshold', 'budgetMs', 'scope', 'gateMode']);
@@ -46,27 +47,14 @@ function quoteYamlSingle(s: string): string {
   return `'${s.replace(/'/g, "''")}'`;
 }
 
-export function serializeProfileToYaml(profile: ProjectProfile): string {
-  const lines: string[] = [];
-  lines.push(`schemaVersion: ${profile.schemaVersion}`);
-  lines.push(`name: ${profile.name}`);
-  lines.push('stack:');
-  for (const s of profile.stack) {
-    lines.push(`  - ${s}`);
-  }
-
-  const entries = Object.entries(profile.commands).filter(([, cmds]) => cmds && cmds.length > 0);
-  if (entries.length === 0) {
-    lines.push('commands: {}');
-    return lines.join('\n') + '\n';
-  }
-
-  lines.push('commands:');
-  for (const [category, cmds] of entries) {
-    lines.push(`  ${category}:`);
-    for (const cmd of cmds!) {
-      lines.push(`    - [${cmd.map(quoteYamlSingle).join(', ')}]`);
-    }
+/**
+ * Optional top-level sections. Emitted on every path: an earlier version
+ * returned before these when `commands` was empty and silently dropped them.
+ */
+function appendOptionalSections(lines: string[], profile: ProjectProfile): void {
+  if (profile.constitution) {
+    lines.push('constitution:');
+    lines.push(`  required: ${profile.constitution.required}`);
   }
 
   if (profile.verification?.strength) {
@@ -79,6 +67,33 @@ export function serializeProfileToYaml(profile: ProjectProfile): string {
     lines.push(`    scope: ${s.scope}`);
     lines.push(`    gateMode: ${s.gateMode}`);
   }
+}
+
+export function serializeProfileToYaml(profile: ProjectProfile): string {
+  const lines: string[] = [];
+  lines.push(`schemaVersion: ${profile.schemaVersion}`);
+  lines.push(`name: ${profile.name}`);
+  lines.push('stack:');
+  for (const s of profile.stack) {
+    lines.push(`  - ${s}`);
+  }
+
+  const entries = Object.entries(profile.commands).filter(([, cmds]) => cmds && cmds.length > 0);
+  if (entries.length === 0) {
+    lines.push('commands: {}');
+    appendOptionalSections(lines, profile);
+    return lines.join('\n') + '\n';
+  }
+
+  lines.push('commands:');
+  for (const [category, cmds] of entries) {
+    lines.push(`  ${category}:`);
+    for (const cmd of cmds!) {
+      lines.push(`    - [${cmd.map(quoteYamlSingle).join(', ')}]`);
+    }
+  }
+
+  appendOptionalSections(lines, profile);
 
   return lines.join('\n') + '\n';
 }
@@ -161,6 +176,40 @@ function unquote(s: string): string {
 }
 
 class ProfileParseError extends Error {}
+
+/**
+ * Parse the `constitution:` section (ADR-0023). Only `required` exists. It is
+ * a strict boolean, and an unknown key is an error, so a typo cannot silently
+ * weaken the policy.
+ */
+function parseConstitutionSection(
+  lines: readonly { readonly raw: string; readonly lineNo: number; readonly indent: number }[],
+): { constitution: NonNullable<ProjectProfile['constitution']>; next: number } {
+  let required: boolean | undefined;
+  let i = 0;
+  while (i < lines.length) {
+    const { raw, lineNo } = lines[i]!;
+    const line = stripComment(raw).trim();
+    const indent = raw.length - raw.trimStart().length;
+    if (!line) {
+      i++;
+      continue;
+    }
+    if (indent === 0) break;
+    const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+    if (!kv || kv[1] !== 'required' || indent !== 2) {
+      throw new ProfileParseError(
+        `line ${lineNo}: unsupported key under constitution: (expected required)`,
+      );
+    }
+    required = parseStrictBoolean(kv[2] ?? '', lineNo, 'required');
+    i++;
+  }
+  if (required === undefined) {
+    throw new ProfileParseError('constitution: must set required: true or required: false');
+  }
+  return { constitution: { required }, next: i };
+}
 
 /**
  * Parse the `verification:` section (ADR-0022). Strict: every key must be
@@ -284,6 +333,7 @@ function parseYamlLines(yaml: string): {
   const stack: string[] = [];
   const commands: ProjectProfile['commands'] = {};
   let verification: NonNullable<ProjectProfile['verification']> | undefined;
+  let constitution: NonNullable<ProjectProfile['constitution']> | undefined;
 
   let inCommands = false;
   let currentCategory: keyof ProjectProfile['commands'] | null = null;
@@ -357,6 +407,17 @@ function parseYamlLines(yaml: string): {
           0,
         );
         verification = parsed.verification;
+        idx += parsed.next;
+      } else if (key === 'constitution') {
+        if (rest && rest !== '{}') {
+          throw new ProfileParseError(
+            `line ${lineNo}: expected "constitution:" or "constitution: {}" but got "${rest}"`,
+          );
+        }
+        const parsed = parseConstitutionSection(
+          lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+        );
+        constitution = parsed.constitution;
         idx += parsed.next;
       }
       continue;
@@ -445,6 +506,7 @@ function parseYamlLines(yaml: string): {
     stack,
     commands,
     ...(verification !== undefined ? { verification } : {}),
+    ...(constitution !== undefined ? { constitution } : {}),
   };
 }
 

@@ -25,7 +25,8 @@
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
-    "@agentic-sdlc-kit/contracts": "workspace:*"
+    "@agentic-sdlc-kit/contracts": "workspace:*",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

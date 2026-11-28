@@ -1,0 +1,136 @@
+// The benchmark harness end to end on a real git fixture: per-task commits select the agent's
+// behaviour (fix, do nothing, hang); a bad commit is an infrastructure error; worktrees are removed.
+import { execFileSync } from 'node:child_process';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadSuite, wilson95 } from '@agentic-sdlc-kit/core';
+import { BenchReportSchema } from '@agentic-sdlc-kit/contracts';
+import { benchCommand } from './bench.js';
+import type { CommandContext } from './types.js';
+
+const git = (cwd: string, args: string[]): string =>
+  execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...args], { cwd, encoding: 'utf8' }).trim();
+
+function ctx(argv: string[], cwd: string): CommandContext & { out: string[]; err: string[] } {
+  const out: string[] = [];
+  const err: string[] = [];
+  return { argv, cwd, stdout: (s) => void out.push(s), stderr: (s) => void err.push(s), out, err };
+}
+
+let base: string;
+let repo: string;
+let sha: Record<'fix' | 'noop' | 'slow', string>;
+
+const AGENT = `const fs = require('fs');
+const mode = fs.readFileSync('mode.txt', 'utf8').trim();
+if (mode === 'fix') fs.writeFileSync('fixed.txt', '1');
+if (mode === 'slow') setTimeout(() => {}, 60000);
+`;
+const CHECK = `process.exit(require('fs').existsSync('fixed.txt') ? 0 : 1);\n`;
+
+async function commitWithMode(mode: string): Promise<string> {
+  await fs.writeFile(path.join(repo, 'mode.txt'), `${mode}\n`);
+  git(repo, ['add', '-A']);
+  git(repo, ['commit', '-q', '--allow-empty', '-m', mode]);
+  return git(repo, ['rev-parse', 'HEAD']);
+}
+
+async function task(id: string, split: 'tune' | 'holdout', commit: string, timeoutMs = 4000): Promise<void> {
+  await fs.writeFile(
+    path.join(base, 'suite', 'tasks', `${id}.yml`),
+    [
+      'schemaVersion: 1', `id: ${id}`, `title: ${id}`, `split: ${split}`, 'repository: repo',
+      `commit: '${commit}'`, 'ticket: fix the check', 'acceptance:', '  - [node, check.js]',
+      `budget:`, `  timeoutMs: ${timeoutMs}`, '',
+    ].join('\n'),
+  );
+}
+
+beforeEach(async () => {
+  base = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-bench-cli-'));
+  repo = path.join(base, 'suite', 'repo');
+  await fs.mkdir(path.join(base, 'suite', 'tasks'), { recursive: true });
+  await fs.mkdir(repo, { recursive: true });
+  git(repo, ['init', '-q']);
+  await fs.writeFile(path.join(repo, 'agent.js'), AGENT);
+  await fs.writeFile(path.join(repo, 'check.js'), CHECK);
+  git(repo, ['add', '-A']);
+  git(repo, ['commit', '-q', '-m', 'base']);
+  sha = { fix: await commitWithMode('fix'), noop: await commitWithMode('noop'), slow: await commitWithMode('slow') };
+  await fs.writeFile(
+    path.join(base, 'suite', 'suite.yml'),
+    'schemaVersion: 1\nname: fixture\nversion: 0.1.0\nrunner:\n  argv: [node, agent.js]\n  timeoutMs: 4000\n',
+  );
+});
+
+afterEach(async () => {
+  await fs.rm(base, { recursive: true, force: true });
+});
+
+describe('kit bench run', () => {
+  it('scores each task from deterministic facts and keeps the splits apart', async () => {
+    await task('fixes', 'tune', sha.fix);
+    await task('broken-commit', 'tune', '0'.repeat(40));
+    await task('does-nothing', 'holdout', sha.noop);
+    await task('hangs', 'holdout', sha.slow, 1000);
+
+    const out = ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base);
+    const code = (await benchCommand.run(out)).exitCode;
+    expect(out.err.join(''), 'stderr').toBe('');
+    expect(code).toBe(0);
+    const report = BenchReportSchema.parse(JSON.parse(out.out.join('')));
+
+    const byTask = Object.fromEntries(report.runs.map((r) => [r.task, r.outcome]));
+    expect(byTask).toEqual({
+      fixes: 'success',
+      'broken-commit': 'infra_error',
+      'does-nothing': 'agent_failed',
+      hangs: 'agent_failed',
+    });
+    // Infra errors leave the rate: the one scored tune run succeeded.
+    expect(report.tune.successRate).toBe(1);
+    expect(report.tune.infraErrors).toBe(1);
+    expect(report.holdout.successRate).toBe(0);
+    expect(report.holdout.runs).toBe(2);
+  });
+
+  it('removes every disposable worktree it created', async () => {
+    await task('fixes', 'tune', sha.fix);
+    await task('does-nothing', 'holdout', sha.noop);
+    await benchCommand.run(ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base));
+    const worktrees = git(repo, ['worktree', 'list', '--porcelain']).split('\n').filter((l) => l.startsWith('worktree '));
+    expect(worktrees).toHaveLength(1);
+  });
+
+  it('writes the report to --out and renders Markdown with the infrastructure and hold-out split shown', async () => {
+    await task('fixes', 'tune', sha.fix);
+    const outFile = path.join(base, 'report.json');
+    const res = ctx(['run', '--suite', path.join(base, 'suite'), '--out', outFile], base);
+    expect((await benchCommand.run(res)).exitCode).toBe(0);
+    expect(res.out.join('')).toContain('Hold-out split (never used for tuning)');
+    expect(BenchReportSchema.safeParse(JSON.parse(await fs.readFile(outFile, 'utf8'))).success).toBe(true);
+  });
+
+  it('refuses a suite with a duplicate task id', async () => {
+    await task('same', 'tune', sha.fix);
+    await fs.writeFile(path.join(base, 'suite', 'tasks', 'copy.yml'), await fs.readFile(path.join(base, 'suite', 'tasks', 'same.yml'), 'utf8'));
+    expect((await loadSuite(path.join(base, 'suite'))).ok).toBe(false);
+  });
+
+  it('report refuses a file that is not a benchmark report', async () => {
+    const file = path.join(base, 'x.json');
+    await fs.writeFile(file, '{"schemaVersion": 9}');
+    expect((await benchCommand.run(ctx(['report', '--from', file], base))).exitCode).toBe(1);
+  });
+});
+
+describe('the interval', () => {
+  it('is null without scored runs and wide on a small sample', () => {
+    expect(wilson95(0, 0)).toBeNull();
+    const small = wilson95(1, 1);
+    const large = wilson95(100, 100);
+    expect(small && small.high - small.low).toBeGreaterThan(large ? large.high - large.low : 1);
+  });
+});

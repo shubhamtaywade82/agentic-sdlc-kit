@@ -52,3 +52,18 @@ export * from './evolution/index.js';
 
 // M36 agent execution surface (ADR-0019, ADR-0020):
 export * from './agent/index.js';
+
+// ADR-0023 engineering constitution surface:
+export * from './constitution/index.js';
+
+// ADR-0023 §7 onboarding surface (kit onboard --dry-run):
+export * from './onboard/index.js';
+
+// Task-scoped project context (roadmap Phase 3):
+export * from './context/index.js';
+
+// Agent regression benchmark (roadmap Phase 5, #46):
+export * from './benchmark/index.js';
+
+// Per-run execution isolation (roadmap Phase 8, #49):
+export * from './execution/index.js';

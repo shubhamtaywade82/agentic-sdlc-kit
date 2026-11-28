@@ -44,6 +44,8 @@ export const EngineeringMemoryEntrySchema = z.object({
   expiresAt: z.string().optional(),
   // Tags for retrieval.
   tags: z.array(z.string()).default([]),
+  // Use counts (ADR-0025): carried over from the legacy MemoryEntry, additive and optional.
+  usage: z.object({ appliedCount: z.number().int().nonnegative(), successCount: z.number().int().nonnegative() }).optional(),
 });
 
 export type MemoryLevel = z.infer<typeof MemoryLevelSchema>;

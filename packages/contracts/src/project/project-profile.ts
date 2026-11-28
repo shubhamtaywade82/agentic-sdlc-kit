@@ -61,6 +61,9 @@ export const ProjectProfileSchema = z
       .min(1, 'stack must contain at least one entry'),
     commands: CommandsMapSchema,
     verification: VerificationSettingsSectionSchema.optional(),
+    // Engineering constitution policy (ADR-0023). required: true means a failed
+    // or unavailable constitution must never be reported as passing.
+    constitution: z.object({ required: z.boolean() }).strict().optional(),
   })
   .strict();
 

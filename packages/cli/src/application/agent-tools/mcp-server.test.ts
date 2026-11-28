@@ -38,7 +38,19 @@ describe('agent tool MCP server', () => {
   it('lists the three protocol tools, each with a strict input schema', async () => {
     const client = await connectedClient();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['kit_next', 'kit_phase', 'kit_status']);
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'kit_adr_search',
+      'kit_learning_record',
+      'kit_next',
+      'kit_patterns_search',
+      'kit_phase',
+      'kit_project_context',
+      'kit_rules_evaluate',
+      'kit_rules_explain',
+      'kit_rules_resolve',
+      'kit_status',
+      'kit_verification_status',
+    ]);
     const phase = tools.find((t) => t.name === 'kit_phase');
     expect(phase?.inputSchema.additionalProperties).toBe(false);
   });

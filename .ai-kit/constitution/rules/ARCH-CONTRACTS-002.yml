@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: ARCH-CONTRACTS-002
+title: "contracts test imports stay within the allow-list (testing permitted)"
+statement: "Imports from sibling packages must stay within the allow-list for packages/contracts."
+rationale: "Mirrors scripts/check-architecture.ts and ARCHITECTURE.md section 6. check-architecture.ts remains the gate until the rule evaluator reproduces its findings (ADR-0023 migration)."
+scope:
+  stacks: []
+  paths:
+    - "packages/contracts/src/**/*.test.ts"
+    - "packages/contracts/hooks/**/*.test.ts"
+    - "packages/contracts/policies/**/*.test.ts"
+    - "packages/contracts/src/**/test-*.ts"
+    - "packages/contracts/hooks/**/test-*.ts"
+    - "packages/contracts/policies/**/test-*.ts"
+  exclude: []
+status: active
+mode: blocking
+check:
+  kind: import-boundary
+  from: "@agentic-sdlc-kit/"
+  allow:
+    - "@agentic-sdlc-kit/testing"
+  deny:
+    - "@agentic-sdlc-kit/**/dist"
+    - "@agentic-sdlc-kit/**/dist/**"
+source: declared
+confidence: 1
+owner: architecture

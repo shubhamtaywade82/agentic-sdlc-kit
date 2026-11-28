@@ -7,8 +7,13 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
+  applyConstitution,
+  evaluateConstitution,
   parseProfileYaml,
   ProcessVerificationRunner,
+  appendLearningEvent,
+  learningEventFromReport,
+  recordLastVerify,
   runStrengthCheck,
 } from '@agentic-sdlc-kit/core';
 import {
@@ -18,6 +23,8 @@ import {
   type VerificationReport,
 } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
+import { constitutionAdapters } from '../application/rule-adapters/index.js';
+import { formatRuleResultLine, formatViolationLines } from './rules-format.js';
 
 export const verifyCommand: Command = {
   name: 'verify',
@@ -71,7 +78,24 @@ export const verifyCommand: Command = {
       return { exitCode: 1, message: repRes.error.message };
     }
 
-    const report = repRes.value;
+    // ADR-0023: the constitution is one more check, plus per-rule detail.
+    // A project with no .ai-kit/constitution/rules is unaffected.
+    const constitution = await evaluateConstitution({
+      projectRoot: targetRoot,
+      stacks: profileRes.value.stack,
+      adapters: constitutionAdapters(),
+    });
+    const report = applyConstitution(repRes.value, constitution);
+    // The last report is evidence for context and status tools. Failing to
+    // record it is a warning: it must not change the verdict of this run.
+    const recorded = await recordLastVerify(targetRoot, report);
+    if (!recorded.ok) ctx.stderr(`kit verify: warning: ${recorded.error.message}\n`);
+    // The same run, as a privacy-safe learning event (ADR-0025 / roadmap Phase 6). Non-fatal.
+    const learned = await appendLearningEvent(
+      targetRoot,
+      learningEventFromReport(report, profileRes.value.stack, new Date()),
+    );
+    if (!learned.ok) ctx.stderr(`kit verify: warning: ${learned.error.message}\n`);
 
     // Optional strength stage (ADR-0022): `--strength` runs the mutation
     // tool under the profile's budget. Disabled-by-default stays honest —
@@ -123,6 +147,13 @@ function formatReportSummary(report: VerificationReport): string {
     const dur = c.durationMs !== undefined ? ` (${c.durationMs}ms)` : '';
     const cmdStr = c.command ? ` [${c.command.join(' ')}]` : '';
     lines.push(`  - ${c.id.padEnd(12)} ${c.status.toUpperCase()}${dur}${cmdStr}`);
+  }
+  if (report.rules && report.rules.length > 0) {
+    lines.push('Rules:');
+    for (const r of report.rules) {
+      lines.push(formatRuleResultLine(r));
+      lines.push(...formatViolationLines(r));
+    }
   }
   if (report.checks.length === 0) {
     // Zero checks usually means the profile's commands were not parsed.

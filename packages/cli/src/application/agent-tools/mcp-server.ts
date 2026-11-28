@@ -12,7 +12,14 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import {
   KitNextInputSchema,
   KitPhaseInputSchema,
+  KitProjectContextInputSchema,
+  KitRulesEvaluateInputSchema,
+  KitRulesExplainInputSchema,
+  KitRulesResolveInputSchema,
+  KitSearchInputSchema,
   KitStatusInputSchema,
+  KitVerificationStatusInputSchema,
+  KitLearningRecordInputSchema,
 } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../version.js';
 import { callAgentTool, type AgentToolContext } from './dispatch.js';
@@ -34,6 +41,51 @@ const TOOLS = [
     name: 'kit_status',
     description: 'The state of each task in a feature run: its phase and how many attempts it has had.',
     inputSchema: KitStatusInputSchema,
+  },
+  {
+    name: 'kit_rules_resolve',
+    description:
+      'The engineering rules that apply to the given repository-relative files, with the files each rule matched. Read-only.',
+    inputSchema: KitRulesResolveInputSchema,
+  },
+  {
+    name: 'kit_rules_evaluate',
+    description:
+      'Evaluate the project constitution (ADR-0023) over the given files, or the whole repository. Returns per-rule outcomes and the gate status. Read-only.',
+    inputSchema: KitRulesEvaluateInputSchema,
+  },
+  {
+    name: 'kit_project_context',
+    description:
+      'Task-scoped project context for the given files: applicable rules, the constitution gate, patterns, decision titles and the last verification. Read-only.',
+    inputSchema: KitProjectContextInputSchema,
+  },
+  {
+    name: 'kit_rules_explain',
+    description:
+      'One engineering rule: its statement, scope, where it came from in git history, and what it applies to. Read-only.',
+    inputSchema: KitRulesExplainInputSchema,
+  },
+  {
+    name: 'kit_adr_search',
+    description: 'Architecture decision records whose id or title matches the query. Read-only.',
+    inputSchema: KitSearchInputSchema,
+  },
+  {
+    name: 'kit_patterns_search',
+    description: 'Project design patterns whose id, name or problem matches the query. Read-only.',
+    inputSchema: KitSearchInputSchema,
+  },
+  {
+    name: 'kit_verification_status',
+    description: 'The most recent recorded kit verify report in this checkout, or null. Read-only.',
+    inputSchema: KitVerificationStatusInputSchema,
+  },
+  {
+    name: 'kit_learning_record',
+    description:
+      'Record one privacy-safe learning event: outcome, identifiers, repository paths and counts. Free text is refused by the schema. Writes to the kit state directory.',
+    inputSchema: KitLearningRecordInputSchema,
   },
 ] as const;
 

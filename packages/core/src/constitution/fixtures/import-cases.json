@@ -1,0 +1,102 @@
+[
+  {
+    "name": "static import of sibling not allowed",
+    "content": "import { x } from '@agentic-sdlc-kit/cli';",
+    "allow": [
+      "@agentic-sdlc-kit/contracts"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "allowed sibling subpath",
+    "content": "import type { A } from '@agentic-sdlc-kit/contracts/src/a';",
+    "allow": [
+      "@agentic-sdlc-kit/contracts"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "export-from of sibling",
+    "content": "export * from '@agentic-sdlc-kit/core';",
+    "allow": [
+      "@agentic-sdlc-kit/contracts"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "dynamic import of sibling",
+    "content": "const m = await import('@agentic-sdlc-kit/mod-sdk');",
+    "allow": [
+      "@agentic-sdlc-kit/contracts"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "dist import is forbidden even when package is allowed",
+    "content": "import d from '@agentic-sdlc-kit/core/dist/index.js';",
+    "allow": [
+      "@agentic-sdlc-kit/core"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "dist as nested segment",
+    "content": "import d from '@agentic-sdlc-kit/core/x/dist/y.js';",
+    "allow": [
+      "@agentic-sdlc-kit/core"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "testing import in non-test file",
+    "content": "import t from '@agentic-sdlc-kit/testing';",
+    "allow": [
+      "@agentic-sdlc-kit/contracts"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "testing import in test file is permitted",
+    "content": "import t from '@agentic-sdlc-kit/testing';",
+    "allow": [
+      "@agentic-sdlc-kit/contracts"
+    ],
+    "isTest": true
+  },
+  {
+    "name": "external and relative imports are ignored",
+    "content": "import y from 'yaml';\nimport './local.js';",
+    "allow": [],
+    "isTest": false
+  },
+  {
+    "name": "multi-line named import",
+    "content": "import {\n  a,\n  b\n} from '@agentic-sdlc-kit/cli';",
+    "allow": [
+      "@agentic-sdlc-kit/contracts"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "sibling-name prefix is not a subpath match",
+    "content": "import c from '@agentic-sdlc-kit/contractsX';",
+    "allow": [
+      "@agentic-sdlc-kit/contracts"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "import inside a comment is flagged by both (shared limitation)",
+    "content": "// import x from '@agentic-sdlc-kit/cli';",
+    "allow": [
+      "@agentic-sdlc-kit/contracts"
+    ],
+    "isTest": false
+  },
+  {
+    "name": "no allowed siblings (contracts package)",
+    "content": "import c from '@agentic-sdlc-kit/contracts';",
+    "allow": [],
+    "isTest": false
+  }
+]

@@ -52,3 +52,6 @@ export * from './evolution/index.js';
 
 // M36 agent execution surface (ADR-0019, ADR-0020):
 export * from './agent/index.js';
+
+// ADR-0023 engineering constitution surface:
+export * from './constitution/index.js';

@@ -45,32 +45,41 @@ enforcement migrate onto this model over time; patterns link via
 
 - **Blocking needs a deterministic check.** `mode: blocking` with
   `check.kind: guidance-only` is rejected. An LLM review can never block.
-- **Ratification.** `advisory` and `blocking` require `ratifiedIn` (a git
-  sha). `proposed` rules may only be `off` or `shadow`. Only `active`
-  rules may block.
+- **Lifecycle.** `proposed` rules may only be `off` or `shadow`. Only
+  `active` rules may block. The contract carries no approval field: a
+  commit cannot contain its own hash, so approval is recorded by Git
+  (merged PR, CODEOWNERS, branch protection), not by the rule file.
 - **Rule IDs** match `AREA-NAME-NNN` and are stable.
 - Everything is schema-versioned like every other contract.
 
 ### 3. Rules are files; approval is a reviewed commit
 
 Rules live in `.ai-kit/constitution/rules/*.yml` in the client repository.
-Approval is a PR touching that path (CODEOWNERS applies); git history is
-the audit trail. No bespoke approval UI or audit store in v1.
+Activation is a merged PR touching that path (CODEOWNERS and branch
+protection apply). `kit rules explain <id>` resolves the introducing commit
+from Git history. No bespoke approval UI, audit store, or `ratifiedIn`
+field in v1.
 
 ### 4. Ratchet via baseline
 
 A `Baseline` records violations that existed at adoption, keyed by
 `fingerprint = sha256(ruleId + path + normalized matched snippet)` — not
-line numbers, which change on unrelated edits. Only violations absent
-from the baseline can fail the gate. Removing entries is free; adding one
-requires an explicit, committed `kit rules baseline --accept`.
+line numbers, which change on unrelated edits. Each entry carries a `count`:
+identical violations in one file share a fingerprint, so the ratchet
+compares occurrence counts. A new copy beyond the baselined count fails the
+gate even though its fingerprint is already known. Removing entries is
+free; adding one or raising a count requires an explicit, committed
+`kit rules baseline --accept`.
 
 ### 5. Delegate analysis; core orchestrates
 
 Core never parses code. Each `check.kind` maps to one adapter:
 `import-boundary` (built in), `ast-grep` (structural, multi-language),
-`linter` (the client's ESLint/RuboCop/Ruff/…), `command`. A missing or
-crashing adapter is an **error result**: blocking rules fail closed,
+`linter` (`tool` restricted to the registry `eslint | rubocop | ruff |
+golangci-lint`), `command` (`commandId` resolved against the project's
+existing verification configuration: executable, args, timeout). Rules
+never carry argv; any extra argv key is stripped by the schema. A missing
+or crashing adapter is an **error result**: blocking rules fail closed,
 shadow rules report it. It is never a pass.
 
 ### 6. Scope hierarchy
@@ -107,13 +116,18 @@ boundary; docs must not claim otherwise.
 
 ## Honest limits
 
-- Ratified rules are only as good as their checks; `guidance-only` rules
-  inform the agent but prove nothing.
+- Rules are only as good as their checks; `guidance-only` rules inform the
+  agent but prove nothing.
+- Git proves who merged a rule, not that the rule is right. Review quality
+  depends on CODEOWNERS being set up in the client repository.
 - Fingerprints break when the matched snippet is reformatted; the
   normalizer must be conservative and is a tested adapter concern.
 - Declared-standards discovery misses conventions nobody wrote down.
 - This ADR adds a contract only; no resolver, adapter, CLI command, or
   verify integration exists yet.
+- Dry-run semantics: `kit onboard --dry-run` must write nothing; `kit
+  onboard` writes proposed rules and the baseline under `.ai-kit/`. Not yet
+  implemented.
 
 ## Alternatives considered
 
@@ -127,3 +141,12 @@ boundary; docs must not claim otherwise.
 - **LLM-judged blocking**: rejected (Decision 2).
 - **Inferred rules enabled on onboarding**: rejected — false positives
   on day one destroy trust.
+- **Arbitrary `argv` in command checks**: rejected — a rule would become an
+  execution path into client verification. Registered `commandId` instead.
+- **`ratifiedIn` git sha in the rule file**: rejected — self-referential;
+  the commit cannot contain its own hash. Git history is the record.
+- **Set-based baseline (fingerprint only)**: rejected — a duplicate
+  violation in the same file would be silently accepted.
+- **A fifth rule system / custom approval service / core AST engine /
+  automatic promotion of learned rules**: rejected — each would recreate the
+  fragmentation this ADR removes.

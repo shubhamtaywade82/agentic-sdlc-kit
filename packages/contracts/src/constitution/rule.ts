@@ -30,6 +30,16 @@ export const RuleSourceSchema = z.enum([
 ]);
 export type RuleSource = z.infer<typeof RuleSourceSchema>;
 
+// Adapter registry for linter checks. Adding a tool is a contract change,
+// not a rule-file edit: rules must not name arbitrary executables.
+export const LINTER_TOOLS = ['eslint', 'rubocop', 'ruff', 'golangci-lint'] as const;
+export const LinterToolSchema = z.enum(LINTER_TOOLS);
+export type LinterTool = z.infer<typeof LinterToolSchema>;
+
+// A command check references an ID that the project's existing verification
+// configuration defines (executable, args, timeout). Rules never carry argv.
+export const COMMAND_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
+
 // Core never parses code itself; each kind maps to exactly one adapter.
 export const RuleCheckSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -39,8 +49,11 @@ export const RuleCheckSchema = z.discriminatedUnion('kind', [
     deny: z.array(z.string()).default([]),
   }),
   z.object({ kind: z.literal('ast-grep'), ruleFile: z.string().min(1) }),
-  z.object({ kind: z.literal('linter'), tool: z.string().min(1), ruleId: z.string().min(1) }),
-  z.object({ kind: z.literal('command'), argv: z.array(z.string().min(1)).min(1) }),
+  z.object({ kind: z.literal('linter'), tool: LinterToolSchema, ruleId: z.string().min(1) }),
+  z.object({
+    kind: z.literal('command'),
+    commandId: z.string().regex(COMMAND_ID_PATTERN, 'commandId must be kebab-case'),
+  }),
   z.object({ kind: z.literal('guidance-only') }),
 ]);
 export type RuleCheck = z.infer<typeof RuleCheckSchema>;
@@ -77,8 +90,6 @@ export const EngineeringRuleSchema = z
     confidence: z.number().min(0).max(1),
     evidence: z.array(EvidenceRefSchema).default([]),
     owner: z.string().min(1),
-    // Commit that ratified the rule; git history is the audit trail.
-    ratifiedIn: z.string().regex(GIT_SHA, 'ratifiedIn must be a git sha').optional(),
     patternId: z.string().optional(),
     supersedes: z.array(z.string()).default([]),
   })
@@ -87,9 +98,6 @@ export const EngineeringRuleSchema = z
       ctx.addIssue({ code: z.ZodIssueCode.custom, message, path });
     if (rule.mode === 'blocking' && rule.check.kind === 'guidance-only') {
       fail('blocking requires a deterministic check', ['check']);
-    }
-    if ((rule.mode === 'blocking' || rule.mode === 'advisory') && !rule.ratifiedIn) {
-      fail(`${rule.mode} mode requires ratification (ratifiedIn)`, ['ratifiedIn']);
     }
     if (rule.status === 'proposed' && rule.mode !== 'off' && rule.mode !== 'shadow') {
       fail('proposed rules may only run in off or shadow mode', ['mode']);
@@ -109,6 +117,9 @@ export const BaselineEntrySchema = z.object({
   // sha256(ruleId + path + normalized matched snippet): stable across
   // unrelated edits, unlike a line number.
   fingerprint: z.string().regex(/^[0-9a-f]{64}$/, 'fingerprint must be sha256 hex'),
+  // Identical violations share a fingerprint; the ratchet compares occurrence
+  // counts so a new copy in the same file is not treated as accepted.
+  count: z.number().int().positive().default(1),
 });
 export type BaselineEntry = z.infer<typeof BaselineEntrySchema>;
 

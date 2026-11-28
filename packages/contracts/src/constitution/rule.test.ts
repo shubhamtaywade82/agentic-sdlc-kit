@@ -27,7 +27,6 @@ function rule(overrides: Record<string, unknown> = {}) {
     source: 'human',
     confidence: 1,
     owner: 'architecture',
-    ratifiedIn: SHA,
     ...overrides,
   };
 }
@@ -43,7 +42,7 @@ function baseline(overrides: Record<string, unknown> = {}) {
 }
 
 describe('EngineeringRuleSchema', () => {
-  it('accepts a ratified blocking import-boundary rule and applies defaults', () => {
+  it('accepts a blocking import-boundary rule and applies defaults', () => {
     const parsed = EngineeringRuleSchema.parse(rule());
     expect(parsed.evidence).toEqual([]);
     expect(parsed.supersedes).toEqual([]);
@@ -55,21 +54,21 @@ describe('EngineeringRuleSchema', () => {
     expect(res.success).toBe(false);
   });
 
+  it('does not carry approval metadata: ratifiedIn is not part of the contract', () => {
+    const parsed = EngineeringRuleSchema.parse(rule({ ratifiedIn: 'abc1234' }));
+    expect('ratifiedIn' in parsed).toBe(false);
+  });
+
   it('accepts guidance-only in shadow mode', () => {
     const res = EngineeringRuleSchema.safeParse(
-      rule({ check: { kind: 'guidance-only' }, mode: 'shadow', status: 'proposed', ratifiedIn: undefined }),
+      rule({ check: { kind: 'guidance-only' }, mode: 'shadow', status: 'proposed' }),
     );
     expect(res.success).toBe(true);
   });
 
-  it.each(['advisory', 'blocking'])('rejects %s without ratifiedIn', (mode) => {
-    const res = EngineeringRuleSchema.safeParse(rule({ mode, ratifiedIn: undefined }));
-    expect(res.success).toBe(false);
-  });
-
-  it('allows shadow without ratification', () => {
-    const res = EngineeringRuleSchema.safeParse(rule({ mode: 'shadow', ratifiedIn: undefined }));
-    expect(res.success).toBe(true);
+  it('allows advisory and blocking for an active rule without any approval field', () => {
+    expect(EngineeringRuleSchema.safeParse(rule({ mode: 'advisory' })).success).toBe(true);
+    expect(EngineeringRuleSchema.safeParse(rule({ mode: 'blocking' })).success).toBe(true);
   });
 
   it.each(['advisory', 'blocking'])('rejects a proposed rule in %s mode', (mode) => {
@@ -104,8 +103,7 @@ describe('EngineeringRuleSchema', () => {
     expect(EngineeringRuleSchema.safeParse(rule({ confidence: -0.1 })).success).toBe(false);
   });
 
-  it('rejects a non-sha ratifiedIn and evidence revision', () => {
-    expect(EngineeringRuleSchema.safeParse(rule({ ratifiedIn: 'main' })).success).toBe(false);
+  it('rejects a non-sha evidence revision', () => {
     const bad = rule({ evidence: [{ path: 'a.ts', revision: 'HEAD' }] });
     expect(EngineeringRuleSchema.safeParse(bad).success).toBe(false);
   });
@@ -119,9 +117,32 @@ describe('EngineeringRuleSchema', () => {
     expect(EngineeringRuleSchema.safeParse(rule({ schemaVersion: 2 })).success).toBe(false);
   });
 
-  it('requires argv for command checks', () => {
-    const res = EngineeringRuleSchema.safeParse(rule({ check: { kind: 'command', argv: [] } }));
-    expect(res.success).toBe(false);
+  it('accepts a command check that references a registered commandId', () => {
+    const res = EngineeringRuleSchema.safeParse(rule({ check: { kind: 'command', commandId: 'rails-rspec' } }));
+    expect(res.success).toBe(true);
+  });
+
+  it.each(['bundle exec rspec', 'Rails_RSpec', '../bin/x', '', '/usr/bin/rm'])(
+    'rejects command check id %p (must be a kebab-case registered id)',
+    (commandId) => {
+      const res = EngineeringRuleSchema.safeParse(rule({ check: { kind: 'command', commandId } }));
+      expect(res.success).toBe(false);
+    },
+  );
+
+  it('strips smuggled argv from a command check, so rules cannot carry executables', () => {
+    const res = EngineeringRuleSchema.safeParse(
+      rule({ check: { kind: 'command', commandId: 'rails-rspec', argv: ['rm', '-rf', '/'] } }),
+    );
+    expect(res.success).toBe(true);
+    expect(res.success && 'argv' in res.data.check).toBe(false);
+  });
+
+  it('accepts only registered linter tools', () => {
+    const ok = rule({ check: { kind: 'linter', tool: 'rubocop', ruleId: 'Style/Foo' } });
+    expect(EngineeringRuleSchema.safeParse(ok).success).toBe(true);
+    const bad = rule({ check: { kind: 'linter', tool: 'curl', ruleId: 'x' } });
+    expect(EngineeringRuleSchema.safeParse(bad).success).toBe(false);
   });
 });
 
@@ -139,7 +160,14 @@ describe('BaselineSchema', () => {
     expect(BaselineSchema.safeParse(bad).success).toBe(false);
   });
 
-  it('rejects duplicate rule+fingerprint entries', () => {
+  it('defaults occurrence count to 1 and rejects non-positive counts', () => {
+    const parsed = BaselineSchema.parse(baseline());
+    expect(parsed.entries[0]?.count).toBe(1);
+    const zero = baseline({ entries: [{ ruleId: 'ARCH-CORE-001', path: 'a.ts', fingerprint: FP, count: 0 }] });
+    expect(BaselineSchema.safeParse(zero).success).toBe(false);
+  });
+
+  it('rejects duplicate rule+fingerprint entries (use count instead)', () => {
     const entry = { ruleId: 'ARCH-CORE-001', path: 'a.ts', fingerprint: FP };
     expect(BaselineSchema.safeParse(baseline({ entries: [entry, entry] })).success).toBe(false);
   });

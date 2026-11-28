@@ -29,3 +29,4 @@ export * from './host.js';
 export * from './context.js';
 export * from './learning.js';
 export * from './bench.js';
+export * from './routing.js';

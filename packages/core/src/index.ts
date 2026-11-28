@@ -31,3 +31,4 @@ export * from './onboard/index.js';
 export * from './context/index.js';
 export * from './bench/index.js';
 export * from './measured-routing/index.js';
+export * from './execution/index.js';

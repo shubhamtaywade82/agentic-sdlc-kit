@@ -8,6 +8,8 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { decideExecution, parseExecutionProfile, runtimeProbeArgv, type RuntimeProbe } from '@agentic-sdlc-kit/core';
+import type { ExecutionProfile } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../application/version.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -49,12 +51,46 @@ export const doctorCommand: Command = {
     const profile = await checkProfile(ctx.cwd);
     lines.push(`  profile        ${profile.msg}  [${profile.status}]`);
 
+    // Execution isolation (roadmap Phase 8). Only a declared profile is checked: a project without
+    // one is unaffected. A profile that requires isolation and cannot get it fails the doctor.
+    const execution = await checkExecution(ctx.cwd);
+    if (execution.failed) healthy = false;
+    lines.push(`  isolation      ${execution.msg}  [${execution.status}]`);
+
     lines.push('');
     lines.push(healthy ? 'Status: healthy' : 'Status: issues found');
     ctx.stdout(lines.join('\n') + '\n');
     return { exitCode: healthy ? 0 : 2 };
   },
 };
+
+async function checkExecution(cwd: string): Promise<{ msg: string; status: 'ok' | 'info' | 'FAIL'; failed: boolean }> {
+  let text: string;
+  try {
+    text = await fs.readFile(path.join(cwd, '.ai-kit', 'execution.yml'), 'utf8');
+  } catch {
+    return { msg: 'no execution profile declared (host execution)', status: 'info', failed: false };
+  }
+  const parsed = parseExecutionProfile(text);
+  if (!parsed.ok) return { msg: `execution profile invalid: ${parsed.error}`, status: 'FAIL', failed: true };
+  const probe = await probeRuntime(parsed.value);
+  const decision = decideExecution(parsed.value, probe);
+  if (!decision.ok) return { msg: decision.reason, status: 'FAIL', failed: true };
+  return { msg: decision.reason, status: 'ok', failed: false };
+}
+
+async function probeRuntime(profile: ExecutionProfile): Promise<RuntimeProbe | null> {
+  if (profile.kind !== 'container') return null;
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const argv = runtimeProbeArgv(profile.container.runtime);
+  try {
+    const { stdout } = await promisify(execFile)(argv[0] as string, argv.slice(1), { timeout: 15_000 });
+    return { reachable: stdout.trim().length > 0, detail: `daemon ${stdout.trim() || 'returned no version'}` };
+  } catch (cause) {
+    return { reachable: false, detail: cause instanceof Error ? cause.message.split('\n')[0] ?? 'probe failed' : 'probe failed' };
+  }
+}
 
 async function findExecutable(name: string): Promise<string | null> {
   const { execFileSync } = await import('node:child_process');

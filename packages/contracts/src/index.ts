@@ -64,3 +64,6 @@ export * from './context/index.js';
 
 // Agent regression benchmark (roadmap Phase 5, #46):
 export * from './benchmark/index.js';
+
+// Per-run execution isolation (roadmap Phase 8, #49):
+export * from './execution/index.js';

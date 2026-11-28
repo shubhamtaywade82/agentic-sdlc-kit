@@ -3,7 +3,11 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { onboardCommand } from './onboard.js';
+
+const execFileAsync = promisify(execFile);
 import type { CommandContext } from './types.js';
 
 function ctx(argv: string[], cwd: string): CommandContext & { out: string[]; err: string[] } {
@@ -22,11 +26,30 @@ afterEach(async () => {
 });
 
 describe('kit onboard', () => {
-  it('refuses to run without --dry-run', async () => {
+  it('without --dry-run refuses outside git and writes nothing', async () => {
     const c = ctx([], root);
-    expect((await onboardCommand.run(c)).exitCode).toBe(2);
-    expect(c.err.join('')).toContain('only --dry-run is available');
+    expect((await onboardCommand.run(c)).exitCode).toBe(1);
+    expect(c.err.join('')).toContain('git revision');
     await expect(fs.access(path.join(root, '.ai-kit'))).rejects.toThrow();
+  });
+
+  it('without --dry-run inside git adds proposed rules and a baseline', async () => {
+    await execFileAsync('git', ['init', '-q'], { cwd: root });
+    await execFileAsync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'add', '-A'], { cwd: root });
+    await execFileAsync(
+      'git',
+      ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'init'],
+      { cwd: root },
+    );
+    const c = ctx([], root);
+    expect((await onboardCommand.run(c)).exitCode).toBe(0);
+    const text = c.out.join('');
+    expect(text).toContain('proposed rules added');
+    expect(text).toContain('Rules written:        ONB-AGENT-001');
+    const rule = await fs.readFile(path.join(root, '.ai-kit', 'constitution', 'rules', 'ONB-AGENT-001.yml'), 'utf8');
+    expect(rule).toContain('mode: off');
+    expect(rule).toContain('status: proposed');
+    await expect(fs.access(path.join(root, '.ai-kit', 'constitution', 'baseline.json'))).resolves.toBeUndefined();
   });
 
   it('--dry-run prints the report and states that nothing was written', async () => {

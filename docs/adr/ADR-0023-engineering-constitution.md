@@ -148,16 +148,23 @@ Known differences and limits:
   It is read-only: the report's `filesWritten` is the literal 0, a test
   snapshots the tree before and after, and symlinks and oversized files are
   not read. JS/TS configs are reported as not parsed, never executed.
-- Not implemented: `kit onboard` without `--dry-run` (writing proposed rules
-  and a baseline; refused today), the learning loop, organization scope, and
-  the ratchet-down workflow beyond the stale count reported in `detail`.
+- `kit onboard` (write mode): adds one `proposed` rule per declared candidate
+  under `.ai-kit/constitution/rules/`, with `mode: off` and a `guidance-only`
+  check, so nothing is enforced until a person changes the mode. Each rule
+  records `origin` (candidate id, path, line). Writes are additive: a re-run
+  reuses existing ids, never overwrites a rule file or an existing baseline,
+  and reports proposals whose candidate disappeared as stale. Every rule is
+  validated and its YAML re-parsed before any file is written. The baseline is
+  pinned to the git revision at HEAD, so the command requires a commit.
+- Not implemented: the learning loop, organization scope, and the
+  ratchet-down workflow beyond the stale count reported in `detail`.
 
 ## Sequencing
 
 1. Dogfood: express `check-architecture.ts` as `import-boundary` rules;
    `kit verify` evaluates them. Done; see Implementation status.
-2. `kit onboard --dry-run` harvesting declared standards. Done (dry run
-   only). Writing proposed rules and the baseline is next.
+2. `kit onboard`: harvests declared standards (`--dry-run` reports them) and
+   writes proposed rules plus the baseline. Done.
 3. `RuleResolver` feeding `kit next` / MCP (fills `advisoryLessons`).
 4. `ast-grep` and `linter` adapters.
 5. Learning loop (after #46/#47); reconcile the two memory models.

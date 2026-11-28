@@ -92,6 +92,15 @@ export const EngineeringRuleSchema = z
     owner: z.string().min(1),
     patternId: z.string().optional(),
     supersedes: z.array(z.string()).default([]),
+    // Provenance for rules proposed by `kit onboard`: which candidate produced
+    // the rule. Lets a re-run reuse the rule id instead of minting a duplicate.
+    origin: z
+      .object({
+        candidateId: z.string().min(1),
+        path: z.string().min(1),
+        line: z.number().int().positive().optional(),
+      })
+      .optional(),
   })
   .superRefine((rule, ctx) => {
     const fail = (message: string, path: string[]): void =>

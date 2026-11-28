@@ -1,23 +1,41 @@
 // packages/cli/src/commands/onboard.ts
 //
-// `kit onboard [path] --dry-run [--json]` (ADR-0023 §7).
-// Reports the standards a repository already declares. Only --dry-run exists:
-// writing proposed rules and a baseline is not implemented, so a run without
-// --dry-run is refused rather than guessed at.
+// `kit onboard [path] [--dry-run] [--json]` (ADR-0023 §7).
+// Reports the standards a repository already declares (--dry-run writes
+// nothing). Without --dry-run it adds proposed rules under .ai-kit/constitution
+// and records the baseline at the current git revision. It never overwrites.
 
 import path from 'node:path';
-import { runOnboardDryRun } from '@agentic-sdlc-kit/core';
-import type { OnboardReport } from '@agentic-sdlc-kit/contracts';
+import { runOnboardDryRun, writeOnboardProposals } from '@agentic-sdlc-kit/core';
+import type { OnboardReport, OnboardWriteResult } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
-const HELP = `Usage: kit onboard [path] --dry-run [--json]
+const HELP = `Usage: kit onboard [path] [--dry-run] [--json]
 
   --dry-run   Report the standards this repository already declares. Writes nothing.
-  --json      Emit the onboarding report as JSON.
+  (default)   Add proposed rules to .ai-kit/constitution/rules and, if none exists,
+              write the baseline pinned to the current git revision. Existing
+              rules and baseline are never overwritten. Requires a git commit.
+  --json      Emit the result as JSON.
 
-Without --dry-run this command is refused: writing proposed rules and a
-baseline is not implemented yet.
+Proposed rules are status "proposed" and mode "off": they affect nothing until
+a person reviews them and changes their mode.
 `;
+
+function renderWriteResult(result: OnboardWriteResult): string {
+  const list = (ids: readonly string[]): string => (ids.length > 0 ? ids.join(', ') : 'none');
+  return [
+    'Onboarding write: proposed rules added under .ai-kit/constitution/rules.',
+    `Revision:             ${result.revision}`,
+    `Rules written:        ${list(result.rulesWritten)}`,
+    `Already proposed:     ${list(result.rulesAlreadyProposed)}`,
+    `Stale proposals:      ${list(result.staleProposals)}`,
+    `Baseline:             ${result.baseline.status} (${result.baseline.entries} accepted entr${result.baseline.entries === 1 ? 'y' : 'ies'})`,
+    '',
+    'Review the proposed rules, then change their mode (shadow, advisory or blocking) to enforce them.',
+    '',
+  ].join('\n');
+}
 
 function list(values: readonly string[]): string {
   return values.length > 0 ? values.join(', ') : 'none detected';
@@ -75,30 +93,37 @@ export function renderOnboardReport(report: OnboardReport): string {
   ].join('\n');
 }
 
+async function runDryRun(ctx: CommandContext, target: string, json: boolean): Promise<CommandResult> {
+  const result = await runOnboardDryRun(target);
+  if (!result.ok) {
+    ctx.stderr(`kit onboard: ${result.error.message}\n`);
+    return { exitCode: 1, message: result.error.message };
+  }
+  ctx.stdout(json ? `${JSON.stringify(result.value, null, 2)}\n` : renderOnboardReport(result.value));
+  return { exitCode: 0 };
+}
+
+async function runWrite(ctx: CommandContext, target: string, json: boolean): Promise<CommandResult> {
+  const result = await writeOnboardProposals(target);
+  if (!result.ok) {
+    ctx.stderr(`kit onboard: ${result.error.message}\n`);
+    return { exitCode: 1, message: result.error.message };
+  }
+  ctx.stdout(json ? `${JSON.stringify(result.value, null, 2)}\n` : renderWriteResult(result.value));
+  return { exitCode: 0 };
+}
+
 export const onboardCommand: Command = {
   name: 'onboard',
-  summary: 'Report the standards a repository already declares (dry run only).',
+  summary: 'Report declared standards (--dry-run) or add proposed rules and a baseline.',
   async run(ctx: CommandContext): Promise<CommandResult> {
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
       ctx.stdout(HELP);
       return { exitCode: 0 };
     }
-    if (!ctx.argv.includes('--dry-run')) {
-      const message = 'kit onboard: only --dry-run is available; writing proposed rules is not implemented yet';
-      ctx.stderr(`${message}\n`);
-      return { exitCode: 2, message };
-    }
     const target = path.resolve(ctx.cwd, ctx.argv.find((a) => !a.startsWith('-')) ?? '.');
-    const result = await runOnboardDryRun(target);
-    if (!result.ok) {
-      ctx.stderr(`kit onboard: ${result.error.message}\n`);
-      return { exitCode: 1, message: result.error.message };
-    }
-    ctx.stdout(
-      ctx.argv.includes('--json')
-        ? `${JSON.stringify(result.value, null, 2)}\n`
-        : renderOnboardReport(result.value),
-    );
-    return { exitCode: 0 };
+    const json = ctx.argv.includes('--json');
+    if (ctx.argv.includes('--dry-run')) return runDryRun(ctx, target, json);
+    return runWrite(ctx, target, json);
   },
 };

@@ -73,3 +73,22 @@ export const OnboardReportSchema = z.object({
   notes: z.array(OnboardNoteSchema),
 });
 export type OnboardReport = z.infer<typeof OnboardReportSchema>;
+
+// Result of `kit onboard` (write mode). A write is pinned to a git revision so
+// the adoption point is auditable. Rules are only added, never overwritten.
+export const OnboardWriteResultSchema = z.object({
+  schemaVersion: z.literal(ONBOARD_REPORT_SCHEMA_VERSION),
+  mode: z.literal('write'),
+  revision: z.string().regex(/^[0-9a-f]{40}$/),
+  rulesWritten: z.array(z.string().min(1)),
+  // Candidates that already have a proposed rule from an earlier run.
+  rulesAlreadyProposed: z.array(z.string().min(1)),
+  // Proposed rules whose candidate no longer appears in the sources. They are
+  // left in place for a human to retire.
+  staleProposals: z.array(z.string().min(1)),
+  baseline: z.object({
+    status: z.enum(['written', 'kept-existing']),
+    entries: z.number().int().nonnegative(),
+  }),
+});
+export type OnboardWriteResult = z.infer<typeof OnboardWriteResultSchema>;

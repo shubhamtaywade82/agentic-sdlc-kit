@@ -8,6 +8,7 @@
 import path from 'node:path';
 import { runOnboardDryRun, writeOnboardProposals } from '@agentic-sdlc-kit/core';
 import type { OnboardReport, OnboardWriteResult } from '@agentic-sdlc-kit/contracts';
+import { constitutionAdapters } from '../application/rule-adapters/index.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const HELP = `Usage: kit onboard [path] [--dry-run] [--json]
@@ -120,7 +121,7 @@ async function runDryRun(ctx: CommandContext, target: string, json: boolean): Pr
 }
 
 async function runWrite(ctx: CommandContext, target: string, json: boolean): Promise<CommandResult> {
-  const result = await writeOnboardProposals(target);
+  const result = await writeOnboardProposals(target, { adapters: constitutionAdapters() });
   if (!result.ok) {
     ctx.stderr(`kit onboard: ${result.error.message}\n`);
     return { exitCode: 1, message: result.error.message };

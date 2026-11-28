@@ -41,6 +41,13 @@ export type LinterTool = z.infer<typeof LinterToolSchema>;
 export const COMMAND_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
 // Core never parses code itself; each kind maps to exactly one adapter.
+// A repository-relative path: no absolute paths, drive letters, backslashes or traversal.
+// Rules reference files, so a rule can never reach outside the project it belongs to.
+export function isRepoRelativePath(p: string): boolean {
+  if (p.length === 0 || p.startsWith('/') || /^[A-Za-z]:/.test(p) || p.includes('\\')) return false;
+  return !p.split('/').some((segment) => segment === '..');
+}
+
 export const RuleCheckSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('import-boundary'),
@@ -48,7 +55,10 @@ export const RuleCheckSchema = z.discriminatedUnion('kind', [
     allow: z.array(z.string()),
     deny: z.array(z.string()).default([]),
   }),
-  z.object({ kind: z.literal('ast-grep'), ruleFile: z.string().min(1) }),
+  z.object({
+    kind: z.literal('ast-grep'),
+    ruleFile: z.string().min(1).refine(isRepoRelativePath, 'ruleFile must be repository-relative, without traversal'),
+  }),
   z.object({ kind: z.literal('linter'), tool: LinterToolSchema, ruleId: z.string().min(1) }),
   z.object({
     kind: z.literal('command'),

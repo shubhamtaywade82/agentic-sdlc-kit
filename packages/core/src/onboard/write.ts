@@ -24,6 +24,7 @@ import {
   type Result,
 } from '@agentic-sdlc-kit/contracts';
 import { evaluateConstitution } from '../constitution/evaluate.js';
+import type { AdapterRegistry } from '../constitution/adapters.js';
 import { draftBaselineEntries } from '../constitution/baseline-draft.js';
 import { loadBaseline, writeBaseline } from '../constitution/baseline.js';
 import { profileStacks } from '../constitution/profile-stacks.js';
@@ -87,7 +88,10 @@ async function baselineStatus(
  * adoption baseline. Returns an error, and writes nothing, when the repository
  * has no git revision or its existing constitution is invalid.
  */
-export async function writeOnboardProposals(projectRoot: string): Promise<Result<OnboardWriteResult>> {
+export async function writeOnboardProposals(
+  projectRoot: string,
+  options: { readonly adapters?: AdapterRegistry } = {},
+): Promise<Result<OnboardWriteResult>> {
   const report = await runOnboardDryRun(projectRoot);
   if (!report.ok) return report;
   const revision = report.value.revision;
@@ -107,6 +111,7 @@ export async function writeOnboardProposals(projectRoot: string): Promise<Result
     projectRoot,
     stacks: await profileStacks(projectRoot),
     ignoreBaseline: true,
+    ...(options.adapters !== undefined ? { adapters: options.adapters } : {}),
   });
   if (!evaluation.ok) return evaluation;
   const entries = draftBaselineEntries(evaluation.value.results);

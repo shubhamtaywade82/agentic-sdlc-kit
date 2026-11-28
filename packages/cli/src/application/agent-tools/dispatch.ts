@@ -34,6 +34,8 @@ import {
   runTddPhase,
 } from '@agentic-sdlc-kit/core';
 
+import { constitutionAdapters } from '../rule-adapters/index.js';
+
 const SEARCH_LIMIT = 25;
 
 function matches(query: string | undefined, fields: readonly string[]): boolean {
@@ -124,7 +126,12 @@ async function kitRulesEvaluate(input: unknown, ctx: AgentToolContext): Promise<
     if (!listed.ok) return fail(listed.error.message);
     files = listed.value;
   }
-  const evaluation = await evaluateConstitution({ projectRoot: ctx.projectRoot, stacks, files });
+  const evaluation = await evaluateConstitution({
+    projectRoot: ctx.projectRoot,
+    stacks,
+    files,
+    adapters: constitutionAdapters(),
+  });
   if (!evaluation.ok) return fail(evaluation.error.message);
   return { ok: true, value: evaluation.value };
 }
@@ -132,7 +139,7 @@ async function kitRulesEvaluate(input: unknown, ctx: AgentToolContext): Promise<
 async function kitProjectContext(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
   const parsed = KitProjectContextInputSchema.safeParse(input);
   if (!parsed.success) return fail(`invalid input for kit_project_context: ${parsed.error.message}`);
-  const res = await projectContext(ctx.projectRoot, parsed.data);
+  const res = await projectContext(ctx.projectRoot, { ...parsed.data, adapters: constitutionAdapters() });
   return res.ok ? { ok: true, value: res.value } : fail(res.error.message);
 }
 

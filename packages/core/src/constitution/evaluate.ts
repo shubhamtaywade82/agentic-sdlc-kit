@@ -10,23 +10,24 @@
 //   - A rule whose checker is missing or cannot read its inputs yields a
 //     non-passing outcome, never `passed`.
 
-import path from 'node:path';
-import { promises as fs } from 'node:fs';
 import {
-  Errors,
-  err,
   ok,
   rollupRuleGate,
   type BaselineEntry,
   type EngineeringRule,
   type GateStatus,
   type Result,
-  type RuleCheck,
   type RuleOutcome,
   type RuleResult,
 } from '@agentic-sdlc-kit/contracts';
 import { applyRatchet } from './ratchet.js';
-import { checkImportBoundary, type SourceFile } from './import-boundary.js';
+import {
+  builtinAdapters,
+  DEFAULT_ADAPTER_MAX_OUTPUT_BYTES,
+  DEFAULT_ADAPTER_TIMEOUT_MS,
+  type AdapterRegistry,
+  type AdapterRequest,
+} from './adapters.js';
 import { loadBaseline } from './baseline.js';
 import { loadRules } from './rule-loader.js';
 import { listRepoFiles } from './repo-files.js';
@@ -39,24 +40,16 @@ export interface EvaluateConstitutionInput {
   readonly files?: readonly string[];
   /** Treat every current violation as new. Used to draft a baseline. */
   readonly ignoreBaseline?: boolean;
+  /** Check-kind adapters. Defaults to the built-in import-boundary adapter only. */
+  readonly adapters?: AdapterRegistry;
+  readonly adapterTimeoutMs?: number;
+  readonly adapterMaxOutputBytes?: number;
 }
 
 export interface ConstitutionEvaluation {
   readonly rulesDirPresent: boolean;
   readonly results: readonly RuleResult[];
   readonly gate: GateStatus;
-}
-
-async function readSources(root: string, files: readonly string[]): Promise<Result<SourceFile[]>> {
-  const out: SourceFile[] = [];
-  for (const file of files) {
-    try {
-      out.push({ path: file, content: await fs.readFile(path.join(root, file), 'utf8') });
-    } catch (cause) {
-      return err(Errors.internal(`cannot read ${file} for rule evaluation`, { file }, cause));
-    }
-  }
-  return ok(out);
 }
 
 function unevaluated(rule: EngineeringRule, outcome: RuleOutcome, detail: string): RuleResult {
@@ -84,36 +77,33 @@ function ratchetResult(
   };
 }
 
-async function evaluateImportBoundary(
-  root: string,
-  rule: EngineeringRule,
-  check: Extract<RuleCheck, { kind: 'import-boundary' }>,
-  files: readonly string[],
-  baseline: readonly BaselineEntry[],
-): Promise<RuleResult> {
-  const sources = await readSources(root, files);
-  if (!sources.ok) return unevaluated(rule, 'adapter-error', sources.error.message);
-  return ratchetResult(rule, checkImportBoundary(rule, check, sources.value), baseline);
-}
-
 async function evaluateRule(
-  root: string,
+  input: EvaluateConstitutionInput,
   rule: EngineeringRule,
   matchedFiles: readonly string[],
   baseline: readonly BaselineEntry[],
 ): Promise<RuleResult> {
-  switch (rule.check.kind) {
-    case 'import-boundary':
-      return evaluateImportBoundary(root, rule, rule.check, matchedFiles, baseline);
-    case 'guidance-only':
-      return unevaluated(rule, 'not-evaluated', 'guidance-only rules have no deterministic check');
-    default:
-      return unevaluated(
-        rule,
-        'adapter-unavailable',
-        `no adapter for check kind "${rule.check.kind}" in this kit version`,
-      );
+  if (rule.check.kind === 'guidance-only') {
+    return unevaluated(rule, 'not-evaluated', 'guidance-only rules have no deterministic check');
   }
+  const adapter = (input.adapters ?? builtinAdapters()).get(rule.check.kind);
+  if (adapter === undefined) {
+    return unevaluated(
+      rule,
+      'adapter-unavailable',
+      `no adapter for check kind "${rule.check.kind}" is registered in this kit`,
+    );
+  }
+  const request: AdapterRequest = {
+    projectRoot: input.projectRoot,
+    rule,
+    files: matchedFiles,
+    timeoutMs: input.adapterTimeoutMs ?? DEFAULT_ADAPTER_TIMEOUT_MS,
+    maxOutputBytes: input.adapterMaxOutputBytes ?? DEFAULT_ADAPTER_MAX_OUTPUT_BYTES,
+  };
+  const output = await adapter.run(request);
+  if (!output.ok) return unevaluated(rule, output.outcome, output.detail);
+  return ratchetResult(rule, output.violations, baseline);
 }
 
 async function filesFor(input: EvaluateConstitutionInput): Promise<Result<readonly string[]>> {
@@ -149,7 +139,7 @@ export async function evaluateConstitution(
   const results: RuleResult[] = [];
   for (const entry of resolved.value) {
     results.push(
-      await evaluateRule(input.projectRoot, entry.rule, entry.matchedFiles, baseline.value.entries),
+      await evaluateRule(input, entry.rule, entry.matchedFiles, baseline.value.entries),
     );
   }
   return ok({ rulesDirPresent: true, results, gate: rollupRuleGate(results) });

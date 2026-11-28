@@ -9,6 +9,7 @@ import { projectContext } from '@agentic-sdlc-kit/core';
 import type { ProjectContext } from '@agentic-sdlc-kit/contracts';
 import { ProjectContextSchema } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
+import { constitutionAdapters } from '../application/rule-adapters/index.js';
 
 function flagList(argv: readonly string[], name: string): string[] | undefined {
   const i = argv.indexOf(name);
@@ -45,6 +46,7 @@ export const contextCommand: Command = {
     const result = await projectContext(path.resolve(ctx.cwd), {
       files: flagList(ctx.argv, '--files'),
       stacks: flagList(ctx.argv, '--stack'),
+      adapters: constitutionAdapters(),
     });
     if (!result.ok) {
       ctx.stderr(`kit context: ${result.error.message}\n`);

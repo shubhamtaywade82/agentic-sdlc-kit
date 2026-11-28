@@ -16,3 +16,4 @@ export * from './baseline-diff.js';
 export * from './explain.js';
 export * from './pattern-loader.js';
 export * from './last-verify.js';
+export * from './adapters.js';

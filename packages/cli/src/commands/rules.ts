@@ -37,6 +37,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
 import { formatRuleResultLine, formatViolationLines } from './rules-format.js';
+import { constitutionAdapters } from '../application/rule-adapters/index.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -125,7 +126,7 @@ function printEvaluation(ctx: CommandContext, evaluation: ConstitutionEvaluation
 
 async function runEvaluate(ctx: CommandContext, root: string): Promise<CommandResult> {
   const stacks = csv(flagValue(ctx.argv, '--stack')) ?? (await profileStacks(root));
-  const evaluation = await evaluateConstitution({ projectRoot: root, stacks });
+  const evaluation = await evaluateConstitution({ projectRoot: root, stacks, adapters: constitutionAdapters() });
   if (!evaluation.ok) return fail(ctx, evaluation.error.message);
   printEvaluation(ctx, evaluation.value, ctx.argv.includes('--json'));
   return { exitCode: evaluation.value.gate === 'passed' ? 0 : 1 };
@@ -152,7 +153,7 @@ function diffLines(diff: Pick<BaselineDiff, 'added' | 'removed' | 'changed'>): s
 
 async function runBaseline(ctx: CommandContext, root: string): Promise<CommandResult> {
   const stacks = csv(flagValue(ctx.argv, '--stack')) ?? (await profileStacks(root));
-  const evaluation = await evaluateConstitution({ projectRoot: root, stacks, ignoreBaseline: true });
+  const evaluation = await evaluateConstitution({ projectRoot: root, stacks, ignoreBaseline: true, adapters: constitutionAdapters() });
   if (!evaluation.ok) return fail(ctx, evaluation.error.message);
   const proposed = draftBaselineEntries(evaluation.value.results);
   const current = await loadBaseline(root);

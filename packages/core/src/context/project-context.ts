@@ -13,6 +13,7 @@ import { err, ok, type ProjectContext, type Result } from '@agentic-sdlc-kit/con
 import { parseProfileYaml } from '../project-profile/index.js';
 import type { ProjectProfile } from '@agentic-sdlc-kit/contracts';
 import { evaluateConstitution } from '../constitution/evaluate.js';
+import type { AdapterRegistry } from '../constitution/adapters.js';
 import { loadPatterns } from '../constitution/pattern-loader.js';
 import { readLastVerify } from '../constitution/last-verify.js';
 import { loadRules } from '../constitution/rule-loader.js';
@@ -27,6 +28,8 @@ type ContextPattern = ProjectContext['patterns'][number];
 export interface ProjectContextInput {
   readonly files?: readonly string[];
   readonly stacks?: readonly string[];
+  // Check-kind adapters for the gate. Absent means core's built-in adapters only.
+  readonly adapters?: AdapterRegistry;
 }
 
 async function readProfile(projectRoot: string): Promise<Result<ProjectProfile | null>> {
@@ -76,6 +79,7 @@ async function taskScope(
   projectRoot: string,
   files: readonly string[],
   stacks: readonly string[],
+  adapters: AdapterRegistry | undefined,
 ): Promise<Result<{ rules: ProjectContext['rules']; gate: ProjectContext['constitution']['gate']; present: boolean }>> {
   const loaded = await loadRules(projectRoot);
   if (!loaded.ok) return loaded;
@@ -92,7 +96,12 @@ async function taskScope(
     matchedFiles: [...r.matchedFiles],
   }));
   if (!present) return ok({ rules, gate: null, present });
-  const evaluation = await evaluateConstitution({ projectRoot, stacks, files });
+  const evaluation = await evaluateConstitution({
+    projectRoot,
+    stacks,
+    files,
+    ...(adapters !== undefined ? { adapters } : {}),
+  });
   if (!evaluation.ok) return evaluation;
   return ok({ rules, gate: evaluation.value.gate, present });
 }
@@ -106,7 +115,7 @@ export async function projectContext(
   if (!profile.ok) return profile;
   const stacks = [...(input.stacks ?? profile.value?.stack ?? [])];
   const files = [...new Set(input.files ?? [])].sort();
-  const scope = await taskScope(projectRoot, files, stacks);
+  const scope = await taskScope(projectRoot, files, stacks, input.adapters);
   if (!scope.ok) return scope;
   const patterns = await patternsFor(projectRoot, stacks);
   if (!patterns.ok) return patterns;

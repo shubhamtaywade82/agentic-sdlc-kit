@@ -21,6 +21,7 @@ import {
   type VerificationReport,
 } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
+import { constitutionAdapters } from '../application/rule-adapters/index.js';
 import { formatRuleResultLine, formatViolationLines } from './rules-format.js';
 
 export const verifyCommand: Command = {
@@ -80,6 +81,7 @@ export const verifyCommand: Command = {
     const constitution = await evaluateConstitution({
       projectRoot: targetRoot,
       stacks: profileRes.value.stack,
+      adapters: constitutionAdapters(),
     });
     const report = applyConstitution(repRes.value, constitution);
     // The last report is evidence for context and status tools. Failing to

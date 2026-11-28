@@ -8,22 +8,39 @@ import {
   AGENT_TOOL_NAMES,
   KitNextInputSchema,
   KitPhaseInputSchema,
+  KitProjectContextInputSchema,
   KitRulesEvaluateInputSchema,
+  KitRulesExplainInputSchema,
   KitRulesResolveInputSchema,
+  KitSearchInputSchema,
   KitStatusInputSchema,
+  KitVerificationStatusInputSchema,
   type AgentToolName,
 } from '@agentic-sdlc-kit/contracts';
 import {
   computeNextAction,
   evaluateConstitution,
+  explainRule,
   getFeatureRunState,
+  listDecisionRecords,
   listRepoFiles,
+  loadPatterns,
   loadRules,
   profileStacks,
+  projectContext,
+  readLastVerify,
   recordNextOffer,
   resolveRules,
   runTddPhase,
 } from '@agentic-sdlc-kit/core';
+
+const SEARCH_LIMIT = 25;
+
+function matches(query: string | undefined, fields: readonly string[]): boolean {
+  if (query === undefined || query.trim() === '') return true;
+  const needle = query.toLowerCase();
+  return fields.some((f) => f.toLowerCase().includes(needle));
+}
 
 export type AgentToolResult =
   | { readonly ok: true; readonly value: unknown }
@@ -112,6 +129,49 @@ async function kitRulesEvaluate(input: unknown, ctx: AgentToolContext): Promise<
   return { ok: true, value: evaluation.value };
 }
 
+async function kitProjectContext(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitProjectContextInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_project_context: ${parsed.error.message}`);
+  const res = await projectContext(ctx.projectRoot, parsed.data);
+  return res.ok ? { ok: true, value: res.value } : fail(res.error.message);
+}
+
+async function kitRulesExplain(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitRulesExplainInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_rules_explain: ${parsed.error.message}`);
+  const res = await explainRule(ctx.projectRoot, parsed.data.ruleId);
+  return res.ok ? { ok: true, value: res.value } : fail(res.error.message);
+}
+
+async function kitAdrSearch(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitSearchInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_adr_search: ${parsed.error.message}`);
+  const records = await listDecisionRecords(ctx.projectRoot);
+  const hits = records
+    .filter((r) => matches(parsed.data.query, [r.id, r.title]))
+    .slice(0, SEARCH_LIMIT);
+  return { ok: true, value: { decisions: hits } };
+}
+
+async function kitPatternsSearch(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitSearchInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_patterns_search: ${parsed.error.message}`);
+  const loaded = await loadPatterns(ctx.projectRoot);
+  if (!loaded.ok) return fail(loaded.error.message);
+  const hits = loaded.value
+    .filter((p) => matches(parsed.data.query, [p.id, p.name, p.problem]))
+    .slice(0, SEARCH_LIMIT)
+    .map((p) => ({ id: p.id, name: p.name, problem: p.problem, whenToUse: p.whenToUse }));
+  return { ok: true, value: { patterns: hits } };
+}
+
+async function kitVerificationStatus(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitVerificationStatusInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_verification_status: ${parsed.error.message}`);
+  const res = await readLastVerify(ctx.projectRoot);
+  return res.ok ? { ok: true, value: { report: res.value } } : fail(res.error.message);
+}
+
 export async function callAgentTool(
   name: unknown,
   input: unknown,
@@ -132,6 +192,16 @@ export async function callAgentTool(
         return await kitRulesResolve(input, ctx);
       case 'kit_rules_evaluate':
         return await kitRulesEvaluate(input, ctx);
+      case 'kit_project_context':
+        return await kitProjectContext(input, ctx);
+      case 'kit_rules_explain':
+        return await kitRulesExplain(input, ctx);
+      case 'kit_adr_search':
+        return await kitAdrSearch(input, ctx);
+      case 'kit_patterns_search':
+        return await kitPatternsSearch(input, ctx);
+      case 'kit_verification_status':
+        return await kitVerificationStatus(input, ctx);
     }
   } catch (err) {
     return fail(messageOf(err));

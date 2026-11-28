@@ -58,7 +58,8 @@ export const RuleResultSchema = z
   });
 export type RuleResult = z.infer<typeof RuleResultSchema>;
 
-export type GateStatus = 'passed' | 'failed' | 'blocked';
+export const GateStatusSchema = z.enum(['passed', 'failed', 'blocked']);
+export type GateStatus = z.infer<typeof GateStatusSchema>;
 
 /**
  * Gate roll-up over blocking rules only. New violations fail the gate. Any

@@ -69,6 +69,27 @@ describe('verifyCommand', () => {
     }
   });
 
+  it('records the last verification report under the state directory', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-verify-record-'));
+    try {
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      const profile: ProjectProfile = {
+        schemaVersion: 1,
+        name: 'test-cli-app',
+        stack: ['node-typescript'],
+        commands: { test: [['node', '-e', 'process.exit(0)']] },
+      };
+      await fs.writeFile(path.join(tmp, '.ai-kit', 'project.yml'), serializeProfileYaml(profile), 'utf8');
+      await verifyCommand.run(makeCtx([], tmp));
+      const recorded = JSON.parse(
+        await fs.readFile(path.join(tmp, '.ai-kit', 'state', 'last-verify.json'), 'utf8'),
+      );
+      expect(recorded.status).toBe('passed');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('fails verification when a blocking constitution rule is violated (ADR-0023)', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-verify-rules-'));
     try {

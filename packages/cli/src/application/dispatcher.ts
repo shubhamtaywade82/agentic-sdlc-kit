@@ -14,6 +14,7 @@ import { validatePlanCommand } from '../commands/validate-plan.js';
 import { verifyCommand } from '../commands/verify.js';
 import { rulesCommand } from '../commands/rules.js';
 import { onboardCommand } from '../commands/onboard.js';
+import { contextCommand } from '../commands/context.js';
 import { featureCommand } from '../commands/feature.js';
 import { newCommand } from '../commands/new.js';
 import { fixCommand } from '../commands/fix.js';
@@ -57,6 +58,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('verify')) registry.register(verifyCommand);
   if (!registry.get('rules')) registry.register(rulesCommand);
   if (!registry.get('onboard')) registry.register(onboardCommand);
+  if (!registry.get('context')) registry.register(contextCommand);
   if (!registry.get('feature')) registry.register(featureCommand);
   if (!registry.get('new')) registry.register(newCommand);
   if (!registry.get('fix')) registry.register(fixCommand);

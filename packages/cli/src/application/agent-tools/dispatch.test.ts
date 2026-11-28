@@ -31,6 +31,11 @@ describe('agent tool surface', () => {
       'kit_status',
       'kit_rules_resolve',
       'kit_rules_evaluate',
+      'kit_project_context',
+      'kit_rules_explain',
+      'kit_adr_search',
+      'kit_patterns_search',
+      'kit_verification_status',
     ]);
   });
 
@@ -112,5 +117,43 @@ describe('constitution tools (ADR-0023, read-only)', () => {
     } finally {
       await fs.rm(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('context tools (read-only)', () => {
+  it('kit_adr_search finds decision records by title', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-dispatch-adr-'));
+    try {
+      await fs.mkdir(path.join(root, 'docs', 'adr'), { recursive: true });
+      await fs.writeFile(path.join(root, 'docs', 'adr', 'ADR-0007-use-postgres.md'), '# ADR-0007: Use PostgreSQL\n');
+      const res = await callAgentTool('kit_adr_search', { query: 'postgres' }, { projectRoot: root });
+      expect(res.ok && res.value).toEqual({
+        decisions: [{ id: 'ADR-0007', title: 'Use PostgreSQL', path: 'docs/adr/ADR-0007-use-postgres.md' }],
+      });
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('kit_verification_status reports null when nothing was recorded', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-dispatch-verify-'));
+    try {
+      expect(await callAgentTool('kit_verification_status', {}, { projectRoot: root })).toEqual({
+        ok: true,
+        value: { report: null },
+      });
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('kit_project_context rejects unknown keys (no commands in tool input)', async () => {
+    const res = await callAgentTool('kit_project_context', { files: [], command: ['rm'] }, { projectRoot: '/x' });
+    expect(res.ok).toBe(false);
+  });
+
+  it('kit_rules_explain rejects a malformed rule id before touching the filesystem', async () => {
+    const res = await callAgentTool('kit_rules_explain', { ruleId: '../../etc' }, { projectRoot: '/x' });
+    expect(res.ok).toBe(false);
   });
 });

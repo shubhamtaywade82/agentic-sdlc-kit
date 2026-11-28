@@ -11,6 +11,7 @@ import {
   evaluateConstitution,
   parseProfileYaml,
   ProcessVerificationRunner,
+  recordLastVerify,
   runStrengthCheck,
 } from '@agentic-sdlc-kit/core';
 import {
@@ -81,6 +82,10 @@ export const verifyCommand: Command = {
       stacks: profileRes.value.stack,
     });
     const report = applyConstitution(repRes.value, constitution);
+    // The last report is evidence for context and status tools. Failing to
+    // record it is a warning: it must not change the verdict of this run.
+    const recorded = await recordLastVerify(targetRoot, report);
+    if (!recorded.ok) ctx.stderr(`kit verify: warning: ${recorded.error.message}\n`);
 
     // Optional strength stage (ADR-0022): `--strength` runs the mutation
     // tool under the profile's budget. Disabled-by-default stays honest —

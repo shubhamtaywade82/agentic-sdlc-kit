@@ -14,3 +14,5 @@ export * from './lessons.js';
 export * from './profile-stacks.js';
 export * from './baseline-diff.js';
 export * from './explain.js';
+export * from './pattern-loader.js';
+export * from './last-verify.js';

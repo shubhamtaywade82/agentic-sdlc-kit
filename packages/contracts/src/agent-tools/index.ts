@@ -13,6 +13,11 @@ export const AGENT_TOOL_NAMES = [
   'kit_status',
   'kit_rules_resolve',
   'kit_rules_evaluate',
+  'kit_project_context',
+  'kit_rules_explain',
+  'kit_adr_search',
+  'kit_patterns_search',
+  'kit_verification_status',
 ] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 
@@ -50,3 +55,23 @@ export const KitRulesEvaluateInputSchema = z
   })
   .strict();
 export type KitRulesEvaluateInput = z.infer<typeof KitRulesEvaluateInputSchema>;
+
+// Read-only context tools (platform roadmap Phase 3). None writes state, runs a
+// command, or accepts a path outside the repository.
+export const KitProjectContextInputSchema = z
+  .object({
+    files: z.array(RepoFileSchema).optional(),
+    stacks: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
+export type KitProjectContextInput = z.infer<typeof KitProjectContextInputSchema>;
+
+export const KitRulesExplainInputSchema = z
+  .object({ ruleId: z.string().regex(/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\d{3}$/, 'rule id') })
+  .strict();
+export type KitRulesExplainInput = z.infer<typeof KitRulesExplainInputSchema>;
+
+export const KitSearchInputSchema = z.object({ query: z.string().max(200).optional() }).strict();
+export type KitSearchInput = z.infer<typeof KitSearchInputSchema>;
+
+export const KitVerificationStatusInputSchema = z.object({}).strict();

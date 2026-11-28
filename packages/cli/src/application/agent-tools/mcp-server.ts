@@ -12,9 +12,13 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import {
   KitNextInputSchema,
   KitPhaseInputSchema,
+  KitProjectContextInputSchema,
   KitRulesEvaluateInputSchema,
+  KitRulesExplainInputSchema,
   KitRulesResolveInputSchema,
+  KitSearchInputSchema,
   KitStatusInputSchema,
+  KitVerificationStatusInputSchema,
 } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../version.js';
 import { callAgentTool, type AgentToolContext } from './dispatch.js';
@@ -48,6 +52,33 @@ const TOOLS = [
     description:
       'Evaluate the project constitution (ADR-0023) over the given files, or the whole repository. Returns per-rule outcomes and the gate status. Read-only.',
     inputSchema: KitRulesEvaluateInputSchema,
+  },
+  {
+    name: 'kit_project_context',
+    description:
+      'Task-scoped project context for the given files: applicable rules, the constitution gate, patterns, decision titles and the last verification. Read-only.',
+    inputSchema: KitProjectContextInputSchema,
+  },
+  {
+    name: 'kit_rules_explain',
+    description:
+      'One engineering rule: its statement, scope, where it came from in git history, and what it applies to. Read-only.',
+    inputSchema: KitRulesExplainInputSchema,
+  },
+  {
+    name: 'kit_adr_search',
+    description: 'Architecture decision records whose id or title matches the query. Read-only.',
+    inputSchema: KitSearchInputSchema,
+  },
+  {
+    name: 'kit_patterns_search',
+    description: 'Project design patterns whose id, name or problem matches the query. Read-only.',
+    inputSchema: KitSearchInputSchema,
+  },
+  {
+    name: 'kit_verification_status',
+    description: 'The most recent recorded kit verify report in this checkout, or null. Read-only.',
+    inputSchema: KitVerificationStatusInputSchema,
   },
 ] as const;
 

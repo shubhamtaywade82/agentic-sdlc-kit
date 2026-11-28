@@ -58,3 +58,6 @@ export * from './constitution/index.js';
 
 // ADR-0023 §7 onboarding surface (kit onboard --dry-run):
 export * from './onboard/index.js';
+
+// Task-scoped project context (roadmap Phase 3):
+export * from './context/index.js';

@@ -27,10 +27,14 @@ container:
 `;
 
 let root: string;
+let savedPath: string | undefined;
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-doctor-iso-'));
+  savedPath = process.env['PATH'];
 });
 afterEach(async () => {
+  if (savedPath === undefined) delete process.env['PATH'];
+  else process.env['PATH'] = savedPath;
   await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -42,6 +46,16 @@ describe('kit doctor: isolation', () => {
   });
 
   it('a required profile whose runtime is unreachable fails the doctor and says it will not run on the host', async () => {
+    // The probe runs the runtime CLI found on PATH. A real podman on a CI runner can take the whole
+    // 15 s probe timeout, so PATH holds only a podman that cannot reach a daemon: the probe fails at
+    // once on every machine, and the refusal path is what this test checks.
+    const bin = path.join(root, 'bin');
+    await fs.mkdir(bin, { recursive: true });
+    const podman = path.join(bin, 'podman');
+    await fs.writeFile(podman, '#!/bin/sh\necho "Cannot connect to Podman" >&2\nexit 125\n');
+    await fs.chmod(podman, 0o755);
+    process.env['PATH'] = bin;
+
     await fs.mkdir(path.join(root, '.ai-kit'), { recursive: true });
     await fs.writeFile(path.join(root, '.ai-kit', 'execution.yml'), requiredProfile('podman'));
     const c = ctx(root);

@@ -50,6 +50,14 @@ export function relativeTo(realRoot: string, file: string): string {
   return path.relative(realRoot, path.resolve(realRoot, file)).split(path.sep).join('/');
 }
 
+/**
+ * True when a relative path leaves the root: it climbs with a `..` segment, or it is absolute. A
+ * file named `..config.js` inside the project does not climb, so it is not outside.
+ */
+export function isOutside(rel: string): boolean {
+  return rel === '..' || rel.startsWith('../') || path.isAbsolute(rel);
+}
+
 function asArray(v: unknown): unknown[] | null {
   return Array.isArray(v) ? v : null;
 }
@@ -237,7 +245,7 @@ export const linterAdapter: RuleAdapter = {
       const result = await runChunk(realRoot, spec, group, timeoutMs, maxOutputBytes);
       if (!('findings' in result)) return result;
       for (const f of result.findings) {
-        if (f.file.startsWith('..') || path.isAbsolute(f.file)) {
+        if (isOutside(f.file)) {
           return failure('adapter-error', `${spec.binary} reported ${f.file}, outside the project; results are not trusted`);
         }
         if (!sameRule(f.code, rule.check.ruleId) || !inScope.has(f.file)) continue;

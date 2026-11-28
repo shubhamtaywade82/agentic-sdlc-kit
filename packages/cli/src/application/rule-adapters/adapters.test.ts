@@ -3,7 +3,7 @@
 // only where the real tool is installed and say so when they skip.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile, chmod } from 'node:fs/promises';
+import { mkdtemp, mkdir, realpath, rm, writeFile, chmod } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -24,7 +24,9 @@ let root: string;
 let savedPath: string | undefined;
 
 beforeEach(async () => {
-  root = await mkdtemp(path.join(os.tmpdir(), 'kit-adapters-'));
+  // Tools print resolved paths (macOS: /var is a link to /private/var), so the fixture root is
+  // resolved too: fake output then matches what a real tool prints from the resolved root.
+  root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'kit-adapters-')));
   await mkdir(path.join(root, 'node_modules', '.bin'), { recursive: true });
   await mkdir(path.join(root, 'rules'), { recursive: true });
   await mkdir(path.join(root, 'src'), { recursive: true });

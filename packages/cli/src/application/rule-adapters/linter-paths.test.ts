@@ -24,16 +24,18 @@ const rule = (): EngineeringRule =>
   }) as unknown as EngineeringRule;
 
 /**
- * A project at `real` (src/a.ts present) reached through a symlink `link`. The fake eslint prints
- * `json(real)` and exits; `json` receives the real directory so it can report resolved paths.
+ * A project at `base/real`, reached through the symlink `base/link` (the macOS shape: /var is a
+ * link to /private/var). ESLint runs in the resolved root and prints resolved paths, so the fake
+ * prints `json(resolved)`. The adapter is handed `link`, never the resolved path.
  */
-async function project(json: (real: string) => unknown): Promise<{ real: string; link: string }> {
+async function project(json: (resolved: string) => unknown): Promise<{ real: string; link: string }> {
   const real = path.join(base, 'real');
   await fs.mkdir(path.join(real, 'src'), { recursive: true });
   await fs.mkdir(path.join(real, 'node_modules', '.bin'), { recursive: true });
   await fs.writeFile(path.join(real, 'src', 'a.ts'), 'eval(1)\n');
+  const resolved = await fs.realpath(real);
   const exe = path.join(real, 'node_modules', '.bin', 'eslint');
-  await fs.writeFile(exe, `#!/bin/sh\ncat <<'JSON'\n${JSON.stringify(json(real))}\nJSON\nexit 1\n`);
+  await fs.writeFile(exe, `#!/bin/sh\ncat <<'JSON'\n${JSON.stringify(json(resolved))}\nJSON\nexit 1\n`);
   await fs.chmod(exe, 0o755);
   const link = path.join(base, 'link');
   await fs.symlink(real, link);
@@ -46,11 +48,19 @@ const req = (projectRoot: string, files = ['src/a.ts']) => ({
 
 describe('symlinked project roots (the macOS CI failure)', () => {
   it('a finding reported at the resolved path is found through the symlink', async () => {
-    const { link } = await project((real) => [
-      { filePath: path.join(real, 'src', 'a.ts'), messages: [{ ruleId: 'no-eval', line: 1, message: 'eval' }] },
+    const { link } = await project((resolved) => [
+      { filePath: path.join(resolved, 'src', 'a.ts'), messages: [{ ruleId: 'no-eval', line: 1, message: 'eval' }] },
     ]);
     const out = await linterAdapter.run(req(link));
     expect(out.ok && out.violations.map((v) => [v.path, v.line])).toEqual([['src/a.ts', 1]]);
+  });
+
+  it('a file whose name starts with two dots is inside the project, not outside it', async () => {
+    const { link } = await project((resolved) => [
+      { filePath: path.join(resolved, '..dotfile.js'), messages: [{ ruleId: 'no-eval', line: 1, message: 'eval' }] },
+    ]);
+    const out = await linterAdapter.run(req(link, ['..dotfile.js']));
+    expect(out.ok && out.violations.map((v) => v.path)).toEqual(['..dotfile.js']);
   });
 });
 
@@ -67,16 +77,16 @@ describe('coverage: a requested file the tool did not list was not linted', () =
   });
 
   it('a listed file with no messages is clean, which is different from not listed', async () => {
-    const { link } = await project((real) => [{ filePath: path.join(real, 'src', 'a.ts'), messages: [] }]);
+    const { link } = await project((resolved) => [{ filePath: path.join(resolved, 'src', 'a.ts'), messages: [] }]);
     expect(await linterAdapter.run(req(link))).toEqual({ ok: true, violations: [] });
   });
 });
 
 describe('a finding outside the project is an error, never dropped', () => {
   it('reports the outside path as an error, even when the in-scope file is listed', async () => {
-    const { link } = await project((real) => [
+    const { link } = await project((resolved) => [
       { filePath: '/etc/passwd', messages: [{ ruleId: 'no-eval', line: 1, message: 'eval' }] },
-      { filePath: path.join(real, 'src', 'a.ts'), messages: [] },
+      { filePath: path.join(resolved, 'src', 'a.ts'), messages: [] },
     ]);
     const out = await linterAdapter.run(req(link));
     expect(out.ok).toBe(false);

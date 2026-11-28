@@ -9,7 +9,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EngineeringRule } from '@agentic-sdlc-kit/contracts';
 import { astGrepAdapter } from './ast-grep.js';
-import { linterAdapter, TOOLS } from './linter.js';
+import { linterAdapter, sameRule, TOOLS } from './linter.js';
 
 const hasTool = (name: string): boolean => {
   try {
@@ -163,6 +163,22 @@ describe('linter adapter', () => {
     const out = await linterAdapter.run(req(lintRule('eslint', 'no-eval')));
     expect(out.ok).toBe(true);
     if (out.ok) expect(out.violations.map((v) => v.path)).toEqual(['src/a.ts']);
+  });
+
+  it('a namespaced finding matches the unscoped rule id (no silent miss)', async () => {
+    const json = JSON.stringify([
+      { filePath: path.join(root, 'src', 'a.ts'), messages: [{ ruleId: '@typescript-eslint/no-unused-vars', line: 1, message: 'unused' }] },
+    ]);
+    await fakeTool('eslint', `echo '${json}'; exit 1`);
+    const out = await linterAdapter.run(req(lintRule('eslint', 'no-unused-vars')));
+    expect(out.ok && out.violations.map((v) => v.line)).toEqual([1]);
+  });
+
+  it('sameRule: exact, unscoped and different rules', () => {
+    expect(sameRule('no-eval', 'no-eval')).toBe(true);
+    expect(sameRule('@typescript-eslint/no-unused-vars', 'no-unused-vars')).toBe(true);
+    expect(sameRule('no-unused-vars', '@typescript-eslint/no-unused-vars')).toBe(true);
+    expect(sameRule('no-unused-expressions', 'no-unused-vars')).toBe(false);
   });
 
   it.skipIf(!hasTool('eslint'))('live: the real ESLint reports no-eval (skipped when eslint is not installed)', async () => {

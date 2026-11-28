@@ -116,6 +116,14 @@ describe('runOnboardDryRun', () => {
     expect(candidate?.source).toEqual({ path: 'AGENTS.md', line: 4 });
   });
 
+  it('reads decision records named without the ADR- prefix (0001-slug.md)', async () => {
+    await write('docs/adr/0003-zod-v3-v4-dual-support.md', '# Zod v3 and v4 support\n');
+    const res = await runOnboardDryRun(root);
+    expect(res.ok && res.value.decisions.map((d) => [d.id, d.title])).toEqual(
+      expect.arrayContaining([['ADR-0003', 'Zod v3 and v4 support']]),
+    );
+  });
+
   it('warns when no CODEOWNERS file exists', async () => {
     await fixtureProject();
     const res = await runOnboardDryRun(root);

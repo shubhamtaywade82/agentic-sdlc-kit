@@ -34,6 +34,17 @@ type ToolSpec = {
   readonly wholeModule?: boolean;
 };
 
+/**
+ * A finding matches a configured rule id exactly, or by its unscoped name. ESLint reports
+ * typescript-eslint rules under a plugin prefix (`@typescript-eslint/no-unused-vars`); a rule that
+ * names `no-unused-vars` means the same check, and a silent miss would turn a violation into a pass.
+ */
+export function sameRule(found: string, configured: string): boolean {
+  if (found === configured) return true;
+  const unscoped = (id: string): string => id.replace(/^@[^/]+\//, '');
+  return unscoped(found) === unscoped(configured);
+}
+
 const rel = (root: string, file: string): string => path.relative(root, path.resolve(root, file)).split(path.sep).join('/');
 
 function asArray(v: unknown): unknown[] | null {
@@ -174,7 +185,7 @@ export const linterAdapter: RuleAdapter = {
       const result = await runChunk(root, spec, group, timeoutMs, maxOutputBytes);
       if (!('findings' in result)) return result;
       for (const f of result.findings) {
-        if (f.code !== rule.check.ruleId || !inScope.has(f.file)) continue;
+        if (!sameRule(f.code, rule.check.ruleId) || !inScope.has(f.file)) continue;
         violations.push({
           ruleId: rule.id,
           path: f.file,

@@ -9,12 +9,13 @@ import path from 'node:path';
 import type { DecisionRecord } from '@agentic-sdlc-kit/contracts';
 
 const ADR_DIR = path.join('docs', 'adr');
-const ADR_FILE = /^(ADR-\d{4})[^/]*\.md$/;
+// Both conventions are common: `ADR-0007-slug.md` and `0007-slug.md`. The id is always `ADR-NNNN`.
+const ADR_FILE = /^(?:ADR-)?(\d{4})(?:-[^/]*)?\.md$/i;
 
 function titleOf(content: string, fallback: string): string {
   const heading = content.split('\n').find((line) => line.startsWith('# '));
   if (heading === undefined) return fallback;
-  return heading.slice(2).replace(/^ADR-\d{4}:\s*/, '').trim() || fallback;
+  return heading.slice(2).replace(/^(?:ADR-)?\d{4}:?\s*/, '').trim() || fallback;
 }
 
 export async function listDecisionRecords(projectRoot: string): Promise<DecisionRecord[]> {
@@ -28,7 +29,7 @@ export async function listDecisionRecords(projectRoot: string): Promise<Decision
   for (const name of names.sort()) {
     const match = ADR_FILE.exec(name);
     if (match === null) continue;
-    const id = match[1] ?? name;
+    const id = `ADR-${match[1] ?? ''}`;
     const rel = path.join(ADR_DIR, name).split(path.sep).join('/');
     const content = await fs.readFile(path.join(projectRoot, rel), 'utf8').catch(() => '');
     records.push({ id, title: titleOf(content, id), path: rel });

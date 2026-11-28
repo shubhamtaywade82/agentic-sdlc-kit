@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadBaseline } from '../constitution/baseline.js';
 import { loadRules, RULES_DIR_RELATIVE } from '../constitution/rule-loader.js';
 import { writeOnboardProposals } from './write.js';
-import { nextRuleId, planProposals } from './proposals.js';
+import { nextRuleId, planProposals, titleFor } from './proposals.js';
 
 const run = promisify(execFile);
 let root: string;
@@ -158,6 +158,17 @@ describe('planProposals', () => {
       [],
     );
     expect(plan.toWrite.map((p) => p.rule.id)).toEqual(['ONB-AGENT-001']);
+  });
+
+  it('titles use the first sentence and never end mid-word', () => {
+    expect(titleFor('Identify the failed job. Do not guess the cause.', 120)).toBe('Identify the failed job');
+    const long = 'Identify the failed job, exact command, and first actionable error and then keep going with more words beyond the limit';
+    const t = titleFor(long, 60);
+    expect(t.length).toBeLessThanOrEqual(61);
+    expect(t.endsWith('…')).toBe(true);
+    // The cut lands on a word boundary: the last word before the ellipsis is a whole word of the statement.
+    const lastWord = t.replace(/…$/, '').split(' ').pop() ?? '';
+    expect(long.split(/[\s,]+/)).toContain(lastWord);
   });
 
   it('truncates long statements to the rule title limit', () => {

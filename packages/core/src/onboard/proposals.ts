@@ -38,8 +38,19 @@ export interface ProposalPlan {
   readonly staleProposals: string[];
 }
 
-function truncate(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, max - 3)}...`;
+/**
+ * A short title for a proposal. Prefers the first sentence, then cuts at a word boundary, so a
+ * title never ends mid-word. The full statement is kept unchanged in `statement`.
+ */
+export function titleFor(statement: string, max: number): string {
+  const firstSentence = statement.split(/(?<=[.!?])\s/)[0] ?? statement;
+  if (firstSentence.length <= max) return firstSentence.replace(/[.!?]$/, '');
+  // Cut at the last space that fits, so the title never ends mid-word. An overlong first word is
+  // cut hard, which is rare and still marked with the ellipsis.
+  const window = firstSentence.slice(0, max - 1);
+  const space = window.lastIndexOf(' ');
+  const kept = space > 0 ? window.slice(0, space) : window;
+  return `${kept.replace(/[\s,;:]+$/, '')}…`;
 }
 
 /** Next free id in an area: ONB-AGENT-001, ONB-AGENT-002, ... */
@@ -58,7 +69,7 @@ function proposalFor(candidate: CandidateStandard, id: string): EngineeringRule 
   return EngineeringRuleSchema.parse({
     schemaVersion: 1,
     id,
-    title: truncate(candidate.statement, MAX_TITLE),
+    title: titleFor(candidate.statement, MAX_TITLE),
     statement: candidate.statement,
     rationale: `Declared verbatim in ${candidate.source.path}${at}. Proposed by kit onboard; review before changing mode.`,
     scope: { paths: ['**/*'] },

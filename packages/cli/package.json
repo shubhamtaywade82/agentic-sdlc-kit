@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/cli",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "The `kit` executable: user-facing entry point for the Agentic SDLC Kit.",
   "repository": {
     "type": "git",
@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@agentic-sdlc-kit/testing": "workspace:*",
-    "@types/node": "^20.14.0",
+    "@types/node": "^26.6.11",
     "typescript": "^5.5.0",
     "vitest": "^2.0.0"
   }

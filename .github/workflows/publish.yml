@@ -43,8 +43,8 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        # Pin: pnpm/action-setup@v6.1.1 (targets node24).
-        uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d
+        # Pin: pnpm/action-setup@v6 (bumped from v4 by dependabot #75).
+        uses: pnpm/action-setup@5eea8caf49c844361c1e9ddc1324e179c54b58e9
         with:
           version: 12.21.0
 

@@ -47,11 +47,12 @@ export function detectSecrets(
   text: string,
   source: SecretFinding['location']['source'],
   filePath?: string,
-  rules: ReadonlyArray<DetectionRule> = COMPILED_BUILTINS.map((c) => c.rule),
+  rules?: ReadonlyArray<DetectionRule>,
 ): SecretFinding[] {
   const findings: SecretFinding[] = [];
-  const compiled =
-    rules === COMPILED_BUILTINS.map((c) => c.rule) ? COMPILED_BUILTINS : rules.map(compileRule);
+  // Test for "not supplied", never by comparing arrays: a freshly built default is a new object on
+  // every call, so an identity check against the precompiled set could never succeed.
+  const compiled = rules === undefined ? COMPILED_BUILTINS : rules.map(compileRule);
   for (const { rule, pattern } of compiled) {
     pattern.lastIndex = 0;
     let m: RegExpExecArray | null;
@@ -78,9 +79,9 @@ export function detectSecrets(
           source,
         },
         detector: 'builtin',
-        // Without a checksum validator, confidence is "medium".
-        // With a validator that's not registered, also "medium".
-        confidence: rule.checksumValidator ? 'medium' : 'medium',
+        // No checksum-validator registry exists yet, so no finding is upgraded above medium.
+        // rule.checksumValidator is carried by the contract but not consulted here.
+        confidence: 'medium',
         severity: rule.severity as SecretSeverity,
         redactedPreview: redactedPreview(value),
         redacted: false,

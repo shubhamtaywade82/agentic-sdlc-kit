@@ -86,5 +86,7 @@ jobs:
           fi
           for tarball in "${tarballs[@]}"; do
             echo "publishing $tarball"
-            npm publish "$tarball" --access public --provenance
+            # A bare path such as release-tarballs/x.tgz is read as GitHub shorthand, so npm tries to
+            # clone a repository. The ./ makes it a file path.
+            npm publish "./$tarball" --access public --provenance
           done

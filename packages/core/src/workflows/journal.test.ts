@@ -5,7 +5,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { JournalEvent } from '@agentic-sdlc-kit/contracts';
 import { appendJournalEvent, journalPath, readJournal, verifyJournal } from './journal.js';
 
@@ -208,5 +208,90 @@ describe('verifyJournal', () => {
     const root = await tempRoot();
     const res = await verifyJournal(root, 'FEATURE-404');
     expect(res.ok).toBe(false);
+  });
+});
+
+describe('appendJournalEvent reads only the tail (#57)', () => {
+  const FEATURE = 'FEATURE-001';
+  const event = (payload: Record<string, unknown>) => ({
+    featureId: FEATURE,
+    kind: 'phase.recorded' as const,
+    actor: ACTOR,
+    payload,
+  });
+
+  /** Total bytes read from every file handle opened while `run` executes. */
+  async function bytesReadBy(run: () => Promise<unknown>): Promise<number> {
+    let total = 0;
+    const realOpen = fs.open;
+    const spy = vi.spyOn(fs, 'open').mockImplementation(async (file: string, flags?: string) => {
+      const handle = await realOpen(file, flags);
+      return new Proxy(handle, {
+        get(target, prop) {
+          if (prop === 'read') {
+            return async (buffer: Buffer, offset: number, length: number, position: number) => {
+              const result = await target.read(buffer, offset, length, position);
+              total += result.bytesRead;
+              return result;
+            };
+          }
+          const value: unknown = Reflect.get(target, prop, target);
+          return typeof value === 'function'
+            ? (value as (...args: unknown[]) => unknown).bind(target)
+            : value;
+        },
+      });
+    });
+    try {
+      await run();
+    } finally {
+      spy.mockRestore();
+    }
+    return total;
+  }
+
+  it('appending to a journal over 1 MB reads a small tail and never the whole file', async () => {
+    const root = await tempRoot();
+    for (let i = 0; i < 40; i++) {
+      await appendJournalEvent(root, event({ evidence: 'x'.repeat(40_000) }));
+    }
+    const size = (await fs.stat(journalPath(root, FEATURE))).size;
+    expect(size).toBeGreaterThan(1_000_000);
+
+    const readFileSpy = vi.spyOn(fs, 'readFile');
+    const bytes = await bytesReadBy(() => appendJournalEvent(root, event({})));
+    const readFileCalls = readFileSpy.mock.calls.length;
+    readFileSpy.mockRestore();
+
+    expect(readFileCalls).toBe(0);
+    expect(bytes).toBeLessThan(size / 10);
+    const verified = await verifyJournal(root, FEATURE);
+    expect(verified.ok && verified.value.eventCount).toBe(41);
+  });
+
+  it('reads a last line longer than one chunk and still chains correctly', async () => {
+    const root = await tempRoot();
+    await appendJournalEvent(root, event({ evidence: 'y'.repeat(100_000) }));
+    const second = await appendJournalEvent(root, event({}));
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect(second.value.seq).toBe(1);
+    const verified = await verifyJournal(root, FEATURE);
+    expect(verified.ok && verified.value.eventCount).toBe(2);
+  });
+
+  it('refuses to append onto a torn last line, and leaves the file unchanged', async () => {
+    const root = await tempRoot();
+    await appendJournalEvent(root, event({}));
+    const file = journalPath(root, FEATURE);
+    await fs.appendFile(file, '{"seq":1,"hash":', 'utf8');
+    const before = await fs.readFile(file, 'utf8');
+
+    const res = await appendJournalEvent(root, event({}));
+
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error.message).toContain('not valid JSON');
+    expect(await fs.readFile(file, 'utf8')).toBe(before);
   });
 });

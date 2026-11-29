@@ -1,8 +1,8 @@
 {
   "packages/claude-code-adapter": "0.9.1",
-  "packages/cli": "0.9.1",
-  "packages/contracts": "0.9.1",
-  "packages/core": "0.9.1",
+  "packages/cli": "0.10.0",
+  "packages/contracts": "0.10.0",
+  "packages/core": "0.10.0",
   "packages/mod-sdk": "0.9.1",
-  "packages/testing": "0.9.1"
+  "packages/testing": "0.10.0"
 }

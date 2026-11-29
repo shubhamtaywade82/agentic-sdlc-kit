@@ -2,7 +2,8 @@
 #
 # On every push to main, release-please reads the Conventional Commit subjects since the last
 # release (baseline v0.9.1, in .release-please-manifest.json) and keeps one release PR open. All
-# six kit packages share one version (linked-versions):
+# six kit packages share one version. The root component bumps each package.json through
+# extra-files; linked-versions was dropped because it skips packages with no commits of their own:
 #   fix: -> patch · feat: -> minor · feat!: or a BREAKING CHANGE footer -> major
 # Merging the release PR tags vX.Y.Z, creates the GitHub release and calls publish.yml directly.
 # A release created with GITHUB_TOKEN does not trigger other workflows, so this call is the only

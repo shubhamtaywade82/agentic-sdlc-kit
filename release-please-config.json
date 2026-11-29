@@ -1,21 +1,18 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "packages": {
-    "packages/contracts": { "release-type": "node", "component": "contracts" },
-    "packages/core": { "release-type": "node", "component": "core" },
-    "packages/cli": { "release-type": "node", "component": "cli" },
-    "packages/mod-sdk": { "release-type": "node", "component": "mod-sdk" },
-    "packages/testing": { "release-type": "node", "component": "testing" },
-    "packages/claude-code-adapter": { "release-type": "node", "component": "claude-code-adapter" }
-  },
-  "plugins": [
-    {
-      "type": "linked-versions",
-      "groupName": "agentic-sdlc-kit",
-      "components": ["contracts", "core", "cli", "mod-sdk", "testing", "claude-code-adapter"]
+    ".": {
+      "release-type": "node",
+      "include-component-in-tag": false,
+      "extra-files": [
+        { "type": "json", "path": "packages/claude-code-adapter/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/cli/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/contracts/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/core/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/mod-sdk/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/testing/package.json", "jsonpath": "$.version" }
+      ]
     }
-  ],
-  "separate-pull-requests": false,
-  "include-component-in-tag": false,
+  },
   "pull-request-title-pattern": "chore: release ${version}"
 }

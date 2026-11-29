@@ -35,7 +35,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        node: ['20', '22']
+        node: ['22', '24']
     steps:
       - name: Checkout
         # Pin: actions/checkout@v4 → SHA at tag v4.2.2.

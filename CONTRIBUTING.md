@@ -19,7 +19,7 @@ pnpm install --frozen-lockfile
 pnpm verify
 ```
 
-Requirements: Node 20+ and pnpm 12.21.0.
+Requirements: Node 22+ and pnpm 12.21.0.
 
 ## The verify pipeline
 
@@ -33,7 +33,7 @@ Requirements: Node 20+ and pnpm 12.21.0.
 4. `pnpm run test` — Vitest for every workspace package.
 5. `pnpm run build` — `tsc` emit for every workspace package.
 
-A PR is mergeable only when `pnpm verify` is green on Node 20 and Node 22,
+A PR is mergeable only when `pnpm verify` is green on Node 22 and Node 24,
 Ubuntu and macOS. CI runs the same matrix.
 
 ## Architectural invariants (read this before editing imports)
@@ -97,7 +97,7 @@ surface. Changes require:
 ## CI
 
 `.github/workflows/ci.yml` runs `pnpm verify` on a matrix of
-`{ubuntu-latest, macos-latest} × {Node 20, Node 22}`, plus a `shellcheck`
+`{ubuntu-latest, macos-latest} × {Node 22, Node 24}`, plus a `shellcheck`
 job for any shell scripts. GitHub Actions are pinned to full SHAs
 (`docs/security/SECURITY.md` §6).
 

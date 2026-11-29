@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v0.10.0...v0.10.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **journal:** append reads the tail of the file; a corrupt tail fails the append ([499eace](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/499eaceead04a47259a6d908a53547bc250873e7))
+* **journal:** append reads the tail of the file; a corrupt tail fails the append ([#65](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/65)) ([499eace](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/499eaceead04a47259a6d908a53547bc250873e7))
+
 ## [0.10.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v0.9.1...v0.10.0) (2026-11-29)
 
 

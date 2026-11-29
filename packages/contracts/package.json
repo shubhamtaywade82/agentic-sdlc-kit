@@ -2,6 +2,11 @@
   "name": "@agentic-sdlc-kit/contracts",
   "version": "0.9.1",
   "description": "Shared contracts (types + zod schemas) for the Agentic SDLC Kit. Depends on nothing.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhamtaywade82/agentic-sdlc-kit.git",
+    "directory": "packages/contracts"
+  },
   "license": "MIT",
   "sideEffects": false,
   "type": "module",

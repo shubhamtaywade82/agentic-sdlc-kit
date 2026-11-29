@@ -2,6 +2,11 @@
   "name": "@agentic-sdlc-kit/cli",
   "version": "0.9.1",
   "description": "The `kit` executable: user-facing entry point for the Agentic SDLC Kit.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhamtaywade82/agentic-sdlc-kit.git",
+    "directory": "packages/cli"
+  },
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

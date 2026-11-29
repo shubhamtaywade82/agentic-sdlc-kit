@@ -2,6 +2,11 @@
   "name": "@agentic-sdlc-kit/claude-code-adapter",
   "version": "0.9.1",
   "description": "Architectural boundary between Claude Code (host runtime) and the runtime-independent core. M1: boundary declaration only; host SDK is NOT imported until M10.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhamtaywade82/agentic-sdlc-kit.git",
+    "directory": "packages/claude-code-adapter"
+  },
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

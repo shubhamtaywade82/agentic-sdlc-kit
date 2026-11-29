@@ -1,0 +1,90 @@
+# Publishes the kit line (@agentic-sdlc-kit/*) to npm. Called by release-please.yml only.
+#
+# Trusted publishing (npm OIDC): there is no npm token. The publish job receives an id-token, npm
+# exchanges it for a short-lived credential, and --provenance attaches a signed attestation.
+# Tarballs come from `pnpm pack`, which rewrites workspace: dependency specs to the real versions;
+# npm publishes those tarballs.
+#
+# Every check runs before any write. release-preflight fails closed when the tag does not match
+# the package versions, when a version already exists on npm, or when npm cannot answer. A re-run
+# after a partial publish therefore stops at preflight instead of publishing twice.
+
+name: Publish
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag to publish, vMAJOR.MINOR.PATCH'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout the released commit
+        # Pin: actions/checkout@v7.0.1 (targets node24), as in the retired release workflow.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Setup pnpm
+        # Pin: pnpm/action-setup@v6.1.1 (targets node24).
+        uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d
+        with:
+          version: 12.21.0
+
+      - name: Setup Node 22
+        # No registry-url: setup-node writes an .npmrc placeholder that would shadow the OIDC credential.
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+
+      - name: Pin npm for trusted publishing
+        run: npm install -g npm@^11.21.0
+
+      - name: Install dependencies (frozen-lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Release preflight (tag, versions, registry)
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: pnpm exec tsx scripts/release-preflight.ts
+
+      - name: Full verification (architecture, milestones, build, lint, typecheck, test)
+        run: pnpm run verify
+
+      - name: Pack the kit packages
+        # Explicit list, the same six as release-please-config.json. A wildcard would also pack the
+        # @agentic-sdlc-kit/plugin-* packages under plugins/, which ship through the plugin
+        # marketplace and are not published to npm.
+        run: |
+          pnpm -r \
+            --filter @agentic-sdlc-kit/contracts \
+            --filter @agentic-sdlc-kit/core \
+            --filter @agentic-sdlc-kit/cli \
+            --filter @agentic-sdlc-kit/mod-sdk \
+            --filter @agentic-sdlc-kit/testing \
+            --filter @agentic-sdlc-kit/claude-code-adapter \
+            pack --pack-destination release-tarballs
+
+      - name: Publish to npm (trusted publishing, with provenance)
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tarballs=(release-tarballs/*.tgz)
+          if [ "${#tarballs[@]}" -eq 0 ]; then
+            echo "::error::nothing was packed; refusing to publish"
+            exit 1
+          fi
+          for tarball in "${tarballs[@]}"; do
+            echo "publishing $tarball"
+            npm publish "$tarball" --access public --provenance
+          done

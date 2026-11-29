@@ -1,5 +1,6 @@
 // packages/core/src/secret-guard/detector.test.ts
 import { describe, expect, it } from 'vitest';
+import type { DetectionRule } from '@agentic-sdlc-kit/contracts';
 import { detectSecrets } from './detector.js';
 
 describe('detectSecrets — AWS access key', () => {
@@ -74,5 +75,66 @@ describe('detectSecrets — never returns the full secret value', () => {
       expect(f.redactedPreview).not.toBe(text);
       expect(f.redactedPreview.length).toBeLessThan(text.length);
     }
+  });
+});
+
+/** Runs `run` and returns how many RegExp objects it constructed. */
+function countRegExpConstructions(run: () => void): number {
+  const Original = RegExp;
+  let count = 0;
+  const counting = function (pattern: string | RegExp, flags?: string): RegExp {
+    count += 1;
+    return new Original(pattern, flags);
+  };
+  globalThis.RegExp = Object.assign(counting, { prototype: Original.prototype }) as unknown as RegExpConstructor;
+  try {
+    run();
+  } finally {
+    globalThis.RegExp = Original;
+  }
+  return count;
+}
+
+function customRule(checksumValidator?: string): DetectionRule {
+  return {
+    id: 'custom-token',
+    name: 'Custom token',
+    kind: 'github-token',
+    pattern: 'CUSTOM-[0-9]{4}',
+    severity: 'low',
+    enabled: true,
+    ...(checksumValidator !== undefined ? { checksumValidator } : {}),
+  };
+}
+
+describe('detectSecrets — rule compilation (#56)', () => {
+  it('a scan with the default rules compiles no pattern: they are precompiled once', () => {
+    const constructed = countRegExpConstructions(() => {
+      detectSecrets('AKIAIOSFODNN7EXAMPLE', 'file-read');
+    });
+    expect(constructed).toBe(0);
+  });
+
+  it('a caller-supplied rule set is compiled once per rule, and only that set is applied', () => {
+    const constructed = countRegExpConstructions(() => {
+      const findings = detectSecrets('AKIAIOSFODNN7EXAMPLE token CUSTOM-1234', 'file-read', undefined, [customRule()]);
+      expect(findings.map((f) => f.kind)).toEqual(['github-token']);
+    });
+    expect(constructed).toBe(1);
+  });
+});
+
+describe('detectSecrets — confidence (#55)', () => {
+  it('every built-in finding is medium while no checksum-validator registry exists', () => {
+    const text = 'AKIAIOSFODNN7EXAMPLE\nGITHUB=ghp_abcdefghijklmnopqrstuvwxyz0123456789AB';
+    const findings = detectSecrets(text, 'file-read');
+    expect(findings.length).toBeGreaterThan(0);
+    for (const f of findings) expect(f.confidence).toBe('medium');
+  });
+
+  it('a rule that names a checksum validator is still medium, because no validator is registered', () => {
+    const findings = detectSecrets('token CUSTOM-1234', 'file-read', undefined, [customRule('aws-key-checksum')]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.confidence).toBe('medium');
   });
 });

@@ -193,7 +193,7 @@ jobs:
 
       - name: Setup Ruby and install gems
         # Pin: ruby/setup-ruby@v1 → SHA at tag v1.222.0.
-        uses: ruby/setup-ruby@277ba2a127aba66d45bad0fa2dc56f80dbfedffa
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f
         with:
           ruby-version: '3.3'
           bundler-cache: true
@@ -236,7 +236,7 @@ jobs:
 
       - name: Setup Ruby and install gems
         # Pin: ruby/setup-ruby@v1 → SHA at tag v1.222.0.
-        uses: ruby/setup-ruby@277ba2a127aba66d45bad0fa2dc56f80dbfedffa
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f
         with:
           ruby-version: '3.3'
           bundler-cache: true

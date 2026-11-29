@@ -5,9 +5,15 @@
 # Tarballs come from `pnpm pack`, which rewrites workspace: dependency specs to the real versions;
 # npm publishes those tarballs.
 #
-# Every check runs before any write. release-preflight fails closed when the tag does not match
-# the package versions, when a version already exists on npm, or when npm cannot answer. A re-run
-# after a partial publish therefore stops at preflight instead of publishing twice.
+# Two jobs, so the OIDC token is never in a job that runs repository code:
+#   verify  - no id-token. Runs the preflight, the full verification, and the pack, then checksums
+#             and uploads the six tarballs.
+#   publish - id-token only. Downloads the tarballs, checks the checksums, and publishes those exact
+#             files with --ignore-scripts. It checks out nothing and installs nothing.
+#
+# release-preflight fails closed when the tag does not match the package versions, when a version
+# already exists on npm, or when npm cannot answer. It runs in `verify`, before anything is published,
+# so a re-run after a partial publish stops there instead of publishing twice.
 
 name: Publish
 
@@ -23,32 +29,29 @@ permissions:
   contents: read
 
 jobs:
-  publish:
+  verify:
     runs-on: ubuntu-latest
+    # No id-token here: this job runs the repository's install, preflight, verification, and pack.
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Checkout the released commit
         # Pin: actions/checkout@v7.0.1 (targets node24), as in the retired release workflow.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.tag }}
+          persist-credentials: false
 
       - name: Setup pnpm
-        # Pin: pnpm/action-setup@v6.1.1 (targets node24).
+        # Pin: pnpm/action-setup@v6 (bumped from v4 by dependabot #75).
         uses: pnpm/action-setup@5eea8caf49c844361c1e9ddc1324e179c54b58e9
         with:
           version: 12.21.0
 
       - name: Setup Node 22
-        # No registry-url: setup-node writes an .npmrc placeholder that would shadow the OIDC credential.
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
-
-      - name: Pin npm for trusted publishing
-        run: npm install -g npm@^11.21.0
 
       - name: Install dependencies (frozen-lockfile)
         run: pnpm install --frozen-lockfile
@@ -75,18 +78,65 @@ jobs:
             --filter @agentic-sdlc-kit/claude-code-adapter \
             pack --pack-destination release-tarballs
 
-      - name: Publish to npm (trusted publishing, with provenance)
+      - name: Checksum the tarballs
         run: |
           set -euo pipefail
+          cd release-tarballs
           shopt -s nullglob
-          tarballs=(release-tarballs/*.tgz)
+          tarballs=(*.tgz)
           if [ "${#tarballs[@]}" -eq 0 ]; then
             echo "::error::nothing was packed; refusing to publish"
             exit 1
           fi
+          sha256sum "${tarballs[@]}" > SHA256SUMS
+
+      - name: Upload verified tarballs
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-release-packages
+          path: release-tarballs/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # OIDC token for npm trusted publishing (also drives provenance).
+      id-token: write
+    steps:
+      # No checkout and no install in this job: it handles only the verified tarballs.
+      - name: Download verified tarballs
+        uses: actions/download-artifact@v8
+        with:
+          name: npm-release-packages
+          path: release-tarballs
+
+      - name: Verify tarball checksums
+        working-directory: release-tarballs
+        run: sha256sum --check SHA256SUMS
+
+      # No registry-url: setup-node writes an .npmrc placeholder that would shadow the OIDC credential.
+      - name: Setup Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+
+      - name: Pin npm for trusted publishing
+        run: npm install -g npm@^11.21.0
+
+      - name: Publish the verified tarballs to npm (trusted publishing, with provenance)
+        working-directory: release-tarballs
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tarballs=(*.tgz)
+          if [ "${#tarballs[@]}" -eq 0 ]; then
+            echo "::error::no verified tarballs; refusing to publish"
+            exit 1
+          fi
           for tarball in "${tarballs[@]}"; do
             echo "publishing $tarball"
-            # A bare path such as release-tarballs/x.tgz is read as GitHub shorthand, so npm tries to
-            # clone a repository. The ./ makes it a file path.
-            npm publish "./$tarball" --access public --provenance
+            npm publish "./$tarball" --access public --provenance --ignore-scripts
           done

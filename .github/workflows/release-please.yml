@@ -1,0 +1,53 @@
+# Versioning and release for the Agentic SDLC Kit (the @agentic-sdlc-kit/* line).
+#
+# On every push to main, release-please reads the Conventional Commit subjects since the last
+# release (baseline v0.9.1, in .release-please-manifest.json) and keeps one release PR open. All
+# six kit packages share one version (linked-versions):
+#   fix: -> patch · feat: -> minor · feat!: or a BREAKING CHANGE footer -> major
+# Merging the release PR tags vX.Y.Z, creates the GitHub release and calls publish.yml directly.
+# A release created with GITHUB_TOKEN does not trigger other workflows, so this call is the only
+# publish path. A human merges the release PR: that merge is the release decision.
+#
+# npm trusted publishing validates the calling workflow, so the trusted-publisher entry on
+# npmjs.com for each kit package must name release-please.yml.
+#
+# @agentic-mods packages are not released here; they have their own version line.
+
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please-main
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    permissions:
+      contents: read
+      id-token: write

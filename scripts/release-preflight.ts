@@ -2,8 +2,9 @@
 //
 // Gate that runs before `pnpm publish`. Every check fails closed:
 //   1. A release tag must name the kit line, and a publishable
-//      @agentic-sdlc-kit package must match it. Packages on their own version
-//      line (@agentic-mods) are not compared with the tag.
+//      @agentic-sdlc-kit package must match it. This pipeline releases the kit
+//      line only: @agentic-mods packages have their own version line and their
+//      own publish decision, so they are neither checked nor published here.
 //   2. Every publishable package version must be absent from the npm registry.
 //      A re-run of a half-finished publish therefore stops before any write.
 //   3. Every registry question needs a definite answer. Only npm's E404 means
@@ -137,6 +138,7 @@ async function readManifests(root: string): Promise<PublishableManifest[]> {
     if (typeof pkg.name !== 'string' || typeof pkg.version !== 'string') {
       throw new Error(`${path} has no string name and version`);
     }
+    if (!pkg.name.startsWith(KIT_SCOPE)) continue;
     out.push({ name: pkg.name, version: pkg.version, private: pkg.private === true });
   }
   return out;

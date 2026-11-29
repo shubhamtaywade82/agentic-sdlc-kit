@@ -2,6 +2,11 @@
   "name": "@agentic-sdlc-kit/core",
   "version": "0.9.1",
   "description": "Runtime-independent core: workflow engine, project-profile generator/validator, artifacts writer, policy evaluator, verification runner.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhamtaywade82/agentic-sdlc-kit.git",
+    "directory": "packages/core"
+  },
   "license": "MIT",
   "sideEffects": false,
   "type": "module",

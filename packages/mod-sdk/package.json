@@ -2,6 +2,11 @@
   "name": "@agentic-sdlc-kit/mod-sdk",
   "version": "0.9.1",
   "description": "Mod Development Framework: typed event registration, Mods API surface, MockRuntime for tests, capability manifest, middleware composition. Runtime-independent; does not import claude-code.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhamtaywade82/agentic-sdlc-kit.git",
+    "directory": "packages/mod-sdk"
+  },
   "license": "MIT",
   "sideEffects": false,
   "type": "module",

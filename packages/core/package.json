@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/core",
-  "version": "0.10.2",
+  "version": "1.0.0",
   "description": "Runtime-independent core: workflow engine, project-profile generator/validator, artifacts writer, policy evaluator, verification runner.",
   "repository": {
     "type": "git",

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v0.10.2...v1.0.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* minimum Node version is now 22 (was 20.11).
+
+### Features
+
+* require Node &gt;=22 ([f2233e0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f2233e07544ee55774f73f391bdeabd95748325e))
+
 ## [0.10.2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v0.10.1...v0.10.2) (2026-11-29)
 
 

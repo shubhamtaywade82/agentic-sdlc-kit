@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v0.10.1...v0.10.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **release:** publish with ./ so npm reads the tarball, not a GitHub shorthand ([c28d3f8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c28d3f86ebb75c62a7548a2db0714912e0270104))
+* **release:** publish with ./ so npm reads the tarball, not a GitHub shorthand ([93d3975](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/93d3975e2e52bd560ad6ec7923e57b7fb987f2b7))
+
 ## [0.10.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v0.10.0...v0.10.1) (2026-11-29)
 
 

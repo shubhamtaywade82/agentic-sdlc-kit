@@ -36,6 +36,7 @@ import {
   type JournalEventKind,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
+import { readTail } from './journal-tail.js';
 import { kitStateRoot } from './state-root.js';
 import { DEFAULT_REDACTION_POLICY, redactSecrets } from '../secret-guard/redactor.js';
 
@@ -90,33 +91,6 @@ function redactPayload(payload: Record<string, unknown>): Record<string, unknown
         : value;
   }
   return out;
-}
-
-interface JournalTail {
-  seq: number;
-  hash: string;
-}
-
-/** Read the tail (last seq + hash) without parsing every event body. */
-async function readTail(file: string): Promise<JournalTail | null> {
-  let text: string;
-  try {
-    text = await fs.readFile(file, 'utf8');
-  } catch {
-    return null; // no journal yet — genesis
-  }
-  const lines = text.split('\n').filter((l) => l.trim().length > 0);
-  const last = lines[lines.length - 1];
-  if (last === undefined) return null;
-  try {
-    const parsed = JSON.parse(last) as { seq?: unknown; hash?: unknown };
-    if (typeof parsed.seq === 'number' && typeof parsed.hash === 'string') {
-      return { seq: parsed.seq, hash: parsed.hash };
-    }
-  } catch {
-    // fall through: corrupt tail is surfaced by verifyJournal
-  }
-  return null;
 }
 
 /**

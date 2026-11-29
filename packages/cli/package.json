@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@agentic-sdlc-kit/testing": "workspace:*",
-    "@types/node": "^20.14.0",
+    "@types/node": "^26.6.11",
     "typescript": "^5.5.0",
     "vitest": "^2.0.0"
   }

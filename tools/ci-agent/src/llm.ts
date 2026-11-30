@@ -24,6 +24,9 @@ export const DEFAULT_MODEL = 'glm-5.3-flash:cloud';
 /** Deterministic sampling: temperature 0, fixed seed 42. */
 const DETERMINISTIC_OPTIONS = { temperature: 0, seed: 42 };
 
+/** Explicit context window, for an endpoint whose model metadata reports none. */
+export const NUM_CTX_ENV = 'OLLAMA_NUM_CTX';
+
 export interface ChatMessage {
   readonly role: 'system' | 'user' | 'assistant';
   readonly content: string;
@@ -44,6 +47,8 @@ export interface StructuredChatOptions {
   readonly fetch?: typeof globalThis.fetch;
   /** Per-request timeout in milliseconds. */
   readonly timeoutMs?: number;
+  /** Environment for the OLLAMA_NUM_CTX override (defaults to process.env; injectable for tests). */
+  readonly env?: NodeJS.ProcessEnv;
 }
 
 export function resolveModel(explicit: string | undefined): string {
@@ -66,6 +71,31 @@ function describe(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+function explicitWindow(env: NodeJS.ProcessEnv): number | undefined {
+  const raw = env[NUM_CTX_ENV];
+  if (raw === undefined || raw.trim() === '') return undefined;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n <= 0) throw new LlmError(`${NUM_CTX_ENV} must be a positive integer, got "${raw}"`);
+  return n;
+}
+
+/**
+ * The window to send as `num_ctx`. Without one the SDK can only assume the 2048-token worst case,
+ * and with onContextOverflow: 'throw' it refuses any larger prompt, so every review of a sizeable
+ * diff aborted. Discovery reads /api/show. A model that reports no window fails closed rather than
+ * guessing one; OLLAMA_NUM_CTX is the explicit override for that case.
+ */
+async function contextWindow(client: OllamaClient, model: string, env: NodeJS.ProcessEnv): Promise<number> {
+  const explicit = explicitWindow(env);
+  if (explicit !== undefined) return explicit;
+  const found = await client.getContextLength({ model, skipRunningCheck: true });
+  if (found.source === 'fallback') {
+    throw new LlmError(`could not discover the context window of ${model}; set ${NUM_CTX_ENV} to the model's window`);
+  }
+  // num_ctx is set explicitly, so the window can be raised to the model's native maximum.
+  return found.nativeContextLength ?? found.contextLength;
+}
+
 /**
  * One structured chat call against Ollama Cloud. Returns the zod-validated
  * payload; throws LlmError on transport failure, unparsable output, or
@@ -83,10 +113,12 @@ export async function structuredChat<T>(
 ): Promise<T> {
   const client = cloudClient(options, options.timeoutMs ?? 120_000);
   try {
+    const model = resolveModel(options.model);
+    const numCtx = await contextWindow(client, model, options.env ?? process.env);
     const response = await client.chat({
-      model: resolveModel(options.model),
+      model,
       messages: messages.map((m) => ({ role: m.role, content: m.content })),
-      options: DETERMINISTIC_OPTIONS,
+      options: { ...DETERMINISTIC_OPTIONS, num_ctx: numCtx },
     });
     const content = response.message?.content ?? '';
     return parseStructuredOutput(content, schema);

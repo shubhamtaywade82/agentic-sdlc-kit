@@ -78,5 +78,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
           OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL_REVIEW }}
+          # Optional explicit context window; empty means discover it from the model (/api/show).
+          OLLAMA_NUM_CTX: ${{ vars.OLLAMA_NUM_CTX }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: npm run review

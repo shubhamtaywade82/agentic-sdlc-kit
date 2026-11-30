@@ -29,6 +29,10 @@ separate workflows below.
    `glm-5.3-flash:cloud`. Verify the tag you pin appears in
    `GET https://ollama.com/api/tags` for your subscription; the weekly canary
    will catch a retired tag.
+   `OLLAMA_NUM_CTX` sets the context window explicitly. Leave it unset: the agent
+   discovers the model's window from `/api/show` and sends it as `num_ctx`, so
+   large diffs are neither refused nor silently truncated. Set it only when a run
+   aborts saying the window could not be discovered.
 3. **Optional GitHub App for autofix** — pushes made with the default
    `GITHUB_TOKEN` do not trigger workflow runs, so the agent's fix PR would
    never get a `CI` run of its own. To close that loop: create a GitHub App

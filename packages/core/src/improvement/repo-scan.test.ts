@@ -81,9 +81,9 @@ describe('scanRepo', () => {
     expect(report.findings).toEqual([]);
   });
 
-  it('reads .pii-scan-ignore from the root when no file is given', async () => {
+  it('reads .ai-kit/scan-ignore when no file is given', async () => {
     await write('docs/example.md', `pan ${SECRET}\n`);
-    await write('.pii-scan-ignore', 'docs/**\n');
+    await write('.ai-kit/scan-ignore', 'docs/**\n');
     await commitAll('init');
     const report = await scanRepo({ root: dir });
     expect(report.findings).toEqual([]);

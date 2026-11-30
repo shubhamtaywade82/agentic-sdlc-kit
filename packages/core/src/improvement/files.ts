@@ -9,7 +9,7 @@ const run = promisify(execFile);
 
 export const MAX_SCAN_BYTES = 512 * 1024;
 
-// Lockfiles are machine-generated and hash-heavy. The scanner's own test fixtures are ignored.
+// Lockfiles are machine-generated and hash-heavy.
 export const DEFAULT_IGNORES: ReadonlyArray<string> = [
   '**/package-lock.json',
   'pnpm-lock.yaml',

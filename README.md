@@ -16,6 +16,10 @@ npm install -g @agentic-sdlc-kit/cli
 # or with pnpm:
 pnpm add -g @agentic-sdlc-kit/cli
 
+# From a GitHub release (no npm registry needed; the CLI needs its two sibling packages)
+V=1.0.1; R=https://github.com/shubhamtaywade82/agentic-sdlc-kit/releases/download/v$V
+npm install -g $R/agentic-sdlc-kit-contracts-$V.tgz $R/agentic-sdlc-kit-core-$V.tgz $R/agentic-sdlc-kit-cli-$V.tgz
+
 # Verify installation
 kit --version
 kit doctor

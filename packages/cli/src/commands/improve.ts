@@ -9,10 +9,13 @@ import path from 'node:path';
 import { improvement } from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
 import { defaultGh, type GhRunner } from '../application/improvement/upstream.js';
+import type { GitHubApi, GitHubApiOptions } from '../application/improvement/github-api.js';
 import { kitIssues, kitScan } from './improve-kit.js';
+import { defaultGitHub, projectIssues, type ProjectIssueDeps } from './improve-project.js';
 
 const HELP = `Usage:
   kit improve scan   [--target project|kit] [options]
+  kit improve issues --target project [--sync] [--repo owner/name] [options]
   kit improve issues --target kit [--key <key>] [--submit [--yes]]
 
 Targets (ADR-0028):
@@ -26,6 +29,15 @@ scan --target project:
   --ignore <glob>        Extra ignore glob. Repeatable.
   --format json|md       Output format (default json). Output never contains matched values.
   --fail-on-findings     Exit 1 when any finding is reported.
+
+issues --target project:
+  (no flags)             Dry run: draft one issue per rule and file. No token, no GitHub call.
+  --sync                 Create or update those issues in this repository (GITHUB_TOKEN, GH_TOKEN
+                         or your gh login). Closed issues are never reopened; fixed findings are
+                         reported as stale, never closed. Bodies never contain matched values.
+  --repo owner/name      Target repository (default: GITHUB_REPOSITORY, then the origin remote).
+  --format json|md       Output format (default json). --ignore-file and --ignore work as for scan.
+  Exit 1 when the privacy gate withholds an issue.
 
 issues --target kit:
   (no flags)             Preview every local report as the issue it would become.
@@ -97,18 +109,47 @@ async function runScan(ctx: CommandContext, root: string): Promise<CommandResult
   return kitScan(ctx, root, format);
 }
 
-async function runIssues(ctx: CommandContext, root: string, gh: GhRunner): Promise<CommandResult> {
-  const target = targetOf(ctx);
-  if (target === undefined || target === 'invalid') return fail(ctx, 'issues needs --target kit or --target project', 2);
-  if (target === 'project') return fail(ctx, 'issues --target project is not built yet (ADR-0028 P2)', 2);
-  const key = single(ctx.argv, '--key');
-  const opts = { ...(key !== undefined ? { key } : {}), submit: ctx.argv.includes('--submit'), yes: ctx.argv.includes('--yes') };
-  return kitIssues(ctx, root, opts, gh);
+function runProjectIssues(ctx: CommandContext, root: string, deps: ProjectIssueDeps): Promise<CommandResult> | CommandResult {
+  const format = single(ctx.argv, '--format') ?? 'json';
+  if (format !== 'json' && format !== 'md') return fail(ctx, `unknown --format ${format}`, 2);
+  const repo = single(ctx.argv, '--repo');
+  const ignoreFile = single(ctx.argv, '--ignore-file');
+  return projectIssues(
+    ctx,
+    root,
+    {
+      sync: ctx.argv.includes('--sync'),
+      format,
+      ...(repo !== undefined ? { repo } : {}),
+      ...(ignoreFile !== undefined ? { ignoreFile: path.resolve(ctx.cwd, ignoreFile) } : {}),
+      extraIgnores: repeated(ctx.argv, '--ignore'),
+    },
+    deps,
+  );
 }
 
-/** `gh` is injectable so tests never reach GitHub. */
-export function createImproveCommand(deps: { readonly gh?: GhRunner } = {}): Command {
-  const gh = deps.gh ?? defaultGh;
+async function runIssues(ctx: CommandContext, root: string, deps: ProjectIssueDeps): Promise<CommandResult> {
+  const target = targetOf(ctx);
+  if (target === undefined || target === 'invalid') return fail(ctx, 'issues needs --target kit or --target project', 2);
+  if (target === 'project') return runProjectIssues(ctx, root, deps);
+  const key = single(ctx.argv, '--key');
+  const opts = { ...(key !== undefined ? { key } : {}), submit: ctx.argv.includes('--submit'), yes: ctx.argv.includes('--yes') };
+  return kitIssues(ctx, root, opts, deps.gh);
+}
+
+export interface ImproveDeps {
+  readonly gh?: GhRunner;
+  readonly env?: NodeJS.ProcessEnv;
+  readonly github?: (opts: GitHubApiOptions) => GitHubApi;
+}
+
+/** `gh`, the environment and the GitHub client are injectable so tests never reach GitHub. */
+export function createImproveCommand(deps: ImproveDeps = {}): Command {
+  const resolved: ProjectIssueDeps = {
+    gh: deps.gh ?? defaultGh,
+    env: deps.env ?? process.env,
+    github: deps.github ?? defaultGitHub,
+  };
   return {
     name: 'improve',
     summary: 'Continuous improvement: project findings, and opt-in sanitized feedback about the kit (ADR-0028)',
@@ -121,7 +162,7 @@ export function createImproveCommand(deps: { readonly gh?: GhRunner } = {}): Com
       }
       const root = path.resolve(ctx.cwd);
       if (sub === 'scan') return runScan(ctx, root);
-      if (sub === 'issues') return runIssues(ctx, root, gh);
+      if (sub === 'issues') return runIssues(ctx, root, resolved);
       return fail(ctx, `unknown subcommand: ${sub}`, 2);
     },
   };

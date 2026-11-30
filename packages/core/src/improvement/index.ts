@@ -14,3 +14,4 @@ export * from './scrub.js';
 export * from './kit-feedback.js';
 export * from './kit-issue.js';
 export * from './egress.js';
+export * from './project-issue.js';

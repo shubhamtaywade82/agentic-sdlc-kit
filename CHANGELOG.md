@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.0.1...v1.1.0) (2026-11-30)
+
+
+### Features
+
+* **bench:** merge self-hosted agent benchmark engine ([#46](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/46)) ([d218567](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d2185671effc08d64786c8f62cc7ed4e6eb330f2))
+* **bench:** self-hosted agent regression benchmark suite ([#46](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/46)) ([2aff86a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2aff86a233d16ab7191b5dfcf9b3df006b58d986))
+
 ## [1.0.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.0.0...v1.0.1) (2026-11-30)
 
 

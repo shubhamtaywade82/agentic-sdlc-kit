@@ -87,8 +87,8 @@ The `kit` target looks only at kit-owned behaviour. A defect in the user's appli
 | `kit improve scan [--target project]` | built   | none                                                                        |
 | `kit improve scan --target kit`       | built   | none (lists local records)                                                  |
 | `kit improve issues --target kit`     | built   | one upstream issue, only with `--key <key> --submit --yes`, run by the user |
-| `kit improve issues --target project` | planned | issues in the user's own repository, only with `--sync`                     |
-| `kit improve review`                  | planned | none; submits focused requests to ci-agent                                  |
+| `kit improve issues --target project` | built   | issues in the user's own repository, only with `--sync`                     |
+| `kit improve review`                  | built   | none; submits focused requests to ci-agent, only with `--yes`               |
 | `kit improve run --issue <n>`         | planned | a draft PR, in CI                                                           |
 | `kit improve report`                  | planned | none                                                                        |
 

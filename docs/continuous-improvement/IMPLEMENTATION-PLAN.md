@@ -19,7 +19,7 @@ There are two targets, and they never mix:
 | Task                        | Status                       |
 | --------------------------- | ---------------------------- |
 | P0.1 ADR-0028 and this plan | Done; accepted on 2026-11-30 |
-| P1.1, P1.2                  | Done                         |
+| P1.1 to P1.3, P2.1 to P2.5  | Done                         |
 | PF.1 to PF.6                | Done                         |
 | Everything else             | Planned                      |
 
@@ -35,7 +35,7 @@ There are two targets, and they never mix:
 | ----------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P1.1 (done) | `Finding` and `ScanReport` contracts, PII scanner in `core/src/improvement`, `kit improve scan` | No matched value appears in any output. Hex commit SHAs and decimal constants are not false positives. The repository-wide PII gate was removed by maintainer decision (ADR-0028, Context). |
 | P1.2 (done) | Secret findings come from `detectSecrets`. secret-guard gains an Anthropic key rule             | Four secret shapes are detected. A secret span is not reported again as PII. secret-guard's own tests are unchanged and passing.                                                            |
-| P1.3        | Issue key `issueKey(rule, path)`, and grouping of findings by key                               | Moving a finding to another line keeps its key. The key contains no value.                                                                                                                  |
+| P1.3 (done) | Issue key `issueKey(rule, path)`, and grouping of findings by key                               | Moving a finding to another line keeps its key. The key contains no value.                                                                                                                  |
 | P1.5a       | Architecture findings from the `check-architecture` rules                                       | A fixture with a forbidden import gives exactly one finding at that line                                                                                                                    |
 | P1.5b       | Verification findings from `kit verify` report failures                                         | Fixture reports give exactly the expected findings, and a passing report gives none                                                                                                         |
 | P1.5c       | Dependency findings from an audit JSON file given as input (no network)                         | One high-severity advisory gives one finding, and an empty audit gives none                                                                                                                 |
@@ -54,13 +54,13 @@ There are two targets, and they never mix:
 
 ## P2: privacy gate, triage and `project` issue sync
 
-| Task | Scope                                                                                                        | Acceptance                                                                                                                   |
-| ---- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| P2.1 | Apply `egressFindings` to every outbound text: project issue bodies, PR bodies and reports                   | A seeded value blocks the write and names the rule only. A detector error blocks too.                                        |
-| P2.2 | GitHub adapter in `cli` (REST): list issues by label, create and update issues, read collaborator permission | Tested against a local fake server. A 401, 403 or 5xx gives a clear exit 2, and a write is never blindly retried.            |
-| P2.3 | `kit improve issues --target project`: dry-run by default, `--sync` to write to the user's own repository    | Two runs create no duplicates. Bodies hold evidence and acceptance criteria but no values. The bot never applies `auto-fix`. |
-| P2.4 | `kit improve review`: submits focused review requests to ci-agent (see the related track below)              | No second review engine exists in the kit. A model-only candidate never becomes an issue.                                    |
-| P2.5 | `improvement-discovery.yml`: weekly and on dispatch, tooling from the default branch, `issues: write` only   | A structural check finds no write permission beyond `issues`                                                                 |
+| Task        | Scope                                                                                                        | Acceptance                                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| P2.1 (done) | Apply `egressFindings` to every outbound text: project issue bodies, PR bodies and reports                   | A seeded value blocks the write and names the rule only. A detector error blocks too.                                        |
+| P2.2 (done) | GitHub adapter in `cli` (REST): list issues by label, create and update issues, read collaborator permission | Tested against a local fake server. A 401, 403 or 5xx gives a clear exit 2, and a write is never blindly retried.            |
+| P2.3 (done) | `kit improve issues --target project`: dry-run by default, `--sync` to write to the user's own repository    | Two runs create no duplicates. Bodies hold evidence and acceptance criteria but no values. The bot never applies `auto-fix`. |
+| P2.4 (done) | `kit improve review`: submits focused review requests to ci-agent (see the related track below)              | No second review engine exists in the kit. A model-only candidate never becomes an issue.                                    |
+| P2.5 (done) | `improvement-discovery.yml`: weekly and on dispatch, tooling from the default branch, `issues: write` only   | A structural check finds no write permission beyond `issues`                                                                 |
 
 ## P3: issue-driven execution
 

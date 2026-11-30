@@ -13,15 +13,22 @@ export const FINDING_SCHEMA_VERSION = 1 as const;
 export const FindingSeveritySchema = z.enum(['low', 'medium', 'high', 'critical']);
 export type FindingSeverity = z.infer<typeof FindingSeveritySchema>;
 
+export const RuleIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
+
+// Repository-relative path, forward slashes, never absolute.
+export const RepoPathSchema = z
+  .string()
+  .min(1)
+  .refine((p) => !p.startsWith('/') && !p.includes('\\'), {
+    message: 'path must be repository-relative with forward slashes',
+  });
+
 export const FindingSchema = z
   .object({
     schemaVersion: z.literal(FINDING_SCHEMA_VERSION),
-    rule: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+    rule: RuleIdSchema,
     severity: FindingSeveritySchema,
-    // Repository-relative path, forward slashes, never absolute.
-    path: z.string().min(1).refine((p) => !p.startsWith('/') && !p.includes('\\'), {
-      message: 'path must be repository-relative with forward slashes',
-    }),
+    path: RepoPathSchema,
     line: z.number().int().positive(),
     column: z.number().int().positive(),
     fingerprint: z.string().regex(/^[0-9a-f]{16}$/),

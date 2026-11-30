@@ -7,6 +7,7 @@ export * from './detectors.js';
 export * from './scan.js';
 export * from './files.js';
 export * from './repo-scan.js';
+export * from './issue-key.js';
 export * from './report.js';
 export * from './config.js';
 export * from './scrub.js';

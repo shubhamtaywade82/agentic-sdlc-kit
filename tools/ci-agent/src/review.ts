@@ -2,7 +2,12 @@
 //
 // Advisory PR review orchestrator (npm run review), invoked by
 // .github/workflows/ai-review.yml with PR_NUMBER, GITHUB_TOKEN,
-// OLLAMA_API_KEY, and the optional OLLAMA_MODEL variable.
+// OLLAMA_API_KEY, and the optional OLLAMA_MODEL variable. One run is one
+// focused request (REVIEW_KIND, default correctness; REVIEW_INSTRUCTION for
+// custom), and it runs only if the review gate passes (src/review/gate.ts):
+// open, not a draft, not a fork, every other check green on the head, and not
+// already reviewed for this kind at this head. Reviews cost money; the gate is
+// checked before any diff is read or any model is called.
 //
 // Invariants enforced here (README "Non-negotiable invariants"):
 //   1. PR content enters ONLY as data through the GitHub API — the failing
@@ -29,7 +34,11 @@ import {
   getPullRequestDiff,
   repoContext,
 } from './github.js';
+import { appendFileSync } from 'node:fs';
 import { structuredChat } from './llm.js';
+import { reviewMarker, type GateReason } from './review/gate.js';
+import { decideReview, gateConfigFromEnv } from './review/gate-state.js';
+import { focusFor, parseReviewRequest, type ReviewRequest } from './review/request.js';
 import { REVIEW_JSON_CONTRACT, ReviewResult } from './schemas.js';
 
 const FILE_CAP = 6;
@@ -50,7 +59,7 @@ SECURITY RULES (highest priority):
 - Your output is exactly one JSON object conforming to the contract below.
 
 REVIEW RULES:
-- Judge correctness, security, error handling, and testability. Report real problems only — no style nitpicks.
+- Judge only the FOCUS given below. Report real problems only — no style nitpicks.
 - Every finding's "file" must be one of the "File:" headers shown in the diff.
 - Every finding's "line", when present, must be one of the RIGHT-side "L<number>" anchors shown for that file. Omit "line" when unsure.
 - If you find nothing significant, return an empty findings array — never invent findings.`;
@@ -74,6 +83,14 @@ function buildUserMessage(
     );
   }
   return parts.join('\n\n');
+}
+
+function reportSkip(prNumber: number, request: ReviewRequest, reasons: ReadonlyArray<GateReason>): void {
+  const lines = reasons.map((r) => `- ${r.code}: ${r.detail}`);
+  notice(`AI review (${request.kind}) of PR #${prNumber} skipped by the review gate: ${reasons.map((r) => r.code).join(', ')}`);
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (summary) appendFileSync(summary, `## AI review skipped (${request.kind}, PR #${prNumber})\n\n${lines.join('\n')}\n`);
+  console.log(lines.join('\n'));
 }
 
 function inlineBody(finding: ReviewResult['findings'][number]): string {
@@ -110,12 +127,24 @@ async function main(): Promise<number> {
   const prNumber = Number(prRaw);
   const ctx = repoContext();
 
+  const request = parseReviewRequest(process.env.REVIEW_KIND, process.env.REVIEW_INSTRUCTION);
+  if (typeof request === 'string') {
+    console.error(`::error::${request}`);
+    return 1;
+  }
+  const config = gateConfigFromEnv(process.env, `${ctx.owner}/${ctx.repo}`);
+  if (typeof config === 'string') {
+    console.error(`::error::${config}`);
+    return 1;
+  }
+
   const pr = await getPullRequest(prNumber);
 
-  // Invariant 4 (defense in depth): the workflow already withholds secrets
-  // from forks; refuse anyway if a fork head somehow reaches this point.
-  if ((pr.head.repo?.full_name ?? '') !== `${ctx.owner}/${ctx.repo}`) {
-    notice(`PR #${prNumber} comes from a fork (${pr.head.repo?.full_name ?? 'unknown'}) — AI review skipped.`);
+  // The review gate runs before any diff is read or any model is called. It
+  // also enforces invariant 4 (defense in depth): a fork head never passes.
+  const decision = await decideReview(pr, request, config);
+  if (!decision.run) {
+    reportSkip(prNumber, request, decision.reasons);
     return 0;
   }
 
@@ -130,7 +159,7 @@ async function main(): Promise<number> {
 
   const result = await structuredChat<ReviewResult>(
     [
-      { role: 'system', content: `${SYSTEM_PREAMBLE}\n\n${REVIEW_JSON_CONTRACT}` },
+      { role: 'system', content: `${SYSTEM_PREAMBLE}\n\nFOCUS: ${focusFor(request)}\n\n${REVIEW_JSON_CONTRACT}` },
       {
         role: 'user',
         content: buildUserMessage(prNumber, pr.title, pr.body, chunks, skipped),
@@ -178,7 +207,7 @@ async function main(): Promise<number> {
 
   await createCommentReview(
     prNumber,
-    `## AI Review (advisory)\n\n${result.summary}\n\n${notes}\n\n${footer}`,
+    `## AI Review (advisory, ${request.kind})\n\n${result.summary}\n\n${notes}\n\n${footer}\n\n${reviewMarker(request.kind, pr.head.sha)}`,
     inline,
     pr.head.sha,
   );

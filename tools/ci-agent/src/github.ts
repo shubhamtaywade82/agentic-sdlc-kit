@@ -108,10 +108,60 @@ export interface PullRequest {
   readonly body: string | null;
   readonly base: { readonly ref: string };
   readonly head: PullRequestHead;
+  readonly labels?: ReadonlyArray<{ readonly name: string }>;
+  readonly additions?: number;
+  readonly deletions?: number;
+  readonly changed_files?: number;
 }
 
 export async function getPullRequest(n: number): Promise<PullRequest> {
   return ghJson<PullRequest>(`${repoPath()}/pulls/${n}`);
+}
+
+/** One CI result on a commit: a check run, or a legacy commit status mapped onto the same shape. */
+export interface CheckRun {
+  readonly name: string;
+  readonly status: string;
+  readonly conclusion: string | null;
+}
+
+const PAGE = 100;
+const MAX_PAGES = 10;
+
+/** Every check run on `sha`, across all apps. */
+export async function listCheckRuns(sha: string): Promise<readonly CheckRun[]> {
+  const runs: CheckRun[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const r = await ghJson<{ check_runs?: CheckRun[] }>(`${repoPath()}/commits/${sha}/check-runs?per_page=${PAGE}&page=${page}`);
+    const batch = r.check_runs ?? [];
+    runs.push(...batch);
+    if (batch.length < PAGE) break;
+  }
+  return runs;
+}
+
+/** Legacy commit statuses on `sha` (external CI), mapped onto the check-run shape. */
+export async function listCommitStatuses(sha: string): Promise<readonly CheckRun[]> {
+  const r = await ghJson<{ statuses?: Array<{ context: string; state: string }> }>(`${repoPath()}/commits/${sha}/status`);
+  return (r.statuses ?? []).map((st) => ({
+    name: st.context,
+    status: st.state === 'pending' ? 'in_progress' : 'completed',
+    conclusion: st.state === 'pending' ? null : st.state === 'success' ? 'success' : 'failure',
+  }));
+}
+
+export interface PullRequestReview {
+  readonly body: string | null;
+}
+
+export async function listReviews(n: number): Promise<readonly PullRequestReview[]> {
+  const reviews: PullRequestReview[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const batch = await ghJson<PullRequestReview[]>(`${repoPath()}/pulls/${n}/reviews?per_page=${PAGE}&page=${page}`);
+    reviews.push(...batch);
+    if (batch.length < PAGE) break;
+  }
+  return reviews;
 }
 
 export async function getPullRequestDiff(n: number): Promise<string> {

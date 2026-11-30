@@ -29,7 +29,7 @@ export interface KitFailureInput {
 
 type KeyFields = Pick<KitFeedback, 'kitVersion' | 'command' | 'failure' | 'errorCode' | 'errorText'>;
 
-/** Kit-level fields only: users who hit the same bug share a key, and no key identifies a user. */
+/** Kit-level fields only, all shown in the report, so the key adds nothing the report doesn't. */
 export function feedbackKey(f: KeyFields): string {
   const material = [f.kitVersion, f.command, f.failure, f.errorCode ?? '', f.errorText ?? ''].join('\u0000');
   return createHash('sha256').update(material).digest('hex').slice(0, 16);

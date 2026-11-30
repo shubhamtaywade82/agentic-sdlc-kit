@@ -55,12 +55,14 @@ kit improve issues --target kit --key <key> --submit --yes   # send it
 
 Sending uses your own `gh` login, so the issue on `github.com/shubhamtaywade82/agentic-sdlc-kit` shows your GitHub account. If you don't want that, don't run `--yes`. Without `gh`, you get a prefilled link to submit in your browser, or not at all.
 
-If the same problem has already been reported, you get a link to that issue instead of filing a duplicate. The report key is computed only from the fields above. Everyone who hits the same bug gets the same key, so it can't identify you.
+If the same problem has already been reported, you get a link to that issue instead of filing a duplicate. The report key is computed only from the kit version, command, failure class, error code and scrubbed error text. All of these appear in the report itself, so the key reveals nothing the report doesn't already show. Everyone who hits the same bug gets the same key.
 
 ## Your repository's own findings
 
 `kit improve scan --target project` looks at your repository. Its findings stay with you, or go to your own repository's issues once that is built. They are never sent to the kit's maintainers.
 
 ## Limits
+
+Reports you send are filed under your GitHub account, so they can be linked to that account, and to each other. A rare failure can also stand out on its own. If that matters to you, don't send it.
 
 A scanner is a detection control. It does not make anything legally compliant on its own. If your organisation has specific obligations, review a preview before sending, or leave capture off.

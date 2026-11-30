@@ -33,7 +33,7 @@ Gaps, also verified:
 - The agent workspace "is NOT an OS sandbox". Container isolation is #49, still open.
 - `docs/roadmap/ROADMAP.md` stops at M18 and does not track #45–#50.
 
-Revision 1 of this ADR added a CI gate that scanned the kit's own source for PII. The maintainer removed it. The concern is user data in reports, not PII in the kit's code. The detectors stay, as the check on everything that leaves an installation.
+Revision 1 of this ADR added a CI gate that scanned the kit's own source for PII. The maintainer removed it. The concern is user data in reports, not PII in the kit's code. The detectors stay, as the check on everything that leaves an installation. Accepted residual risk: nothing automatically checks the kit's own tests, fixtures and docs for PII. Secret scanning (GitGuardian) still runs on every pull request.
 
 ## Decision
 

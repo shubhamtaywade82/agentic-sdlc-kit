@@ -1,6 +1,6 @@
 # ADR-0028: Continuous repository improvement (`kit improve`): two targets, privacy by construction, one engine
 
-Status: Proposed (revision 2: adds the project and kit targets and the upstream privacy model; removes the repository-wide PII gate)
+Status: Accepted (revision 2: adds the project and kit targets and the upstream privacy model; removes the repository-wide PII gate). Accepted by the maintainer on 2026-11-30.
 Date: 2026-11-30
 Related ADRs: ADR-0008 (project profile), ADR-0016 (self-evolution ladder), ADR-0019 (hybrid execution), ADR-0020 (agent permission boundary), ADR-0021 (run journal), ADR-0023 (engineering constitution), ADR-0026 (learning events)
 Related issues: #46 (benchmark), #47 (validated CLSE), #48 (empirical routing), #49 (execution isolation), #50 (shared memory). #45 (mutation testing) is closed and is reused as-is.
@@ -87,8 +87,8 @@ The `kit` target looks only at kit-owned behaviour. A defect in the user's appli
 | `kit improve scan [--target project]` | built   | none                                                                        |
 | `kit improve scan --target kit`       | built   | none (lists local records)                                                  |
 | `kit improve issues --target kit`     | built   | one upstream issue, only with `--key <key> --submit --yes`, run by the user |
-| `kit improve issues --target project` | planned | issues in the user's own repository, only with `--sync`                     |
-| `kit improve review`                  | planned | none; submits focused requests to ci-agent                                  |
+| `kit improve issues --target project` | built   | issues in the user's own repository, only with `--sync`                     |
+| `kit improve review`                  | built   | none; submits focused requests to ci-agent, only with `--yes`               |
 | `kit improve run --issue <n>`         | planned | a draft PR, in CI                                                           |
 | `kit improve report`                  | planned | none                                                                        |
 
@@ -155,6 +155,8 @@ Outcomes are recorded as ADR-0026 learning events. Graduation into rules waits o
 - **A separate package, model-led discovery, a local issue ledger, or one privileged repair job.** Rejected, as in revision 1.
 
 ## Open questions
+
+Accepting this ADR does not answer the questions below. Questions 1 to 3 gate P3 and P4, not P1 and P2.
 
 1. **Model context default for repair.** The maintainer chose full file contents. Confirm before P3.
 2. **GitHub App.** Is the app behind `CI_AGENT_APP_ID` installed on this repository?

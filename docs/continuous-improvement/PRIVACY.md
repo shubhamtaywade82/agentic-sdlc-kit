@@ -59,7 +59,7 @@ If the same problem has already been reported, you get a link to that issue inst
 
 ## Your repository's own findings
 
-`kit improve scan --target project` looks at your repository. Its findings stay with you, or go to your own repository's issues once that is built. They are never sent to the kit's maintainers.
+`kit improve scan --target project` looks at your repository. Its findings stay with you. `kit improve issues --target project --sync` can file them as issues in your own repository, with rule, file and line only, never the matched value. They are never sent to the kit's maintainers.
 
 ## Limits
 

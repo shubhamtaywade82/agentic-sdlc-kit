@@ -1,0 +1,86 @@
+# Weekly project discovery (ADR-0028 P2.5): scan this repository and sync its findings to issues.
+#
+# WHAT IT DOES
+#   `kit improve issues --target project` scans the default branch, groups findings by rule and
+#   file, and drafts one issue each. Bodies hold rule, path, locations and acceptance criteria,
+#   never a matched value, and every title and body passes the privacy gate first.
+#
+# OPT-IN WRITES
+#   By default the run is a dry run: the drafts go to the job summary and nothing is written.
+#   Issues are created or updated only when the repository variable KIT_IMPROVE_SYNC is 'true',
+#   or a maintainer dispatches the run with sync enabled. A closed issue is never reopened, and
+#   a fixed finding is reported as stale, never closed. The bot never applies `auto-fix`.
+#
+# SECURITY DESIGN
+#   - Permissions are contents: read and issues: write, nothing else. A tooling test
+#     (scripts/workflow-permissions.test.ts) fails if any other write scope is added.
+#   - Tooling and the scanned tree are the DEFAULT BRANCH only, including its .ai-kit/scan-ignore.
+#     No pull request code is checked out or executed.
+#   - No secrets beyond the job's own GITHUB_TOKEN.
+#
+# Actions are pinned to full SHAs (docs/security/SECURITY.md §6) and should
+# be re-verified at every release.
+
+name: Improvement discovery
+
+on:
+  schedule:
+    # Mondays 04:23 UTC: off the hour, so the run is not delayed by the top-of-hour rush.
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      sync:
+        description: 'Create or update issues (otherwise a dry run)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  # Never cancel a run mid-sync: a later run would still converge, but a cancelled write is noise.
+  group: improvement-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    name: discover and sync issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (default branch)
+        # Pin: actions/checkout@v4 → SHA at tag v4.2.2.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        # Pin: pnpm/action-setup@v4 → SHA at tag v4.0.0.
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.21.0
+
+      - name: Setup Node 22
+        # Pin: actions/setup-node@v4 → SHA at tag v4.1.0.
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Discover (dry run or sync)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SYNC: ${{ vars.KIT_IMPROVE_SYNC == 'true' || inputs.sync == true }}
+        run: |
+          set -o pipefail
+          args=(improve issues --target project --format md)
+          if [ "$SYNC" = "true" ]; then args+=(--sync); fi
+          node packages/cli/dist/index.js "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

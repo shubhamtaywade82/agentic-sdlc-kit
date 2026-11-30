@@ -83,8 +83,8 @@ export async function kitIssues(ctx: CommandContext, root: string, opts: KitIssu
   if (opts.key === undefined || record === undefined) return fail(ctx, '--submit needs --key <key>: reports are sent one at a time', 2);
   const draft = improvement.renderKitIssue(record);
   ctx.stdout(preview(record, draft));
-  const blocked = improvement.egressFindings(`${draft.title}\n${draft.body}`);
-  if (blocked.length > 0) return fail(ctx, `blocked: outbound text matched ${blocked.join(', ')}; nothing was sent`, 2);
+  const verdict = improvement.guardEgress([draft.title, draft.body]);
+  if (!verdict.ok) return fail(ctx, `blocked: outbound text matched ${verdict.rules.join(', ')}; nothing was sent`, 2);
   if (!opts.yes) {
     ctx.stdout(`This will be filed on github.com/${KIT_UPSTREAM_REPO} under your GitHub account.\nRun again with --yes to send it.\n`);
     return { exitCode: 0 };

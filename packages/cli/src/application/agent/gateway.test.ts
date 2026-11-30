@@ -513,9 +513,14 @@ describe('AgentGateway resume and cancel', () => {
     });
     const gateway = new AgentGateway({ providers: [provider], projectRoot: root, drainMs: 200 });
     const startPromise = gateway.start(request, { policySnapshot: snapshot });
-    // Give the start path a tick to persist the record, then cancel.
-    await new Promise((r) => setTimeout(r, 20));
-    await gateway.cancel(request.executionId);
+    // Cancel only once start has persisted the record: cancel() reports an unsaved id as unknown
+    // and never reaches the in-flight abort, so a fixed sleep raced on slow CI runners and the
+    // never-settling provider hung the test until its timeout.
+    for (let i = 0; i < 200 && !(await gateway.getExecution(request.executionId)); i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const cancelled = await gateway.cancel(request.executionId);
+    expect(cancelled.ok).toBe(true);
     const res = await startPromise;
     // The scripted provider never lands a result; after the drain window
     // the gateway concludes the execution ended by its own cancellation.

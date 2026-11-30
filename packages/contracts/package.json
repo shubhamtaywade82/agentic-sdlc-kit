@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/contracts",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Shared contracts (types + zod schemas) for the Agentic SDLC Kit. Depends on nothing.",
   "repository": {
     "type": "git",

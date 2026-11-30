@@ -68,11 +68,18 @@ jobs:
 
       - name: Scan files this PR changes (blocking)
         working-directory: target
-        run: >-
-          node ../tooling/packages/cli/dist/index.js improve scan
-          --changed-only "$BASE_SHA"
-          --ignore-file ../tooling/.pii-scan-ignore
-          --fail-on-findings
+        run: |
+          # Bootstrap: the PR that introduces the scanner has no scanner on the default branch yet,
+          # so only that case skips. The check keys on the source file, not on an exit code, so a
+          # failed build of an existing scanner still fails this job.
+          if [ ! -f ../tooling/packages/core/src/improvement/scan.ts ]; then
+            echo "::notice::The default branch has no 'kit improve scan' yet. Skipping the PII gate for this bootstrap PR."
+            exit 0
+          fi
+          node ../tooling/packages/cli/dist/index.js improve scan \
+            --changed-only "$BASE_SHA" \
+            --ignore-file ../tooling/.pii-scan-ignore \
+            --fail-on-findings
 
   weekly-scan:
     if: github.event_name != 'pull_request'

@@ -23,7 +23,6 @@
 // Exit codes: 0 = review posted or explicitly skipped; 1 = real failure.
 
 import {
-  capFiles,
   parseUnifiedDiff,
   renderFileForPrompt,
   rightSideLines,
@@ -39,6 +38,7 @@ import { structuredChat } from './llm.js';
 import { reviewMarker, type GateReason } from './review/gate.js';
 import { decideReview, gateConfigFromEnv } from './review/gate-state.js';
 import { focusFor, parseReviewRequest, type ReviewRequest } from './review/request.js';
+import { describeSkipped, selectFiles } from './review/select.js';
 import { REVIEW_JSON_CONTRACT, ReviewResult } from './schemas.js';
 
 const FILE_CAP = 6;
@@ -69,7 +69,7 @@ function buildUserMessage(
   title: string,
   body: string | null,
   chunks: string,
-  skipped: number,
+  skipped: string,
 ): string {
   const parts = [
     `Review pull request #${prNumber}: "${title}".`,
@@ -77,9 +77,9 @@ function buildUserMessage(
     'Unified diff with RIGHT-side line anchors (L<n>) — anchor findings only to these:',
     chunks,
   ];
-  if (skipped > 0) {
+  if (skipped !== '') {
     parts.push(
-      `${skipped} additional changed file(s) were not included (cost cap of ${FILE_CAP} files). State this in the summary.`,
+      `Changed files not included (cost cap of ${FILE_CAP} files): ${skipped}. State this in the summary.`,
     );
   }
   return parts.join('\n\n');
@@ -154,7 +154,10 @@ async function main(): Promise<number> {
     notice(`PR #${prNumber} has no reviewable diff — nothing to do.`);
     return 0;
   }
-  const { files: capped, skipped } = capFiles(files, FILE_CAP);
+  // Source first (tests first for a testing review, docs for documentation), larger changes first:
+  // path order would spend the cap on docs and config on any large PR.
+  const { files: capped, skipped } = selectFiles(files, request.kind, FILE_CAP);
+  const skippedText = skipped.total > 0 ? `${skipped.total} (${describeSkipped(skipped.byClass)})` : '';
   const chunks = capped.map((f) => renderFileForPrompt(f, CHARS_PER_FILE)).join('\n\n');
 
   const result = await structuredChat<ReviewResult>(
@@ -162,7 +165,7 @@ async function main(): Promise<number> {
       { role: 'system', content: `${SYSTEM_PREAMBLE}\n\nFOCUS: ${focusFor(request)}\n\n${REVIEW_JSON_CONTRACT}` },
       {
         role: 'user',
-        content: buildUserMessage(prNumber, pr.title, pr.body, chunks, skipped),
+        content: buildUserMessage(prNumber, pr.title, pr.body, chunks, skippedText),
       },
     ],
     ReviewResult,
@@ -190,8 +193,8 @@ async function main(): Promise<number> {
   }
 
   const notes = [
-    skipped > 0
-      ? `_${skipped} changed file(s) beyond the ${FILE_CAP}-file cap were not reviewed._`
+    skipped.total > 0
+      ? `_${skippedText} changed file(s) beyond the ${FILE_CAP}-file cap were not reviewed; the files that matter most for a ${request.kind} review were read first._`
       : '',
     loose.length > 0 ? `\n### Not anchored inline\n${looseBody(loose)}` : '',
   ]
@@ -213,7 +216,7 @@ async function main(): Promise<number> {
   );
   console.log(
     `posted advisory review on PR #${prNumber}: ${result.findings.length} finding(s), ` +
-      `${inline.length} inline, ${skipped} file(s) skipped by cap`,
+      `${inline.length} inline, ${skipped.total} file(s) skipped by cap`,
   );
   return 0;
 }

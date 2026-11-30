@@ -165,4 +165,15 @@ export const BUILTIN_DETECTION_RULES: ReadonlyArray<DetectionRule> = [
     severity: 'critical',
     enabled: true,
   },
+  {
+    // The generic rule only catches quoted assignments of 32+ characters, so an env-style
+    // ANTHROPIC_API_KEY=sk-ant-... line needs its own rule. Kind stays generic-api-key so the
+    // SecretKind contract does not change.
+    id: 'anthropic-api-key',
+    name: 'Anthropic API Key',
+    kind: 'generic-api-key',
+    pattern: '\\bsk-ant-[A-Za-z0-9_-]{20,}',
+    severity: 'critical',
+    enabled: true,
+  },
 ];

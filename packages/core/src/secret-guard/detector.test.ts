@@ -138,3 +138,14 @@ describe('detectSecrets — confidence (#55)', () => {
     expect(findings[0]?.confidence).toBe('medium');
   });
 });
+
+describe('anthropic-api-key rule', () => {
+  it('detects an env-style Anthropic key that the generic rule misses', () => {
+    const text = `ANTHROPIC_API_KEY=sk-ant-${'z'.repeat(30)}`;
+    expect(detectSecrets(text, 'file-read', 'a.env').map((f) => f.kind)).toEqual(['generic-api-key']);
+  });
+
+  it('does not match an unrelated sk- prefix', () => {
+    expect(detectSecrets(`id sk-${'z'.repeat(30)}`, 'file-read', 'a.txt')).toEqual([]);
+  });
+});

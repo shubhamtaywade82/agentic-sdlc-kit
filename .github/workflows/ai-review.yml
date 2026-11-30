@@ -1,16 +1,25 @@
 # Advisory AI PR review on Ollama Cloud (tools/ci-agent).
 #
+# WHEN IT RUNS (reviews cost money):
+#   - Automatically after the `CI` workflow completes successfully for a same-repository PR, as one
+#     focused `correctness` request.
+#   - Manually through workflow_dispatch, one focused request per run (kind + optional instruction
+#     for `custom`).
+#   Every run passes the review gate first (tools/ci-agent/src/review/gate.ts): the PR is open, not a
+#   draft and not from a fork; every OTHER check on the head commit is complete and green; it carries
+#   no `no-ai-review` label; and this kind has not been reviewed at this head. A gated skip exits 0
+#   with its reasons in the job summary. There is no bypass.
+#
 # SECURITY DESIGN (README invariants 1–5):
-#   - Agent tooling is checked out from the DEFAULT BRANCH only. PR diffs
-#     enter as data through the GitHub API; the agent never executes PR
-#     code. Do NOT change this checkout to the merge ref.
-#   - `pull_request` (never `pull_request_target`): fork PRs never receive
-#     OLLAMA_API_KEY, and the run degrades to an explicit skip, not failure.
-#     The agent double-checks head repo == event repo before doing work.
-#   - The agent posts exactly one advisory COMMENT review. It never
-#     approves, never requests changes, never merges.
-#   - Review is capped at 6 files per PR (cost discipline) and superseded
-#     runs are cancelled per PR.
+#   - Agent tooling is checked out from the DEFAULT BRANCH only. PR diffs enter as data through the
+#     GitHub API; the agent never executes PR code. Do NOT change this checkout to the merge ref.
+#   - `workflow_run` runs in the base repository's context WITH secrets. That is safe here only
+#     because (1) the job is skipped unless the run's head repository is this repository, (2) no PR
+#     code is checked out or executed, and (3) the gate refuses fork heads again. Keep all three.
+#   - The dispatch instruction is passed through env, never interpolated into a script.
+#   - The agent posts exactly one advisory COMMENT review. It never approves, never requests
+#     changes, never merges, and it is never a required check.
+#   - Review is capped at 6 files per request, and superseded runs are cancelled per PR.
 #
 # Actions are pinned to full SHAs (docs/security/SECURITY.md §6) and should
 # be re-verified at every release.
@@ -18,27 +27,49 @@
 name: AI Review (Ollama)
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr_number:
-        description: 'PR number to review (defaults to the event context)'
+        description: 'PR number to review'
+        type: string
+        required: true
+      kind:
+        description: 'One focused review request'
+        type: choice
+        default: correctness
+        options: [correctness, security, testing, architecture, performance, maintainability, documentation, custom]
+      instruction:
+        description: 'Focus for a custom review (custom only, up to 500 characters)'
         type: string
         required: false
 
 permissions:
   contents: read
   pull-requests: write
+  # The review gate reads every check run and commit status on the PR head.
+  checks: read
+  statuses: read
 
 concurrency:
-  group: ai-review-pr-${{ github.event.pull_request.number || inputs.pr_number }}
+  # Per PR and kind: a newer automatic run supersedes an older one, but a manual security request
+  # never cancels an in-flight correctness review.
+  group: ai-review-pr-${{ github.event.workflow_run.pull_requests[0].number || inputs.pr_number }}-${{ inputs.kind || 'correctness' }}
   cancel-in-progress: true
 
 jobs:
   review:
     name: advisory review (Ollama Cloud)
+    # Automatic runs only for a successful CI run of a same-repository PR. The gate re-checks the
+    # PR's current head, so a stale or superseded CI run cannot cause a review on its own.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       toJSON(github.event.workflow_run.pull_requests) != '[]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -80,5 +111,9 @@ jobs:
           OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL_REVIEW }}
           # Optional explicit context window; empty means discover it from the model (/api/show).
           OLLAMA_NUM_CTX: ${{ vars.OLLAMA_NUM_CTX }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pr_number }}
+          REVIEW_KIND: ${{ inputs.kind || 'correctness' }}
+          REVIEW_INSTRUCTION: ${{ inputs.instruction }}
+          # Optional size budget (additions + deletions); empty means no limit.
+          REVIEW_MAX_CHANGED_LINES: ${{ vars.AI_REVIEW_MAX_CHANGED_LINES }}
         run: npm run review

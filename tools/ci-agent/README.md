@@ -2,8 +2,9 @@
 
 Advisory AI agents that run in GitHub Actions on [Ollama Cloud](https://ollama.com),
 using [`@nemesis-oss/ollama-sdk`](https://www.npmjs.com/package/@nemesis-oss/ollama-sdk).
-They continuously improve the kit: every PR gets a semantic review, and every
-failed `CI` run gets a bounded, human-gated repair proposal.
+They continuously improve the kit: a PR whose checks are green gets a focused
+semantic review, and every failed `CI` run gets a bounded, human-gated repair
+proposal.
 
 This package is **standalone npm tooling** — it is deliberately _not_ a pnpm
 workspace member, so the kit's deterministic `verify` pipeline, its lockfile,
@@ -15,7 +16,7 @@ separate workflows below.
 
 | Workflow           | Trigger                                                | What it does                                                                                                                                               |
 | ------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ai-review.yml`    | PR opened / synchronized / ready                       | Posts one advisory `COMMENT` review with inline findings (≤ 6 files per PR).                                                                               |
+| `ai-review.yml`    | `CI` succeeds on a same-repo PR, or manual dispatch    | Passes the review gate, then posts one advisory `COMMENT` review for one focused request (≤ 6 files). See [Review gate](#review-gate).                      |
 | `ai-autofix.yml`   | `CI` run fails (same repo), or manual dispatch         | Extracts failing steps, reads the failing revision's files, proposes a patch, opens a **draft** PR against the failing branch. Max 2 attempts per failure. |
 | `ollama-cloud.yml` | Weekly, on demand, or PRs touching `tools/ci-agent/**` | Runs the agent's offline unit tests, then a live connectivity canary (auth + model tag + schema-conformant inference).                                     |
 
@@ -42,6 +43,54 @@ separate workflows below.
    installation token via the pinned `actions/create-github-app-token` action.
    Without the App the agent still works; it just cannot re-trigger CI.
 
+## Review gate
+
+AI reviews cost money, so a review runs only when the PR is ready for one. Every
+request passes the gate in `src/review/gate.ts` before any model call. Automatic,
+manual and (later) comment-triggered requests all use the same gate, with no
+bypass.
+
+| Condition                       | Skip code          |
+| ------------------------------- | ------------------ |
+| PR is open                      | `closed`           |
+| PR is not a draft               | `draft`            |
+| Head branch is in this repo     | `fork`             |
+| PR lacks the skip label         | `skip-label`       |
+| Other checks exist on the head  | `no-checks`        |
+| Every other check has finished  | `checks-pending`   |
+| Every other check is green      | `checks-failing`   |
+| This kind is new for this head  | `already-reviewed` |
+| Additions + deletions in budget | `over-budget`      |
+
+"Other checks" means every check run and legacy commit status on the head
+commit except the review's own job. `success`, `skipped` and `neutral` count
+as green. If checks are still running, the gate re-reads them every 20 seconds
+for up to `REVIEW_WAIT_SECONDS`. A skip exits 0 and lists every reason in the
+job summary. Each posted review carries a hidden
+`<!-- ci-agent-review kind=… sha=… -->` marker, so the same kind is never paid
+for twice on the same head.
+
+**Triggers.** The automatic run follows a successful `CI` run of a same-repo
+PR and makes one `correctness` request. Run **AI Review (Ollama)** manually
+with a PR number and one kind: `correctness`, `security`, `testing`,
+`architecture`, `performance`, `maintainability`, `documentation`, or `custom`
+with an instruction of at most 500 characters. Each kind gets its own focus in
+the prompt. To keep a PR out of automatic review, add the `no-ai-review`
+label.
+
+| Variable                   | Default                          | Meaning                                                         |
+| -------------------------- | -------------------------------- | --------------------------------------------------------------- |
+| `REVIEW_KIND`              | `correctness`                    | The one focus for this request                                  |
+| `REVIEW_INSTRUCTION`       | (none)                           | The focus for `custom` only                                     |
+| `REVIEW_WAIT_SECONDS`      | `300` (max `1800`)               | How long to wait for pending checks                             |
+| `REVIEW_MAX_CHANGED_LINES` | unset (no limit)                 | Size budget; set the repo variable `AI_REVIEW_MAX_CHANGED_LINES` |
+| `REVIEW_SELF_CHECKS`       | `advisory review (Ollama Cloud)` | Comma-separated check names the gate ignores                    |
+| `REVIEW_SKIP_LABEL`        | `no-ai-review`                   | Label that opts a PR out                                        |
+
+A malformed value stops the run with an error rather than falling back to a
+default. The `workflow_run` trigger only takes effect from the default branch,
+so a change to this workflow applies after it merges.
+
 ## Non-negotiable invariants
 
 1. **The agent never executes PR code.** Agent tooling is checked out from the
@@ -63,10 +112,11 @@ separate workflows below.
    tsconfigs, `.env*`, lint/format configs, and `AGENTS.md`/`GEMINI.md`
    (see `src/security-guards.ts`). Max 5 files, 60 KB each, and no-op patches
    are skipped.
-5. **Cost discipline.** Review is capped at 6 file-chunks per PR; autofix runs
+5. **Cost discipline.** Review runs only after the gate passes (green checks,
+   ready PR, new head) and is capped at 6 file-chunks per request; autofix runs
    only on genuine failures with at most 2 attempts per failure branch; every
-   workflow has a hard `timeout-minutes`; per-PR concurrency cancels superseded
-   review runs.
+   workflow has a hard `timeout-minutes`; per-PR, per-kind concurrency cancels
+   superseded review runs.
 
 ## Layout
 
@@ -79,6 +129,9 @@ tools/ci-agent/
   src/log-minimizer.ts    # ANSI strip, error-frame extraction, file mapping
   src/security-guards.ts  # allow/deny path policy + proposal validation
   src/review.ts           # PR review orchestrator (npm run review)
+  src/review/request.ts   # focused review kinds and their prompt focus
+  src/review/gate.ts      # deterministic review gate (pure)
+  src/review/gate-state.ts # gathers checks, statuses and markers; bounded wait
   src/autofix.ts          # failure-repair orchestrator (npm run autofix)
   scripts/probe-cloud.ts  # connectivity canary (npm run probe)
   test/                   # offline unit tests (mocked fetch; no cloud calls)

@@ -19,7 +19,7 @@ import { OLLAMA_CLOUD_BASE_URL, OllamaClient, parseStructuredOutput } from '@nem
 import type { z } from 'zod';
 
 /** Default model tag (verify it appears in GET https://ollama.com/api/tags). */
-export const DEFAULT_MODEL = 'glm-5.3-flash:cloud';
+export const DEFAULT_MODEL = 'glm-5.3-flash';
 
 /** Deterministic sampling: temperature 0, fixed seed 42. */
 const DETERMINISTIC_OPTIONS = { temperature: 0, seed: 42 };

@@ -18,7 +18,7 @@ const VALID_BODY = JSON.stringify({
 });
 
 const TAGS_BODY = JSON.stringify({
-  models: [{ name: 'glm-5.3-flash:cloud' }, { name: 'qwen3:cloud' }],
+  models: [{ name: 'glm-5.3-flash' }, { name: 'qwen3:cloud' }],
 });
 
 // /api/show reports the model's native window, which the seam sends as num_ctx.
@@ -54,8 +54,8 @@ const OPTIONS = { apiKey: 'test-key', model: 'test-model', env: {} };
 
 export function register(t: Registrar): void {
   t('llm: resolveModel falls back to the default tag', () => {
-    assertEqual(resolveModel(undefined), 'glm-5.3-flash:cloud', 'undefined → default');
-    assertEqual(resolveModel('   '), 'glm-5.3-flash:cloud', 'blank → default');
+    assertEqual(resolveModel(undefined), 'glm-5.3-flash', 'undefined → default');
+    assertEqual(resolveModel('   '), 'glm-5.3-flash', 'blank → default');
     assertEqual(resolveModel('other:cloud'), 'other:cloud', 'explicit wins');
   });
 
@@ -185,7 +185,7 @@ export function register(t: Registrar): void {
   t('llm: listCloudModels parses the model tag list (probe gate 1)', async () => {
     const tags = await listCloudModels({ ...OPTIONS, fetch: fakeFetch(TAGS_BODY) });
     assertEqual(tags.length, 2, 'two tags returned');
-    assertEqual(tags[0], 'glm-5.3-flash:cloud', 'tag name parsed');
+    assertEqual(tags[0], 'glm-5.3-flash', 'tag name parsed');
     assertEqual(tags[1], 'qwen3:cloud', 'tag name parsed');
   });
 

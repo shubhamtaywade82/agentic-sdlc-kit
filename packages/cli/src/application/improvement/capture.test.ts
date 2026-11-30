@@ -74,6 +74,7 @@ describe('afterDispatch', () => {
     await afterDispatch(dir, ['x'], { exitCode: 2, command: 'not-a-command', message: 'x' }, known, DEPS);
     expect(await readdir(dir)).toEqual(['.ai-kit']);
     await afterDispatch(dir, ['verify'], { exitCode: 2, command: 'verify', message: 'ENOENT: missing' }, known, DEPS);
-    expect((await readdir(path.join(dir, '.ai-kit', 'state', 'kit-feedback'))).length).toBe(1);
+    const stored = await readdir(path.join(dir, '.ai-kit', 'state', 'kit-feedback'));
+    expect(stored.filter((n) => n.endsWith('.json'))).toHaveLength(1);
   });
 });

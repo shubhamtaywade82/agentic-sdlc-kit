@@ -77,12 +77,17 @@ export async function readKitFeedback(projectRoot: string, key: string, env?: No
   }
 }
 
+// `kit init` does not ignore .ai-kit/state/ in the user's repository (only `kit attach` hides it),
+// so the directory ignores itself: records never reach a commit, however the kit was installed.
+const SELF_IGNORE = '# Kit feedback stays on this machine (ADR-0028). Never commit it.\n*\n';
+
 /** Stores the record; a repeat of an existing key only increments its occurrence count. */
 export async function recordKitFeedback(projectRoot: string, feedback: KitFeedback, env?: NodeJS.ProcessEnv): Promise<KitFeedback> {
   const existing = await readKitFeedback(projectRoot, feedback.key, env);
   const next = existing ? { ...existing, occurrences: existing.occurrences + 1 } : feedback;
   const dir = kitFeedbackDir(projectRoot, env);
   await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, '.gitignore'), SELF_IGNORE, 'utf8');
   await fs.writeFile(path.join(dir, `${next.key}.json`), `${JSON.stringify(next, null, 2)}\n`, 'utf8');
   return next;
 }

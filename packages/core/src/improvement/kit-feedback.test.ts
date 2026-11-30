@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -83,6 +84,15 @@ describe('local feedback store', () => {
     const listed = await listKitFeedback(dir, ENV);
     expect(listed).toHaveLength(1);
     expect(listed[0]?.occurrences).toBe(2);
+  });
+
+  it('keeps stored records out of git even when the repository does not ignore kit state', async () => {
+    execFileSync('git', ['init', '-q', dir]);
+    const f = buildKitFeedback({ ...base, message: 'ENOENT: missing' }, priya);
+    if (!f) throw new Error('expected a record');
+    await recordKitFeedback(dir, f, ENV);
+    const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: dir, encoding: 'utf8' });
+    expect(status).toBe('');
   });
 
   it('refuses keys that are not 16 hex characters, so a key cannot traverse paths', async () => {

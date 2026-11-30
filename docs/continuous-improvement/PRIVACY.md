@@ -16,7 +16,7 @@ While it is off, the kit writes nothing about its own failures.
 
 ## What is recorded
 
-When a kit command fails, the kit may save one small record in `.ai-kit/state/kit-feedback/`. That is kit state, and it is not committed. Only these fields can exist:
+When a kit command fails, the kit may save one small record in `.ai-kit/state/kit-feedback/`. That directory ignores itself in git, so its records are never committed, however the kit was installed. Only these fields can exist:
 
 | Field                            | Example                               |
 | -------------------------------- | ------------------------------------- |

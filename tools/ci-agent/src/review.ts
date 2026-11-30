@@ -36,7 +36,7 @@ import {
 import { appendFileSync } from 'node:fs';
 import { structuredChat } from './llm.js';
 import { reviewMarker, type GateReason } from './review/gate.js';
-import { decideReview, gateConfigFromEnv } from './review/gate-state.js';
+import { decideReview, gateConfigFromEnv, reviewTimeoutMsFromEnv } from './review/gate-state.js';
 import { focusFor, parseReviewRequest, type ReviewRequest } from './review/request.js';
 import { describeSkipped, selectFiles } from './review/select.js';
 import { REVIEW_JSON_CONTRACT, ReviewResult } from './schemas.js';
@@ -137,6 +137,11 @@ async function main(): Promise<number> {
     console.error(`::error::${config}`);
     return 1;
   }
+  const timeoutMs = reviewTimeoutMsFromEnv(process.env);
+  if (typeof timeoutMs === 'string') {
+    console.error(`::error::${timeoutMs}`);
+    return 1;
+  }
 
   const pr = await getPullRequest(prNumber);
 
@@ -169,7 +174,7 @@ async function main(): Promise<number> {
       },
     ],
     ReviewResult,
-    { apiKey, model: process.env.OLLAMA_MODEL, timeoutMs: 120_000 },
+    { apiKey, model: process.env.OLLAMA_MODEL, timeoutMs },
   );
 
   // Anchor findings to lines that actually exist on the RIGHT side of the

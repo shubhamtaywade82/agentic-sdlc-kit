@@ -6,7 +6,7 @@
 import { assert, assertEqual, withEnv, type Registrar } from './harness.js';
 import { setTransport, type CheckRun, type PullRequest } from '../src/github.js';
 import { evaluateReviewGate, parseReviewMarkers, reviewMarker, type GateInput } from '../src/review/gate.js';
-import { decideReview, gateConfigFromEnv, waitForChecks, type GateConfig } from '../src/review/gate-state.js';
+import { decideReview, gateConfigFromEnv, reviewTimeoutMsFromEnv, waitForChecks, type GateConfig } from '../src/review/gate-state.js';
 import { focusFor, parseReviewRequest } from '../src/review/request.js';
 
 const REPO = 'owner/name';
@@ -98,6 +98,15 @@ export function register(t: Registrar): void {
     assert(typeof gateConfigFromEnv({ REVIEW_MAX_CHANGED_LINES: '-5' }, REPO) === 'string', 'negative budget');
     const o = gateConfigFromEnv({ REVIEW_SELF_CHECKS: 'a, b', REVIEW_MAX_CHANGED_LINES: '4000' }, REPO);
     assert(typeof o !== 'string' && o.selfChecks.length === 2 && o.maxChangedLines === 4000, 'overrides');
+  });
+
+  t('timeout: 300s by default, overridable within 30 to 600 seconds, never silently defaulted', () => {
+    assertEqual(reviewTimeoutMsFromEnv({}), 300_000, 'default');
+    assertEqual(reviewTimeoutMsFromEnv({ REVIEW_TIMEOUT_SECONDS: '' }), 300_000, 'empty means default');
+    assertEqual(reviewTimeoutMsFromEnv({ REVIEW_TIMEOUT_SECONDS: '450' }), 450_000, 'override');
+    for (const bad of ['10', '601', '2m', '-1']) {
+      assert(typeof reviewTimeoutMsFromEnv({ REVIEW_TIMEOUT_SECONDS: bad }) === 'string', `rejects ${bad}`);
+    }
   });
 
   t('wait: re-reads until the other checks finish, without waiting on its own check', async () => {

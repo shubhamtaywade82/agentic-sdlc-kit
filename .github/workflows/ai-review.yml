@@ -116,4 +116,6 @@ jobs:
           REVIEW_INSTRUCTION: ${{ inputs.instruction }}
           # Optional size budget (additions + deletions); empty means no limit.
           REVIEW_MAX_CHANGED_LINES: ${{ vars.AI_REVIEW_MAX_CHANGED_LINES }}
+          # Optional model timeout in seconds (30-600); empty means 300.
+          REVIEW_TIMEOUT_SECONDS: ${{ vars.AI_REVIEW_TIMEOUT_SECONDS }}
         run: npm run review

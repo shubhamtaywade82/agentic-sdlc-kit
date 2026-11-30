@@ -16,7 +16,7 @@ separate workflows below.
 
 | Workflow           | Trigger                                                | What it does                                                                                                                                               |
 | ------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ai-review.yml`    | `CI` succeeds on a same-repo PR, or manual dispatch    | Passes the review gate, then posts one advisory `COMMENT` review for one focused request (≤ 6 files). See [Review gate](#review-gate).                      |
+| `ai-review.yml`    | `CI` succeeds on a same-repo PR, or manual dispatch    | Passes the review gate, then posts one advisory `COMMENT` review for one focused request (≤ 6 files). See [Review gate](#review-gate).                     |
 | `ai-autofix.yml`   | `CI` run fails (same repo), or manual dispatch         | Extracts failing steps, reads the failing revision's files, proposes a patch, opens a **draft** PR against the failing branch. Max 2 attempts per failure. |
 | `ollama-cloud.yml` | Weekly, on demand, or PRs touching `tools/ci-agent/**` | Runs the agent's offline unit tests, then a live connectivity canary (auth + model tag + schema-conformant inference).                                     |
 
@@ -79,17 +79,19 @@ with an instruction of at most 500 characters. Each kind gets its own focus in
 the prompt. To keep a PR out of automatic review, add the `no-ai-review`
 label.
 
-| Variable                   | Default                          | Meaning                                                         |
-| -------------------------- | -------------------------------- | --------------------------------------------------------------- |
-| `REVIEW_KIND`              | `correctness`                    | The one focus for this request                                  |
-| `REVIEW_INSTRUCTION`       | (none)                           | The focus for `custom` only                                     |
-| `REVIEW_WAIT_SECONDS`      | `300` (max `1800`)               | How long to wait for pending checks                             |
+| Variable                   | Default                          | Meaning                                                          |
+| -------------------------- | -------------------------------- | ---------------------------------------------------------------- |
+| `REVIEW_KIND`              | `correctness`                    | The one focus for this request                                   |
+| `REVIEW_INSTRUCTION`       | (none)                           | The focus for `custom` only                                      |
+| `REVIEW_WAIT_SECONDS`      | `300` (max `1800`)               | How long to wait for pending checks                              |
 | `REVIEW_MAX_CHANGED_LINES` | unset (no limit)                 | Size budget; set the repo variable `AI_REVIEW_MAX_CHANGED_LINES` |
-| `REVIEW_SELF_CHECKS`       | `advisory review (Ollama Cloud)` | Comma-separated check names the gate ignores                    |
-| `REVIEW_SKIP_LABEL`        | `no-ai-review`                   | Label that opts a PR out                                        |
+| `REVIEW_SELF_CHECKS`       | `advisory review (Ollama Cloud)` | Comma-separated check names the gate ignores                     |
+| `REVIEW_TIMEOUT_SECONDS`   | `300` (30 to `600`)              | How long to wait for the model; set `AI_REVIEW_TIMEOUT_SECONDS`  |
+| `REVIEW_SKIP_LABEL`        | `no-ai-review`                   | Label that opts a PR out                                         |
 
 A malformed value stops the run with an error rather than falling back to a
-default. The `workflow_run` trigger only takes effect from the default branch,
+default. The check wait and the model timeout share the job's 15-minute limit, so
+keep their sum well under it. The `workflow_run` trigger only takes effect from the default branch,
 so a change to this workflow applies after it merges.
 
 ### Which files a review reads

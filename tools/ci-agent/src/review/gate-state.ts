@@ -34,6 +34,21 @@ function readInt(raw: string | undefined, name: string, fallback: number | undef
   return n;
 }
 
+/**
+ * How long the review waits for the model, in milliseconds, or an error message. The default leaves
+ * room inside the job's 15-minute limit for the gate's 5-minute check wait and setup. A review of a
+ * large diff by a thinking model can take minutes; a fixed 120s aborted reviews that were running.
+ */
+export function reviewTimeoutMsFromEnv(env: NodeJS.ProcessEnv): number | string {
+  const raw = env.REVIEW_TIMEOUT_SECONDS;
+  if (raw === undefined || raw.trim() === '') return 300_000;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 30 || n > 600) {
+    return `REVIEW_TIMEOUT_SECONDS must be an integer from 30 to 600, got "${raw}"`;
+  }
+  return n * 1000;
+}
+
 /** Gate settings from the environment, or an error message. Malformed values never default silently. */
 export function gateConfigFromEnv(env: NodeJS.ProcessEnv, repo: string): GateConfig | string {
   const wait = readInt(env.REVIEW_WAIT_SECONDS, 'REVIEW_WAIT_SECONDS', 300, 1800);

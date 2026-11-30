@@ -7,6 +7,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { resolveStackPack } from '@agentic-sdlc-kit/core';
+import { VERSION } from '../application/version.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 import type { OwnershipEntry } from '@agentic-sdlc-kit/contracts';
 import { linkRuntimePlugins, type PluginLinkResult } from './plugin-linker.js';
@@ -202,7 +203,7 @@ export const installCommand: Command = {
       // preserved is false because we did not skip it.
       ownershipEntries.push({
         packageId: 'agentic-sdlc-kit',
-        packageVersion: '0.9.1',
+        packageVersion: VERSION,
         path: op.path,
         sha256: op.sha256,
         installedAt: now,
@@ -233,7 +234,7 @@ export const installCommand: Command = {
           }
           ownershipEntries.push({
             packageId: 'agentic-sdlc-kit',
-            packageVersion: '0.9.1',
+            packageVersion: VERSION,
             path: path.relative(targetRoot, pr.linkPath),
             sha256: pluginHash,
             installedAt: now,
@@ -328,7 +329,9 @@ interface InstallResult {
 
 function formatResult(r: InstallResult): string {
   const lines: string[] = [
-    r.installed ? 'kit install: SUCCESS' : 'kit install: COMPLETED WITH PROBLEMS (see plugin status below)',
+    r.installed
+      ? 'kit install: SUCCESS'
+      : 'kit install: COMPLETED WITH PROBLEMS (see plugin status below)',
     `  Profile:      ${r.profile}`,
     `  Stack:        ${r.stack}`,
     `  Written:      ${r.writtenFiles.length} file(s)`,
@@ -375,7 +378,7 @@ function formatHelp(): string {
     'The full-sdlc and runtime profiles link the four guard plugins',
     '(sdlc-guard, secret-guard, model-router, run-observer) into',
     '.claude/plugins/. They are Claude Code Mods: Claude Code loads each',
-    'plugin\'s TypeScript hooks module (hooks/register.ts) directly, so they',
+    "plugin's TypeScript hooks module (hooks/register.ts) directly, so they",
     'work from a fresh clone with no build step (Claude Code v2.1.287+).',
     '',
     'Options:',

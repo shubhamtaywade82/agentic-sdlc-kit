@@ -27,9 +27,10 @@ separate workflows below.
    to an explicit skip (never a failure).
 2. **Variables (optional)** — `OLLAMA_MODEL_REVIEW` and `OLLAMA_MODEL_FIX`
    (Settings → Secrets and variables → Actions → Variables). Default:
-   `glm-5.3-flash:cloud`. Verify the tag you pin appears in
+   `glm-5.3-flash`. Verify the tag you pin appears in
    `GET https://ollama.com/api/tags` for your subscription; the weekly canary
-   will catch a retired tag.
+   will catch a retired tag. Use the name exactly as that list shows it: the
+   `:cloud` / `-cloud` suffix is for a local daemon, and the canary rejects it.
    `OLLAMA_NUM_CTX` sets the context window explicitly. Leave it unset: the agent
    discovers the model's window from `/api/show` and sends it as `num_ctx`, so
    large diffs are neither refused nor silently truncated. Set it only when a run

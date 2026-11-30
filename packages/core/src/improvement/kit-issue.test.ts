@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KitFeedback } from '@agentic-sdlc-kit/contracts';
-import { egressFindings, renderKitIssue, reportKeyToken } from './kit-issue.js';
-import { verhoeffCheckDigit } from './validators.js';
+import { egressFindings } from './egress.js';
+import { renderKitIssue, reportKeyToken } from './kit-issue.js';
 
 const feedback: KitFeedback = {
   schemaVersion: 1,
@@ -42,19 +42,5 @@ describe('renderKitIssue', () => {
   it('an all-digit key that passes Luhn does not read as a card number', () => {
     const { body } = renderKitIssue({ ...feedback, key: '4111111111111111' });
     expect(egressFindings(body)).toEqual([]);
-  });
-});
-
-describe('egressFindings', () => {
-  it('reports PII and secrets in outbound text by rule name only', () => {
-    const aadhaar = '23456789012' + verhoeffCheckDigit('23456789012');
-    const rules = egressFindings(`hello ${aadhaar} and ghp_${'a'.repeat(36)}`);
-    expect(rules).toContain('aadhaar');
-    expect(rules).toContain('secret-github-token');
-    expect(rules.join(' ')).not.toContain(aadhaar);
-  });
-
-  it('returns nothing for clean text', () => {
-    expect(egressFindings('kit verify fails on an empty report')).toEqual([]);
   });
 });

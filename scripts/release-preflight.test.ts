@@ -99,6 +99,36 @@ describe('planReleasePreflight', () => {
   });
 });
 
+describe('planReleasePreflight in resume mode', () => {
+  test('skips versions already on the registry and plans only the rest', () => {
+    const registry = absentAll(KIT);
+    registry.set('@agentic-sdlc-kit/core@0.9.2', { kind: 'present', version: '0.9.2' });
+    const result = planReleasePreflight({ tag: 'v0.9.2', manifests: KIT, registry, resume: true });
+    assert.equal(result.ok, true);
+    if (result.ok) assert.deepEqual(result.plan, ['@agentic-sdlc-kit/cli@0.9.2']);
+  });
+
+  test('refuses when every version is already published: there is nothing to resume', () => {
+    const registry = new Map(KIT.map((m) => [`${m.name}@${m.version}`, { kind: 'present', version: m.version } as const]));
+    const result = planReleasePreflight({ tag: 'v0.9.2', manifests: KIT, registry, resume: true });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.match(result.errors.join('\n'), /nothing left to publish/);
+  });
+
+  test('still fails closed on an unverifiable registry answer', () => {
+    const registry = absentAll(KIT);
+    registry.set('@agentic-sdlc-kit/cli@0.9.2', { kind: 'error', message: 'ETIMEDOUT' });
+    const result = planReleasePreflight({ tag: 'v0.9.2', manifests: KIT, registry, resume: true });
+    assert.equal(result.ok, false);
+  });
+
+  test('still requires the versions to match the tag', () => {
+    const manifests = [{ name: '@agentic-sdlc-kit/core', version: '0.9.1', private: false }];
+    const result = planReleasePreflight({ tag: 'v0.9.2', manifests, registry: absentAll(manifests), resume: true });
+    assert.equal(result.ok, false);
+  });
+});
+
 describe('parseRegistryLookup', () => {
   test('a version that exists is reported as present', () => {
     const lookup = parseRegistryLookup({ exitCode: 0, stdout: '"0.9.2"\n', stderr: '' }, '0.9.2');

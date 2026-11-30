@@ -28,6 +28,11 @@ on:
         description: 'Existing release tag to (re)publish, vMAJOR.MINOR.PATCH'
         required: true
         type: string
+      resume:
+        description: 'Finish a half-finished publish: skip packages whose version is already on npm'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -60,6 +65,7 @@ jobs:
     uses: ./.github/workflows/publish.yml
     with:
       tag: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+      resume: ${{ inputs.resume == true }}
     permissions:
       # contents: write only for publish.yml's release-assets job, which uploads the tarballs to the GitHub release.
       contents: write

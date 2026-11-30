@@ -16,12 +16,12 @@ There are two targets, and they never mix:
 
 ## Status
 
-| Task                        | Status                                      |
-| --------------------------- | ------------------------------------------- |
-| P0.1 ADR-0028 and this plan | Proposed; waiting for maintainer acceptance |
-| P1.1, P1.2                  | Done                                        |
-| PF.1 to PF.6                | Done                                        |
-| Everything else             | Planned                                     |
+| Task                        | Status                       |
+| --------------------------- | ---------------------------- |
+| P0.1 ADR-0028 and this plan | Done; accepted on 2026-11-30 |
+| P1.1, P1.2                  | Done                         |
+| PF.1 to PF.6                | Done                         |
+| Everything else             | Planned                      |
 
 ## P0: architecture
 

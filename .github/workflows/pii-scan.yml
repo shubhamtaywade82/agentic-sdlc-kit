@@ -1,5 +1,3 @@
-name: PII scan
-
 # Deterministic PII and secret scan (`kit improve scan`). No model, no network, no secrets.
 #   pr-check     - blocks a PR that adds findings in the files it changes.
 #   weekly-scan  - full tracked-file scan; writes a markdown report to the job summary.

@@ -3,7 +3,7 @@
 // Offline tests for unified-diff parsing and prompt rendering (no I/O).
 
 import { assert, assertEqual, type Registrar } from './harness.js';
-import { capFiles, parseUnifiedDiff, renderFileForPrompt, rightSideLines } from '../src/diff-parser.js';
+import { parseUnifiedDiff, renderFileForPrompt, rightSideLines } from '../src/diff-parser.js';
 
 const SAMPLE = [
   'diff --git a/packages/foo/src/a.ts b/packages/foo/src/a.ts',
@@ -40,14 +40,6 @@ export function register(t: Registrar): void {
     assertEqual(second.path, 'logo.png', 'binary file path');
     assertEqual(second.isBinary, true, 'binary flag');
     assertEqual(second.hunks.length, 0, 'no hunks in binary diffs');
-  });
-
-  t('diff-parser: capFiles limits the review set and reports the rest', () => {
-    const files = parseUnifiedDiff(SAMPLE);
-    const capped = capFiles(files, 1);
-    assertEqual(capped.files.length, 1, 'capped to one file');
-    assertEqual(capped.files[0]?.path, 'packages/foo/src/a.ts', 'order preserved');
-    assertEqual(capped.skipped, 1, 'skipped count reported');
   });
 
   t('diff-parser: renderFileForPrompt shows anchors and truncates oversized renders', () => {

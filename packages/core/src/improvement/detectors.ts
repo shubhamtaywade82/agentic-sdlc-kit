@@ -1,6 +1,7 @@
 // packages/core/src/improvement/detectors.ts
 //
-// PII and secret detectors. Order matters: a rule that matches first claims its span, and later
+// PII detectors. Secrets are detected by secret-guard (detectSecrets), per ADR-0028 §7.
+// Order matters: a rule that matches first claims its span, and later
 // rules skip any overlapping span. Every `pattern` must be global (flag g). `validate` runs on the
 // matched text and must return true for a finding. `allow` returns true for matches to ignore.
 // Matched text is used for validation only and is never written to any output.
@@ -31,15 +32,7 @@ function isPlaceholderEmail(value: string): boolean {
   return PLACEHOLDER_DOMAINS.has(domain) || PLACEHOLDER_SUFFIXES.some((s) => domain.endsWith(s));
 }
 
-export const RULES: ReadonlyArray<DetectorRule> = [
-  {
-    id: 'private-key-block',
-    severity: 'critical',
-    pattern: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----/g,
-  },
-  { id: 'github-token', severity: 'critical', pattern: /\bgh[pousr]_[A-Za-z0-9]{36,255}\b/g },
-  { id: 'aws-access-key-id', severity: 'critical', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
-  { id: 'anthropic-api-key', severity: 'critical', pattern: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/g },
+export const PII_RULES: ReadonlyArray<DetectorRule> = [
   {
     // Aadhaar: 12 digits, first digit 2-9, Verhoeff check digit. Often printed as 4-4-4.
     id: 'aadhaar',

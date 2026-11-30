@@ -49,11 +49,22 @@ describe('detection', () => {
     expect(rulesOf('mail 1+x@users.noreply.github.com')).toEqual([]);
   });
 
-  it('detects credential shapes', () => {
-    expect(rulesOf(`t ghp_${'a'.repeat(36)}`)).toContain('github-token');
-    expect(rulesOf('k AKIAABCDEFGHIJKLMNOP')).toContain('aws-access-key-id');
-    expect(rulesOf('-----BEGIN RSA PRIVATE KEY-----')).toContain('private-key-block');
-    expect(rulesOf(`k sk-ant-${'x'.repeat(24)}`)).toContain('anthropic-api-key');
+  it('detects credential shapes through secret-guard', () => {
+    expect(rulesOf(`t ghp_${'a'.repeat(36)}`)).toContain('secret-github-token');
+    expect(rulesOf('k AKIAABCDEFGHIJKLMNOP')).toContain('secret-aws-access-key');
+    expect(rulesOf('-----BEGIN RSA PRIVATE KEY-----')).toContain('secret-private-key-pem');
+    expect(rulesOf(`ANTHROPIC_API_KEY=sk-ant-${'x'.repeat(24)}`)).toContain('secret-generic-api-key');
+  });
+
+  it('does not report PII inside a span a secret already claimed', () => {
+    expect(rulesOf('api_key = "HDFC0001234-abcdefghijklmnopqrstuvwxyz12"')).toEqual([
+      'secret-generic-api-key',
+    ]);
+  });
+
+  it('reports a secret and PII on the same line, sorted by column', () => {
+    const findings = scanText(`pan ABCPE1234F token ghp_${'b'.repeat(36)}`, 'x.txt');
+    expect(findings.map((f) => f.rule)).toEqual(['pan', 'secret-github-token']);
   });
 });
 
@@ -76,10 +87,11 @@ describe('false-positive guards', () => {
 
 describe('evidence rule: no matched value leaves the scanner', () => {
   it('findings, markdown and summaries never contain the matched values', () => {
-    const values = [AADHAAR, 'ABCPE1234F', 'pay@okhdfcbank', 'jane.doe@corp-example-test.dev'];
+    const token = `ghp_${'c'.repeat(36)}`;
+    const values = [AADHAAR, 'ABCPE1234F', 'pay@okhdfcbank', 'jane.doe@corp-example-test.dev', token];
     const text = values.map((v, i) => `line${i} ${v}`).join('\n');
     const findings = scanText(text, 'secrets.txt');
-    expect(findings).toHaveLength(4);
+    expect(findings).toHaveLength(5);
 
     const report = {
       schemaVersion: 1 as const,

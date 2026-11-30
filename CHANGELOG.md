@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.0.0...v1.0.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **cli:** read VERSION from package.json ([#91](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/91)) ([17f751b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/17f751bb6f33c9aaad50b04e6ef5bce4d8763d7d))
+
 ## [1.0.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v0.10.2...v1.0.0) (2026-11-29)
 
 

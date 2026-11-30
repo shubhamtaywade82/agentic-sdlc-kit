@@ -1,13 +1,16 @@
-# ADR-0028: Continuous repository improvement (`kit improve`): one engine, GitHub as the source of truth, evidence before issues
+# ADR-0028: Continuous repository improvement (`kit improve`): two targets, privacy by construction, one engine
 
-Status: Proposed
+Status: Proposed (revision 2: adds the project and kit targets and the upstream privacy model; removes the repository-wide PII gate)
 Date: 2026-11-30
 Related ADRs: ADR-0008 (project profile), ADR-0016 (self-evolution ladder), ADR-0019 (hybrid execution), ADR-0020 (agent permission boundary), ADR-0021 (run journal), ADR-0023 (engineering constitution), ADR-0026 (learning events)
 Related issues: #46 (benchmark), #47 (validated CLSE), #48 (empirical routing), #49 (execution isolation), #50 (shared memory). #45 (mutation testing) is closed and is reused as-is.
 
 ## Context
 
-The kit should find problems in a repository, record them as GitHub issues, let Ollama Cloud or a person fix them, verify every fix, deliver it as a draft pull request, and learn from the outcome. A human merges.
+Developers and organisations install the kit in their own repositories. The kit should help maintain those repositories, and it should improve itself from real use. Two requirements shape this:
+
+1. **A user's data stays theirs.** A report about the kit must contain nothing about the user, their organisation or their repository: no names, emails, GitHub usernames, repository names or URLs, file paths, source code, commit hashes, branch names, issue or PR contents, configuration, logs or credentials.
+2. **The kit's own repository improves** from those reports and from its own CI. It does this through evidence-backed issues and draft PRs that a human merges.
 
 Most of the machinery exists. Verified in the source tree:
 
@@ -26,114 +29,134 @@ Most of the machinery exists. Verified in the source tree:
 Gaps, also verified:
 
 - The only agent provider is `claude-code`. There is no Ollama Cloud provider.
-- No code anywhere in the kit or in `tools/ci-agent` reads or writes GitHub issues.
-- The agent workspace (`packages/cli/src/application/agent/workspace.ts`) isolates repository changes but "is NOT an OS sandbox". Container isolation is #49, still open.
+- No code in the kit or in `tools/ci-agent` reads or writes GitHub issues, apart from the upstream submit built with this ADR.
+- The agent workspace "is NOT an OS sandbox". Container isolation is #49, still open.
 - `docs/roadmap/ROADMAP.md` stops at M18 and does not track #45–#50.
 
-The first slice is already built: `kit improve scan`, the `Finding` and `ScanReport` contracts, and the `pii-scan` workflow (commit `fd8d341`).
+Revision 1 of this ADR added a CI gate that scanned the kit's own source for PII. The maintainer removed it. The concern is user data in reports, not PII in the kit's code. The detectors stay, as the check on everything that leaves an installation.
 
 ## Decision
 
-### 1. One engine, no new package
+### 1. Two targets, never mixed
 
-`kit improve` is a command family that orchestrates the existing engine. Discovery uses core scanners. Repair goes through `AgentGateway` and the `kit fix` engine. Verification is `kit verify`. Audit is the run journal. There is no second workflow engine and no new npm package, following ADR-0019.
+| Target    | Covers                                                                          | Where results go                                                                              |
+| --------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `project` | The user's own repository: tests, architecture, dependencies, CI, data handling | Stays local, or goes to the user's own GitHub issues. Never sent upstream.                    |
+| `kit`     | Defects of the kit itself: a command, workflow, contract or policy              | Upstream `agentic-sdlc-kit` issues, only as allowlisted records the user previews and submits |
 
-### 2. Layering
+The `kit` target looks only at kit-owned behaviour. A defect in the user's application is never treated as a kit defect.
 
-- `contracts`: schemas and types. No I/O.
-- `core`: deterministic logic, meaning detection, normalisation, issue keys and prioritisation. It may read files and run `git`, as `discovery/git-scanner.ts` already does. It never calls the GitHub API or a model SDK.
-- `cli`: the GitHub adapter, the privacy gate on every outbound write, and provider adapters (`cli/src/application/agent/providers/ollama-cloud/`).
+### 2. Upstream reports are generic by construction
+
+- **An allowlist, not a filter.** A record (`KitFeedback` contract) holds kit version, command, failure class, exit code, a generic Node error code, scrubbed error text, OS family, Node major version, and a local occurrence count. The schema is strict: any other field is rejected. Nothing relies on a model to anonymise.
+- **Scrubbing is deterministic.** It runs in this order:
+  1. Keep the first line only.
+  2. Remove this installation's literals: project path and folder name, home directory, OS user and host names, git remote owner and repository, branch and its segments, git author name and email, and every argument the user typed.
+  3. Replace URLs, emails, quoted strings, paths, file names, hex runs, digit runs and code-like identifiers with placeholders.
+  4. Apply a character allowlist with no `/`, `\`, `@`, quotes or underscores.
+  5. Re-check the result with the PII detectors and secret-guard.
+
+  Any doubt drops the text.
+
+- **Fail closed.** A record that does not validate is neither written nor submitted. An issue whose rendered text still matches a detector is not sent.
+- **Product-level keys.** The duplicate key is a hash of kit-level fields only. Users who hit the same bug share a key, and no user or installation identifier exists anywhere.
+- **Known limit.** Scrubbing cannot recognise a plain lowercase word that happens to be a business term. The user's preview of the exact text is the final control.
+
+### 3. Consent
+
+- Capture is off until `.ai-kit/improvement.yml` sets `kitFeedback.capture: true`. While it is off, nothing is written.
+- Records stay in `.ai-kit/state/kit-feedback/`, which is gitignored kit state.
+- Sending is a separate, explicit command for one report at a time. The user previews it, then runs `--submit` to see where it goes, then `--submit --yes` to send it with their own `gh` login. If `gh` is unavailable, they get a prefilled link instead. The upstream repository is searched for the report key first, and an existing issue is linked rather than filed again.
+- There is no telemetry, no background upload, and no forwarding of user issues, PRs or code.
+
+### 4. One engine, no new package
+
+`kit improve` orchestrates the existing engine. Discovery uses core scanners. Repair goes through `AgentGateway` and the `kit fix` engine. Verification is `kit verify`. Audit is the run journal. AI review is delegated to ci-agent's focused review requests. There is no second review engine (see the ci-agent review redesign).
+
+### 5. Layering
+
+- `contracts`: schemas and types, no I/O.
+- `core`: deterministic logic (detection, scrubbing, keys, rendering, local storage). It may read files and run `git`. It never calls the GitHub API or a model.
+- `cli`: integrations (capture hook, `gh` transport, provider adapters).
 - GitHub Actions: schedules and permissions only.
 
-### 3. Commands
+### 6. Commands
 
-| Command                       | Writes                            | Purpose                                                                 |
-| ----------------------------- | --------------------------------- | ----------------------------------------------------------------------- |
-| `kit improve scan`            | none                              | Deterministic findings (built)                                          |
-| `kit improve review`          | none                              | Investigate and prioritise findings; may add model-generated candidates |
-| `kit improve issues`          | GitHub issues, only with `--sync` | Create and update issues from approved findings                         |
-| `kit improve run --issue <n>` | a draft PR, only in CI            | Repair one eligible issue                                               |
-| `kit improve report`          | none                              | Health report, markdown and JSON                                        |
+| Command                               | Status  | Writes                                                                      |
+| ------------------------------------- | ------- | --------------------------------------------------------------------------- |
+| `kit improve scan [--target project]` | built   | none                                                                        |
+| `kit improve scan --target kit`       | built   | none (lists local records)                                                  |
+| `kit improve issues --target kit`     | built   | one upstream issue, only with `--key <key> --submit --yes`, run by the user |
+| `kit improve issues --target project` | planned | issues in the user's own repository, only with `--sync`                     |
+| `kit improve review`                  | planned | none; submits focused requests to ci-agent                                  |
+| `kit improve run --issue <n>`         | planned | a draft PR, in CI                                                           |
+| `kit improve report`                  | planned | none                                                                        |
 
-Every command is read-only by default and supports JSON output. Writes need an explicit flag and a token with only the permission that write needs.
+Every command is read-only by default and supports JSON output.
 
-### 4. Evidence before issues
+### 7. Evidence before issues
 
-A deterministic finding may become an issue. Model output from `review` is a candidate only. A candidate becomes an issue when a deterministic check reproduces it, or when a maintainer approves it. No issue is created from model output alone.
+A deterministic finding may become an issue. Model output is a candidate only, until a deterministic check reproduces it or a maintainer approves it. On the kit's side, an upstream report is a candidate until it is reproduced on a kit-owned fixture. Customer code is never used.
 
-### 5. GitHub is the source of truth
+### 8. GitHub is the source of truth
 
-Issues and PRs live on GitHub. There is no local issue database. The duplicate check is a hidden marker in each issue body, `<!-- kit-improve:key=<hex> -->`. The key is `sha256(rule, path)`, so there is one issue per rule per file. It survives line moves and contains no matched value. A persistent local ledger is rejected, because CI runners are ephemeral and the ledger would disagree with GitHub.
+Issues and PRs live on GitHub, with no local issue database. Duplicates are detected by a token in the issue body. For project findings, that is a hash of rule and path. For kit reports, it is the report key.
 
-### 6. Privacy gate on all egress
+### 9. Privacy gate on all egress
 
-Every outbound payload passes the PII scan and `detectSecrets` before it leaves: issue bodies, PR bodies, comments, reports, logs and model context.
+Every outbound text passes the PII detectors and `detectSecrets` before it leaves: upstream reports now, and project issue bodies, PR bodies and reports as they are built. Any match blocks the write.
 
-- Text sent to GitHub, reports and logs must contain no matched value. Any hit blocks the write. This is fail-closed.
-- A file that contains a secret is never sent to a model. The run stops and files an issue instead.
-- Environment variables and tokens are never part of model context.
-- Model context is limited to an allowlist of paths.
-- Model context for allowed files is sent in full by default. This was the maintainer's decision. A repository can set `privacy.remoteModelContext: redacted` to replace PII values with placeholders instead.
-- The journal records which files were sent and their content hashes, never their contents.
+### 10. Secret detection stays in secret-guard
 
-A scanner is a detection control. It does not by itself establish legal compliance, and the policy must be configured to the repository's obligations.
+PII detection is owned by `core/src/improvement`. Secret detection reuses `detectSecrets`, which gained an Anthropic key rule.
 
-### 7. Secret detection stays in secret-guard
+### 11. Issue-driven repair
 
-PII detection is owned by `core/src/improvement`. Secret detection reuses `detectSecrets`. The four secret rules in the current scanner (private key block, GitHub token, AWS key id, Anthropic key) move to secret-guard.
+An issue is eligible only with the `auto-fix` label, applied by a user with write permission. This is checked through the API before any work starts. The bot never applies the label. The agent cannot declare its own work complete: completion means TDD evidence, a `kit verify` pass and a privacy-gate pass. Outside CI, unattended runs stay disabled until #49.
 
-### 8. Issue-driven repair
+### 12. Split privileges in CI
 
-`kit improve run` repairs one issue through `AgentGateway`, with a new Ollama Cloud adapter that implements `AgentProvider`, and the `kit fix` engine.
+The repair workflow runs three jobs:
 
-- An issue is eligible only if it carries the `auto-fix` label, and the user who applied it has write permission. This is checked through the API before any work starts. The bot never applies `auto-fix`.
-- The agent cannot declare its own work complete. Completion means TDD evidence, a `kit verify` pass, and a privacy-gate pass.
-- Outside CI, unattended `run` is disabled until #49 lands. Locally, it requires interactive confirmation.
+1. `agent`: model key, no GitHub write token. It produces a patch.
+2. `verify`: no tokens. It applies the patch and runs `kit verify`.
+3. `deliver`: write tokens, and it runs no repository code. It opens the draft PR.
 
-### 9. Split privileges in CI
+### 13. Permissions and denylist
 
-The execution workflow has three jobs, following the same pattern as the publish workflows:
+The bot operates at L0 to L2: it observes, triages issues and opens draft PRs. It never merges, approves, releases or deploys. It never edits `.github/**`, `.ai-kit/improvement.yml`, policy files or security controls. Findings in authentication, cryptography, financial calculations, migrations or the public API get an issue, never an automatic PR.
 
-1. `agent`: holds the Ollama key and no GitHub write token. It produces a patch and evidence.
-2. `verify`: holds no tokens. It applies the patch and runs `kit verify`.
-3. `deliver`: holds `contents: write` and `pull-requests: write`. It runs no repository code. It opens a draft PR from the verified patch through the git data API.
+### 14. Configuration
 
-### 10. Permissions and denylist
+Configuration lives in `.ai-kit/improvement.yml`, per ADR-0008. It is zod-validated, unknown keys are errors, and every capability that records or sends data defaults to off.
 
-The bot operates at L0 (observe), L1 (triage issues) and L2 (draft PRs). L3, meaning updating PRs from review feedback, is deferred. The bot never merges, approves, releases or deploys.
+### 15. Weekly maintenance
 
-It never edits `.github/**`, `.pii-scan-ignore`, policy or improvement config, or security controls. Findings in authentication, cryptography, financial calculations, migrations or the public API get an issue, never an automatic PR.
+The weekly run uses the same commands, separately for each target. When nothing is actionable, it creates no issue and no PR.
 
-### 11. Configuration
+### 16. Learning
 
-Configuration lives in `.ai-kit/improvement.yml`, following ADR-0008, which rejects new top-level config files. It is zod-validated. The default is read-only.
-
-### 12. Weekly maintenance uses the same commands
-
-A scheduled workflow runs `scan`, then `issues --sync`, then `report`. It runs `run` only for issues already labelled `auto-fix`. There is no separate pipeline. When nothing is actionable, it creates no issue and no PR.
-
-### 13. Learning
-
-Outcomes are recorded as ADR-0026 learning events, meaning fix accepted, rejected or reverted, and verification results. Graduation into rules waits on #46 and #47.
+Outcomes are recorded as ADR-0026 learning events. Graduation into rules waits on #46 and #47.
 
 ## Consequences
 
-- The improvement loop can't drift from the TDD and verification rules, because it uses them.
-- No speculative issues. Model findings need deterministic confirmation or a maintainer's approval.
-- PII exposure in issues, PRs, reports and logs is blocked in code, not by convention.
-- Full model context sends real identifiers in allowed files to a third-party model on each run, as decided. Ollama Cloud's retention and training terms have not been verified and must be checked before the first unattended run.
-- Bot-opened PRs need a GitHub App token, otherwise CI and `ai-review` do not run on them. `ai-autofix` already documents this.
-- The PR gate can be bypassed by a PR that edits its own workflow file, until CODEOWNERS protects `.github/workflows` and `.pii-scan-ignore`.
+- The kit can improve from real use without any user sharing project data.
+- Reports carry less detail than raw logs. That is the deliberate price.
+- A plain-word business term can survive scrubbing. Only the user's preview catches it.
+- Submitting with the user's `gh` login shows their GitHub account on the issue, by their choice. An anonymous relay would avoid this, and is not built.
+- Bot-opened PRs need a GitHub App token, otherwise CI and the AI review do not run on them.
 
 ## Alternatives considered
 
-- **A separate `continuous-improvement` package.** Rejected. ADR-0019 keeps one engine, and placing it under `packages/` would change the `cli` import allow-list.
-- **Model-led discovery that files issues directly.** Rejected. It produces speculative issues with no reproducible evidence.
-- **A persistent local fingerprint ledger.** Rejected. It does not survive ephemeral CI runners and would contradict GitHub.
-- **One privileged job for repair.** Rejected. It would put a write token in the same job as model output and repository code.
+- **Model-based anonymisation.** Rejected. Its output cannot be verified.
+- **Telemetry or automatic upload.** Rejected. Consent is per report.
+- **Automatic submission with the user's token.** Rejected. It would expose the user's identity without review.
+- **Kit-owned fields only, with no error text.** Considered. The maintainer chose scrubbed text with a second check and a preview.
+- **A separate package, model-led discovery, a local issue ledger, or one privileged repair job.** Rejected, as in revision 1.
 
 ## Open questions
 
-1. **Model context default.** The maintainer chose full contents. A later proposal recommended redaction before any remote call. This ADR follows the maintainer's decision. Confirm before P3.
-2. **GitHub App.** Is the app behind `CI_AGENT_APP_ID` installed on this repository? P4 depends on it.
-3. **CODEOWNERS.** Should CODEOWNERS cover `.github/workflows/**`, `.pii-scan-ignore` and `.ai-kit/improvement.yml`?
+1. **Model context default for repair.** The maintainer chose full file contents. Confirm before P3.
+2. **GitHub App.** Is the app behind `CI_AGENT_APP_ID` installed on this repository?
+3. **CODEOWNERS.** Should it cover `.github/workflows/**` and `.ai-kit/improvement.yml`?
+4. **Anonymous relay.** Should a bot account relay submissions, so users need not show their GitHub account? Not planned yet.

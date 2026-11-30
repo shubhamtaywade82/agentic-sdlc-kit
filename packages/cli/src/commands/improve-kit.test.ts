@@ -117,8 +117,10 @@ describe('kit improve issues --target kit', () => {
     expect(calls).toEqual([]);
   });
 
-  it('project issues are not built yet, and a target is required', async () => {
-    expect((await invoke(['issues', '--target', 'project'])).err).toContain('not built yet');
+  it('issues needs a target, and a project scan outside a git repository fails cleanly', async () => {
     expect((await invoke(['issues'])).exitCode).toBe(2);
+    const project = await invoke(['issues', '--target', 'project']);
+    expect(project.exitCode).toBe(2);
+    expect(project.err).toContain('scan failed');
   });
 });

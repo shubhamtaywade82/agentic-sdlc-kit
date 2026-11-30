@@ -87,8 +87,14 @@ export class AgentGateway {
   private readonly drainMs: number;
   /** Resume tokens, held in memory ONLY (never persisted). */
   private readonly resumeTokens = new Map<string, string>();
-  /** In-flight execution controllers, so cancel() can reach them. */
+  /**
+   * In-flight execution controllers, so cancel() can reach them. start()
+   * registers its controller before its first await, so an execution is
+   * reachable before its record is persisted or its provider has started.
+   */
   private readonly inFlight = new Map<string, AbortController>();
+  /** Settlement of each start() still running, so cancel() can await an unsaved one. */
+  private readonly starting = new Map<string, Promise<Result<StoredAgentExecution>>>();
   /**
    * Per-execution persistence queue. Event arrivals, the terminal result,
    * and late drain reports all write the SAME record file; concurrent
@@ -132,7 +138,24 @@ export class AgentGateway {
       };
     }
     const valid = parsed.data;
+    const id = valid.executionId;
+    const controller = new AbortController();
+    this.inFlight.set(id, controller);
+    const run = this.startValidated(valid, opts, controller);
+    this.starting.set(id, run);
+    try {
+      return await run;
+    } finally {
+      if (this.starting.get(id) === run) this.starting.delete(id);
+      if (this.inFlight.get(id) === controller) this.inFlight.delete(id);
+    }
+  }
 
+  private async startValidated(
+    valid: AgentExecutionRequest,
+    opts: StartExecutionOptions,
+    controller: AbortController,
+  ): Promise<Result<StoredAgentExecution>> {
     // 2. Provider must be configured.
     const provider = this.providers.get(valid.providerId);
     if (!provider) {
@@ -182,14 +205,21 @@ export class AgentGateway {
     if (persistErr) return { ok: false, error: persistErr };
 
     // 6. Run under the gateway's controller, which links the external
-    //    signal and the duration budget.
-    const controller = new AbortController();
+    //    signal and the duration budget. An execution cancelled or aborted
+    //    before this point never reaches the provider: its request is on
+    //    disk (step 5) and it ends cancelled here.
     const onExternalAbort = () => controller.abort();
     if (opts.signal) {
       if (opts.signal.aborted) controller.abort();
       else opts.signal.addEventListener('abort', onExternalAbort, { once: true });
     }
     try {
+      if (controller.signal.aborted) {
+        return await this.finalize(execution, {
+          status: 'cancelled',
+          gatewayNotes: [...execution.gatewayNotes, 'gateway: cancelled before the provider started'],
+        });
+      }
       const handle = await provider.start(valid, controller.signal);
       return await this.awaitSettlement(execution, handle, controller, valid.budget);
     } finally {
@@ -238,12 +268,32 @@ export class AgentGateway {
   /** Cancel an execution (idempotent; unknown ids are an error, not a guess). */
   async cancel(executionId: string): Promise<Result<StoredAgentExecution>> {
     const existing = await loadExecution(this.projectRoot, executionId);
-    if (!existing) {
+    if (!existing) return this.cancelUnsaved(executionId);
+    return this.cancelStored(existing);
+  }
+
+  /**
+   * An execution whose start() is still running but has not persisted its
+   * record yet: abort it and return the record that start() settles on.
+   * An id that is neither stored nor in flight stays an error.
+   */
+  private async cancelUnsaved(executionId: string): Promise<Result<StoredAgentExecution>> {
+    const pending = this.starting.get(executionId);
+    if (pending === undefined) {
+      // start() may have persisted the record since the first lookup.
+      const late = await loadExecution(this.projectRoot, executionId);
+      if (late) return this.cancelStored(late);
       return {
         ok: false,
         error: Errors.contractInvalid(`Unknown agent execution '${executionId}'`),
       };
     }
+    this.inFlight.get(executionId)?.abort();
+    return pending;
+  }
+
+  private async cancelStored(existing: StoredAgentExecution): Promise<Result<StoredAgentExecution>> {
+    const executionId = existing.executionId;
     const provider = this.providers.get(existing.providerId);
     if (provider) await provider.cancel(executionId); // unknown id: no-op by contract
     // Reach the in-flight execution: aborting its controller starts the
@@ -324,6 +374,13 @@ export class AgentGateway {
     // if it never does, the gateway concludes cancelled.
     const onAbortDrain = (): void => breachNotifier?.();
     controller.signal.addEventListener('abort', onAbortDrain, { once: true });
+    // Aborted while the provider was still starting (cancel or external
+    // abort): the listener above never fires for a past abort, so tell the
+    // provider now and start the bounded drain.
+    if (controller.signal.aborted) {
+      void this.providers.get(current.providerId)?.cancel(current.executionId);
+      onAbortDrain();
+    }
 
     let drainTimer: ReturnType<typeof setTimeout> | undefined;
     const settlement: Settlement = await new Promise<Settlement>((resolve) => {

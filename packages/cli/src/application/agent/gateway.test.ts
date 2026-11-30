@@ -66,12 +66,17 @@ class ScriptedProvider implements AgentProvider {
   readonly id: AgentProviderId;
   private readonly events: readonly AgentExecutionEvent[];
   private readonly result: (request: AgentExecutionRequest) => Promise<AgentExecutionResult>;
+  // Optional gates hold capabilities() or start() open, so a test can act inside that window.
+  private readonly capabilitiesGate: Promise<void> | undefined;
+  private readonly startGate: Promise<void> | undefined;
   readonly started: AgentExecutionRequest[] = [];
 
   constructor(opts: {
     id?: string;
     events?: readonly AgentExecutionEvent[];
     result?: (request: AgentExecutionRequest) => Promise<AgentExecutionResult>;
+    capabilitiesGate?: Promise<void>;
+    startGate?: Promise<void>;
   }) {
     // Default 'mock': the shared sample request's providerId is 'mock', so
     // the gateway's registry lookup succeeds without request surgery.
@@ -79,9 +84,12 @@ class ScriptedProvider implements AgentProvider {
     this.events = opts.events ?? [];
     this.result =
       opts.result ?? ((request) => Promise.resolve(buildScriptedResult(request.executionId)));
+    this.capabilitiesGate = opts.capabilitiesGate;
+    this.startGate = opts.startGate;
   }
 
   async capabilities(): Promise<AgentProviderCapabilities> {
+    await this.capabilitiesGate;
     return {
       capabilities: ['repository.read', 'repository.write', 'process.test'],
       budgetEnforcement: {
@@ -104,6 +112,7 @@ class ScriptedProvider implements AgentProvider {
     _signal: AbortSignal,
   ): Promise<AgentExecutionHandle> {
     this.started.push(request);
+    await this.startGate;
     const listeners = new Set<AgentEventSink>();
     // Events replay synchronously to every subscriber (the gateway
     // subscribes before awaiting result()).
@@ -513,9 +522,14 @@ describe('AgentGateway resume and cancel', () => {
     });
     const gateway = new AgentGateway({ providers: [provider], projectRoot: root, drainMs: 200 });
     const startPromise = gateway.start(request, { policySnapshot: snapshot });
-    // Give the start path a tick to persist the record, then cancel.
-    await new Promise((r) => setTimeout(r, 20));
-    await gateway.cancel(request.executionId);
+    // Cancel only once start has persisted the record: cancel() reports an unsaved id as unknown
+    // and never reaches the in-flight abort, so a fixed sleep raced on slow CI runners and the
+    // never-settling provider hung the test until its timeout.
+    for (let i = 0; i < 200 && !(await gateway.getExecution(request.executionId)); i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const cancelled = await gateway.cancel(request.executionId);
+    expect(cancelled.ok).toBe(true);
     const res = await startPromise;
     // The scripted provider never lands a result; after the drain window
     // the gateway concludes the execution ended by its own cancellation.
@@ -525,5 +539,68 @@ describe('AgentGateway resume and cancel', () => {
     expect(stored?.status).toBe('cancelled');
     const again = await gateway.cancel(request.executionId);
     expect(again.ok).toBe(true);
+  });
+});
+
+/** A promise and the function that resolves it. */
+function gate(): { wait: Promise<void>; open: () => void } {
+  let open = (): void => undefined;
+  const wait = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { wait, open };
+}
+
+const neverSettles = (): Promise<AgentExecutionResult> =>
+  new Promise<AgentExecutionResult>(() => undefined);
+
+describe('AgentGateway cancel of an execution that is not yet persisted or started', () => {
+  it('cancels before the record is persisted, records the request, and never starts the provider', async () => {
+    const root = await tempProjectRoot();
+    const { request, snapshot } = buildRequest();
+    const caps = gate();
+    const provider = new ScriptedProvider({ result: neverSettles, capabilitiesGate: caps.wait });
+    const gateway = new AgentGateway({ providers: [provider], projectRoot: root, drainMs: 200 });
+    const startPromise = gateway.start(request, { policySnapshot: snapshot });
+    // start() is held inside capabilities(): nothing is persisted yet.
+    const cancelPromise = gateway.cancel(request.executionId);
+    caps.open();
+    const cancelled = await cancelPromise;
+    expect(cancelled.ok).toBe(true);
+    if (cancelled.ok) expect(cancelled.value.status).toBe('cancelled');
+    const res = await startPromise;
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.status).toBe('cancelled');
+    expect(provider.started).toHaveLength(0);
+    const stored = await gateway.getExecution(request.executionId);
+    expect(stored?.status).toBe('cancelled');
+    expect(stored?.request.executionId).toBe(request.executionId);
+  });
+
+  it('cancels while the provider is still starting, instead of running to the duration budget', async () => {
+    const root = await tempProjectRoot();
+    const { request, snapshot } = buildRequest();
+    const starting = gate();
+    const provider = new ScriptedProvider({ result: neverSettles, startGate: starting.wait });
+    const gateway = new AgentGateway({ providers: [provider], projectRoot: root, drainMs: 200 });
+    const startPromise = gateway.start(request, { policySnapshot: snapshot });
+    // Wait until the record is persisted and the provider has been asked to start.
+    for (let i = 0; i < 200 && provider.started.length === 0; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const cancelled = await gateway.cancel(request.executionId);
+    expect(cancelled.ok).toBe(true);
+    starting.open();
+    const res = await startPromise;
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.status).toBe('cancelled');
+    expect((await gateway.getExecution(request.executionId))?.status).toBe('cancelled');
+  });
+
+  it('still refuses an id that is neither stored nor in flight', async () => {
+    const root = await tempProjectRoot();
+    const gateway = new AgentGateway({ providers: [new ScriptedProvider({})], projectRoot: root });
+    const res = await gateway.cancel('exec-never-started');
+    expect(res.ok).toBe(false);
   });
 });

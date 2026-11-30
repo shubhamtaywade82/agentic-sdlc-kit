@@ -1,0 +1,19 @@
+# Ignore globs for `kit improve scan --target project` on this repository (ADR-0028).
+# One glob per line. Each entry is a test suite whose fixtures deliberately contain fake PII or
+# secret shapes, because it tests the detectors themselves. Keep entries narrow: a real value in
+# any other file must still be found. CI reads this file from the default branch.
+
+# PII and secret detectors, scrubber and capture (kit improve)
+packages/core/src/improvement/*.test.ts
+packages/cli/src/application/improvement/*.test.ts
+packages/cli/src/commands/improve.test.ts
+
+# secret-guard rules, detector and redactor
+packages/contracts/src/secret-guard/*.test.ts
+packages/core/src/secret-guard/*.test.ts
+plugins/secret-guard/tests/**
+plugins/sdlc-guard/tests/mods-together.test.ts
+packages/core/src/knowledge/export.test.ts
+
+# git identity flags in a throwaway test repository
+packages/cli/src/application/agent/workspace.test.ts

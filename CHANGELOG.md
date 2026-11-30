@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.2.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.1.0...v1.2.0) (2026-11-30)
+
+
+### Features
+
+* **ci-agent:** gate AI review on green CI and focused requests ([776be1f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/776be1f8bc743b3fb60720ab113cb6caf1502d9e))
+* **ci-agent:** gate AI review on green CI and focused requests ([7838843](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7838843dae93d7e78360a8ff9916012fbc9ba152))
+* **cli:** opt-in kit feedback capture and kit improve issues --target kit ([a18ab0b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a18ab0b9abde5e6afb48fbb53a1113665591b3d4))
+* **improve:** continuous improvement, ADR-0028 rev 2 with project and kit targets ([824fb90](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/824fb90db0ec60df4d920211b8493a916ff990e4))
+* **improve:** fail-closed egress guard for all outbound text (P2.1) ([61069f1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/61069f15ff688dd5bcba04f6a9549b8da157177a))
+* **improve:** GitHub REST adapter for own-repository writes (P2.2) ([95acdb5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/95acdb5ba0b2665ffbe70be887365dedafbb52f1))
+* **improve:** issue keys and finding groups (P1.3) ([881922c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/881922c2e6846daaf3925a987a2d50ecfe6e0988))
+* **improve:** kit improve review requests a focused ci-agent review (P2.4) ([33b2a4c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/33b2a4ce828a5ef462b5bb25af8b09358f95e21b))
+* **improve:** sanitized kit feedback records (contracts and core) ([654de78](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/654de781a52ec58277e3dfa13a65edf9b454bc7b))
+* **improve:** sync project findings to de-duplicated issues (P1.3, P2) ([5903b52](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5903b52334e71b9ef5aee832acc145885ed81508))
+* **improve:** sync project findings to de-duplicated issues (P2.3) ([a1954d7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a1954d7677625f5fd8342e71fd1d62c4aa6e38cf))
+
+
+### Bug Fixes
+
+* **agent:** cancel reaches an execution before it is persisted or started ([75338cc](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/75338cc6a11aec2d6a0d12454cf92c16fde2716a))
+* **ci-agent:** send the model context window as num_ctx ([0d7ef1e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0d7ef1eb9b94659c615179b161d37af170e6493b))
+* **ci-agent:** send the model's context window as num_ctx ([a85c95c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a85c95c506d66559c803619d168ba33ad889484d))
+* **ci-agent:** use the model tag Ollama Cloud lists ([e7ce935](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e7ce935654ae31ee1eae0682daef1249b28de327))
+* **ci:** let the PR that introduces the PII scanner pass its own gate ([e63df83](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e63df839b8c26bba473456ea38a67cc7882d70a0))
+* **ci:** remove duplicate top-level name key in pii-scan workflow ([64676b9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/64676b903a2953f81acffebf92ca0f5fa95ade70))
+* **improvement:** keep kit feedback records out of git ([042c580](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/042c5800308a251e6fe9e7abc08c4e3bf978309e))
+
 ## [1.1.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.0.1...v1.1.0) (2026-11-30)
 
 

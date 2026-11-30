@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createDispatcher } from './dispatcher.js';
+import { VERSION } from './version.js';
 import type { CommandContext } from '../commands/types.js';
 
 const makeCtx = (
@@ -27,7 +28,7 @@ describe('dispatcher', () => {
     const ctx = makeCtx(['--version']);
     const r = await dispatch(ctx);
     expect(r.exitCode).toBe(0);
-    expect(r.message).toBe('0.9.1');
+    expect(r.message).toBe(VERSION);
     expect(r.command).toBe('version');
   });
 
@@ -36,7 +37,7 @@ describe('dispatcher', () => {
     const ctx = makeCtx(['-v']);
     const r = await dispatch(ctx);
     expect(r.exitCode).toBe(0);
-    expect(r.message).toBe('0.9.1');
+    expect(r.message).toBe(VERSION);
   });
 
   it('handles --help', async () => {
@@ -77,7 +78,7 @@ describe('dispatcher', () => {
     const r = await dispatch(ctx);
     expect(r.exitCode).toBe(0);
     expect(r.command).toBe('doctor');
-    expect(ctx.out[0]).toContain('kit 0.9.1');
+    expect(ctx.out[0]).toContain(`kit ${VERSION}`);
     expect(ctx.out[0]).toContain('node');
   });
 

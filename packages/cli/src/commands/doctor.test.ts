@@ -1,6 +1,7 @@
 // packages/cli/src/commands/doctor.test.ts
 import { describe, expect, it } from 'vitest';
 import { doctorCommand } from './doctor.js';
+import { VERSION } from '../application/version.js';
 import type { CommandContext } from './types.js';
 
 const makeCtx = (): CommandContext & { out: string[] } => {
@@ -20,7 +21,7 @@ describe('doctorCommand', () => {
     const r = await doctorCommand.run(ctx);
     expect(r.exitCode).toBeLessThanOrEqual(2); // 0 if healthy, 2 if not
     const text = ctx.out[0] ?? '';
-    expect(text).toContain('kit 0.9.1');
+    expect(text).toContain(`kit ${VERSION}`);
     expect(text).toContain('node');
     expect(text).toContain('pnpm');
     expect(text).toContain('workspace');

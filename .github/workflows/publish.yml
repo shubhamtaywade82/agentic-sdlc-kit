@@ -27,6 +27,11 @@ on:
         description: 'Release tag to publish, vMAJOR.MINOR.PATCH'
         required: true
         type: string
+      resume:
+        description: 'Skip packages whose version is already on npm (finishing a half-finished publish)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -62,6 +67,7 @@ jobs:
       - name: Release preflight (tag, versions, registry)
         env:
           RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_RESUME: ${{ inputs.resume }}
         run: pnpm exec tsx scripts/release-preflight.ts
 
       - name: Full verification (architecture, milestones, build, lint, typecheck, test)
@@ -131,6 +137,8 @@ jobs:
 
       - name: Publish the verified tarballs to npm (trusted publishing, with provenance)
         working-directory: release-tarballs
+        env:
+          RESUME: ${{ inputs.resume }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -140,6 +148,14 @@ jobs:
             exit 1
           fi
           for tarball in "${tarballs[@]}"; do
+            if [ "$RESUME" = "true" ]; then
+              # Name and version come from the tarball itself; only an exact match on npm skips it.
+              spec=$(tar -xOzf "./$tarball" package/package.json | node -e 'const p=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write(`${p.name}@${p.version}`)')
+              if [ "$(npm view "$spec" version 2>/dev/null)" = "${spec##*@}" ]; then
+                echo "skipping $spec (already on npm)"
+                continue
+              fi
+            fi
             echo "publishing $tarball"
             npm publish "./$tarball" --access public --provenance --ignore-scripts
           done

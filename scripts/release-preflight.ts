@@ -9,6 +9,9 @@
 //      A re-run of a half-finished publish therefore stops before any write.
 //   3. Every registry question needs a definite answer. Only npm's E404 means
 //      "not published"; a network or auth failure never does.
+// Resume mode (RELEASE_RESUME=true, a deliberate manual dispatch) finishes a half-finished publish:
+// versions already on npm are skipped instead of refused, and the plan lists only the rest. Checks
+// 1 and 3 are unchanged, and a resume with nothing left to publish is still an error.
 //
 // The planner and the reply parser are pure and covered by
 // release-preflight.test.ts. The CLI reads packages/*/package.json and calls
@@ -34,6 +37,8 @@ export interface PreflightInput {
   readonly tag: string | undefined;
   readonly manifests: readonly PublishableManifest[];
   readonly registry: ReadonlyMap<string, RegistryLookup>;
+  /** Skip versions already on the registry rather than refuse them. */
+  readonly resume?: boolean;
 }
 
 export type PreflightResult =
@@ -54,12 +59,15 @@ export function planReleasePreflight(input: PreflightInput): PreflightResult {
   if (publishable.length === 0) {
     return { ok: false, errors: ['no publishable packages found under packages/*'] };
   }
-  const errors = [
-    ...tagErrors(input.tag, publishable),
-    ...publishable.flatMap((m) => registryErrors(m, input.registry)),
-  ];
+  const isSkipped = (m: PublishableManifest): boolean =>
+    input.resume === true && input.registry.get(`${m.name}@${m.version}`)?.kind === 'present';
+  const remaining = publishable.filter((m) => !isSkipped(m));
+  const errors = [...tagErrors(input.tag, publishable), ...remaining.flatMap((m) => registryErrors(m, input.registry))];
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, plan: publishable.map((m) => `${m.name}@${m.version}`) };
+  if (remaining.length === 0) {
+    return { ok: false, errors: ['resume: every version is already published; nothing left to publish'] };
+  }
+  return { ok: true, plan: remaining.map((m) => `${m.name}@${m.version}`) };
 }
 
 function tagErrors(tag: string | undefined, publishable: readonly PublishableManifest[]): string[] {
@@ -167,13 +175,13 @@ function npmView(name: string, version: string): Promise<NpmReply> {
   });
 }
 
-export async function runPreflight(root: string, tag: string | undefined): Promise<PreflightResult> {
+export async function runPreflight(root: string, tag: string | undefined, resume = false): Promise<PreflightResult> {
   const manifests = await readManifests(root);
   const registry = new Map<string, RegistryLookup>();
   for (const m of manifests.filter((x) => !x.private)) {
     registry.set(`${m.name}@${m.version}`, parseRegistryLookup(await npmView(m.name, m.version), m.version));
   }
-  return planReleasePreflight({ tag, manifests, registry });
+  return planReleasePreflight({ tag, manifests, registry, resume });
 }
 
 const isEntry = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
@@ -181,7 +189,8 @@ const isEntry = process.argv[1] !== undefined && import.meta.url === pathToFileU
 if (isEntry) {
   const tagValue = (process.env.RELEASE_TAG ?? '').trim();
   try {
-    const result = await runPreflight(process.cwd(), tagValue === '' ? undefined : tagValue);
+    const resume = (process.env.RELEASE_RESUME ?? '').trim() === 'true';
+    const result = await runPreflight(process.cwd(), tagValue === '' ? undefined : tagValue, resume);
     if (result.ok) {
       for (const entry of result.plan) console.log(`preflight ok: ${entry}`);
       process.exit(0);

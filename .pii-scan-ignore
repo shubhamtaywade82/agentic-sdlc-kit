@@ -1,0 +1,12 @@
+# Read from the default branch by the PII scan workflow, so a PR cannot hide findings here.
+# Each entry is a deliberate fake secret or fixture used to test secret detection code.
+# Keep this list short. Review any change to it like a security control.
+packages/core/src/secret-guard/detector.test.ts
+packages/core/src/secret-guard/redactor.test.ts
+packages/core/src/secret-guard/scanner.test.ts
+packages/contracts/src/secret-guard/secret-guard.test.ts
+packages/core/src/knowledge/export.test.ts
+plugins/secret-guard/tests/detect.test.ts
+plugins/secret-guard/tests/rules.test.ts
+# Git identity placeholders in test repository setup.
+packages/cli/src/application/agent/workspace.test.ts

@@ -67,3 +67,6 @@ export * from './benchmark/index.js';
 
 // Per-run execution isolation (roadmap Phase 8, #49):
 export * from './execution/index.js';
+
+// Continuous improvement findings (deterministic scanners; no matched values):
+export * from './improvement/index.js';

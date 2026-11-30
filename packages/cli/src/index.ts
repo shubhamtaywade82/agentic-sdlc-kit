@@ -3,8 +3,13 @@
 //
 // `kit` executable entry point. Parses argv, dispatches to a command,
 // prints output, and exits.
+//
+// After a failing run, opt-in kit feedback capture (ADR-0028) may record a sanitized record about
+// the kit itself. Capture is off unless .ai-kit/improvement.yml enables it, sends nothing, and
+// never changes the exit code.
 
 import { createDispatcher } from './application/dispatcher.js';
+import { afterDispatch, captureKitFailure } from './application/improvement/capture.js';
 import type { CommandContext } from './commands/types.js';
 
 async function main(): Promise<void> {
@@ -15,12 +20,23 @@ async function main(): Promise<void> {
     stdout: (s: string) => process.stdout.write(s + '\n'),
     stderr: (s: string) => process.stderr.write(s + '\n'),
   };
-  const { dispatch } = createDispatcher();
-  const result = await dispatch(ctx);
+  const { dispatch, registry } = createDispatcher();
+  const isKnown = (name: string): boolean => registry.get(name) !== undefined;
+  let result;
+  try {
+    result = await dispatch(ctx);
+  } catch (e) {
+    const command = argv[0] ?? '';
+    if (isKnown(command)) {
+      await captureKitFailure({ cwd: ctx.cwd, argv, command, exitCode: 2, failure: 'internal-error', message: String(e) });
+    }
+    throw e;
+  }
   if (result.message && result.command !== 'help' && result.command !== 'doctor') {
     // help and doctor write their own output; everything else prints the message.
     process.stdout.write(result.message + '\n');
   }
+  await afterDispatch(ctx.cwd, argv, result, isKnown);
   process.exit(result.exitCode);
 }
 

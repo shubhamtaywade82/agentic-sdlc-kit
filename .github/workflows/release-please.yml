@@ -5,7 +5,8 @@
 # six kit packages share one version. The root component bumps each package.json through
 # extra-files; linked-versions was dropped because it skips packages with no commits of their own:
 #   fix: -> patch · feat: -> minor · feat!: or a BREAKING CHANGE footer -> major
-# Merging the release PR tags vX.Y.Z, creates the GitHub release and calls publish.yml directly.
+# Merging the release PR tags vX.Y.Z, creates the GitHub release and calls publish.yml directly,
+# which publishes to npm and attaches the same verified tarballs to the GitHub release.
 # A release created with GITHUB_TOKEN does not trigger other workflows, so this call is the only
 # publish path. A human merges the release PR: that merge is the release decision.
 #
@@ -19,6 +20,14 @@ name: Release Please
 on:
   push:
     branches: [main]
+  # Re-runs verify + GitHub assets + npm publish for an existing tag, e.g. after fixing the npm
+  # trusted publisher. The preflight still refuses a version npm already has.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to (re)publish, vMAJOR.MINOR.PATCH'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -29,6 +38,7 @@ concurrency:
 
 jobs:
   release-please:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -45,10 +55,12 @@ jobs:
 
   publish:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    # always(): on a dispatch the release-please job is skipped, which would otherwise skip this one too.
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.release-please.outputs.release_created == 'true')
     uses: ./.github/workflows/publish.yml
     with:
-      tag: ${{ needs.release-please.outputs.tag_name }}
+      tag: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
     permissions:
-      contents: read
+      # contents: write only for publish.yml's release-assets job, which uploads the tarballs to the GitHub release.
+      contents: write
       id-token: write

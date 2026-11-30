@@ -10,6 +10,9 @@
 #             and uploads the six tarballs.
 #   publish - id-token only. Downloads the tarballs, checks the checksums, and publishes those exact
 #             files with --ignore-scripts. It checks out nothing and installs nothing.
+#   release-assets - contents: write only. Attaches the same verified tarballs and SHA256SUMS to the
+#             GitHub release, so the kit installs from GitHub even when npm publishing fails:
+#             npm i -g <contracts.tgz URL> <core.tgz URL> <cli.tgz URL>
 #
 # release-preflight fails closed when the tag does not match the package versions, when a version
 # already exists on npm, or when npm cannot answer. It runs in `verify`, before anything is published,
@@ -140,3 +143,27 @@ jobs:
             echo "publishing $tarball"
             npm publish "./$tarball" --access public --provenance --ignore-scripts
           done
+
+  release-assets:
+    needs: verify
+    runs-on: ubuntu-latest
+    # Independent of the npm job: a failed npm publish must not leave the release without installable files.
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified tarballs
+        uses: actions/download-artifact@v8
+        with:
+          name: npm-release-packages
+          path: release-tarballs
+
+      - name: Verify tarball checksums
+        working-directory: release-tarballs
+        run: sha256sum --check SHA256SUMS
+
+      - name: Attach tarballs to the GitHub release
+        working-directory: release-tarballs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" ./*.tgz SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"

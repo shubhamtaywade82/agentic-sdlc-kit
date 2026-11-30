@@ -4,7 +4,7 @@
     "rootDir": "./src",
     "outDir": "./dist",
     "composite": true,
-    "types": ["vitest/globals"]
+    "types": ["node", "vitest/globals"]
   },
   "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.test.ts", "dist", "node_modules"],

@@ -108,5 +108,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
           OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL_FIX }}
+          # Optional explicit context window; empty means discover it from the model (/api/show).
+          OLLAMA_NUM_CTX: ${{ vars.OLLAMA_NUM_CTX }}
           RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
         run: npm run autofix

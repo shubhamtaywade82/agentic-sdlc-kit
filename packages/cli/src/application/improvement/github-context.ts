@@ -3,7 +3,7 @@
 // Which repository and which token `kit improve` uses for its own-repository writes (ADR-0028 P2).
 // Repository: --repo, then GITHUB_REPOSITORY (set in Actions), then the `origin` remote.
 // Token: GITHUB_TOKEN, then GH_TOKEN, then the user's own `gh auth token`. Nothing is cached.
-import type { GitHubRepo } from './github-api.js';
+import type { GitHubApi, GitHubApiOptions, GitHubRepo } from './github-api.js';
 import { defaultGit, remoteParts, type GitRunner } from './scrub-terms.js';
 import { defaultGh, type GhRunner } from './upstream.js';
 
@@ -41,4 +41,27 @@ export async function resolveToken(
   const r = await gh(['auth', 'token']);
   const token = r.code === 0 ? r.stdout.trim() : '';
   return token.length > 0 ? token : undefined;
+}
+
+export interface GitHubConnection {
+  readonly api: GitHubApi;
+  readonly slug: string;
+}
+
+/** A client for the resolved repository, or an error message saying what is missing. */
+export async function connectGitHub(
+  cwd: string,
+  repoFlag: string | undefined,
+  deps: {
+    readonly env: NodeJS.ProcessEnv;
+    readonly gh: GhRunner;
+    readonly github: (opts: GitHubApiOptions) => GitHubApi;
+  },
+): Promise<GitHubConnection | string> {
+  const repo = await resolveRepo(cwd, repoFlag, deps.env);
+  if (typeof repo === 'string') return repo;
+  const token = await resolveToken(deps.env, deps.gh);
+  if (token === undefined)
+    return 'no GitHub token: set GITHUB_TOKEN or GH_TOKEN, or log in with gh';
+  return { api: deps.github({ token, repo }), slug: `${repo.owner}/${repo.name}` };
 }

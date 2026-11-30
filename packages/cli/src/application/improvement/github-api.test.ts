@@ -111,6 +111,14 @@ describe('reads', () => {
   });
 });
 
+describe('repository', () => {
+  it("reads the repository's default branch", async () => {
+    replies.push(() => ({ status: 200, json: { default_branch: 'trunk' } }));
+    expect(await api.defaultBranch()).toBe('trunk');
+    expect(seen[0]?.url).toBe('/repos/o/r');
+  });
+});
+
 describe('writes', () => {
   it('creates an issue with title, body and labels', async () => {
     replies.push(() => ({ status: 201, json: issue(7) }));

@@ -13,7 +13,7 @@ import {
   type GitHubApi,
   type GitHubApiOptions,
 } from '../application/improvement/github-api.js';
-import { resolveRepo, resolveToken } from '../application/improvement/github-context.js';
+import { connectGitHub } from '../application/improvement/github-context.js';
 import type { GhRunner } from '../application/improvement/upstream.js';
 
 export interface ProjectIssueOptions {
@@ -95,15 +95,6 @@ async function apply(
   return { entries };
 }
 
-async function connect(ctx: CommandContext, opts: ProjectIssueOptions, deps: ProjectIssueDeps) {
-  const repo = await resolveRepo(ctx.cwd, opts.repo, deps.env);
-  if (typeof repo === 'string') return repo;
-  const token = await resolveToken(deps.env, deps.gh);
-  if (token === undefined)
-    return 'no GitHub token: set GITHUB_TOKEN or GH_TOKEN, or log in with gh';
-  return { api: deps.github({ token, repo }), slug: `${repo.owner}/${repo.name}` };
-}
-
 function summary(entries: ReadonlyArray<Entry>): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const e of entries) counts[e.kind] = (counts[e.kind] ?? 0) + 1;
@@ -173,7 +164,7 @@ async function sync(
   deps: ProjectIssueDeps,
   drafts: Drafts,
 ) {
-  const conn = await connect(ctx, opts, deps);
+  const conn = await connectGitHub(ctx.cwd, opts.repo, deps);
   if (typeof conn === 'string') return finish(ctx, [], conn);
   let existing;
   try {

@@ -77,6 +77,7 @@ function fakeGitHub(failOn?: 'create'): Fake {
     },
     permissionOf: async () => 'none',
     dispatchWorkflow: async () => undefined,
+    defaultBranch: async () => 'main',
   };
   return { api, issues, writes };
 }

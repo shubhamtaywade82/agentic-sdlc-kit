@@ -46,6 +46,7 @@ export interface GitHubApi {
     ref: string,
     inputs: Readonly<Record<string, string>>,
   ): Promise<void>;
+  defaultBranch(): Promise<string>;
 }
 
 export class GitHubApiError extends Error {
@@ -207,5 +208,7 @@ export function createGitHubApi(opts: GitHubApiOptions): GitHubApi {
         inputs,
       });
     },
+    defaultBranch: async () =>
+      ((await req('GET', repoPath)) as { default_branch: string }).default_branch,
   };
 }

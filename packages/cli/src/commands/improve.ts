@@ -12,11 +12,13 @@ import { defaultGh, type GhRunner } from '../application/improvement/upstream.js
 import type { GitHubApi, GitHubApiOptions } from '../application/improvement/github-api.js';
 import { kitIssues, kitScan } from './improve-kit.js';
 import { defaultGitHub, projectIssues, type ProjectIssueDeps } from './improve-project.js';
+import { requestReview } from './improve-review.js';
 
 const HELP = `Usage:
   kit improve scan   [--target project|kit] [options]
   kit improve issues --target project [--sync] [--repo owner/name] [options]
   kit improve issues --target kit [--key <key>] [--submit [--yes]]
+  kit improve review --pr <n> [--kind <kind>] [--instruction <text>] [--repo owner/name] [--yes]
 
 Targets (ADR-0028):
   project  Findings about this repository. They stay here and are never sent upstream.
@@ -38,6 +40,15 @@ issues --target project:
   --repo owner/name      Target repository (default: GITHUB_REPOSITORY, then the origin remote).
   --format json|md       Output format (default json). --ignore-file and --ignore work as for scan.
   Exit 1 when the privacy gate withholds an issue.
+
+review:
+  Asks this repository's ai-review.yml workflow (ci-agent) for one focused AI review. The kit has
+  no review engine of its own. The workflow's review gate still applies: an open, non-draft PR
+  from this repository, every other check green, and this kind not yet reviewed at the head.
+  --kind <kind>          correctness (default), security, testing, architecture, performance,
+                         maintainability, documentation, or custom.
+  --instruction <text>   The focus for a custom review only (up to 500 characters).
+  --yes                  Send it. Without --yes, nothing is sent: AI reviews cost money.
 
 issues --target kit:
   (no flags)             Preview every local report as the issue it would become.
@@ -109,7 +120,11 @@ async function runScan(ctx: CommandContext, root: string): Promise<CommandResult
   return kitScan(ctx, root, format);
 }
 
-function runProjectIssues(ctx: CommandContext, root: string, deps: ProjectIssueDeps): Promise<CommandResult> | CommandResult {
+function runProjectIssues(
+  ctx: CommandContext,
+  root: string,
+  deps: ProjectIssueDeps,
+): Promise<CommandResult> | CommandResult {
   const format = single(ctx.argv, '--format') ?? 'json';
   if (format !== 'json' && format !== 'md') return fail(ctx, `unknown --format ${format}`, 2);
   const repo = single(ctx.argv, '--repo');
@@ -128,13 +143,40 @@ function runProjectIssues(ctx: CommandContext, root: string, deps: ProjectIssueD
   );
 }
 
-async function runIssues(ctx: CommandContext, root: string, deps: ProjectIssueDeps): Promise<CommandResult> {
+async function runIssues(
+  ctx: CommandContext,
+  root: string,
+  deps: ProjectIssueDeps,
+): Promise<CommandResult> {
   const target = targetOf(ctx);
-  if (target === undefined || target === 'invalid') return fail(ctx, 'issues needs --target kit or --target project', 2);
+  if (target === undefined || target === 'invalid')
+    return fail(ctx, 'issues needs --target kit or --target project', 2);
   if (target === 'project') return runProjectIssues(ctx, root, deps);
   const key = single(ctx.argv, '--key');
-  const opts = { ...(key !== undefined ? { key } : {}), submit: ctx.argv.includes('--submit'), yes: ctx.argv.includes('--yes') };
+  const opts = {
+    ...(key !== undefined ? { key } : {}),
+    submit: ctx.argv.includes('--submit'),
+    yes: ctx.argv.includes('--yes'),
+  };
   return kitIssues(ctx, root, opts, deps.gh);
+}
+
+function runReview(ctx: CommandContext, deps: ProjectIssueDeps): Promise<CommandResult> {
+  const pick = (name: string): Record<string, string> => {
+    const v = single(ctx.argv, `--${name}`);
+    return v === undefined ? {} : { [name]: v };
+  };
+  return requestReview(
+    ctx,
+    {
+      ...pick('pr'),
+      ...pick('kind'),
+      ...pick('instruction'),
+      ...pick('repo'),
+      yes: ctx.argv.includes('--yes'),
+    },
+    deps,
+  );
 }
 
 export interface ImproveDeps {
@@ -152,7 +194,8 @@ export function createImproveCommand(deps: ImproveDeps = {}): Command {
   };
   return {
     name: 'improve',
-    summary: 'Continuous improvement: project findings, and opt-in sanitized feedback about the kit (ADR-0028)',
+    summary:
+      'Continuous improvement: project findings, and opt-in sanitized feedback about the kit (ADR-0028)',
     async run(ctx: CommandContext): Promise<CommandResult> {
       const sub = ctx.argv.find((a) => !a.startsWith('-'));
       const help = ctx.argv.includes('--help') || ctx.argv.includes('-h');
@@ -163,6 +206,7 @@ export function createImproveCommand(deps: ImproveDeps = {}): Command {
       const root = path.resolve(ctx.cwd);
       if (sub === 'scan') return runScan(ctx, root);
       if (sub === 'issues') return runIssues(ctx, root, resolved);
+      if (sub === 'review') return runReview(ctx, resolved);
       return fail(ctx, `unknown subcommand: ${sub}`, 2);
     },
   };

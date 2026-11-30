@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.2.0...v1.2.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ci-agent:** give the review model 300s by default, configurable ([d0b8e54](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d0b8e541f7f02bf26dff6fa2c3d6f6928d5417f9))
+
 ## [1.2.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.1.0...v1.2.0) (2026-11-30)
 
 

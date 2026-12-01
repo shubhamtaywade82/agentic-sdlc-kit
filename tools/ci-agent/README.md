@@ -109,6 +109,25 @@ request, then by size of change (largest first), then by path:
 Lockfiles, build output and binary files always come last. The review summary says how many files
 of each class were left out, so a large PR shows what was not reviewed.
 
+### Comment kinds
+
+Every finding has a kind, which says what the author is asked to do. It is shown as the first word
+of each comment:
+
+| Kind           | Meaning                                                              | Expected before merge |
+| -------------- | -------------------------------------------------------------------- | --------------------- |
+| `must-fix`     | A defect in the cited code                                           | Yes                   |
+| `suggestion`   | A concrete, small change. For a one-line change, a one-click suggestion block | No                    |
+| `question`     | The intent is unclear, so the author is asked to explain             | No                    |
+| `advice`       | A design or maintainability point; no change is required now         | No                    |
+| `nice-to-have` | Optional polish                                                      | No                    |
+
+The review summary counts findings by kind. Only `must-fix` is expected to be addressed before
+merge. No kind blocks a merge: the review stays advisory.
+
+A `suggestion` gets a GitHub suggestion block only when it changes exactly one anchored line, with
+no newline and no code fence in the replacement. Otherwise it is written as text.
+
 ## Non-negotiable invariants
 
 1. **The agent never executes PR code.** Agent tooling is checked out from the

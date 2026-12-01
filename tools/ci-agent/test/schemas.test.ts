@@ -12,6 +12,7 @@ export function register(t: Registrar): void {
       summary: 'Solid change with two concerns.',
       findings: [
         {
+          kind: 'suggestion',
           severity: 'high',
           file: 'packages/cli/src/commands/skills.ts',
           line: 42,
@@ -30,17 +31,36 @@ export function register(t: Registrar): void {
   });
 
   t('schemas: ReviewResult rejects an unknown severity', () => {
-    assertThrows(() => ReviewResult.parse({ summary: 's', findings: [{ severity: 'blocker', file: 'f', title: 't', detail: 'd' }] }), 'Invalid option');
+    assertThrows(() => ReviewResult.parse({ summary: 's', findings: [{ kind: 'advice', severity: 'blocker', file: 'f', title: 't', detail: 'd' }] }), 'Invalid option');
   });
 
   t('schemas: ReviewResult rejects more than 30 findings', () => {
     const findings = Array.from({ length: 31 }, (_, i) => ({
+      kind: 'advice',
       severity: SEVERITIES[i % SEVERITIES.length],
       file: 'packages/x/src/y.ts',
       title: `f${i}`,
       detail: 'd',
     }));
     assertThrows(() => ReviewResult.parse({ summary: 's', findings }), '');
+  });
+
+  t('schemas: ReviewResult requires a kind and rejects an unknown one', () => {
+    const finding = { severity: 'low', file: 'f.ts', title: 't', detail: 'd' };
+    assertThrows(() => ReviewResult.parse({ summary: 's', findings: [finding] }), 'Invalid option');
+    assertThrows(() => ReviewResult.parse({ summary: 's', findings: [{ ...finding, kind: 'blocker' }] }), 'Invalid option');
+  });
+
+  t('schemas: ReviewResult accepts every comment kind', () => {
+    for (const kind of ['must-fix', 'suggestion', 'question', 'advice', 'nice-to-have']) {
+      const parsed = ReviewResult.parse({ summary: 's', findings: [{ kind, severity: 'info', file: 'f.ts', title: 't', detail: 'd' }] });
+      assertEqual(parsed.findings[0]?.kind, kind as never, kind);
+    }
+  });
+
+  t('schemas: ReviewResult caps a replacement line at 500 characters', () => {
+    const finding = { kind: 'suggestion', severity: 'low', file: 'f.ts', title: 't', detail: 'd', replacement: 'x'.repeat(501) };
+    assertThrows(() => ReviewResult.parse({ summary: 's', findings: [finding] }), '');
   });
 
   t('schemas: FixProposal accepts a valid proposal with zero edits', () => {

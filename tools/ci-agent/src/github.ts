@@ -9,9 +9,24 @@ export class GitHubError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** GitHub's per-field error codes (for example 'already_exists'), from a JSON error body. */
+    readonly errorCodes: readonly string[] = [],
   ) {
     super(message);
     this.name = 'GitHubError';
+  }
+}
+
+function errorCodesOf(body: string): string[] {
+  try {
+    const parsed = JSON.parse(body) as { errors?: unknown };
+    if (!Array.isArray(parsed.errors)) return [];
+    return parsed.errors.flatMap((e: unknown) => {
+      const code = (e as { code?: unknown } | null)?.code;
+      return typeof code === 'string' ? [code] : [];
+    });
+  } catch {
+    return [];
   }
 }
 
@@ -65,15 +80,16 @@ async function ghFetch(path: string, init: RequestInit = {}): Promise<Response> 
   };
   const res = await transport(url, { ...init, headers });
   if (!res.ok) {
-    let detail = '';
+    let text = '';
     try {
-      detail = (await res.text()).slice(0, 400);
+      text = await res.text();
     } catch {
       // body unreadable — the status code is enough
     }
     throw new GitHubError(
-      `${init.method ?? 'GET'} ${path} failed (${res.status}): ${detail}`,
+      `${init.method ?? 'GET'} ${path} failed (${res.status}): ${text.slice(0, 400)}`,
       res.status,
+      errorCodesOf(text),
     );
   }
   return res;
@@ -393,14 +409,22 @@ export async function createRepoIssue(input: {
   });
 }
 
-/** Bodies of every comment on an issue, all pages, so the newest attempt markers are never missed. */
-export async function listIssueCommentBodies(issueNumber: number): Promise<string[]> {
-  const out: string[] = [];
+export interface IssueComment {
+  readonly body: string;
+  /** True when a GitHub App or bot wrote it. Anyone who can comment on an issue is a 'User'. */
+  readonly fromBot: boolean;
+}
+
+/** Every comment on an issue, all pages, so the newest attempt markers are never missed. */
+export async function listIssueComments(issueNumber: number): Promise<IssueComment[]> {
+  const out: IssueComment[] = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const batch = await ghJson<Array<{ body: string | null }>>(
+    const batch = await ghJson<Array<{ body: string | null; user?: { type?: string } | null }>>(
       `${repoPath()}/issues/${issueNumber}/comments?per_page=100&page=${page}`,
     );
-    for (const c of batch) out.push(c.body ?? '');
+    for (const c of batch) {
+      out.push({ body: c.body ?? '', fromBot: c.user?.type === 'Bot' });
+    }
     if (batch.length < 100) break;
   }
   return out;
@@ -459,7 +483,7 @@ export async function ensureLabel(name: string, color = 'ededed'): Promise<void>
     // GitHub answers 422 both for a label that exists and for a rejected name or colour. Only the
     // first is benign; the error code tells them apart, so a failed create is never skipped silently.
     const benign =
-      err instanceof GitHubError && err.status === 422 && err.message.includes('already_exists');
+      err instanceof GitHubError && err.status === 422 && err.errorCodes.includes('already_exists');
     if (benign) return;
     throw err;
   }

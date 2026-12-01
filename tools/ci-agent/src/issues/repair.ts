@@ -23,16 +23,20 @@ export const EXCLUDED_LABELS: ReadonlyArray<string> = [
 const SEVERITY_RANK: Readonly<Record<string, number>> = { critical: 0, high: 1, medium: 2, low: 3 };
 const UNRANKED = 4;
 
-/** 0 is most urgent. Issues with no priority or severity label rank after every labelled one. */
+/**
+ * 0 is most urgent. Issues with no priority or severity label rank after every labelled one. An issue
+ * carrying two priority labels ranks by the more urgent one, so label order from the API never decides.
+ */
 export function priorityRank(labels: ReadonlyArray<string>): number {
-  const priority = labels.find((l) => /^priority:p[0-3]$/.test(l));
-  if (priority !== undefined) return Number(priority.slice('priority:p'.length));
-  const severity = labels.find((l) => l.startsWith('severity:'));
-  if (severity !== undefined) {
-    const rank = SEVERITY_RANK[severity.slice('severity:'.length)];
-    if (rank !== undefined) return rank;
-  }
-  return UNRANKED;
+  const priorities = labels
+    .filter((l) => /^priority:p[0-3]$/.test(l))
+    .map((l) => Number(l.slice('priority:p'.length)));
+  if (priorities.length > 0) return Math.min(...priorities);
+  const severities = labels.flatMap((l) => {
+    const rank = SEVERITY_RANK[l.slice('severity:'.length)];
+    return l.startsWith('severity:') && rank !== undefined ? [rank] : [];
+  });
+  return severities.length > 0 ? Math.min(...severities) : UNRANKED;
 }
 
 /** Priority, then oldest first, then issue number, so the order is deterministic. */
@@ -89,14 +93,22 @@ export function attemptMarker(
   return `<!-- ai-autofix issue=${issueNumber} attempt=${attempt} outcome=${outcome} -->`;
 }
 
-/** Attempts so far: the highest attempt number this agent has recorded on the issue. */
-export function countAttempts(issueNumber: number, comments: ReadonlyArray<string>): number {
+/**
+ * Attempts so far: the highest attempt number this agent has recorded on the issue. Only bot-authored
+ * comments count. Anyone who can comment on an issue can type a marker, and an invented one must not
+ * exhaust the cap and silence repairs for that issue.
+ */
+export function countAttempts(
+  issueNumber: number,
+  comments: ReadonlyArray<{ readonly body: string; readonly fromBot: boolean }>,
+): number {
   const marker = new RegExp(
     `<!-- ai-autofix issue=${issueNumber} attempt=(\\d+) outcome=[a-z-]+ -->`,
     'g',
   );
   let highest = 0;
-  for (const body of comments) {
+  for (const { body, fromBot } of comments) {
+    if (!fromBot) continue;
     for (const match of body.matchAll(marker)) highest = Math.max(highest, Number(match[1]));
   }
   return highest;

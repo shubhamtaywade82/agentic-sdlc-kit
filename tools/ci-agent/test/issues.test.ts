@@ -107,21 +107,41 @@ export function register(t: Registrar): void {
 
   t("repair: attempts are counted from this kit's markers only, for this issue only", () => {
     const comments = [
-      attemptMarker(4, 1, 'no-patch'),
-      'Please look at this too.',
-      attemptMarker(4, 2, 'pr'),
-      attemptMarker(40, 1, 'pr'),
+      { body: attemptMarker(4, 1, 'no-patch'), fromBot: true },
+      { body: 'Please look at this too.', fromBot: true },
+      { body: attemptMarker(4, 2, 'pr'), fromBot: true },
+      { body: attemptMarker(40, 1, 'pr'), fromBot: true },
     ];
     assertEqual(countAttempts(4, comments), 2, 'two attempts on issue 4');
     assertEqual(countAttempts(40, comments), 1, 'issue 40 counted separately');
     assertEqual(countAttempts(5, comments), 0, 'no attempts yet');
   });
 
+  t('repair: a marker typed by a person does not count toward the cap', () => {
+    const forged = { body: attemptMarker(8, 999, 'error'), fromBot: false };
+    assertEqual(countAttempts(8, [forged]), 0, 'a human-typed marker is ignored');
+    assertEqual(
+      countAttempts(8, [forged, { body: attemptMarker(8, 1, 'started'), fromBot: true }]),
+      1,
+      'the bot attempt still counts',
+    );
+  });
+
   t('repair: a started attempt counts even if the run dies before its outcome', () => {
     assertEqual(
-      countAttempts(8, [attemptMarker(8, 1, 'started')]),
+      countAttempts(8, [{ body: attemptMarker(8, 1, 'started'), fromBot: true }]),
       1,
       'started counts as an attempt',
+    );
+  });
+
+  t('repair: an issue with conflicting priority labels ranks by the more urgent one', () => {
+    assertEqual(priorityRank(['priority:p3', 'priority:p0']), 0, 'p0 wins whatever the order');
+    assertEqual(priorityRank(['priority:p0', 'priority:p3']), 0, 'p0 wins in either order');
+    assertEqual(
+      priorityRank(['severity:low', 'severity:high']),
+      1,
+      'the more severe label wins when no priority is set',
     );
   });
 

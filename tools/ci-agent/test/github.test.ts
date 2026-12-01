@@ -6,11 +6,13 @@
 
 import { assert, assertEqual, assertThrows, withEnv, type Registrar } from './harness.js';
 import {
+  GitHubError,
   authToken,
   createCommentReview,
   ensureLabel,
   fetchFileContents,
   getPullRequest,
+  listIssueComments,
   repoContext,
   setTransport,
 } from '../src/github.js';
@@ -169,6 +171,51 @@ export function register(t: Registrar): void {
       setTransport(null);
     }
   });
+
+  t(
+    'github: issue comments carry whether a bot wrote them; errors carry GitHub codes',
+    async () => {
+      const comments = captureTransport(
+        200,
+        JSON.stringify([
+          { body: 'from the agent', user: { login: 'github-actions[bot]', type: 'Bot' } },
+          { body: 'typed by a person', user: { login: 'someone', type: 'User' } },
+        ]),
+      );
+      setTransport(comments.transport);
+      try {
+        await withEnv({ GITHUB_REPOSITORY: 'owner/name', GITHUB_TOKEN: 't' }, async () => {
+          const list = await listIssueComments(3);
+          assertEqual(
+            list.map((c) => c.fromBot),
+            [true, false],
+            'only the Bot-typed comment is bot-authored',
+          );
+        });
+      } finally {
+        setTransport(null);
+      }
+
+      const rejected = captureTransport(
+        422,
+        '{"message":"Validation Failed","errors":[{"resource":"Label","code":"already_exists","field":"name"}]}',
+      );
+      setTransport(rejected.transport);
+      try {
+        await withEnv({ GITHUB_REPOSITORY: 'owner/name', GITHUB_TOKEN: 't' }, async () => {
+          await listIssueComments(3).then(
+            () => assert(false, 'a 422 must throw'),
+            (err) => {
+              assert(err instanceof GitHubError, 'GitHubError');
+              assertEqual((err as GitHubError).errorCodes, ['already_exists'], 'codes carried');
+            },
+          );
+        });
+      } finally {
+        setTransport(null);
+      }
+    },
+  );
 
   t('github: non-2xx responses raise GitHubError with the status code', async () => {
     const { transport } = captureTransport(500, '{"message":"boom"}');

@@ -221,8 +221,9 @@ the head the review read. It is the only write the review job makes, and it is g
 **What may change**
 - Tier 0, formatting: the default branch's `.prettierrc.json` applied to files the PR touched. No model is involved.
   Plugins and overrides in that configuration are refused, and `.prettierignore` is honoured.
-- Tier 1, suggestions: a one-line `replacement` the model proposed, on a finding of low or info severity, anchored
-  to a real line of the head. Anything else stays a comment or an issue.
+- Tier 1, suggestions: a one-line `replacement` the model proposed, on a finding of low or info severity. It applies
+  only to a line this pull request's diff shows, and only while the head line still holds the `current` text the
+  model quoted for it. Anything else stays a comment or an issue.
 
 **Never changed automatically:** logic and must-fix findings, workflows (`.github/**`), lockfiles, secrets, env
 files and migrations, and any path outside the allow list (`AI_AUTOFIX_ALLOW_PATHS`, default `packages/*/src/**`,
@@ -231,7 +232,7 @@ files and migrations, and any path outside the allow list (`AI_AUTOFIX_ALLOW_PAT
 **Gates, all of which must hold before a push:** the PR is open, not a draft, from this repository, and not the
 default branch; it has no `no-auto-fix` label; the head has not moved since the review read it; the head commit is
 not itself an automatic fix; fewer than `AI_AUTOFIX_MAX_COMMITS` automatic commits exist on the PR (default 2); no
-person has approved the PR (a push could dismiss that approval); there are at most 5 files and 120 KB of change; the
+no person review on the PR is still in the APPROVED state (a push can dismiss a standing approval, so one blocks the push; a review GitHub has dismissed no longer counts, because nothing is left to dismiss); there are at most 5 files and 120 KB of change; the
 App token is present; and every file is a plain 100644 file.
 
 **How it pushes:** one commit whose message carries `ci-agent-autofix: head=<sha>`, parented on the reviewed head,

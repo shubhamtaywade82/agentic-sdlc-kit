@@ -488,6 +488,21 @@ export function register(t: Registrar): void {
   );
 
   t(
+    'repair: words that merely look like keywords, with no reference after them, are left as written',
+    () => {
+      const plain = [
+        'fix: handle null',
+        'this fixes the parser',
+        'see src/fix/x.ts and resolve()',
+        'https://example.invalid/closed/page',
+      ];
+      for (const text of plain) {
+        assertEqual(neutraliseClosingKeywords(text), text, text);
+      }
+    },
+  );
+
+  t(
     'github: a rate limit or a denied profile read on /user is an error, never "not a person"',
     async () => {
       for (const body of [

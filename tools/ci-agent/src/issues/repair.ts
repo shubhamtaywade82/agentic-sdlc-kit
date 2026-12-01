@@ -75,7 +75,10 @@ export function fixBranchFor(issueNumber: number, attempt: number, unique: strin
   return `ai-autofix/issue-${issueNumber}-attempt-${attempt}-${unique}`;
 }
 
-const CLOSING_KEYWORD = /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b/gi;
+// A keyword closes only when a reference follows it, so the break is confined to those cases. Everything else
+// ("fix: handle null" in a commit subject, prose, a path, a code span, a URL segment) is left as written.
+const CLOSING_KEYWORD =
+  /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?=\s*:?\s*(?:#\d|[\w.-]+\/[\w.-]+#\d|https?:\/\/))/gi;
 
 /**
  * Model text is written into commits and PR bodies. A closing keyword ("Fixes", "closes") followed by a reference

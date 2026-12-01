@@ -15,6 +15,7 @@ import { register as schemasTests } from './schemas.test.js';
 import { register as securityGuardTests } from './security-guards.test.js';
 import { register as reviewGateTests } from './review-gate.test.js';
 import { register as reviewSelectTests } from './review-select.test.js';
+import { register as commentTests } from './comments.test.js';
 
 const modules: readonly ((t: Registrar) => void)[] = [
   diffParserTests,
@@ -26,6 +27,7 @@ const modules: readonly ((t: Registrar) => void)[] = [
   githubTests,
   reviewGateTests,
   reviewSelectTests,
+  commentTests,
 ];
 
 for (const register of modules) register(test);

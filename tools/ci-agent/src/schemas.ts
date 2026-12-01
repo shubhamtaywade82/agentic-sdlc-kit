@@ -10,17 +10,27 @@ import { z } from 'zod';
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
+/**
+ * What a finding asks of the author. Only must-fix describes a defect to fix before merge; the rest
+ * are optional, so the steward rules can treat them as non-blocking.
+ */
+export const COMMENT_KINDS = ['must-fix', 'suggestion', 'question', 'advice', 'nice-to-have'] as const;
+export type CommentKind = (typeof COMMENT_KINDS)[number];
+
 export const ReviewResult = z.object({
   summary: z.string().min(1).max(2_000),
   findings: z
     .array(
       z.object({
+        kind: z.enum(COMMENT_KINDS),
         severity: z.enum(SEVERITIES),
         file: z.string().min(1).max(300),
         line: z.number().int().positive().max(1_000_000).optional(),
         title: z.string().min(1).max(120),
         detail: z.string().min(1).max(1_000),
         suggestion: z.string().max(1_000).optional(),
+        /** Complete new text of the anchored line, for a one-line suggestion. Rendered as a suggestion block. */
+        replacement: z.string().min(1).max(500).optional(),
       }),
     )
     .max(30),
@@ -54,12 +64,21 @@ export type FixProposal = z.infer<typeof FixProposal>;
 export const REVIEW_JSON_CONTRACT = `Return ONLY a single JSON object, no prose, no markdown fences, exactly this shape:
 {"summary": string (1-2000 chars, your overall assessment of the change),
  "findings": array of 0-30 objects, each exactly:
-   {"severity": "critical" | "high" | "medium" | "low" | "info",
+   {"kind": "must-fix" | "suggestion" | "question" | "advice" | "nice-to-have",
+    "severity": "critical" | "high" | "medium" | "low" | "info",
     "file": string (a path that appears in the provided diff),
     "line": integer > 0 (a RIGHT-side line number visible in that file's diff, omit if unsure),
     "title": string (1-120 chars),
     "detail": string (1-1000 chars, citing the specific code you saw),
-    "suggestion": string (optional, 1-1000 chars)}}`;
+    "suggestion": string (optional, 1-1000 chars),
+    "replacement": string (optional; only with kind "suggestion" and a "line": the complete new text of that one line, with its indentation, no newlines, no code fences)}}
+
+Kinds:
+- "must-fix": a defect the author should fix before merge. Cite the code that is wrong.
+- "suggestion": a concrete, small change. Give "replacement" when it changes exactly one line.
+- "question": the intent is unclear. Ask the author to explain.
+- "advice": a design or maintainability point. No change is required now.
+- "nice-to-have": optional polish. Use sparingly, and only for a concrete improvement.`;
 
 /** JSON contract embedded in the autofix system prompt. */
 export const FIX_JSON_CONTRACT = `Return ONLY a single JSON object, no prose, no markdown fences, exactly this shape:

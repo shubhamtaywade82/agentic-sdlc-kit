@@ -11,12 +11,19 @@ import type { ReviewKind } from './request.js';
 export type FileClass = 'source' | 'test' | 'config' | 'docs' | 'generated';
 
 const GENERATED = [
-  /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|[^/]*\.lock)$/,
+  /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|go(\.work)?\.sum|[^/]*\.lock)$/,
   /(^|\/)(dist|build|coverage)\//,
   /\.min\.[cm]?js$/,
   /\.snap$/,
 ];
-const TEST = [/(^|\/)(test|tests|__tests__|fixtures)\//, /\.(test|spec)\.[cm]?[jt]sx?$/];
+// Language-agnostic: Go (_test.go), Python (test_*.py) and Ruby (_spec.rb) as well as JS/TS.
+const TEST = [
+  /(^|\/)(test|tests|__tests__|fixtures)\//,
+  /\.(test|spec)\.[cm]?[jt]sx?$/,
+  /_test\.[^/.]+$/,
+  /(^|\/)test_[^/]*\.[^/.]+$/,
+  /_spec\.[^/.]+$/,
+];
 const DOCS = [/\.(md|mdx|rst|txt|adoc)$/i, /(^|\/)docs\//];
 const CONFIG = [
   /(^|\/)\.[^/]+\//,
@@ -53,10 +60,19 @@ export interface Selection {
 // Code-point order, not localeCompare: the same on every runner, whatever its locale.
 const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/**
+ * Position of a class in an order. Generated files, and any class the order leaves out, rank after
+ * every listed class. `indexOf` alone would return -1 for an omitted class and put it first.
+ */
+export function orderRank(cls: FileClass, order: ReadonlyArray<FileClass>): number {
+  if (cls === 'generated') return order.length;
+  const i = order.indexOf(cls);
+  return i === -1 ? order.length : i;
+}
+
 function rank(f: DiffFile, order: ReadonlyArray<FileClass>): number {
-  const cls = classifyPath(f.path);
   if (f.isBinary) return order.length + 1;
-  return cls === 'generated' ? order.length : order.indexOf(cls);
+  return orderRank(classifyPath(f.path), order);
 }
 
 /** The `cap` most useful files for this kind of review, and what was left out, by class. */

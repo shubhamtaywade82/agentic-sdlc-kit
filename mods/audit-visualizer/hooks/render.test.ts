@@ -1,0 +1,60 @@
+// mods/audit-visualizer/hooks/render.test.ts
+// Runs under `claude plugin test`, the engine's runner, so it imports nothing but the engine's testing helpers.
+import { expect, test } from 'claude-code/testing';
+import { bar, fetchStatus, headline, renderStatus } from './render';
+
+const status = {
+  schemaVersion: 1 as const,
+  reports: [],
+  latest: {
+    spec: {
+      kind: 'spec' as const,
+      date: '2026-12-01',
+      file: 'spec-review-2026-12-01.md',
+      findings: { critical: 1, high: 2, medium: 4, low: 3, unknown: 0, total: 10 },
+    },
+    tokens: null,
+  },
+};
+
+const ok = (stdout: string) => async () => ({ exitCode: 0, stdout, stderr: '' });
+
+test('a bar is empty for zero and scales to the largest count', async () => {
+  expect(bar(0, 5)).toEqual('');
+  expect(bar(5, 5).length).toEqual(20);
+  expect(bar(1, 100).length).toEqual(1);
+});
+
+test('the command text prints one block per audit with a bar per severity', async () => {
+  const text = renderStatus(status);
+  expect(
+    text.includes('Specification audit: 2026-12-01  (spec-review-2026-12-01.md, 10 findings)'),
+  ).toEqual(true);
+  expect(text.includes('Token audit: not run yet')).toEqual(true);
+});
+
+test('the status line is one line with the counts, and names the audit not run', async () => {
+  expect(headline(status)).toEqual('audit: spec 2026-12-01 1C 2H 4M 3L · tokens not run');
+});
+
+test('the status is read with kit audit status --json in the session directory', async () => {
+  const calls: Array<{ argv: string[]; cwd: string }> = [];
+  await fetchStatus(async (argv, init) => {
+    calls.push({ argv: [...argv], cwd: init.cwd });
+    return { exitCode: 0, stdout: JSON.stringify(status), stderr: '' };
+  }, '/repo');
+  expect(calls).toEqual([{ argv: ['kit', 'audit', 'status', '--json'], cwd: '/repo' }]);
+});
+
+test('a status that parses comes back whole', async () => {
+  expect(await fetchStatus(ok(JSON.stringify(status)), '/repo')).toEqual(status);
+});
+
+test('a failure says why, instead of drawing an empty panel', async () => {
+  const failed = await fetchStatus(
+    async () => ({ exitCode: 1, stdout: '', stderr: 'kit: not found\n' }),
+    '/repo',
+  );
+  expect(failed).toEqual('kit audit exited 1: kit: not found');
+  expect(await fetchStatus(ok('not json'), '/repo')).toEqual('kit audit printed no status JSON');
+});

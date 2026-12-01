@@ -1,0 +1,95 @@
+// mods/audit-visualizer/hooks/render.ts
+//
+// Pure drawing and fetching for the audit-visualizer mod. No engine calls here, so it is testable on its own.
+//
+// Shows the kit's audit findings in the Claude Code CLI:
+//   - a status-line entry at session start and after /audit, one line per audit;
+//   - the /audit command, which prints a bar per severity for each audit.
+//
+// The numbers come from `kit audit status --json`. This module only draws them: the report parsing lives in the
+// kit, so a change to the report format is made in one place. It runs `kit` in the session's directory and needs
+// `kit` on PATH. Nothing is written, and no model is called.
+
+interface Counts {
+  readonly critical: number;
+  readonly high: number;
+  readonly medium: number;
+  readonly low: number;
+  readonly unknown: number;
+  readonly total: number;
+}
+
+interface Report {
+  readonly kind: 'spec' | 'tokens';
+  readonly date: string;
+  readonly file: string;
+  readonly findings: Counts;
+}
+
+interface Status {
+  readonly schemaVersion: 1;
+  readonly reports: readonly Report[];
+  readonly latest: { readonly spec: Report | null; readonly tokens: Report | null };
+}
+
+type Run = (
+  argv: readonly string[],
+  init: { cwd: string },
+) => Promise<{ exitCode: number; stdout: string; stderr: string }>;
+
+const SEVERITIES = ['critical', 'high', 'medium', 'low', 'unknown'] as const;
+const BAR_WIDTH = 20;
+
+/** A bar scaled to the largest count of the same audit, so the shape reads at any size. */
+export function bar(count: number, largest: number): string {
+  if (count <= 0 || largest <= 0) return '';
+  return '█'.repeat(Math.max(1, Math.round((count / largest) * BAR_WIDTH)));
+}
+
+function auditLines(label: string, report: Report | null): string[] {
+  if (!report) return [`${label}: not run yet`];
+  const f = report.findings;
+  const largest = Math.max(...SEVERITIES.map((s) => f[s]));
+  return [
+    `${label}: ${report.date}  (${report.file}, ${f.total} finding${f.total === 1 ? '' : 's'})`,
+    ...SEVERITIES.map((s) => `  ${s.padEnd(9)} ${bar(f[s], largest).padEnd(BAR_WIDTH)} ${f[s]}`),
+  ];
+}
+
+/** The command's output: one block per audit, with a bar per severity. */
+export function renderStatus(status: Status): string {
+  return [
+    'Kit audit status',
+    '',
+    ...auditLines('Specification audit', status.latest.spec),
+    '',
+    ...auditLines('Token audit', status.latest.tokens),
+  ].join('\n');
+}
+
+/** The status-line entry: one short line, or nothing when there is no audit yet. */
+export function headline(status: Status): string {
+  const part = (label: string, r: Report | null): string => {
+    if (!r) return `${label} not run`;
+    const f = r.findings;
+    return `${label} ${r.date} ${f.critical}C ${f.high}H ${f.medium}M ${f.low}L`;
+  };
+  return `audit: ${part('spec', status.latest.spec)} · ${part('tokens', status.latest.tokens)}`;
+}
+
+/** Runs `kit audit status --json`. Returns the parsed status, or a line that says why it could not.  */
+export async function fetchStatus(run: Run, cwd: string): Promise<Status | string> {
+  let out: { exitCode: number; stdout: string; stderr: string };
+  try {
+    out = await run(['kit', 'audit', 'status', '--json'], { cwd });
+  } catch (err) {
+    return `kit audit did not start: ${String(err)}`;
+  }
+  if (out.exitCode !== 0)
+    return `kit audit exited ${out.exitCode}: ${out.stderr.trim().slice(0, 160)}`;
+  try {
+    return JSON.parse(out.stdout) as Status;
+  } catch {
+    return 'kit audit printed no status JSON';
+  }
+}

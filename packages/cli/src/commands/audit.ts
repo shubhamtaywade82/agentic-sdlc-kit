@@ -1,0 +1,157 @@
+// packages/cli/src/commands/audit.ts
+//
+// `kit audit prompt <spec|tokens>`, `kit audit status [--json]`, `kit audit footprint [--json]`.
+// Kit-maintainer tooling for this repository. Every subcommand is read-only: nothing is written, and no model is
+// called. The prompts themselves are in docs/audits/; `status` summarises the reports the prompts wrote under
+// .ai-kit/reports/audits/. Run from the kit repository root, or pass --dir.
+
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import type { Command, CommandContext, CommandResult } from './types.js';
+import { buildStatus, renderStatus, type AuditKind } from './audit-summary.js';
+
+const PROMPT_FILES: Record<AuditKind, string> = {
+  spec: 'spec-review.md',
+  tokens: 'token-audit.md',
+};
+
+const FOOTPRINT_FILES = [
+  'AGENTS.md',
+  'GEMINI.md',
+  'CLAUDE.md',
+  'docs/audits/spec-review.md',
+  'docs/audits/token-audit.md',
+];
+
+const USAGE = [
+  'Usage: kit audit prompt <spec|tokens> [--dir <repo>]',
+  '       kit audit status [--json] [--dir <repo>]',
+  '       kit audit footprint [--json] [--dir <repo>]',
+  '',
+  'Kit maintainers. Read-only: writes nothing and calls no model.',
+  '  prompt     print the audit prompt from docs/audits/ for an agent to follow',
+  '  status     summarise the audit reports under .ai-kit/reports/audits/',
+  '  footprint  size of the instruction files, in bytes and estimated tokens',
+].join('\n');
+
+function option(argv: ReadonlyArray<string>, name: string): string | undefined {
+  const i = argv.indexOf(name);
+  const value = i === -1 ? undefined : argv[i + 1];
+  return value && !value.startsWith('-') ? value : undefined;
+}
+
+/** Positional arguments, with the values of the value-taking options removed. */
+function positionals(argv: ReadonlyArray<string>): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i]!;
+    if (a === '--dir') {
+      i += 1;
+      continue;
+    }
+    if (!a.startsWith('-')) out.push(a);
+  }
+  return out;
+}
+
+async function readOrNull(file: string): Promise<string | null> {
+  try {
+    return await fs.readFile(file, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+async function prompt(ctx: CommandContext, root: string): Promise<CommandResult> {
+  const kind = positionals(ctx.argv)[1];
+  if (kind !== 'spec' && kind !== 'tokens') {
+    ctx.stderr(`kit audit prompt: expected 'spec' or 'tokens' (got '${kind ?? ''}')\n`);
+    return { exitCode: 1 };
+  }
+  const rel = `docs/audits/${PROMPT_FILES[kind]}`;
+  const text = await readOrNull(path.join(root, rel));
+  if (text === null) {
+    ctx.stderr(
+      `kit audit prompt: ${rel} not found under ${root}; run this from the kit repository root.\n`,
+    );
+    return { exitCode: 1 };
+  }
+  ctx.stdout(text.endsWith('\n') ? text : `${text}\n`);
+  return { exitCode: 0 };
+}
+
+async function status(ctx: CommandContext, root: string): Promise<CommandResult> {
+  const dir = path.join(root, '.ai-kit', 'reports', 'audits');
+  let names: string[] = [];
+  try {
+    names = await fs.readdir(dir);
+  } catch {
+    names = [];
+  }
+  const files: Array<{ name: string; text: string }> = [];
+  for (const name of names.sort()) {
+    const text = await readOrNull(path.join(dir, name));
+    if (text !== null) files.push({ name, text });
+  }
+  const result = buildStatus(files);
+  ctx.stdout(
+    ctx.argv.includes('--json') ? `${JSON.stringify(result, null, 2)}\n` : renderStatus(result),
+  );
+  return { exitCode: 0 };
+}
+
+async function footprint(ctx: CommandContext, root: string): Promise<CommandResult> {
+  const rows: Array<{ file: string; bytes: number; chars: number; estimatedTokens: number }> = [];
+  for (const rel of FOOTPRINT_FILES) {
+    const text = await readOrNull(path.join(root, rel));
+    if (text === null) continue;
+    const chars = [...text].length;
+    rows.push({
+      file: rel,
+      bytes: Buffer.byteLength(text, 'utf8'),
+      chars,
+      // A rough estimate for English prose and code: about four characters per token. Not a measurement.
+      estimatedTokens: Math.ceil(chars / 4),
+    });
+  }
+  const total = rows.reduce((s, r) => s + r.estimatedTokens, 0);
+  if (ctx.argv.includes('--json')) {
+    ctx.stdout(
+      `${JSON.stringify({ schemaVersion: 1, files: rows, estimatedTokensTotal: total, usage: 'UNKNOWN' }, null, 2)}\n`,
+    );
+    return { exitCode: 0 };
+  }
+  const lines = [
+    'Instruction footprint (bytes and characters are COMPUTED; tokens are ESTIMATED at chars/4)',
+    '',
+    ...rows.map(
+      (r) =>
+        `  ${r.file.padEnd(30)} ${String(r.bytes).padStart(8)} B  ${String(r.estimatedTokens).padStart(7)} tok`,
+    ),
+    '',
+    `  ${'total'.padEnd(30)} ${' '.repeat(10)}${String(total).padStart(7)} tok`,
+    '',
+    'Actual token usage: UNKNOWN. This repository records no provider usage.',
+  ];
+  ctx.stdout(`${lines.join('\n')}\n`);
+  return { exitCode: 0 };
+}
+
+export const auditCommand: Command = {
+  name: 'audit',
+  summary:
+    'Kit maintainers: print an audit prompt, summarise audit reports, or size the instruction files.',
+  async run(ctx: CommandContext): Promise<CommandResult> {
+    const sub = positionals(ctx.argv)[0];
+    if (ctx.argv.includes('--help') || ctx.argv.includes('-h') || sub === undefined) {
+      ctx.stdout(`${USAGE}\n`);
+      return { exitCode: sub === undefined && !ctx.argv.includes('--help') ? 1 : 0 };
+    }
+    const root = path.resolve(ctx.cwd, option(ctx.argv, '--dir') ?? '.');
+    if (sub === 'prompt') return prompt(ctx, root);
+    if (sub === 'status') return status(ctx, root);
+    if (sub === 'footprint') return footprint(ctx, root);
+    ctx.stderr(`kit audit: unknown subcommand '${sub}'\n${USAGE}\n`);
+    return { exitCode: 1 };
+  },
+};

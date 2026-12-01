@@ -1,0 +1,11 @@
+{
+  "name": "audit-visualizer",
+  "version": "0.1.0",
+  "description": "Shows the kit's specification and token audit findings in Claude Code: an /audit command with bars, and a status-line summary. It draws what `kit audit status --json` prints and parses nothing itself.",
+  "author": {
+    "name": "agentic-sdlc-kit maintainers"
+  },
+  "network": {
+    "hosts": []
+  }
+}

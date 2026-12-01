@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.3.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.2.1...v1.3.0) (2026-12-01)
+
+
+### Features
+
+* **ci-agent:** classify review comments by kind ([60eb608](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/60eb608d20c6f988577674ca11a4e90a876c1a87))
+* **ci-agent:** classify review comments by kind, with one-click suggestions ([d441112](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d441112e1c466b48064b87f06286639a403de15c))
+* **ci-agent:** file must-fix review findings as issues; autofix reported issues ([2a9207a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2a9207a1166b19035a1bdcf93ac0c0af8b23b641))
+
+
+### Bug Fixes
+
+* **ci-agent:** classify go.work.sum as generated ([6f9515d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6f9515d78d6130868554d0947ddff866342f6802))
+* **ci-agent:** count only bot-authored attempt markers, match GitHub error codes, rank by the most urgent label ([7b8c8b5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7b8c8b56834e6f81c9f9868084e7a564bfbf21c7))
+* **ci-agent:** list every review finding in the review body ([c93c872](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c93c8721c1e28739717dad1e5856c445d8ea33ba))
+* **ci-agent:** rank go.sum as generated and make unlisted classes rank last ([ad9c36c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ad9c36cb2c3e465ea8dce1a20d16f6d82083d5ef))
+* **ci-agent:** rank go.sum as generated and make unlisted classes rank last ([ba6b413](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ba6b41307fdda2ef8c90daebc969951c96ea61e0))
+* **ci-agent:** record every issue attempt, and stop near-duplicate findings ([541f6fd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/541f6fd46e83df4fad1ef6066fac062987c13c3f))
+* **ci-agent:** stop planted text forging a finding's dedupe key, and skip only existing labels ([2ac9fbf](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2ac9fbfb33a79407380ef624606a62b6748d78b8))
+* **ci-agent:** verify autofix edits at the commit's head, and re-check before filing ([6817808](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/681780840cf0a57d97ae7fcd620ffc8e78ded58d))
+
 ## [1.2.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.2.0...v1.2.1) (2026-11-30)
 
 

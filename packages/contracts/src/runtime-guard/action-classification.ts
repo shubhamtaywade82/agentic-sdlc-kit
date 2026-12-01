@@ -62,7 +62,7 @@ export const ClassifiedActionSchema = z.object({
       branch: z.string().optional(),
       environment: z.string().optional(),
     })
-    .default({}),
+    .prefault({}),
 });
 
 export type ActionCategory = z.infer<typeof ActionCategorySchema>;

@@ -15,7 +15,7 @@ export const ImprovementConfigSchema = z
         capture: z.boolean().default(false),
       })
       .strict()
-      .default({}),
+      .prefault({}),
   })
   .strict();
 export type ImprovementConfig = z.infer<typeof ImprovementConfigSchema>;

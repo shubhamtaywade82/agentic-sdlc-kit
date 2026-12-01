@@ -82,7 +82,7 @@ export const JournalEventSchema = z.object({
   kind: JournalEventKindSchema,
   actor: JournalActorSchema,
   /** Redacted, bounded event detail (evidence excerpts, statuses). */
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   /** Hash of the previous event ('GENESIS' for seq 0). */
   prevHash: HashSchema,
   /** SHA-256 over the canonical serialization of this event without `hash`. */

@@ -94,6 +94,21 @@ default. The check wait and the model timeout share the job's 15-minute limit, s
 keep their sum well under it. The `workflow_run` trigger only takes effect from the default branch,
 so a change to this workflow applies after it merges.
 
+### Which files a review reads
+
+A review reads at most 6 changed files. They are chosen by class, in an order that suits the
+request, then by size of change (largest first), then by path:
+
+| Kind                  | Order                          |
+| --------------------- | ------------------------------ |
+| `testing`             | tests, source, config, docs    |
+| `documentation`       | docs, source, config, tests    |
+| `security`            | source, config, tests, docs    |
+| every other kind      | source, tests, config, docs    |
+
+Lockfiles, build output and binary files always come last. The review summary says how many files
+of each class were left out, so a large PR shows what was not reviewed.
+
 ## Non-negotiable invariants
 
 1. **The agent never executes PR code.** Agent tooling is checked out from the
@@ -135,6 +150,7 @@ tools/ci-agent/
   src/review/request.ts   # focused review kinds and their prompt focus
   src/review/gate.ts      # deterministic review gate (pure)
   src/review/gate-state.ts # gathers checks, statuses and markers; bounded wait
+  src/review/select.ts    # which changed files a capped review reads, by kind
   src/autofix.ts          # failure-repair orchestrator (npm run autofix)
   scripts/probe-cloud.ts  # connectivity canary (npm run probe)
   test/                   # offline unit tests (mocked fetch; no cloud calls)

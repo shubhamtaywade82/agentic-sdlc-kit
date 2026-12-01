@@ -161,14 +161,6 @@ export function rightSideLines(file: DiffFile): ReadonlySet<number> {
   return set;
 }
 
-/** Cost discipline: at most `cap` files per review; the rest are reported. */
-export function capFiles(
-  files: readonly DiffFile[],
-  cap: number,
-): { readonly files: readonly DiffFile[]; readonly skipped: number } {
-  return { files: files.slice(0, cap), skipped: Math.max(0, files.length - cap) };
-}
-
 /** Render one file's diff for the model, with RIGHT-side anchors. */
 export function renderFileForPrompt(file: DiffFile, maxChars: number): string {
   const head = `File: ${file.path} (+${file.additions} -${file.deletions})${

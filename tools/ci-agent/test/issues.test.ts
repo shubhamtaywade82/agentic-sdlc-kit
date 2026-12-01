@@ -488,6 +488,18 @@ export function register(t: Registrar): void {
   );
 
   t(
+    'repair: a keyword inside a URL path or a file name is not a keyword, and GH-123 is covered',
+    () => {
+      const path = 'https://example.invalid/fixes#12';
+      assertEqual(neutraliseClosingKeywords(path), path, 'a URL path is left whole');
+      assert(
+        neutraliseClosingKeywords('Fixes GH-12').includes('Fi\u200bxes'),
+        'the GH- form is broken too',
+      );
+    },
+  );
+
+  t(
     'repair: words that merely look like keywords, with no reference after them, are left as written',
     () => {
       const plain = [

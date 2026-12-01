@@ -77,8 +77,10 @@ export function fixBranchFor(issueNumber: number, attempt: number, unique: strin
 
 // A keyword closes only when a reference follows it, so the break is confined to those cases. Everything else
 // ("fix: handle null" in a commit subject, prose, a path, a code span, a URL segment) is left as written.
+// A keyword standing alone: not inside a word, a path (/fixes#12) or a file name (x.fixes). GH-123 is covered too,
+// since a broken keyword that GitHub would have ignored costs nothing.
 const CLOSING_KEYWORD =
-  /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?=\s*:?\s*(?:#\d|[\w.-]+\/[\w.-]+#\d|https?:\/\/))/gi;
+  /(?<![\w/.-])(close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?=\s*:?\s*(?:#\d|GH-\d|[\w.-]+\/[\w.-]+#\d|https?:\/\/))/gi;
 
 /**
  * Model text is written into commits and PR bodies. A closing keyword ("Fixes", "closes") followed by a reference

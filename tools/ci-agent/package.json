@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@nemesis-oss/ollama-sdk": "^1.26.0",
+    "prettier": "3.10.1",
     "zod": "^4.6.6"
   },
   "devDependencies": {

@@ -17,6 +17,9 @@ import { register as reviewGateTests } from './review-gate.test.js';
 import { register as reviewSelectTests } from './review-select.test.js';
 import { register as commentTests } from './comments.test.js';
 import { register as issueTests } from './issues.test.js';
+import { register as autofixPolicyTests } from './autofix-policy.test.js';
+import { register as autofixFormatTests } from './autofix-format.test.js';
+import { register as autofixRunTests } from './autofix-run.test.js';
 
 const modules: readonly ((t: Registrar) => void)[] = [
   diffParserTests,
@@ -30,6 +33,9 @@ const modules: readonly ((t: Registrar) => void)[] = [
   reviewSelectTests,
   commentTests,
   issueTests,
+  autofixPolicyTests,
+  autofixFormatTests,
+  autofixRunTests,
 ];
 
 for (const register of modules) register(test);

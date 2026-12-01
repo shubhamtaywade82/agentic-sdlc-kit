@@ -41,6 +41,7 @@ import { focusFor, parseReviewRequest, type ReviewRequest } from './review/reque
 import { describeSkipped, selectFiles } from './review/select.js';
 import { countsLine, prioritize, renderFindingList, renderInline } from './review/comments.js';
 import { SIMILAR, openFindingIssues } from './issues/findings.js';
+import { autoFixSettingsFromEnv, runAutoFix } from './autofix/run.js';
 import { REVIEW_JSON_CONTRACT, ReviewResult } from './schemas.js';
 
 const FILE_CAP = 6;
@@ -209,6 +210,34 @@ async function main(): Promise<number> {
     `posted advisory review on PR #${prNumber}: ${result.findings.length} finding(s), ` +
       `${inline.length} inline, ${skipped.total} file(s) skipped by cap`,
   );
+
+  // Automatic fixes: low-risk suggestions and formatting pushed to THIS pull request, under the auto-fix policy.
+  // Off unless AI_AUTOFIX_ENABLED is true. A failure is logged and never fails the review, which is already posted.
+  const autofix = autoFixSettingsFromEnv(process.env);
+  if (typeof autofix === 'string') {
+    notice(`automatic fixes not run: ${autofix}`);
+  } else if (autofix.enabled) {
+    try {
+      const outcome = await runAutoFix(
+        {
+          prNumber,
+          repo: `${ctx.owner}/${ctx.repo}`,
+          reviewedSha: pr.head.sha,
+          diff,
+          findings: result.findings,
+          appToken: process.env.AUTOFIX_APP_TOKEN ?? null,
+        },
+        autofix,
+      );
+      console.log(
+        outcome.pushed
+          ? `automatic fixes pushed as ${outcome.commitSha}: ${outcome.applied.join('; ')}`
+          : `automatic fixes not pushed: ${outcome.reasons.join('; ') || 'no reason given'}`,
+      );
+    } catch (err) {
+      notice(`automatic fixes failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
 
   // Must-fix findings also become issues, so they can be addressed later (and picked up by autofix).
   // A failure here is logged and never fails the review, which is already posted.

@@ -20,6 +20,9 @@
 #   - The agent posts exactly one advisory COMMENT review. It never approves, never requests
 #     changes, never merges, and it is never a required check.
 #   - Review is capped at 6 files per request, and superseded runs are cancelled per PR.
+#   - Automatic fixes (off by default) push only low-risk suggestions and formatting, to a same-repository PR
+#     head that has not moved, under the App token, with a commit marker and a per-PR cap. See
+#     tools/ci-agent/src/autofix/policy.ts for every gate. Nothing is ever approved or merged.
 #
 # Actions are pinned to full SHAs (docs/security/SECURITY.md §6) and should
 # be re-verified at every release.
@@ -92,6 +95,22 @@ jobs:
         if: steps.creds.outputs.has_key != 'true'
         run: echo '::notice::OLLAMA_API_KEY is not available for this run — AI review skipped (a skip, never a failure).'
 
+      - name: Detect the GitHub App for automatic fixes
+        id: app
+        env:
+          HAS_APP: ${{ secrets.CI_AGENT_APP_ID != '' && secrets.CI_AGENT_APP_PRIVATE_KEY != '' }}
+        run: echo "has_app=${HAS_APP}" >> "$GITHUB_OUTPUT"
+
+      - name: Mint the GitHub App token (automatic fixes only, when enabled)
+        id: app_token
+        # The token is used only for the push of an automatic fix; the review itself keeps GITHUB_TOKEN.
+        if: steps.creds.outputs.has_key == 'true' && steps.app.outputs.has_app == 'true' && vars.AI_AUTOFIX_ENABLED == 'true'
+        # Pin: actions/create-github-app-token@v3 → SHA at tag v3.4.0 (as in ai-autofix.yml).
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: ${{ secrets.CI_AGENT_APP_ID }}
+          private-key: ${{ secrets.CI_AGENT_APP_PRIVATE_KEY }}
+
       - name: Setup Node 22
         if: steps.creds.outputs.has_key == 'true'
         # Pin: actions/setup-node@v4 → SHA at tag v4.1.0.
@@ -120,4 +139,9 @@ jobs:
           REVIEW_MAX_CHANGED_LINES: ${{ vars.AI_REVIEW_MAX_CHANGED_LINES }}
           # Optional model timeout in seconds (30-600); empty means 300.
           REVIEW_TIMEOUT_SECONDS: ${{ vars.AI_REVIEW_TIMEOUT_SECONDS }}
+          # Automatic fixes (off unless AI_AUTOFIX_ENABLED is "true"): see tools/ci-agent/src/autofix/policy.ts.
+          AI_AUTOFIX_ENABLED: ${{ vars.AI_AUTOFIX_ENABLED }}
+          AI_AUTOFIX_MAX_COMMITS: ${{ vars.AI_AUTOFIX_MAX_COMMITS }}
+          AI_AUTOFIX_ALLOW_PATHS: ${{ vars.AI_AUTOFIX_ALLOW_PATHS }}
+          AUTOFIX_APP_TOKEN: ${{ steps.app_token.outputs.token }}
         run: npm run review

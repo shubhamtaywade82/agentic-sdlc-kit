@@ -12,10 +12,14 @@ export const register: Register = (on) => {
 
   on('session.start', async ($, e, next) => {
     cwd = e.cwd;
-    await $.command.register({
-      name: 'audit',
-      description: 'Show the latest kit audit reports and their finding counts as bars',
-    });
+    try {
+      await $.command.register({
+        name: 'audit',
+        description: 'Show the latest kit audit reports and their finding counts as bars',
+      });
+    } catch {
+      // A repeat registration, or a name another mod holds, must not stop next(e) from running.
+    }
 
     const status = await fetchStatus((argv, init) => $.process.run(argv, init), e.cwd);
     $.ui.status(typeof status === 'string' ? status : headline(status));

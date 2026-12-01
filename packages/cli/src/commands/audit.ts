@@ -129,7 +129,7 @@ async function footprint(ctx: CommandContext, root: string): Promise<CommandResu
         `  ${r.file.padEnd(30)} ${String(r.bytes).padStart(8)} B  ${String(r.estimatedTokens).padStart(7)} tok`,
     ),
     '',
-    `  ${'total'.padEnd(30)} ${' '.repeat(10)}${String(total).padStart(7)} tok`,
+    `  ${'total'.padEnd(30)} ${' '.repeat(12)}${String(total).padStart(7)} tok`,
     '',
     'Actual token usage: UNKNOWN. This repository records no provider usage.',
   ];
@@ -143,9 +143,11 @@ export const auditCommand: Command = {
     'Kit maintainers: print an audit prompt, summarise audit reports, or size the instruction files.',
   async run(ctx: CommandContext): Promise<CommandResult> {
     const sub = positionals(ctx.argv)[0];
-    if (ctx.argv.includes('--help') || ctx.argv.includes('-h') || sub === undefined) {
+    const asked = ctx.argv.includes('--help') || ctx.argv.includes('-h');
+    if (asked || sub === undefined) {
       ctx.stdout(`${USAGE}\n`);
-      return { exitCode: sub === undefined && !ctx.argv.includes('--help') ? 1 : 0 };
+      // Asking for help is success, whether or not a subcommand was given.
+      return { exitCode: asked || sub !== undefined ? 0 : 1 };
     }
     const root = path.resolve(ctx.cwd, option(ctx.argv, '--dir') ?? '.');
     if (sub === 'prompt') return prompt(ctx, root);

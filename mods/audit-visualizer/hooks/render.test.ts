@@ -58,3 +58,16 @@ test('a failure says why, instead of drawing an empty panel', async () => {
   expect(failed).toEqual('kit audit exited 1: kit: not found');
   expect(await fetchStatus(ok('not json'), '/repo')).toEqual('kit audit printed no status JSON');
 });
+
+test('a status from a different kit schema is refused with a line, not drawn', async () => {
+  const other = { ...status, schemaVersion: 2 };
+  expect(await fetchStatus(ok(JSON.stringify(other)), '/repo')).toEqual(
+    'kit audit printed an unexpected status schema',
+  );
+  expect(
+    await fetchStatus(
+      ok(JSON.stringify({ schemaVersion: 1, reports: [], latest: { spec: {} } })),
+      '/repo',
+    ),
+  ).toEqual('kit audit printed an unexpected status schema');
+});

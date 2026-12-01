@@ -184,3 +184,22 @@ describe('kit audit usage', () => {
     expect(c.err.join('')).toContain("unknown subcommand 'explode'");
   });
 });
+
+describe('kit audit help and alignment', () => {
+  it('-h exits 0, as --help does', async () => {
+    const short = ctx(['-h'], root);
+    expect((await auditCommand.run(short)).exitCode).toBe(0);
+    const long = ctx(['--help'], root);
+    expect((await auditCommand.run(long)).exitCode).toBe(0);
+  });
+
+  it('the footprint total token count lines up with the rows', async () => {
+    await fs.writeFile(path.join(root, 'AGENTS.md'), 'x'.repeat(4000));
+    const c = ctx(['footprint'], root);
+    await auditCommand.run(c);
+    const lines = c.out.join('').split('\n');
+    const row = lines.find((l) => l.includes('AGENTS.md'))!;
+    const total = lines.find((l) => l.includes('total'))!;
+    expect(total.indexOf(' tok')).toEqual(row.indexOf(' tok'));
+  });
+});

@@ -87,9 +87,30 @@ export async function fetchStatus(run: Run, cwd: string): Promise<Status | strin
   }
   if (out.exitCode !== 0)
     return `kit audit exited ${out.exitCode}: ${out.stderr.trim().slice(0, 160)}`;
+  let parsed: unknown;
   try {
-    return JSON.parse(out.stdout) as Status;
+    parsed = JSON.parse(out.stdout);
   } catch {
     return 'kit audit printed no status JSON';
   }
+  return isStatus(parsed) ? parsed : 'kit audit printed an unexpected status schema';
+}
+
+/** The shape the drawing reads. A different or older kit must not throw inside a hook. */
+function isStatus(value: unknown): value is Status {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as { schemaVersion?: unknown; reports?: unknown; latest?: unknown };
+  if (
+    v.schemaVersion !== 1 ||
+    !Array.isArray(v.reports) ||
+    typeof v.latest !== 'object' ||
+    v.latest === null
+  )
+    return false;
+  const latest = v.latest as { spec?: unknown; tokens?: unknown };
+  return [latest.spec, latest.tokens].every(
+    (r) =>
+      r === null ||
+      (typeof r === 'object' && r !== null && typeof (r as Report).findings === 'object'),
+  );
 }

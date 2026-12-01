@@ -491,7 +491,10 @@ export function register(t: Registrar): void {
     'repair: a keyword inside a URL path or a file name is not a keyword, and GH-123 is covered',
     () => {
       const path = 'https://example.invalid/fixes#12';
-      assertEqual(neutraliseClosingKeywords(path), path, 'a URL path is left whole');
+      assert(
+        !/fixes#12/.test(neutraliseClosingKeywords(path)),
+        'a keyword glued to a reference is broken too',
+      );
       assert(
         neutraliseClosingKeywords('Fixes GH-12').includes('Fi\u200bxes'),
         'the GH- form is broken too',
@@ -506,8 +509,12 @@ export function register(t: Registrar): void {
         `${closing}: a spaced reference is broken`,
       );
     }
-    const glued = 'https://example.invalid/fixes#12';
-    assertEqual(neutraliseClosingKeywords(glued), glued, 'a glued path keeps its keyword');
+    for (const closing of ['a.fixes#12', 'v2-fixes#12', 'Fixes github.com/acme/widget/issues/12']) {
+      assert(
+        !/fixes\s*:?\s*(#|github)/i.test(neutraliseClosingKeywords(closing)),
+        `${closing} is broken`,
+      );
+    }
   });
 
   t(

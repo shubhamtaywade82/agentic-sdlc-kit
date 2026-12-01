@@ -499,6 +499,17 @@ export function register(t: Registrar): void {
     },
   );
 
+  t('repair: a keyword after a hyphen or a dot is broken when a reference follows it', () => {
+    for (const closing of ['auto-fixes #12', 'x.fixes #12', 'docs. Fixes #12']) {
+      assert(
+        !/fixes\s+#/i.test(neutraliseClosingKeywords(closing)),
+        `${closing}: a spaced reference is broken`,
+      );
+    }
+    const glued = 'https://example.invalid/fixes#12';
+    assertEqual(neutraliseClosingKeywords(glued), glued, 'a glued path keeps its keyword');
+  });
+
   t(
     'repair: words that merely look like keywords, with no reference after them, are left as written',
     () => {

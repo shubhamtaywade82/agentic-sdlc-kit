@@ -102,6 +102,12 @@ export async function runAutoFix(
 
   const defaultBranch = await getDefaultBranchName();
   const pr = await getPullRequest(req.prNumber);
+  // Refused before any commit is read: a fork's head commit lives in the fork, which this repository cannot fetch.
+  if (pr.head.repo?.full_name?.toLowerCase() !== req.repo.toLowerCase()) {
+    return skip([
+      `the pull request head is from ${pr.head.repo?.full_name ?? 'an unknown repository'}, not ${req.repo}`,
+    ]);
+  }
   const reviews = await listPullRequestReviewStates(req.prNumber);
   const headCommit = await getGitCommit(pr.head.sha);
   const commitMessages = await listPullRequestCommitMessages(req.prNumber);

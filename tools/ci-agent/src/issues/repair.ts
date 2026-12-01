@@ -75,13 +75,12 @@ export function fixBranchFor(issueNumber: number, attempt: number, unique: strin
   return `ai-autofix/issue-${issueNumber}-attempt-${attempt}-${unique}`;
 }
 
-// A keyword closes only when a reference follows it, so the break is confined to those cases. Everything else
-// ("fix: handle null" in a commit subject, prose, a path, a code span, a URL segment) is left as written.
-// Every keyword followed by a reference, whatever precedes it: "auto-fixes #12" and "x.fixes #12" can close on
-// GitHub too, so they are broken. The one exception is a keyword glued to the path it sits in and to the reference
-// (https://example.com/fixes#12): there the keyword is part of a URL, and it is left whole.
+// A keyword closes only when a reference follows it. The break is confined to those cases, so commit subjects
+// ("fix: handle null"), prose, paths and code spans are left as written. Every keyword followed by a reference is
+// broken, whatever precedes it: "auto-fixes #12", "x.fixes #12" and "a.fixes#12" may close on GitHub too, and a
+// zero-width break is the safe side of not knowing. A bare github.com issue URL is a reference as well.
 const CLOSING_KEYWORD =
-  /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?=\s*:?\s*(?:#\d|GH-\d|[\w.-]+\/[\w.-]+#\d|https?:\/\/))/gi;
+  /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?=\s*:?\s*(?:#\d|GH-\d|[\w.-]+\/[\w.-]+#\d|https?:\/\/|github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d))/gi;
 
 /**
  * Model text is written into commits and PR bodies. A closing keyword ("Fixes", "closes") followed by a reference
@@ -90,13 +89,7 @@ const CLOSING_KEYWORD =
  * anything, and the text still reads the same. Our own "Fixes #N" is added after this runs, so it is untouched.
  */
 export function neutraliseClosingKeywords(text: string): string {
-  return text.replace(CLOSING_KEYWORD, (word, _keyword: string, offset: number, whole: string) => {
-    const before = offset > 0 ? whole.charAt(offset - 1) : '';
-    const glued =
-      /[\w/.-]/.test(before) &&
-      /^(?:#|GH-|[\w.-]+\/|https?:)/.test(whole.slice(offset + word.length));
-    return glued ? word : `${word.slice(0, 2)}\u200b${word.slice(2)}`;
-  });
+  return text.replace(CLOSING_KEYWORD, (word) => `${word.slice(0, 2)}\u200b${word.slice(2)}`);
 }
 
 export function hasOpenFixPr(issueNumber: number, openHeadRefs: ReadonlyArray<string>): boolean {

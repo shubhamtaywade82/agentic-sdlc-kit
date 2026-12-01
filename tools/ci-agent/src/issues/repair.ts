@@ -75,21 +75,16 @@ export function fixBranchFor(issueNumber: number, attempt: number, unique: strin
   return `ai-autofix/issue-${issueNumber}-attempt-${attempt}-${unique}`;
 }
 
-// A closing keyword may precede a same-repository reference (#12) or a cross-repository one (owner/repo#12).
-const CLOSING_REFERENCE =
-  /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)(\s*:?\s*)((?:[\w.-]+\/[\w.-]+)?)#(\d+)/gi;
+const CLOSING_KEYWORD = /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b/gi;
 
 /**
- * Model text is written into commits and PR bodies. A closing keyword before an issue reference ("Fixes #12")
- * would close that unrelated issue when a person merges the PR, so the '#' is separated from the number. The
- * reference stays readable; GitHub no longer parses it as a closing keyword.
+ * Model text is written into commits and PR bodies. A closing keyword ("Fixes", "closes") followed by a reference
+ * closes that issue when a person merges the PR. Rather than chase each reference form (#N, owner/repo#N, an issue
+ * URL, a comma-separated list), the keyword itself is broken with a zero-width space. Then no form after it closes
+ * anything, and the text still reads the same. Our own "Fixes #N" is added after this runs, so it is untouched.
  */
 export function neutraliseClosingKeywords(text: string): string {
-  return text.replace(
-    CLOSING_REFERENCE,
-    (_m, verb: string, _e: string | undefined, sep: string, repo: string, n: string) =>
-      `${verb}${sep}${repo}#\u200b${n}`,
-  );
+  return text.replace(CLOSING_KEYWORD, (word) => `${word.slice(0, 2)}\u200b${word.slice(2)}`);
 }
 
 export function hasOpenFixPr(issueNumber: number, openHeadRefs: ReadonlyArray<string>): boolean {

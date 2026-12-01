@@ -451,8 +451,8 @@ export function register(t: Registrar): void {
       'a plain reference is untouched',
     );
     assert(
-      neutraliseClosingKeywords('Resolved #3').includes('#\u200b3'),
-      'the number stays readable',
+      neutraliseClosingKeywords('Resolved #3').includes('Re\u200bsolved #3'),
+      'the keyword is broken and the reference stays readable',
     );
   });
 
@@ -487,6 +487,34 @@ export function register(t: Registrar): void {
     },
   );
 
+  t(
+    'github: a rate limit or a denied profile read on /user is an error, never "not a person"',
+    async () => {
+      for (const body of [
+        '{"message":"API rate limit exceeded"}',
+        '{"message":"Requires authentication"}',
+      ]) {
+        setTransport(async () => new Response(body, { status: 403 }));
+        try {
+          await withEnv(
+            { GITHUB_REPOSITORY: 'acme/widget', GITHUB_TOKEN: 'test-token' },
+            async () => {
+              let threw = false;
+              try {
+                await tokenIsUser();
+              } catch {
+                threw = true;
+              }
+              assertEqual(threw, true, `${body} must not read as an installation token`);
+            },
+          );
+        } finally {
+          setTransport(null);
+        }
+      }
+    },
+  );
+
   t('github: a transient failure reading /user is an error, never "not a person"', async () => {
     setTransport(async () => new Response('{"message":"Server Error"}', { status: 500 }));
     try {
@@ -508,8 +536,20 @@ export function register(t: Registrar): void {
     const out = neutraliseClosingKeywords('Fixes acme/other#12 and closes #7');
     assert(!/fixes\s*:?\s*acme\/other#12/i.test(out), 'cross-repository Fixes neutralised');
     assert(!/closes\s*:?\s*#7/i.test(out), 'same-repository closes neutralised');
-    assert(out.includes('acme/other#\u200b12'), 'the reference stays readable');
+    assert(out.includes('acme/other#12'), 'the reference stays readable');
   });
+
+  t(
+    'repair: a closing keyword before an issue URL, or a list of references, is neutralised too',
+    () => {
+      const url = neutraliseClosingKeywords('Fixes https://github.com/acme/widget/issues/12');
+      assert(!/fixes\s+https?:/i.test(url), 'Fixes before a URL no longer reads as a keyword');
+      const list = neutraliseClosingKeywords('Fixes #12, #13 and closes #14');
+      assert(!/fixes\s+#/i.test(list), 'Fixes before the first reference is broken');
+      assert(!/closes\s+#/i.test(list), 'closes is broken too, so every item in the list is inert');
+      assert(list.includes('#13'), 'the list stays readable');
+    },
+  );
 
   t(
     'github: a personal token is detected, an installation token that cannot read /user is not',

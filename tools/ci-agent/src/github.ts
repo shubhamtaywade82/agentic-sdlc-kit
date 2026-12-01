@@ -488,8 +488,11 @@ export async function tokenIsUser(): Promise<boolean> {
   try {
     const user = await ghJson<{ type?: string }>('/user');
     return user.type === 'User';
-  } catch {
-    return false;
+  } catch (err) {
+    // An installation token is refused /user with a permission response. Any other failure is unknown, so it is
+    // rethrown: a transient error must never read as "not a person" and let a repair past the attempt cap.
+    if (err instanceof GitHubError && (err.status === 403 || err.status === 404)) return false;
+    throw err;
   }
 }
 

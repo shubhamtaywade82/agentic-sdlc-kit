@@ -487,6 +487,30 @@ export function register(t: Registrar): void {
     },
   );
 
+  t('github: a transient failure reading /user is an error, never "not a person"', async () => {
+    setTransport(async () => new Response('{"message":"Server Error"}', { status: 500 }));
+    try {
+      await withEnv({ GITHUB_REPOSITORY: 'acme/widget', GITHUB_TOKEN: 'test-token' }, async () => {
+        let threw = false;
+        try {
+          await tokenIsUser();
+        } catch {
+          threw = true;
+        }
+        assertEqual(threw, true, 'a 500 must not read as an installation token');
+      });
+    } finally {
+      setTransport(null);
+    }
+  });
+
+  t('repair: a closing keyword before a cross-repository reference is neutralised too', () => {
+    const out = neutraliseClosingKeywords('Fixes acme/other#12 and closes #7');
+    assert(!/fixes\s*:?\s*acme\/other#12/i.test(out), 'cross-repository Fixes neutralised');
+    assert(!/closes\s*:?\s*#7/i.test(out), 'same-repository closes neutralised');
+    assert(out.includes('acme/other#\u200b12'), 'the reference stays readable');
+  });
+
   t(
     'github: a personal token is detected, an installation token that cannot read /user is not',
     async () => {

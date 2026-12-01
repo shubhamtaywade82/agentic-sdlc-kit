@@ -75,7 +75,9 @@ export function fixBranchFor(issueNumber: number, attempt: number, unique: strin
   return `ai-autofix/issue-${issueNumber}-attempt-${attempt}-${unique}`;
 }
 
-const CLOSING_REFERENCE = /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)(\s*:?\s*)#(\d+)/gi;
+// A closing keyword may precede a same-repository reference (#12) or a cross-repository one (owner/repo#12).
+const CLOSING_REFERENCE =
+  /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)(\s*:?\s*)((?:[\w.-]+\/[\w.-]+)?)#(\d+)/gi;
 
 /**
  * Model text is written into commits and PR bodies. A closing keyword before an issue reference ("Fixes #12")
@@ -85,8 +87,8 @@ const CLOSING_REFERENCE = /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)(\s*:?\s*)#(\d
 export function neutraliseClosingKeywords(text: string): string {
   return text.replace(
     CLOSING_REFERENCE,
-    (_m, verb: string, _e: string | undefined, sep: string, n: string) =>
-      `${verb}${sep}#\u200b${n}`,
+    (_m, verb: string, _e: string | undefined, sep: string, repo: string, n: string) =>
+      `${verb}${sep}${repo}#\u200b${n}`,
   );
 }
 

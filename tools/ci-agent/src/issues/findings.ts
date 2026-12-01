@@ -16,7 +16,7 @@ export const FINDING_LABEL = 'ai-review-finding';
 export const FINDING_CAP = 3;
 const MARKER = /<!-- ci-agent-finding key=([0-9a-f]{16})(?: file=(\S*))? -->/;
 /** Titles on the same file that share at least this much of their words are one finding. */
-const SIMILAR = 0.5;
+export const SIMILAR = 0.5;
 const STOPWORDS: ReadonlySet<string> = new Set([
   'the',
   'and',

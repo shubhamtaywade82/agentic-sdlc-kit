@@ -11,6 +11,7 @@ import {
   eligibility,
   fixBranchFor,
   hasOpenFixPr,
+  neutraliseClosingKeywords,
   priorityRank,
   rankIssues,
 } from '../src/issues/repair.js';
@@ -21,7 +22,7 @@ import {
   renderFindingIssue,
 } from '../src/issues/findings.js';
 import type { RepoIssue } from '../src/github.js';
-import { setTransport } from '../src/github.js';
+import { listOpenPullRequestHeads, setTransport, tokenIsUser } from '../src/github.js';
 import { withEnv } from './harness.js';
 import { findingKey as keyOf, openFindingIssues } from '../src/issues/findings.js';
 import { fileFromFindingBody } from '../src/issues/findings.js';
@@ -418,8 +419,99 @@ export function register(t: Registrar): void {
           });
           assertEqual(lists, 2, 'listed again right before the create');
           assertEqual(created.length, 0, 'no duplicate issue POSTed');
-          assertEqual(result, { created: 0, skipped: 1 }, 'counted as skipped');
+          assertEqual(
+            { created: result.created, skipped: result.skipped },
+            { created: 0, skipped: 1 },
+            'counted as skipped',
+          );
+          assertEqual(
+            result.duplicates.length,
+            1,
+            'the near-duplicate is reported, not dropped silently',
+          );
         });
+      } finally {
+        setTransport(null);
+      }
+    },
+  );
+
+  t('repair: a closing keyword in model text cannot close an unrelated issue on merge', () => {
+    assert(
+      !/fixes\s*:?\s*#\d/i.test(neutraliseClosingKeywords('Fixes #12 in the parser')),
+      'Fixes #12 neutralised',
+    );
+    assert(
+      !/closes\s*:?\s*#\d/i.test(neutraliseClosingKeywords('this closes: #99')),
+      'closes neutralised',
+    );
+    assertEqual(
+      neutraliseClosingKeywords('See #12 for context'),
+      'See #12 for context',
+      'a plain reference is untouched',
+    );
+    assert(
+      neutraliseClosingKeywords('Resolved #3').includes('#\u200b3'),
+      'the number stays readable',
+    );
+  });
+
+  t(
+    'github: open repair heads come from this repository only, so a fork cannot block a repair',
+    async () => {
+      setTransport(
+        async () =>
+          new Response(
+            JSON.stringify([
+              { head: { ref: 'ai-autofix/issue-7-x', repo: { full_name: 'acme/widget' } } },
+              { head: { ref: 'ai-autofix/issue-7-y', repo: { full_name: 'mallory/widget' } } },
+              { head: { ref: 'feat/z', repo: null } },
+            ]),
+            { status: 200 },
+          ),
+      );
+      try {
+        await withEnv(
+          { GITHUB_REPOSITORY: 'acme/widget', GITHUB_TOKEN: 'test-token' },
+          async () => {
+            assertEqual(
+              await listOpenPullRequestHeads(),
+              ['ai-autofix/issue-7-x'],
+              'only this repository',
+            );
+          },
+        );
+      } finally {
+        setTransport(null);
+      }
+    },
+  );
+
+  t(
+    'github: a personal token is detected, an installation token that cannot read /user is not',
+    async () => {
+      setTransport(async () => new Response(JSON.stringify({ type: 'User' }), { status: 200 }));
+      try {
+        await withEnv(
+          { GITHUB_REPOSITORY: 'acme/widget', GITHUB_TOKEN: 'test-token' },
+          async () => {
+            assertEqual(await tokenIsUser(), true, 'a person');
+          },
+        );
+      } finally {
+        setTransport(null);
+      }
+      setTransport(
+        async () =>
+          new Response('{"message":"Resource not accessible by integration"}', { status: 403 }),
+      );
+      try {
+        await withEnv(
+          { GITHUB_REPOSITORY: 'acme/widget', GITHUB_TOKEN: 'test-token' },
+          async () => {
+            assertEqual(await tokenIsUser(), false, 'an installation token');
+          },
+        );
       } finally {
         setTransport(null);
       }

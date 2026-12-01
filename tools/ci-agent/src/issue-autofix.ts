@@ -24,6 +24,7 @@ import {
   listOpenPullRequestHeads,
   listRepoIssues,
   repoContext,
+  tokenIsUser,
   updateIssueComment,
   type RepoIssue,
 } from './github.js';
@@ -43,6 +44,7 @@ import {
   eligibility,
   fixBranchFor,
   hasOpenFixPr,
+  neutraliseClosingKeywords,
   rankIssues,
   type AttemptOutcome,
 } from './issues/repair.js';
@@ -137,7 +139,7 @@ async function attemptRepair(
     };
   }
 
-  const proposal = await structuredChat<FixProposal>(
+  const modelProposal = await structuredChat<FixProposal>(
     [
       { role: 'system', content: `${SYSTEM_PREAMBLE}\n\n${FIX_JSON_CONTRACT}` },
       { role: 'user', content: issueMessage(issue, candidates, defaultBranch) },
@@ -145,6 +147,12 @@ async function attemptRepair(
     FixProposal,
     { apiKey, model: process.env.OLLAMA_MODEL, timeoutMs: 180_000 },
   );
+  // Model text is untrusted: a closing keyword in it must not close an unrelated issue when the PR is merged.
+  const proposal = {
+    ...modelProposal,
+    title: neutraliseClosingKeywords(modelProposal.title),
+    body: neutraliseClosingKeywords(modelProposal.body),
+  };
 
   // Verified at the head the commit will sit on, not against the snapshot above (see applyEditsAtHead).
   const { applied, rejected, folded, baseSha } = await applyEditsAtHead(proposal, paths, {
@@ -230,6 +238,13 @@ async function main(): Promise<number> {
   }
 
   repoContext();
+  // Attempt markers count only when a bot wrote them. A personal token would make the cap silently disappear.
+  if (await tokenIsUser()) {
+    console.error(
+      '::error::issue repair needs a GitHub App or GITHUB_TOKEN; a personal token would disable the attempt cap.',
+    );
+    return 1;
+  }
   const defaultBranch = await getDefaultBranchName();
   const ranked = rankIssues(await listRepoIssues('open'));
   const pool = only === '' ? ranked : ranked.filter((i) => String(i.number) === only);

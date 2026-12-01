@@ -239,7 +239,16 @@ async function main(): Promise<number> {
 
   repoContext();
   // Attempt markers count only when a bot wrote them. A personal token would make the cap silently disappear.
-  if (await tokenIsUser()) {
+  let personal: boolean;
+  try {
+    personal = await tokenIsUser();
+  } catch (err) {
+    console.error(
+      `::error::could not confirm the token type, so the repair stops: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return 1;
+  }
+  if (personal) {
     console.error(
       '::error::issue repair needs a GitHub App or GITHUB_TOKEN; a personal token would disable the attempt cap.',
     );

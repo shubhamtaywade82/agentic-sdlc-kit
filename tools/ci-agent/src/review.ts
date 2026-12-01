@@ -40,7 +40,7 @@ import { decideReview, gateConfigFromEnv, reviewTimeoutMsFromEnv } from './revie
 import { focusFor, parseReviewRequest, type ReviewRequest } from './review/request.js';
 import { describeSkipped, selectFiles } from './review/select.js';
 import { countsLine, prioritize, renderFindingList, renderInline } from './review/comments.js';
-import { openFindingIssues } from './issues/findings.js';
+import { SIMILAR, openFindingIssues } from './issues/findings.js';
 import { REVIEW_JSON_CONTRACT, ReviewResult } from './schemas.js';
 
 const FILE_CAP = 6;
@@ -221,7 +221,9 @@ async function main(): Promise<number> {
       kind: request.kind,
     });
     for (const d of filed.duplicates) {
-      console.log(`not filed: "${d.title}" is a near-duplicate of "${d.matched}" (title similarity >= 0.5)`);
+      console.log(
+        `not filed: "${d.title}" is a near-duplicate of "${d.matched}" (title similarity >= ${SIMILAR})`,
+      );
     }
     console.log(`filed ${filed.created} must-fix issue(s); ${filed.skipped} not filed (tracked already, or over the cap)`);
   } catch (err) {

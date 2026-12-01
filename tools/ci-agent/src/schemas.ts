@@ -31,6 +31,8 @@ export const ReviewResult = z.object({
         suggestion: z.string().max(1_000).optional(),
         /** Complete new text of the anchored line, for a one-line suggestion. Rendered as a suggestion block. */
         replacement: z.string().min(1).max(500).optional(),
+        /** The exact current text of the anchored line. A replacement is applied only while the head still holds it. */
+        current: z.string().min(1).max(500).optional(),
       }),
     )
     .max(30),
@@ -71,7 +73,8 @@ export const REVIEW_JSON_CONTRACT = `Return ONLY a single JSON object, no prose,
     "title": string (1-120 chars),
     "detail": string (1-1000 chars, citing the specific code you saw),
     "suggestion": string (optional, 1-1000 chars),
-    "replacement": string (optional; only with kind "suggestion" and a "line": the complete new text of that one line, with its indentation, no newlines, no code fences)}}
+    "replacement": string (optional; only with kind "suggestion" and a "line": the complete new text of that one line, with its indentation, no newlines, no code fences),
+    "current": string (required with "replacement": the exact current text of that same line, copied from the diff without its L<n> anchor)}}
 
 Kinds:
 - "must-fix": a defect the author should fix before merge. Cite the code that is wrong.

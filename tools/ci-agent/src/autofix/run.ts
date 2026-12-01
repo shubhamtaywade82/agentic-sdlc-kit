@@ -9,7 +9,7 @@
 //   4. Build one commit on the reviewed head, and move the branch to it without force.
 // The push uses the GitHub App token only, so it runs CI. The review itself keeps GITHUB_TOKEN.
 
-import { parseUnifiedDiff } from '../diff-parser.js';
+import { parseUnifiedDiff, rightSideLines } from '../diff-parser.js';
 import type { ReviewResult } from '../schemas.js';
 import {
   createBlob,
@@ -39,6 +39,12 @@ import {
   pathDecision,
   suggestionEdits,
 } from './policy.js';
+
+/** Formatter outcomes not worth reporting: the file was already clean, or the formatter does not handle it. */
+const ORDINARY_FORMAT_OUTCOMES: ReadonlySet<string> = new Set([
+  'already formatted',
+  'not a file type the formatter handles',
+]);
 
 export interface AutoFixSettings {
   readonly enabled: boolean;
@@ -127,15 +133,23 @@ export async function runAutoFix(
   const suggestion = suggestionEdits(req.findings, settings.allowPaths);
   const reasons: string[] = [...suggestion.skipped.map((s) => `not applied: ${s}`)];
   const changes: Array<{ path: string; content: string; note: string }> = [];
-  const diffPaths = parseUnifiedDiff(req.diff)
-    .filter((f) => !f.isBinary)
-    .map((f) => f.path);
-  // The model names each suggestion's file. A file this pull request does not change is never fetched or written.
+  const parsedDiff = parseUnifiedDiff(req.diff);
+  const diffPaths = parsedDiff.filter((f) => !f.isBinary).map((f) => f.path);
+  // The model names each suggestion's file and line. Only a line this diff shows, in a file it changes, can be edited;
+  // anything the review never saw is never fetched or written.
   const inDiff = new Set(diffPaths);
-  for (const e of suggestion.edits) {
-    if (!inDiff.has(e.path)) reasons.push(`not applied: ${e.path} is not in this pull request's diff`);
-  }
-  const suggestedInDiff = suggestion.edits.filter((e) => inDiff.has(e.path));
+  const shownLines = new Map(parsedDiff.map((f) => [f.path, rightSideLines(f)] as const));
+  const suggestedInDiff = suggestion.edits.filter((e) => {
+    if (!inDiff.has(e.path)) {
+      reasons.push(`not applied: ${e.path} is not in this pull request's diff`);
+      return false;
+    }
+    if (!shownLines.get(e.path)?.has(e.line)) {
+      reasons.push(`not applied: line ${e.line} of ${e.path} is not a line this pull request's diff shows`);
+      return false;
+    }
+    return true;
+  });
   const candidatePaths = [...new Set([...suggestedInDiff.map((e) => e.path), ...diffPaths])];
 
   // Tier 0 needs the default branch's formatter configuration. Without it, nothing is formatted.
@@ -169,6 +183,8 @@ export async function runAutoFix(
         if (formatted.changed) {
           finalContent = formatted.content;
           notes.push('formatted with the repository configuration');
+        } else if (!ORDINARY_FORMAT_OUTCOMES.has(formatted.reason)) {
+          reasons.push(`${path}: formatting not applied (${formatted.reason})`);
         }
       }
       if (finalContent !== original)

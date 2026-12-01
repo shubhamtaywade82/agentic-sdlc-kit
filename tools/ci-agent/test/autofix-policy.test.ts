@@ -27,6 +27,7 @@ const finding = (over: Partial<Finding>): Finding => ({
   title: 'Rename a variable',
   detail: 'Clearer name.',
   replacement: 'const count = 2;',
+  current: 'const count = 1;',
   ...over,
 });
 
@@ -113,21 +114,37 @@ export function register(t: Registrar): void {
   t('autofix: applying a replacement touches only its line, from the bottom up', () => {
     const content = 'one\ntwo\nthree\n';
     const out = applyLineEdits(content, [
-      { line: 1, replacement: 'ONE' },
-      { line: 3, replacement: 'THREE' },
+      { line: 1, replacement: 'ONE', current: 'one' },
+      { line: 3, replacement: 'THREE', current: 'three' },
     ]);
     assertEqual(out.content, 'ONE\ntwo\nTHREE\n', 'trailing newline kept');
     assertEqual(out.applied, 2, 'both applied');
   });
 
   t('autofix: a line outside the file, or a CRLF file, is refused and nothing changes', () => {
-    const out = applyLineEdits('a\nb\n', [{ line: 9, replacement: 'x' }]);
+    const out = applyLineEdits('a\nb\n', [{ line: 9, replacement: 'x', current: 'x' }]);
     assertEqual(out.content, 'a\nb\n', 'unchanged');
     assertEqual(out.rejected.length, 1, 'reported');
-    const crlf = applyLineEdits('a\r\nb\r\n', [{ line: 1, replacement: 'x' }]);
+    const crlf = applyLineEdits('a\r\nb\r\n', [{ line: 1, replacement: 'x', current: 'a' }]);
     assertEqual(crlf.content, 'a\r\nb\r\n', 'CRLF file unchanged');
-    const bareCr = applyLineEdits('a\rb\n', [{ line: 1, replacement: 'x' }]);
+    const bareCr = applyLineEdits('a\rb\n', [{ line: 1, replacement: 'x', current: 'a' }]);
     assertEqual(bareCr.content, 'a\rb\n', 'a bare carriage return is refused too');
+  });
+
+  t('autofix: a line that changed since the review is left alone, and trailing spaces do not count', () => {
+    const changed = applyLineEdits('one\ntwo\n', [{ line: 1, replacement: 'ONE', current: 'other' }]);
+    assertEqual(changed.content, 'one\ntwo\n', 'the changed line is untouched');
+    assertEqual(changed.rejected.length, 1, 'the refusal is reported');
+    const trimmed = applyLineEdits('one  \ntwo\n', [{ line: 1, replacement: 'ONE', current: 'one' }]);
+    assertEqual(trimmed.content, 'ONE\ntwo\n', 'trailing spaces are not a change');
+  });
+
+  t('autofix: a suggestion without the current text of its line is refused', () => {
+    const withoutCurrent = { ...finding({ title: 'no current' }) };
+    delete (withoutCurrent as { current?: string }).current;
+    const { edits, skipped } = suggestionEdits([withoutCurrent], DEFAULT_ALLOW_PATHS);
+    assertEqual(edits.length, 0, 'not an edit');
+    assert(skipped.some((s) => s.includes('no current text')), 'the skip names the missing text');
   });
 
   t('autofix: the gate passes when every precondition holds', () => {

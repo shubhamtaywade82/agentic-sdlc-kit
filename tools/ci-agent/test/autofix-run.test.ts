@@ -5,7 +5,7 @@
 // the writes, and never happens after a human approval, a moved head, or without the App token.
 
 import { assert, assertEqual, type Registrar } from './harness.js';
-import { setTransport } from '../src/github.js';
+import { setAuthOverride, setTransport } from '../src/github.js';
 import { runAutoFix, type AutoFixRequest } from '../src/autofix/run.js';
 import { DEFAULT_ALLOW_PATHS } from '../src/autofix/policy.js';
 import type { ReviewResult } from '../src/schemas.js';
@@ -105,6 +105,7 @@ const FINDING: ReviewResult['findings'][number] = {
   title: 'Clearer name',
   detail: 'The constant is clearer as a two.',
   replacement: 'const a = 2;',
+  current: 'const a = 1;',
 };
 
 const REQUEST = (over: Partial<AutoFixRequest> = {}): AutoFixRequest => ({
@@ -124,15 +125,24 @@ async function withFake<T>(
   body: () => Promise<T>,
 ): Promise<T> {
   setTransport(fake.transport);
-  const saved = { repo: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN };
+  // CI_AGENT_TOKEN wins over GITHUB_TOKEN in authToken(), so it is cleared too: the suite must not depend on the
+  // environment it runs in.
+  const saved = {
+    repo: process.env.GITHUB_REPOSITORY,
+    token: process.env.GITHUB_TOKEN,
+    agent: process.env.CI_AGENT_TOKEN,
+  };
   process.env.GITHUB_REPOSITORY = REPO;
   process.env.GITHUB_TOKEN = 'read-token';
+  delete process.env.CI_AGENT_TOKEN;
   try {
     return await body();
   } finally {
     setTransport(null);
+    setAuthOverride(null);
     process.env.GITHUB_REPOSITORY = saved.repo;
     process.env.GITHUB_TOKEN = saved.token;
+    if (saved.agent !== undefined) process.env.CI_AGENT_TOKEN = saved.agent;
   }
 }
 
@@ -248,5 +258,31 @@ export function register(t: Registrar): void {
       'the reason names the byte count',
     );
     assertEqual(fake.calls.filter((c) => c.method !== 'GET').length, 0, 'no write at all');
+  });
+
+  t('autofix run: a suggestion on a line the diff does not show is not applied', async () => {
+    const fake = fakeGitHub();
+    const outcome = await withFake(fake, () =>
+      runAutoFix(REQUEST({ findings: [{ ...FINDING, line: 50 }] }), SETTINGS),
+    );
+    assert(
+      outcome.reasons.some((r) =>
+        r.includes(`line 50 of ${PATH} is not a line this pull request's diff shows`),
+      ),
+      'the reason names the line',
+    );
+    assertEqual(fake.calls.filter((c) => c.method === 'PATCH').length, 0, 'the branch did not move');
+  });
+
+  t('autofix run: a suggestion whose line no longer holds the anchored text is not applied', async () => {
+    const fake = fakeGitHub();
+    const outcome = await withFake(fake, () =>
+      runAutoFix(REQUEST({ findings: [{ ...FINDING, current: 'const z = 9;' }] }), SETTINGS),
+    );
+    assert(
+      outcome.reasons.some((r) => r.includes('no longer holds the text the review anchored to')),
+      'the reason names the mismatch',
+    );
+    assertEqual(fake.calls.filter((c) => c.method === 'PATCH').length, 0, 'the branch did not move');
   });
 }

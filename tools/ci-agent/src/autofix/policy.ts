@@ -90,6 +90,8 @@ export interface SuggestionEdit {
   /** The anchored line in the head commit (1-based). */
   readonly line: number;
   readonly replacement: string;
+  /** The text the review anchored to. The edit is applied only while the head line still holds it. */
+  readonly current: string;
   readonly title: string;
 }
 
@@ -114,6 +116,10 @@ export function suggestionEdits(
       skipped.push(`${f.title}: no anchored line and replacement`);
       continue;
     }
+    if (f.current === undefined) {
+      skipped.push(`${f.title}: no current text of the anchored line, so the edit cannot be checked`);
+      continue;
+    }
     if (/[\r\n]/.test(f.replacement) || f.replacement.includes('```')) {
       skipped.push(`${f.title}: the replacement is not a single plain line`);
       continue;
@@ -129,7 +135,13 @@ export function suggestionEdits(
       continue;
     }
     seen.add(key);
-    edits.push({ path: f.file, line: f.line, replacement: f.replacement, title: f.title });
+    edits.push({
+      path: f.file,
+      line: f.line,
+      replacement: f.replacement,
+      current: f.current,
+      title: f.title,
+    });
   }
   return { edits, skipped };
 }
@@ -141,7 +153,7 @@ export function suggestionEdits(
  */
 export function applyLineEdits(
   content: string,
-  edits: ReadonlyArray<{ readonly line: number; readonly replacement: string }>,
+  edits: ReadonlyArray<{ readonly line: number; readonly replacement: string; readonly current: string }>,
 ): { readonly content: string; readonly applied: number; readonly rejected: string[] } {
   if (content.includes('\r')) {
     return { content, applied: 0, rejected: edits.map((e) => `line ${e.line}: file has carriage returns, refused`) };
@@ -152,6 +164,12 @@ export function applyLineEdits(
   for (const edit of [...edits].sort((a, b) => b.line - a.line)) {
     if (edit.line < 1 || edit.line > lines.length) {
       rejected.push(`line ${edit.line}: outside the file`);
+      continue;
+    }
+    // A line that moved or changed since the review is left alone: the anchor no longer names what the model saw.
+    const current = lines[edit.line - 1] ?? '';
+    if (current.trimEnd() !== edit.current.trimEnd()) {
+      rejected.push(`line ${edit.line}: the line no longer holds the text the review anchored to`);
       continue;
     }
     lines[edit.line - 1] = edit.replacement;

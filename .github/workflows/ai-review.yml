@@ -52,6 +52,8 @@ permissions:
   # The review gate reads every check run and commit status on the PR head.
   checks: read
   statuses: read
+  # Must-fix findings are filed as issues, so autofix and people can address them later.
+  issues: write
 
 concurrency:
   # Per PR and kind: a newer automatic run supersedes an older one, but a manual security request

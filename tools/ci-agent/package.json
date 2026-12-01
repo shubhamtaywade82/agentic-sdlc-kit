@@ -10,6 +10,7 @@
   "scripts": {
     "review": "tsx src/review.ts",
     "autofix": "tsx src/autofix.ts",
+    "autofix:issues": "tsx src/issue-autofix.ts",
     "probe": "tsx scripts/probe-cloud.ts",
     "test": "tsx test/run.ts",
     "typecheck": "tsc --noEmit"

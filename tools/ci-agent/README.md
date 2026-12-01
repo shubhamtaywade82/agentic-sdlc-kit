@@ -128,6 +128,19 @@ merge. No kind blocks a merge: the review stays advisory.
 A `suggestion` gets a GitHub suggestion block only when it changes exactly one anchored line, with
 no newline and no code fence in the replacement. Otherwise it is written as text.
 
+### Issues
+
+- **Review findings become issues.** Each must-fix finding is filed as an issue (at most 3 per review),
+  labelled `ai-review-finding`, `priority:p0..p3` from severity, and `type:<kind>`. A finding keeps one
+  issue: the key is the file plus the title, and a closed issue is never reopened.
+- **Autofix works on issues.** The scheduled run (every 6 hours) and dispatch without a run id repair
+  the highest-priority open issue, whoever reported it. Order: priority label, then severity label, then
+  oldest first. One issue per run, and a person merges every fix. Excluded labels: `wontfix`, `duplicate`,
+  `invalid`, `question`, `blocked`, `no-auto-fix`.
+- **Limits.** Two attempts per issue, and none while its fix PR is open. Only files the issue names,
+  under `packages/<pkg>/src/**`, are edited. Issue text is untrusted data. Each attempt leaves a comment
+  on the issue, with a marker that counts attempts.
+
 ## Non-negotiable invariants
 
 1. **The agent never executes PR code.** Agent tooling is checked out from the

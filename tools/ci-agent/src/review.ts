@@ -40,6 +40,7 @@ import { decideReview, gateConfigFromEnv, reviewTimeoutMsFromEnv } from './revie
 import { focusFor, parseReviewRequest, type ReviewRequest } from './review/request.js';
 import { describeSkipped, selectFiles } from './review/select.js';
 import { countsLine, prioritize, renderInline, renderLoose } from './review/comments.js';
+import { openFindingIssues } from './issues/findings.js';
 import { REVIEW_JSON_CONTRACT, ReviewResult } from './schemas.js';
 
 const FILE_CAP = 6;
@@ -207,6 +208,21 @@ async function main(): Promise<number> {
     `posted advisory review on PR #${prNumber}: ${result.findings.length} finding(s), ` +
       `${inline.length} inline, ${skipped.total} file(s) skipped by cap`,
   );
+
+  // Must-fix findings also become issues, so they can be addressed later (and picked up by autofix).
+  // A failure here is logged and never fails the review, which is already posted.
+  try {
+    const filed = await openFindingIssues({
+      findings: result.findings,
+      prNumber,
+      prTitle: pr.title,
+      headSha: pr.head.sha,
+      kind: request.kind,
+    });
+    console.log(`filed ${filed.created} must-fix issue(s); ${filed.skipped} not filed (tracked already, or over the cap)`);
+  } catch (err) {
+    notice(`could not file finding issues: ${err instanceof Error ? err.message : String(err)}`);
+  }
   return 0;
 }
 

@@ -75,10 +75,12 @@ export function fixBranchFor(issueNumber: number, attempt: number, unique: strin
   return `ai-autofix/issue-${issueNumber}-attempt-${attempt}-${unique}`;
 }
 
-// A keyword closes only when a reference follows it. The break is confined to those cases, so commit subjects
-// ("fix: handle null"), prose, paths and code spans are left as written. Every keyword followed by a reference is
-// broken, whatever precedes it: "auto-fixes #12", "x.fixes #12" and "a.fixes#12" may close on GitHub too, and a
-// zero-width break is the safe side of not knowing. A bare github.com issue URL is a reference as well.
+// A keyword is broken only when a reference follows it, so commit subjects ("fix: handle null"), prose and file
+// paths with no reference after them are left as written. Every keyword followed by a reference is broken,
+// whatever precedes it: "auto-fixes #12", "x.fixes #12" and "a.fixes#12" may close on GitHub too, and a
+// zero-width break is the safe side of not knowing. That includes a keyword inside a URL path that a reference
+// follows ("https://example.com/fixes#12"): the link still reads the same. A bare github.com issue URL is a
+// reference as well.
 const CLOSING_KEYWORD =
   /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?=\s*:?\s*(?:#\d|GH-\d|[\w.-]+\/[\w.-]+#\d|https?:\/\/|github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d))/gi;
 

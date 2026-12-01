@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.4.0...v1.4.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **ci-agent:** refuse a fork head before any commit is read ([bdcebb7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/bdcebb7bdbe498e6035abeb80f4fff80f1e6eb8d))
+
 ## [1.4.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.3.0...v1.4.0) (2026-12-01)
 
 

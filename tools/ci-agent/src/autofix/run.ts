@@ -130,7 +130,13 @@ export async function runAutoFix(
   const diffPaths = parseUnifiedDiff(req.diff)
     .filter((f) => !f.isBinary)
     .map((f) => f.path);
-  const candidatePaths = [...new Set([...suggestion.edits.map((e) => e.path), ...diffPaths])];
+  // The model names each suggestion's file. A file this pull request does not change is never fetched or written.
+  const inDiff = new Set(diffPaths);
+  for (const e of suggestion.edits) {
+    if (!inDiff.has(e.path)) reasons.push(`not applied: ${e.path} is not in this pull request's diff`);
+  }
+  const suggestedInDiff = suggestion.edits.filter((e) => inDiff.has(e.path));
+  const candidatePaths = [...new Set([...suggestedInDiff.map((e) => e.path), ...diffPaths])];
 
   // Tier 0 needs the default branch's formatter configuration. Without it, nothing is formatted.
   const configJson = await fetchFileContents('.prettierrc.json', defaultBranch);
@@ -151,7 +157,7 @@ export async function runAutoFix(
         continue;
       }
 
-      const edits = suggestion.edits.filter((e) => e.path === path);
+      const edits = suggestedInDiff.filter((e) => e.path === path);
       const edited = applyLineEdits(original, edits);
       for (const rejected of edited.rejected) reasons.push(`${path}: ${rejected}`);
       const notes: string[] = [];
@@ -179,7 +185,8 @@ export async function runAutoFix(
       `${changes.length} files would change; the limit is ${MAX_AUTOFIX_FILES}`,
     ]);
   }
-  const bytes = changes.reduce((sum, c) => sum + c.content.length, 0);
+  // Bytes, not UTF-16 units: a multibyte file can be several times larger on the wire than its length suggests.
+  const bytes = changes.reduce((sum, c) => sum + Buffer.byteLength(c.content, 'utf8'), 0);
   if (bytes > MAX_AUTOFIX_BYTES)
     return skip([...reasons, `${bytes} bytes would change; the limit is ${MAX_AUTOFIX_BYTES}`]);
 
@@ -199,6 +206,18 @@ export async function runAutoFix(
     const commitSha = await createCommit(autofixCommitMessage(pr.head.sha, summary), treeSha, [
       pr.head.sha,
     ]);
+    // A person may approve while the fixes are being prepared. The ref move would dismiss that approval, so the
+    // reviews are read again immediately before it, and nothing moves if one has appeared. The read uses the
+    // default token: the App token is for writes only.
+    setAuthOverride(null);
+    const latestReviews = await listPullRequestReviewStates(req.prNumber);
+    if (latestReviews.some((r) => r.state === 'APPROVED' && !r.fromBot)) {
+      return skip([
+        ...reasons,
+        'a person approved this pull request while the fixes were prepared; nothing was pushed',
+      ]);
+    }
+    setAuthOverride(req.appToken);
     await updateBranchRef(pr.head.ref, commitSha);
     await createIssueComment(
       req.prNumber,

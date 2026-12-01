@@ -26,7 +26,10 @@ type Call = { method: string; path: string; search: string; auth: string | null;
 
 interface FakeOptions {
   readonly approvedByHuman?: boolean;
+  /** Approved from the second read of the reviews on, so the approval lands after the gate has passed. */
+  readonly approvedAfterFirstRead?: boolean;
   readonly currentHead?: string;
+  readonly original?: string;
 }
 
 function fakeGitHub(options: FakeOptions = {}): {
@@ -34,6 +37,7 @@ function fakeGitHub(options: FakeOptions = {}): {
   calls: Call[];
 } {
   const calls: Call[] = [];
+  let reviewReads = 0;
   const json = (status: number, body: unknown): Response =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   const transport = async (url: string, init: RequestInit): Promise<Response> => {
@@ -60,10 +64,11 @@ function fakeGitHub(options: FakeOptions = {}): {
       });
     }
     if (method === 'GET' && p === `${repo}/pulls/7/reviews`) {
-      return json(
-        200,
-        options.approvedByHuman ? [{ state: 'APPROVED', user: { type: 'User' } }] : [],
-      );
+      reviewReads += 1;
+      const approved =
+        options.approvedByHuman === true ||
+        (options.approvedAfterFirstRead === true && reviewReads > 1);
+      return json(200, approved ? [{ state: 'APPROVED', user: { type: 'User' } }] : []);
     }
     if (method === 'GET' && p === `${repo}/pulls/7/commits`)
       return json(200, [{ commit: { message: 'feat: x' } }]);
@@ -78,7 +83,8 @@ function fakeGitHub(options: FakeOptions = {}): {
     if (method === 'GET' && p === `${repo}/contents/.prettierignore`)
       return json(404, { message: 'Not Found' });
     if (method === 'GET' && p === `${repo}/contents/${PATH}`) {
-      return json(200, { encoding: 'base64', content: Buffer.from(ORIGINAL).toString('base64') });
+      const content = options.original ?? ORIGINAL;
+      return json(200, { encoding: 'base64', content: Buffer.from(content).toString('base64') });
     }
     if (method === 'POST' && p === `${repo}/git/blobs`) return json(201, { sha: 'B1' });
     if (method === 'POST' && p === `${repo}/git/trees`) return json(201, { sha: 'T1' });
@@ -201,5 +207,46 @@ export function register(t: Registrar): void {
     );
     assertEqual(outcome.pushed, false, 'not pushed');
     assertEqual(fake.calls.length, 0, 'no request made');
+  });
+
+  t('autofix run: an approval given while the fixes are prepared stops the ref move', async () => {
+    const fake = fakeGitHub({ approvedAfterFirstRead: true });
+    const outcome = await withFake(fake, () => runAutoFix(REQUEST(), SETTINGS));
+    assertEqual(outcome.pushed, false, 'not pushed');
+    assert(
+      outcome.reasons.some((r) => r.includes('approved')),
+      'the reason names the approval',
+    );
+    assertEqual(
+      fake.calls.filter((c) => c.method === 'PATCH').length,
+      0,
+      'the branch did not move',
+    );
+  });
+
+  t('autofix run: a suggestion on a file this pull request does not change is never fetched', async () => {
+    const OTHER = 'packages/core/src/other.ts';
+    const fake = fakeGitHub();
+    const outcome = await withFake(fake, () =>
+      runAutoFix(REQUEST({ findings: [{ ...FINDING, file: OTHER }] }), SETTINGS),
+    );
+    assert(
+      outcome.reasons.some((r) => r.includes(`${OTHER} is not in this pull request's diff`)),
+      'the reason names the file',
+    );
+    assert(!fake.calls.some((c) => c.path.endsWith(OTHER)), 'the file was never requested');
+  });
+
+  t('autofix run: the size gate counts bytes, so a multibyte file over the limit is refused', async () => {
+    // 70,000 two-byte characters: under 120,000 characters, but 140,000 bytes once written.
+    const original = `const a = 1;\n${'é'.repeat(70_000)}\n`;
+    const fake = fakeGitHub({ original });
+    const outcome = await withFake(fake, () => runAutoFix(REQUEST(), SETTINGS));
+    assertEqual(outcome.pushed, false, 'not pushed');
+    assert(
+      outcome.reasons.some((r) => r.includes('bytes would change')),
+      'the reason names the byte count',
+    );
+    assertEqual(fake.calls.filter((c) => c.method !== 'GET').length, 0, 'no write at all');
   });
 }

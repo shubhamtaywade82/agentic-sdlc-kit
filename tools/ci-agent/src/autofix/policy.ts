@@ -135,15 +135,16 @@ export function suggestionEdits(
 }
 
 /**
- * Replaces whole lines. Edits apply from the bottom up, so earlier line numbers stay valid. A file with CRLF line
- * endings is refused outright: a single-line replacement would silently change the rest of the file.
+ * Replaces whole lines. Edits apply from the bottom up, so earlier line numbers stay valid. A file containing any
+ * carriage return is refused outright: splitting on LF alone would fold a CR-delimited run into one line, and a
+ * single-line replacement would then silently remove the rest of that run.
  */
 export function applyLineEdits(
   content: string,
   edits: ReadonlyArray<{ readonly line: number; readonly replacement: string }>,
 ): { readonly content: string; readonly applied: number; readonly rejected: string[] } {
-  if (content.includes('\r\n')) {
-    return { content, applied: 0, rejected: edits.map((e) => `line ${e.line}: CRLF file refused`) };
+  if (content.includes('\r')) {
+    return { content, applied: 0, rejected: edits.map((e) => `line ${e.line}: file has carriage returns, refused`) };
   }
   const lines = content.split('\n');
   const rejected: string[] = [];

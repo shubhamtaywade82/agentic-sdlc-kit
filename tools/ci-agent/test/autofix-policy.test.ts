@@ -126,6 +126,8 @@ export function register(t: Registrar): void {
     assertEqual(out.rejected.length, 1, 'reported');
     const crlf = applyLineEdits('a\r\nb\r\n', [{ line: 1, replacement: 'x' }]);
     assertEqual(crlf.content, 'a\r\nb\r\n', 'CRLF file unchanged');
+    const bareCr = applyLineEdits('a\rb\n', [{ line: 1, replacement: 'x' }]);
+    assertEqual(bareCr.content, 'a\rb\n', 'a bare carriage return is refused too');
   });
 
   t('autofix: the gate passes when every precondition holds', () => {

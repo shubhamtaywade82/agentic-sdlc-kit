@@ -8,8 +8,8 @@ import type { ReviewResult } from '../src/schemas.js';
 import {
   countsLine,
   prioritize,
+  renderFindingList,
   renderInline,
-  renderLoose,
   suggestionBlockFor,
 } from '../src/review/comments.js';
 
@@ -94,14 +94,52 @@ export function register(t: Registrar): void {
     assert(renderInline(base({ kind: 'question' })).startsWith('**Question**'), 'question label');
   });
 
-  t('comments: loose findings keep their kind and location', () => {
-    const text = renderLoose([
-      base({ kind: 'question', file: 'a.ts', line: undefined, title: 'Why?' }),
-    ]);
-    assert(
-      text.includes('**Question** (medium): Why? — `a.ts`'),
-      'kind, title and file without a line',
+  t(
+    'comments: the review body lists every finding, numbered, with its location and inline status',
+    () => {
+      const onDiff = base({
+        kind: 'must-fix',
+        severity: 'high',
+        file: 'a.ts',
+        line: 3,
+        title: 'Inline one',
+        detail: 'First line.\nSecond line.',
+        suggestion: 'Do X.',
+      });
+      const offDiff = base({
+        kind: 'question',
+        file: 'b.ts',
+        line: undefined,
+        title: 'Why?',
+        detail: 'Explain.',
+      });
+      assertEqual(
+        renderFindingList([onDiff, offDiff], new Set([onDiff])),
+        [
+          '1. **Must fix** · high: Inline one (inline at `a.ts:3`)',
+          '   First line.',
+          '   Second line.',
+          '   _Suggestion:_ Do X.',
+          '',
+          '2. **Question** · medium: Why? (`b.ts`)',
+          '   Explain.',
+        ].join('\n'),
+        'numbered, continuation lines indented under the number, inline marked',
+      );
+    },
+  );
+
+  t('comments: a two-digit number keeps its continuation lines under the item', () => {
+    const many = Array.from({ length: 10 }, (_, i) =>
+      base({ title: `T${i}`, detail: 'first\nsecond' }),
     );
+    const text = renderFindingList(many, new Set());
+    assert(text.includes('10. **Advice** · medium: T9'), 'tenth item is numbered');
+    assert(text.includes('\n    first\n    second'), 'tenth item continuation indented to 4');
+  });
+
+  t('comments: no findings render no list', () => {
+    assertEqual(renderFindingList([], new Set()), '', 'empty list');
   });
 
   t(

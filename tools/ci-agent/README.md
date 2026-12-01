@@ -44,6 +44,15 @@ separate workflows below.
    installation token via the pinned `actions/create-github-app-token` action.
    Without the App the agent still works; it just cannot re-trigger CI.
 
+   **Token classification.** Before a repair, the agent calls `GET /user`. A
+   personal token answers with account type `User` and the repair is refused
+   (exit 1), because attempt markers it wrote would be user-authored and the
+   attempt cap would never engage. An installation token is recognised by
+   GitHub's `403 Resource not accessible by integration` on that call. That
+   message is the one assumption this check makes. If GitHub changes it, the
+   check fails closed: the error is rethrown, the run exits 1, and no repair
+   starts. The run log prints which branch was taken.
+
 ## Review gate
 
 AI reviews cost money, so a review runs only when the PR is ready for one. Every

@@ -39,7 +39,7 @@ import { reviewMarker, type GateReason } from './review/gate.js';
 import { decideReview, gateConfigFromEnv, reviewTimeoutMsFromEnv } from './review/gate-state.js';
 import { focusFor, parseReviewRequest, type ReviewRequest } from './review/request.js';
 import { describeSkipped, selectFiles } from './review/select.js';
-import { countsLine, prioritize, renderInline, renderLoose } from './review/comments.js';
+import { countsLine, prioritize, renderFindingList, renderInline } from './review/comments.js';
 import { openFindingIssues } from './issues/findings.js';
 import { REVIEW_JSON_CONTRACT, ReviewResult } from './schemas.js';
 
@@ -167,7 +167,7 @@ async function main(): Promise<number> {
   // comments on lines outside the diff).
   const anchors = new Map(capped.map((f) => [f.path, rightSideLines(f)] as const));
   const inline: Array<{ path: string; line: number; body: string }> = [];
-  const loose: ReviewResult['findings'] = [];
+  const onDiff = new Set<ReviewResult['findings'][number]>();
   for (const finding of prioritize(result.findings)) {
     const lines = anchors.get(finding.file);
     if (
@@ -177,19 +177,20 @@ async function main(): Promise<number> {
       inline.length < MAX_INLINE_COMMENTS
     ) {
       inline.push({ path: finding.file, line: finding.line, body: renderInline(finding) });
-    } else {
-      loose.push(finding);
+      onDiff.add(finding);
     }
   }
 
-  const notes = [
+  // Every finding is listed in the body, not only the un-anchored ones: inline comments are threads
+  // a reader may never open, and the body is what the review notification shows.
+  const findingsSection =
+    result.findings.length === 0
+      ? ''
+      : `### Findings\n\n${renderFindingList(prioritize(result.findings), onDiff)}`;
+  const notes =
     skipped.total > 0
       ? `_${skippedText} changed file(s) beyond the ${FILE_CAP}-file cap were not reviewed; the files that matter most for a ${request.kind} review were read first._`
-      : '',
-    loose.length > 0 ? `\n### Not anchored inline\n${renderLoose(loose)}` : '',
-  ]
-    .filter((s) => s !== '')
-    .join('\n');
+      : '';
 
   const footer = [
     '---',
@@ -200,7 +201,7 @@ async function main(): Promise<number> {
 
   await createCommentReview(
     prNumber,
-    `## AI Review (advisory, ${request.kind})\n\n${result.summary}\n\n${countsLine(result.findings)}\n\n${notes}\n\n${footer}\n\n${reviewMarker(request.kind, pr.head.sha)}`,
+    `## AI Review (advisory, ${request.kind})\n\n${result.summary}\n\n${countsLine(result.findings)}\n\n${findingsSection}\n\n${notes}\n\n${footer}\n\n${reviewMarker(request.kind, pr.head.sha)}`,
     inline,
     pr.head.sha,
   );

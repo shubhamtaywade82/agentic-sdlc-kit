@@ -68,15 +68,29 @@ export function renderInline(finding: Finding): string {
   return lines.join('\n');
 }
 
-/** Findings that could not be anchored to a diff line, listed in the review body. */
-export function renderLoose(findings: readonly Finding[]): string {
+/**
+ * Every finding, numbered, for the review body. Inline comments sit on diff lines and some findings
+ * have none, so the body is the one place a reader sees the whole list. Each entry says whether its
+ * inline comment exists. Continuation lines are indented under the number, or the list breaks.
+ */
+export function renderFindingList(
+  findings: readonly Finding[],
+  inline: ReadonlySet<Finding>,
+): string {
   return findings
-    .map((f) => {
+    .map((f, i) => {
       const where = f.line === undefined ? f.file : `${f.file}:${f.line}`;
-      const suggestion = f.suggestion === undefined ? '' : `\n  _Suggestion:_ ${f.suggestion}`;
-      return `- **${LABEL[f.kind]}** (${f.severity}): ${f.title} — \`${where}\`: ${f.detail}${suggestion}`;
+      const place = inline.has(f) ? `inline at \`${where}\`` : `\`${where}\``;
+      const head = `**${LABEL[f.kind]}** · ${f.severity}: ${f.title} (${place})`;
+      const rest = [
+        f.detail,
+        ...(f.suggestion === undefined ? [] : [`_Suggestion:_ ${f.suggestion}`]),
+      ];
+      const marker = `${i + 1}. `;
+      const indent = ' '.repeat(marker.length);
+      return marker + [head, ...rest].join('\n').split('\n').join(`\n${indent}`);
     })
-    .join('\n');
+    .join('\n\n');
 }
 
 /** One line for the review summary: the kinds present, and which kind is expected before merge. */

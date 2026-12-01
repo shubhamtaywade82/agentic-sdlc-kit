@@ -222,7 +222,7 @@ async function main(): Promise<number> {
     });
     for (const d of filed.duplicates) {
       console.log(
-        `not filed: "${d.title}" is a near-duplicate of "${d.matched}" (title similarity >= ${SIMILAR})`,
+        `not filed: ${JSON.stringify(d.title)} is a near-duplicate of ${JSON.stringify(d.matched)} (title similarity >= ${SIMILAR})`,
       );
     }
     console.log(`filed ${filed.created} must-fix issue(s); ${filed.skipped} not filed (tracked already, or over the cap)`);

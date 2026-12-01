@@ -30,6 +30,7 @@ interface FakeOptions {
   readonly approvedAfterFirstRead?: boolean;
   readonly currentHead?: string;
   readonly original?: string;
+  readonly headRepo?: string;
 }
 
 function fakeGitHub(options: FakeOptions = {}): {
@@ -56,7 +57,11 @@ function fakeGitHub(options: FakeOptions = {}): {
         body: '',
         state: 'open',
         draft: false,
-        head: { ref: 'feat/x', sha: options.currentHead ?? HEAD, repo: { full_name: REPO } },
+        head: {
+          ref: 'feat/x',
+          sha: options.currentHead ?? HEAD,
+          repo: { full_name: options.headRepo ?? REPO },
+        },
         base: { ref: 'main' },
         labels: [],
         additions: 2,
@@ -176,6 +181,18 @@ export function register(t: Registrar): void {
       );
     },
   );
+
+  t('autofix run: a fork head is refused before any commit is read', async () => {
+    const fake = fakeGitHub({ headRepo: 'mallory/widget' });
+    const outcome = await withFake(fake, () => runAutoFix(REQUEST(), SETTINGS));
+    assertEqual(outcome.pushed, false, 'not pushed');
+    assert(
+      outcome.reasons.some((r) => r.includes('is from mallory/widget')),
+      'the reason names the fork',
+    );
+    assert(!fake.calls.some((c) => c.path.includes('/git/commits/')), 'no commit was read');
+    assertEqual(fake.calls.filter((c) => c.method !== 'GET').length, 0, 'no write at all');
+  });
 
   t('autofix run: a human approval stops the push before any write', async () => {
     const fake = fakeGitHub({ approvedByHuman: true });

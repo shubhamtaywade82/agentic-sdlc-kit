@@ -4,7 +4,7 @@
 
 import { assertEqual, type Registrar } from './harness.js';
 import type { DiffFile } from '../src/diff-parser.js';
-import { classifyPath, selectFiles } from '../src/review/select.js';
+import { classifyPath, orderRank, selectFiles } from '../src/review/select.js';
 
 const file = (path: string, changed = 10, isBinary = false): DiffFile => ({
   path,
@@ -91,5 +91,33 @@ export function register(t: Registrar): void {
     const { files, skipped } = selectFiles(PR.slice(0, 2), 'correctness', 6);
     assertEqual(files.length, 2, 'all kept');
     assertEqual(skipped, { total: 0, byClass: {} }, 'nothing skipped');
+  });
+  t('select: go.sum is generated, and Go, Python and Ruby test files are tests', () => {
+    assertEqual(classifyPath('go.sum'), 'generated', 'go.sum');
+    assertEqual(classifyPath('internal/pkg/server_test.go'), 'test', 'Go test file');
+    assertEqual(classifyPath('src/test_parser.py'), 'test', 'Python test_ prefix');
+    assertEqual(classifyPath('spec/models/user_spec.rb'), 'test', 'Ruby spec');
+  });
+
+  t('select: names that only contain "test" are not mistaken for test files', () => {
+    assertEqual(classifyPath('src/latest_test_utils.ts'), 'source', 'mid-name test');
+    assertEqual(classifyPath('pkg/main.go'), 'source', 'plain Go source');
+  });
+
+  t('select: a Go change set reads its code, not its large go.sum', () => {
+    const goFiles = [
+      file('go.sum', 9000),
+      file('cmd/app/main.go', 30),
+      file('internal/pkg/server.go', 80),
+      file('internal/pkg/server_test.go', 60),
+    ];
+    const { files } = selectFiles(goFiles, 'correctness', 2);
+    assertEqual(paths(files), ['internal/pkg/server.go', 'cmd/app/main.go'], 'code before go.sum');
+  });
+
+  t('select: a class missing from an order ranks last, not first', () => {
+    assertEqual(orderRank('source', ['source', 'test']), 0, 'listed class keeps its place');
+    assertEqual(orderRank('docs', ['source', 'test']), 2, 'unlisted class ranks after listed ones');
+    assertEqual(orderRank('generated', ['source', 'test']), 2, 'generated ranks last');
   });
 }

@@ -47,7 +47,14 @@ export function repoContext(): RepoContext {
 }
 
 /** CI_AGENT_TOKEN (App token) wins when present; GITHUB_TOKEN otherwise. */
+/** A token for one scoped step (the App token for automatic fix pushes). Null restores the default. */
+let authOverride: string | null = null;
+export function setAuthOverride(token: string | null): void {
+  authOverride = token !== null && token !== '' ? token : null;
+}
+
 export function authToken(): string {
+  if (authOverride !== null) return authOverride;
   for (const name of ['CI_AGENT_TOKEN', 'GITHUB_TOKEN'] as const) {
     const value = process.env[name] ?? '';
     if (value !== '') return value;
@@ -292,6 +299,8 @@ export async function fetchFileContents(path: string, ref: string): Promise<stri
 export interface GitCommit {
   readonly sha: string;
   readonly tree: { readonly sha: string };
+  /** The commit message; the automatic-fix policy reads it to recognise its own commits. */
+  readonly message?: string;
 }
 
 export async function getGitCommit(sha: string): Promise<GitCommit> {
@@ -526,5 +535,62 @@ export async function ensureLabel(name: string, color = 'ededed'): Promise<void>
     if (benign) return;
     throw err;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Automatic fixes (tools/ci-agent/src/autofix): reads for the policy, one ref update for the push
+// ---------------------------------------------------------------------------
+
+export interface PullRequestReviewState {
+  readonly state: string;
+  /** True when a bot wrote the review; a person's approval is what the policy protects. */
+  readonly fromBot: boolean;
+}
+
+export async function listPullRequestReviewStates(n: number): Promise<PullRequestReviewState[]> {
+  const out: PullRequestReviewState[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const batch = await ghJson<Array<{ state: string; user?: { type?: string } | null }>>(
+      `${repoPath()}/pulls/${n}/reviews?per_page=${PAGE}&page=${page}`,
+    );
+    for (const r of batch) out.push({ state: r.state, fromBot: r.user?.type === 'Bot' });
+    if (batch.length < PAGE) break;
+  }
+  return out;
+}
+
+/** Commit messages on the pull request, all pages. Used to count the automatic commits already made. */
+export async function listPullRequestCommitMessages(n: number): Promise<string[]> {
+  const out: string[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const batch = await ghJson<Array<{ commit: { message: string } }>>(
+      `${repoPath()}/pulls/${n}/commits?per_page=${PAGE}&page=${page}`,
+    );
+    for (const c of batch) out.push(c.commit.message);
+    if (batch.length < PAGE) break;
+  }
+  return out;
+}
+
+/**
+ * Moves refs/heads/<branch> to a commit, without force. The update is refused unless the branch is still where the
+ * commit was built from (a fast-forward), so a head that moved meanwhile is never overwritten.
+ */
+export async function updateBranchRef(branch: string, sha: string): Promise<void> {
+  await ghJson(`${repoPath()}/git/refs/heads/${branch.split('/').map(encodeURIComponent).join('/')}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sha, force: false }),
+  });
+}
+
+/** The file mode of one path in a commit's tree. A truncated tree is an error, never a guess. */
+export async function fileModeAt(commitSha: string, path: string): Promise<string | null> {
+  const commit = await getGitCommit(commitSha);
+  const tree = await ghJson<{ truncated?: boolean; tree: Array<{ path: string; mode: string }> }>(
+    `${repoPath()}/git/trees/${commit.tree.sha}?recursive=1`,
+  );
+  if (tree.truncated === true) throw new GitHubError(`tree of ${commitSha} is truncated; mode of ${path} unknown`, 0);
+  return tree.tree.find((e) => e.path === path)?.mode ?? null;
 }
 

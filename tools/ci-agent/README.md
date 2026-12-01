@@ -211,3 +211,38 @@ Cloud. Local live probe: `OLLAMA_API_KEY=... npm run probe`.
 
 Manual autofix run for a specific failed CI run:
 Actions → **AI CI Autofix** → _Run workflow_ → paste the run ID.
+
+## Automatic fixes (off by default)
+
+After an advisory review posts, the agent can push low-risk changes to the same pull request, as one commit on
+the head the review read. It is the only write the review job makes, and it is gated. The full policy is in
+`src/autofix/policy.ts`; the runner is `src/autofix/run.ts`.
+
+**What may change**
+- Tier 0, formatting: the default branch's `.prettierrc.json` applied to files the PR touched. No model is involved.
+  Plugins and overrides in that configuration are refused, and `.prettierignore` is honoured.
+- Tier 1, suggestions: a one-line `replacement` the model proposed, on a finding of low or info severity, anchored
+  to a real line of the head. Anything else stays a comment or an issue.
+
+**Never changed automatically:** logic and must-fix findings, workflows (`.github/**`), lockfiles, secrets, env
+files and migrations, and any path outside the allow list (`AI_AUTOFIX_ALLOW_PATHS`, default `packages/*/src/**`,
+`packages/*/test/**`, `tools/ci-agent/src/**`, `tools/ci-agent/test/**`, `docs/**`).
+
+**Gates, all of which must hold before a push:** the PR is open, not a draft, from this repository, and not the
+default branch; it has no `no-auto-fix` label; the head has not moved since the review read it; the head commit is
+not itself an automatic fix; fewer than `AI_AUTOFIX_MAX_COMMITS` automatic commits exist on the PR (default 2); no
+person has approved the PR (a push could dismiss that approval); there are at most 5 files and 120 KB of change; the
+App token is present; and every file is a plain 100644 file.
+
+**How it pushes:** one commit whose message carries `ci-agent-autofix: head=<sha>`, parented on the reviewed head,
+then a non-forced move of the branch. The GitHub App token is used for those writes only, so CI runs on the commit.
+A PR comment lists what changed. The agent never approves, never merges, and never resolves a thread.
+
+**Configuration (repository variables and secrets):**
+- `AI_AUTOFIX_ENABLED` = `true` turns it on. Anything else leaves it off.
+- `AI_AUTOFIX_MAX_COMMITS` (1 to 10, default 2) and `AI_AUTOFIX_ALLOW_PATHS` (comma-separated globs).
+- `CI_AGENT_APP_ID` and `CI_AGENT_APP_PRIVATE_KEY` must be set. Without them nothing is pushed.
+
+**Risk:** the App token is in the review job's process environment, but only the auto-fix branch reads it. Model
+output is data: the agent does not execute it, and the review job checks out the default branch only, never PR code.
+Formatting parses PR files with prettier from the default branch; it does not run them.

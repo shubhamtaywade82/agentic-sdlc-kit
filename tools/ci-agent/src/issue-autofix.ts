@@ -20,7 +20,7 @@ import {
   getBranchHeadSha,
   getDefaultBranchName,
   getGitCommit,
-  listIssueCommentBodies,
+  listIssueComments,
   listOpenPullRequestHeads,
   listRepoIssues,
   repoContext,
@@ -244,7 +244,7 @@ async function main(): Promise<number> {
 
   const openHeads = await listOpenPullRequestHeads();
   for (const issue of pool.slice(0, MAX_CHECKS)) {
-    const attempts = countAttempts(issue.number, await listIssueCommentBodies(issue.number));
+    const attempts = countAttempts(issue.number, await listIssueComments(issue.number));
     const verdict = eligibility(issue, {
       attempts,
       openFixPr: hasOpenFixPr(issue.number, openHeads),

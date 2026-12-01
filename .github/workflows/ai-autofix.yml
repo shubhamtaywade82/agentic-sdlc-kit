@@ -1,17 +1,21 @@
 # Bounded AI autofix on failed CI runs (tools/ci-agent).
 #
 # SECURITY DESIGN (README invariants 1–5):
-#   - Triggers on the `CI` workflow's completed runs (and manual dispatch
-#     with a run id). Same-repository runs only; fork runs are skipped.
+#   - Two modes, one job. (1) Failing CI: triggers on the `CI` workflow's
+#     completed runs (and manual dispatch with a run id). Same-repository
+#     runs only; fork runs are skipped. (2) Issues: on a schedule (and manual
+#     dispatch without a run id) it repairs the highest-priority open issue,
+#     whoever reported it. Issue titles and bodies are UNTRUSTED data.
 #     (V4 precheck: the workflow_run name filter must match the `name:`
 #     field of .github/workflows/ci.yml exactly — currently `CI`.)
 #   - Agent tooling is checked out from the DEFAULT BRANCH only. The failed
 #     run's logs, diff, and file contents enter as data through the GitHub
 #     API; the agent never executes PR code and never checks it out.
-#   - The agent opens a DRAFT pull request against the failing branch — it
-#     never merges, never approves, never edits workflows (its edits are
-#     hard-capped to packages/<pkg>/src/** by security-guards.ts).
-#   - Max 2 attempts per failing branch (tracked via open ai-autofix PRs).
+#   - The agent opens a DRAFT pull request — it never merges, never approves,
+#     never edits workflows (its edits are hard-capped to packages/<pkg>/src/**
+#     by security-guards.ts). A person merges; merging a repair PR closes its issue.
+#   - Max 2 attempts per failing branch, and per issue (counted from this
+#     agent's markers on the issue). One issue per run.
 #   - Optional GitHub App (secrets CI_AGENT_APP_ID + CI_AGENT_APP_PRIVATE_KEY):
 #     pushes with the default GITHUB_TOKEN do not re-trigger CI, so without
 #     the App the fix PR exists but CI on it will not run automatically.
@@ -26,28 +30,42 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+  schedule:
+    # Every 6 hours, off the hour, to repair the highest-priority open issue.
+    - cron: '23 */6 * * *'
   workflow_dispatch:
     inputs:
       run_id:
-        description: 'Failed CI run id to repair'
+        description: 'Failed CI run id to repair (leave empty to repair an issue instead)'
         type: string
-        required: true
+        required: false
+        default: ''
+      issue:
+        description: 'Issue number to repair (issue mode only; empty picks the highest-priority open issue)'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: write
   pull-requests: write
   actions: read
+  # Issue mode comments on the issue it works on, and files review findings as issues.
+  issues: write
 
+# Failing-CI repairs are per run and may supersede each other. Issue repairs share one queue and are
+# never cancelled mid-way, since a cancelled repair can leave a branch behind.
 concurrency:
-  group: ai-autofix-run-${{ github.event.workflow_run.id || inputs.run_id }}
-  cancel-in-progress: true
+  group: ai-autofix-${{ github.event.workflow_run.id || inputs.run_id || 'issues' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_run' || inputs.run_id != '' }}
 
 jobs:
   autofix:
-    name: bounded failure repair (Ollama Cloud)
-    # Dispatch is a maintainer asking for a repair directly; the automatic
-    # path only fires on genuine CI failures from this repository.
+    name: bounded repair (Ollama Cloud)
+    # Failing-CI repairs fire only on genuine CI failures from this repository; issue repairs run on the
+    # schedule and on dispatch.
     if: >-
+      github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'failure' &&
        github.event.workflow_run.name == 'CI' &&
@@ -98,8 +116,8 @@ jobs:
         working-directory: tools/ci-agent
         run: npm ci
 
-      - name: Run the bounded autofix agent
-        if: steps.creds.outputs.has_key == 'true'
+      - name: Run the bounded autofix agent (failing CI run)
+        if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.run_id != ''))
         working-directory: tools/ci-agent
         env:
           # App token when present; GITHUB_TOKEN still works but cannot
@@ -112,3 +130,15 @@ jobs:
           OLLAMA_NUM_CTX: ${{ vars.OLLAMA_NUM_CTX }}
           RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
         run: npm run autofix
+
+      - name: Run the bounded issue autofix agent (highest-priority open issue)
+        if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_id == ''))
+        working-directory: tools/ci-agent
+        env:
+          CI_AGENT_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL_FIX }}
+          OLLAMA_NUM_CTX: ${{ vars.OLLAMA_NUM_CTX }}
+          ISSUE_NUMBER: ${{ inputs.issue }}
+        run: npm run autofix:issues

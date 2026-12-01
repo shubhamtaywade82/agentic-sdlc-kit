@@ -111,6 +111,13 @@ Every outbound text passes the PII detectors and `detectSecrets` before it leave
 PII detection is owned by `core/src/improvement`. Secret detection reuses `detectSecrets`, which gained an Anthropic key rule.
 
 ### 11. Issue-driven repair
+> **Revised 2026-12-01 (maintainer decision), for ci-agent's autofix.** The autofix works on any open
+> issue, whoever reported it, in priority order: priority label, then severity label, then oldest first.
+> A person merges every fix; the bot never merges. The path policy, the attempt cap and the exact-match
+> verification are unchanged. `auto-fix` no longer gates ci-agent's repair; it can still exclude an issue
+> from the queue (`wontfix`, `duplicate`, `invalid`, `question`, `blocked`, `no-auto-fix`). The `kit improve run`
+> design below still gates on the `auto-fix` label until it is decided separately.
+
 
 An issue is eligible only with the `auto-fix` label, applied by a user with write permission. This is checked through the API before any work starts. The bot never applies the label. The agent cannot declare its own work complete: completion means TDD evidence, a `kit verify` pass and a privacy-gate pass. Outside CI, unattended runs stay disabled until #49.
 

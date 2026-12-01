@@ -1,0 +1,252 @@
+// tools/ci-agent/test/issues.test.ts
+//
+// Offline tests for the two issue flows: review findings become issues (planning and rendering), and
+// autofix picks any reported issue in priority order (eligibility, ranking, attempt accounting).
+
+import { assert, assertEqual, type Registrar } from './harness.js';
+import {
+  REPAIR_ATTEMPT_CAP,
+  attemptMarker,
+  countAttempts,
+  eligibility,
+  fixBranchFor,
+  hasOpenFixPr,
+  priorityRank,
+  rankIssues,
+} from '../src/issues/repair.js';
+import {
+  findingKey,
+  keyFromFindingBody,
+  planFindingIssues,
+  renderFindingIssue,
+} from '../src/issues/findings.js';
+import type { RepoIssue } from '../src/github.js';
+import { setTransport } from '../src/github.js';
+import { withEnv } from './harness.js';
+import { findingKey as keyOf, openFindingIssues } from '../src/issues/findings.js';
+import type { ReviewResult } from '../src/schemas.js';
+
+type Finding = ReviewResult['findings'][number];
+
+const issue = (overrides: Partial<RepoIssue>): RepoIssue => ({
+  number: 1,
+  title: 'A reported bug',
+  body: 'Steps to reproduce.',
+  state: 'open',
+  labels: [],
+  html_url: 'https://example.invalid/issues/1',
+  created_at: '2026-12-01T00:00:00Z',
+  ...overrides,
+});
+
+const finding = (overrides: Partial<Finding>): Finding => ({
+  kind: 'must-fix',
+  severity: 'high',
+  file: 'packages/core/src/a.ts',
+  line: 10,
+  title: 'Unchecked result',
+  detail: 'The result of parse() is used without a check.',
+  ...overrides,
+});
+
+export function register(t: Registrar): void {
+  // ---- autofix: which issue to pick -------------------------------------------------------
+
+  t('repair: priority labels order issues, then severity labels, then unlabelled last', () => {
+    assertEqual(priorityRank(['priority:p0']), 0, 'p0');
+    assertEqual(priorityRank(['bug', 'priority:p2']), 2, 'p2 among other labels');
+    assertEqual(priorityRank(['severity:high']), 1, 'severity mapped when no priority');
+    assertEqual(priorityRank(['priority:p1', 'severity:low']), 1, 'priority wins over severity');
+    assertEqual(priorityRank([]), 4, 'unlabelled ranks last');
+  });
+
+  t('repair: ranking is priority, then oldest first, then number', () => {
+    const ranked = rankIssues([
+      issue({ number: 9, labels: [], created_at: '2026-01-01T00:00:00Z' }),
+      issue({ number: 5, labels: ['priority:p1'], created_at: '2026-03-01T00:00:00Z' }),
+      issue({ number: 3, labels: ['priority:p1'], created_at: '2026-02-01T00:00:00Z' }),
+      issue({ number: 7, labels: ['priority:p0'], created_at: '2026-04-01T00:00:00Z' }),
+    ]);
+    assertEqual(
+      ranked.map((i) => i.number),
+      [7, 3, 5, 9],
+      'p0, then older p1, then newer p1, then unlabelled',
+    );
+  });
+
+  t('repair: a maintainer-free issue is eligible; the kit will not touch an excluded one', () => {
+    assertEqual(
+      eligibility(issue({ labels: [] }), { attempts: 0, openFixPr: false }).ok,
+      true,
+      'reported by anyone',
+    );
+    for (const label of ['wontfix', 'duplicate', 'invalid', 'question', 'blocked', 'no-auto-fix']) {
+      assertEqual(
+        eligibility(issue({ labels: [label] }), { attempts: 0, openFixPr: false }).ok,
+        false,
+        label,
+      );
+    }
+  });
+
+  t('repair: an issue stops after the attempt cap, or while its fix PR is open', () => {
+    assertEqual(REPAIR_ATTEMPT_CAP, 2, 'cap is two');
+    assertEqual(eligibility(issue({}), { attempts: 2, openFixPr: false }).ok, false, 'cap reached');
+    assertEqual(
+      eligibility(issue({}), { attempts: 1, openFixPr: true }).ok,
+      false,
+      'fix PR already open',
+    );
+    assertEqual(
+      eligibility(issue({}), { attempts: 1, openFixPr: false }).ok,
+      true,
+      'one attempt used, none open',
+    );
+  });
+
+  t("repair: attempts are counted from this kit's markers only, for this issue only", () => {
+    const comments = [
+      attemptMarker(4, 1, 'no-patch'),
+      'Please look at this too.',
+      attemptMarker(4, 2, 'pr'),
+      attemptMarker(40, 1, 'pr'),
+    ];
+    assertEqual(countAttempts(4, comments), 2, 'two attempts on issue 4');
+    assertEqual(countAttempts(40, comments), 1, 'issue 40 counted separately');
+    assertEqual(countAttempts(5, comments), 0, 'no attempts yet');
+  });
+
+  t('repair: fix branches are unique per attempt, and an open one is detected per issue', () => {
+    assertEqual(fixBranchFor(12, 2), 'ai-autofix/issue-12-attempt-2', 'branch name');
+    assert(hasOpenFixPr(12, ['ai-autofix/issue-12-attempt-1']), 'open branch found');
+    assert(!hasOpenFixPr(1, ['ai-autofix/issue-12-attempt-1']), 'issue 1 does not match issue 12');
+    assert(!hasOpenFixPr(12, ['feature/x']), 'unrelated branch ignored');
+  });
+
+  // ---- review: which findings become issues -----------------------------------------------
+
+  t('findings: the key is stable across case and spacing, and differs per file', () => {
+    assertEqual(
+      findingKey('a.ts', 'Unchecked result'),
+      findingKey('a.ts', '  unchecked   RESULT '),
+      'normalised title',
+    );
+    assert(findingKey('a.ts', 'x') !== findingKey('b.ts', 'x'), 'per file');
+    assert(/^[0-9a-f]{16}$/.test(findingKey('a.ts', 'x')), '16 hex characters');
+  });
+
+  t('findings: only must-fix findings become issues, most severe first, capped', () => {
+    const findings = [
+      finding({ kind: 'advice', severity: 'critical', title: 'design' }),
+      finding({ kind: 'must-fix', severity: 'medium', title: 'medium one' }),
+      finding({ kind: 'must-fix', severity: 'critical', title: 'critical one' }),
+      finding({ kind: 'must-fix', severity: 'high', title: 'high one' }),
+      finding({ kind: 'must-fix', severity: 'low', title: 'low one' }),
+    ];
+    const plan = planFindingIssues(findings, new Set(), 2);
+    assertEqual(
+      plan.create.map((c) => c.finding.title),
+      ['critical one', 'high one'],
+      'top two must-fix',
+    );
+    assertEqual(plan.skipped, 2, 'the rest are counted, not dropped silently');
+  });
+
+  t(
+    'findings: a finding whose key already has an issue (open or closed) is not filed again',
+    () => {
+      const f = finding({ title: 'Unchecked result' });
+      const existing = new Set([findingKey(f.file, f.title)]);
+      assertEqual(planFindingIssues([f], existing, 3).create.length, 0, 'no duplicate');
+    },
+  );
+
+  t('findings: the rendered issue carries the key, a priority and the PR it came from', () => {
+    const f = finding({ severity: 'critical' });
+    const rendered = renderFindingIssue({
+      finding: f,
+      prNumber: 42,
+      prTitle: 'feat: x',
+      headSha: 'abc1234',
+      kind: 'correctness',
+    });
+    assertEqual(
+      keyFromFindingBody(rendered.body),
+      findingKey(f.file, f.title),
+      'marker round-trips',
+    );
+    assert(rendered.labels.includes('ai-review-finding'), 'finding label');
+    assert(rendered.labels.includes('priority:p0'), 'critical maps to p0');
+    assert(rendered.body.includes('#42'), 'links the PR');
+    assert(rendered.body.includes(`packages/core/src/a.ts`), 'names the file');
+    assert(!rendered.labels.includes('auto-fix'), 'the review never applies auto-fix');
+  });
+
+  t(
+    'findings io: files only the new must-fix findings, reading existing keys from GitHub first',
+    async () => {
+      const existing = findingKey('packages/core/src/a.ts', 'Existing finding');
+      const created: Array<{ title: string; labels: string[]; body: string }> = [];
+      const transport = async (url: string, init: RequestInit): Promise<Response> => {
+        const method = init.method ?? 'GET';
+        if (method === 'GET' && url.includes('/issues?')) {
+          return new Response(
+            JSON.stringify([
+              {
+                number: 3,
+                title: 'old',
+                body: `x\n<!-- ci-agent-finding key=${existing} -->`,
+                state: 'closed',
+                labels: [],
+                html_url: 'u',
+                created_at: '2026-01-01T00:00:00Z',
+              },
+            ]),
+            { status: 200 },
+          );
+        }
+        if (method === 'POST' && url.endsWith('/labels'))
+          return new Response('{}', { status: 201 });
+        if (method === 'POST' && url.endsWith('/issues')) {
+          const payload = JSON.parse(String(init.body)) as {
+            title: string;
+            labels: string[];
+            body: string;
+          };
+          created.push(payload);
+          return new Response(JSON.stringify({ number: 80 + created.length, html_url: 'u' }), {
+            status: 201,
+          });
+        }
+        return new Response('{}', { status: 404 });
+      };
+      setTransport(transport);
+      try {
+        await withEnv({ GITHUB_REPOSITORY: 'owner/name', GITHUB_TOKEN: 'test-token' }, async () => {
+          const result = await openFindingIssues({
+            findings: [
+              finding({ title: 'Existing finding' }),
+              finding({ title: 'New finding', severity: 'critical' }),
+              finding({ kind: 'advice', title: 'Not a must-fix' }),
+            ],
+            prNumber: 9,
+            prTitle: 'feat: x',
+            headSha: 'abcdef1234',
+            kind: 'correctness',
+          });
+          assertEqual(result.created, 1, 'only the new must-fix is filed');
+          assertEqual(created.length, 1, 'one issue POSTed');
+          assertEqual(created[0]?.title, '[ai-review] New finding', 'title');
+          assert(created[0]?.labels.includes('priority:p0') === true, 'critical maps to p0');
+          assert(
+            created[0]?.body.includes(`key=${keyOf('packages/core/src/a.ts', 'New finding')}`) ===
+              true,
+            'carries its key',
+          );
+        });
+      } finally {
+        setTransport(null);
+      }
+    },
+  );
+}

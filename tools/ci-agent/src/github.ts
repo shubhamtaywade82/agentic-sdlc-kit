@@ -331,3 +331,118 @@ export async function createBranchRef(branch: string, sha: string): Promise<void
     body: JSON.stringify({ ref: `refs/heads/${branch}`, sha }),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Issues, comments and branch lookups (the issue pipeline)
+// ---------------------------------------------------------------------------
+
+export interface RepoIssue {
+  readonly number: number;
+  readonly title: string;
+  readonly body: string;
+  readonly state: 'open' | 'closed';
+  readonly labels: readonly string[];
+  readonly html_url: string;
+  readonly created_at: string;
+}
+
+interface RawIssue {
+  readonly number: number;
+  readonly title: string;
+  readonly body: string | null;
+  readonly state: string;
+  readonly labels: ReadonlyArray<{ name: string } | string>;
+  readonly html_url: string;
+  readonly created_at: string;
+  readonly pull_request?: unknown;
+}
+
+function toRepoIssue(raw: RawIssue): RepoIssue {
+  return {
+    number: raw.number,
+    title: raw.title,
+    body: raw.body ?? '',
+    state: raw.state === 'closed' ? 'closed' : 'open',
+    labels: raw.labels.map((l) => (typeof l === 'string' ? l : l.name)),
+    html_url: raw.html_url,
+    created_at: raw.created_at,
+  };
+}
+
+/** Issues (not pull requests) in the repository, all pages, optionally filtered by one label. */
+export async function listRepoIssues(state: 'open' | 'closed' | 'all', label?: string): Promise<RepoIssue[]> {
+  const out: RepoIssue[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const labelQuery = label === undefined ? '' : `&labels=${encodeURIComponent(label)}`;
+    const batch = await ghJson<RawIssue[]>(`${repoPath()}/issues?state=${state}${labelQuery}&per_page=100&page=${page}`);
+    for (const raw of batch) if (raw.pull_request === undefined) out.push(toRepoIssue(raw));
+    if (batch.length < 100) break;
+  }
+  return out;
+}
+
+export async function createRepoIssue(input: {
+  readonly title: string;
+  readonly body: string;
+  readonly labels: readonly string[];
+}): Promise<{ readonly number: number; readonly html_url: string }> {
+  return ghJson<{ number: number; html_url: string }>(`${repoPath()}/issues`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: input.title, body: input.body, labels: [...input.labels] }),
+  });
+}
+
+/** Bodies of every comment on an issue (first page of 100, which is enough for the attempt markers). */
+export async function listIssueCommentBodies(issueNumber: number): Promise<string[]> {
+  const comments = await ghJson<Array<{ body: string | null }>>(
+    `${repoPath()}/issues/${issueNumber}/comments?per_page=100`,
+  );
+  return comments.map((c) => c.body ?? '');
+}
+
+export async function createIssueComment(issueNumber: number, body: string): Promise<void> {
+  await ghJson(`${repoPath()}/issues/${issueNumber}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body }),
+  });
+}
+
+export async function getDefaultBranchName(): Promise<string> {
+  const repo = await ghJson<{ default_branch: string }>(repoPath());
+  return repo.default_branch;
+}
+
+export async function getBranchHeadSha(branch: string): Promise<string> {
+  const ref = await ghJson<{ object: { sha: string } }>(`${repoPath()}/git/ref/heads/${encodeURIComponent(branch)}`);
+  return ref.object.sha;
+}
+
+/** Head branch names of every open pull request, so a repair does not stack a second PR on an open one. */
+export async function listOpenPullRequestHeads(): Promise<string[]> {
+  const out: string[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const batch = await ghJson<Array<{ head: { ref: string } }>>(
+      `${repoPath()}/pulls?state=open&per_page=100&page=${page}`,
+    );
+    for (const pr of batch) out.push(pr.head.ref);
+    if (batch.length < 100) break;
+  }
+  return out;
+}
+
+/** Creates a label if it does not exist. An existing label (422) is not an error. */
+export async function ensureLabel(name: string, color = 'ededed'): Promise<void> {
+  try {
+    await ghJson(`${repoPath()}/labels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, color }),
+    });
+  } catch (err) {
+    if (err instanceof GitHubError && err.status === 422) return;
+    throw err;
+  }
+}
+

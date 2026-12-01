@@ -41,6 +41,6 @@
     "@agentic-sdlc-kit/testing": "workspace:*",
     "@types/node": "^26.6.11",
     "typescript": "^6.0.3",
-    "vitest": "^2.0.0"
+    "vitest": "^5.1.2"
   }
 }

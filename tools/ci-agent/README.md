@@ -232,7 +232,7 @@ files and migrations, and any path outside the allow list (`AI_AUTOFIX_ALLOW_PAT
 **Gates, all of which must hold before a push:** the PR is open, not a draft, from this repository, and not the
 default branch; it has no `no-auto-fix` label; the head has not moved since the review read it; the head commit is
 not itself an automatic fix; fewer than `AI_AUTOFIX_MAX_COMMITS` automatic commits exist on the PR (default 2); no
-person has ever approved the PR, including an approval later withdrawn (a push could dismiss an approval); there are at most 5 files and 120 KB of change; the
+no person review on the PR is still in the APPROVED state (a push can dismiss a standing approval, so one blocks the push; a review GitHub has dismissed no longer counts, because nothing is left to dismiss); there are at most 5 files and 120 KB of change; the
 App token is present; and every file is a plain 100644 file.
 
 **How it pushes:** one commit whose message carries `ci-agent-autofix: head=<sha>`, parented on the reviewed head,

@@ -28,6 +28,8 @@ interface FakeOptions {
   readonly approvedByHuman?: boolean;
   /** Approved from the second read of the reviews on, so the approval lands after the gate has passed. */
   readonly approvedAfterFirstRead?: boolean;
+  /** The state of that approval. GitHub moves a dismissed review to DISMISSED. */
+  readonly approvalState?: string;
   readonly currentHead?: string;
   readonly original?: string;
   readonly headRepo?: string;
@@ -73,7 +75,8 @@ function fakeGitHub(options: FakeOptions = {}): {
       const approved =
         options.approvedByHuman === true ||
         (options.approvedAfterFirstRead === true && reviewReads > 1);
-      return json(200, approved ? [{ state: 'APPROVED', user: { type: 'User' } }] : []);
+      const state = options.approvalState ?? 'APPROVED';
+      return json(200, approved ? [{ state, user: { type: 'User' } }] : []);
     }
     if (method === 'GET' && p === `${repo}/pulls/7/commits`)
       return json(200, [{ commit: { message: 'feat: x' } }]);
@@ -192,6 +195,16 @@ export function register(t: Registrar): void {
     );
     assert(!fake.calls.some((c) => c.path.includes('/git/commits/')), 'no commit was read');
     assertEqual(fake.calls.filter((c) => c.method !== 'GET').length, 0, 'no write at all');
+  });
+
+  t('autofix run: a dismissed approval does not block, because nothing is left to dismiss', async () => {
+    const fake = fakeGitHub({ approvedByHuman: true, approvalState: 'DISMISSED' });
+    const outcome = await withFake(fake, () => runAutoFix(REQUEST(), SETTINGS));
+    assertEqual(outcome.pushed, true, 'pushed');
+    assert(
+      !outcome.reasons.some((r) => r.includes('approved')),
+      'no approval reason is reported',
+    );
   });
 
   t('autofix run: a human approval stops the push before any write', async () => {

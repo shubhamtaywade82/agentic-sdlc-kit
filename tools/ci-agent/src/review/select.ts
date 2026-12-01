@@ -11,7 +11,7 @@ import type { ReviewKind } from './request.js';
 export type FileClass = 'source' | 'test' | 'config' | 'docs' | 'generated';
 
 const GENERATED = [
-  /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|go\.sum|[^/]*\.lock)$/,
+  /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|go(\.work)?\.sum|[^/]*\.lock)$/,
   /(^|\/)(dist|build|coverage)\//,
   /\.min\.[cm]?js$/,
   /\.snap$/,

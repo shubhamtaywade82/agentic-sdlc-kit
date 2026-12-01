@@ -94,6 +94,8 @@ export function register(t: Registrar): void {
   });
   t('select: go.sum is generated, and Go, Python and Ruby test files are tests', () => {
     assertEqual(classifyPath('go.sum'), 'generated', 'go.sum');
+    assertEqual(classifyPath('go.work.sum'), 'generated', 'go.work.sum');
+    assertEqual(classifyPath('tools/go.work.sum'), 'generated', 'go.work.sum in a subdirectory');
     assertEqual(classifyPath('internal/pkg/server_test.go'), 'test', 'Go test file');
     assertEqual(classifyPath('src/test_parser.py'), 'test', 'Python test_ prefix');
     assertEqual(classifyPath('spec/models/user_spec.rb'), 'test', 'Ruby spec');

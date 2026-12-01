@@ -81,6 +81,32 @@ export function applyEdits(proposal: FixProposal, candidates: readonly Candidate
   return { applied, rejected: rejections, folded };
 }
 
+export interface PinnedEdits extends AppliedEdits {
+  /** The default-branch head the fix commit sits on. Every candidate was read at this sha. */
+  readonly baseSha: string;
+}
+
+export interface HeadTransport {
+  readonly head: () => Promise<string>;
+  readonly read: (path: string, sha: string) => Promise<string | null>;
+}
+
+/**
+ * Verifies a proposal against the head the commit will be parented on, not against the snapshot the
+ * model saw. The parent, the candidate contents and the exact-match check all come from one sha. A
+ * default-branch change to a candidate file is therefore kept, and an edit that change invalidates is
+ * refused. Reading the snapshot again after the model call would let the commit revert that change.
+ */
+export async function applyEditsAtHead(
+  proposal: FixProposal,
+  paths: readonly string[],
+  transport: HeadTransport,
+): Promise<PinnedEdits> {
+  const baseSha = await transport.head();
+  const candidates = await selectCandidates(paths, (path) => transport.read(path, baseSha));
+  return { baseSha, ...applyEdits(proposal, candidates) };
+}
+
 /**
  * Last check before a tree is written. Any path that would fail policy aborts
  * the run, so nothing partial reaches GitHub.

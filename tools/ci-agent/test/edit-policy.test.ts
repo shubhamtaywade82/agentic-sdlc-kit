@@ -7,6 +7,7 @@
 import { assert, assertEqual, assertThrows, type Registrar } from './harness.js';
 import {
   applyEdits,
+  applyEditsAtHead,
   assertPatchablePaths,
   selectCandidates,
   type CandidateFile,
@@ -101,5 +102,56 @@ export function register(t: Registrar): void {
 
   t('edit-policy: the pre-commit assertion passes canonical source paths', () => {
     assertPatchablePaths([FILE, 'packages/cli/src/deep/y.ts']);
+  });
+
+  t('edit-policy: pinned to the head, an upstream change to a candidate is kept', async () => {
+    const reads: Array<[string, string]> = [];
+    // Line 1 changed on the default branch after the snapshot the model saw.
+    const upstream = 'const a = 0;\nconst b = 2;\n';
+    const result = await applyEditsAtHead(
+      proposal([
+        { path: FILE, explanation: 'b', oldString: 'const b = 2;', newString: 'const b = 8;' },
+      ]),
+      [FILE],
+      {
+        head: async () => 'head-sha',
+        read: async (path, sha) => {
+          reads.push([path, sha]);
+          return path === FILE ? upstream : null;
+        },
+      },
+    );
+    assertEqual(result.baseSha, 'head-sha', 'the commit parent is the head');
+    assertEqual(reads, [[FILE, 'head-sha']], 'every candidate read at that same sha');
+    assertEqual(result.folded.get(FILE), 'const a = 0;\nconst b = 8;\n', 'upstream line kept');
+  });
+
+  t('edit-policy: pinned to the head, an edit whose text moved upstream is refused', async () => {
+    const result = await applyEditsAtHead(
+      proposal([
+        { path: FILE, explanation: 'b', oldString: 'const b = 2;', newString: 'const b = 8;' },
+      ]),
+      [FILE],
+      { head: async () => 'head-sha', read: async () => 'const b = 5;\n' },
+    );
+    assertEqual(result.applied.length, 0, 'stale edit not applied');
+    assertEqual(
+      result.rejected[0]?.reason,
+      'oldString not found in the file (stale proposal)',
+      'refused with the stale-proposal reason',
+    );
+    assertEqual(result.folded.size, 0, 'nothing to commit');
+  });
+
+  t('edit-policy: pinned to the head, a candidate deleted upstream is refused', async () => {
+    const result = await applyEditsAtHead(
+      proposal([
+        { path: FILE, explanation: 'b', oldString: 'const b = 2;', newString: 'const b = 8;' },
+      ]),
+      [FILE],
+      { head: async () => 'head-sha', read: async () => null },
+    );
+    assertEqual(result.applied.length, 0, 'nothing applied to a missing file');
+    assertEqual(result.folded.size, 0, 'nothing to commit');
   });
 }

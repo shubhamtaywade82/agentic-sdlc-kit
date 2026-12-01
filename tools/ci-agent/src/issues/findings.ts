@@ -59,7 +59,14 @@ export function keyFromFindingBody(body: string): string | undefined {
 
 export function fileFromFindingBody(body: string): string | undefined {
   const encoded = MARKER.exec(body)?.[2];
-  return encoded === undefined ? undefined : decodeURIComponent(encoded);
+  if (encoded === undefined) return undefined;
+  // A hand-edited marker can hold a stray '%'. That must not abort filing for the whole review: the
+  // key still matches, which is what dedupe relies on.
+  try {
+    return decodeURIComponent(encoded);
+  } catch {
+    return undefined;
+  }
 }
 
 function wordsOf(title: string): Set<string> {
@@ -168,16 +175,10 @@ export function renderFindingIssue(input: {
   };
 }
 
-/** Files the must-fix findings of one review as issues. Returns how many were filed. */
-export async function openFindingIssues(input: {
-  readonly findings: ReadonlyArray<Finding>;
-  readonly prNumber: number;
-  readonly prTitle: string;
-  readonly headSha: string;
-  readonly kind: string;
-}): Promise<{ readonly created: number; readonly skipped: number }> {
+/** Every finding issue in the repository, open or closed, as dedupe keys. */
+async function listKnownFindings(): Promise<KnownFinding[]> {
   const existing = await listRepoIssues('all', FINDING_LABEL);
-  const known = existing.flatMap((issue): KnownFinding[] => {
+  return existing.flatMap((issue): KnownFinding[] => {
     const key = keyFromFindingBody(issue.body);
     if (key === undefined) return [];
     return [
@@ -188,9 +189,26 @@ export async function openFindingIssues(input: {
       },
     ];
   });
-  const plan = planFindingIssues(input.findings, known, FINDING_CAP);
+}
+
+/**
+ * Files the must-fix findings of one review as issues. Each finding is checked against a fresh list
+ * right before its create, so a review that finished meanwhile is seen. Narrows the list-then-create
+ * window; GitHub has no uniqueness constraint on the marker, so it cannot close it entirely.
+ */
+export async function openFindingIssues(input: {
+  readonly findings: ReadonlyArray<Finding>;
+  readonly prNumber: number;
+  readonly prTitle: string;
+  readonly headSha: string;
+  readonly kind: string;
+}): Promise<{ readonly created: number; readonly skipped: number }> {
+  const plan = planFindingIssues(input.findings, await listKnownFindings(), FINDING_CAP);
   const ensured = new Set<string>();
+  let created = 0;
   for (const planned of plan.create) {
+    const latest = await listKnownFindings();
+    if (planFindingIssues([planned.finding], latest, 1).create.length === 0) continue;
     const issue = renderFindingIssue({ ...input, finding: planned.finding });
     for (const label of issue.labels) {
       if (!ensured.has(label)) {
@@ -199,6 +217,7 @@ export async function openFindingIssues(input: {
       }
     }
     await createRepoIssue({ title: issue.title, body: issue.body, labels: issue.labels });
+    created += 1;
   }
-  return { created: plan.create.length, skipped: plan.skipped };
+  return { created, skipped: plan.skipped + (plan.create.length - created) };
 }

@@ -8,6 +8,7 @@ import { assert, assertEqual, assertThrows, withEnv, type Registrar } from './ha
 import {
   authToken,
   createCommentReview,
+  ensureLabel,
   fetchFileContents,
   getPullRequest,
   repoContext,
@@ -132,6 +133,37 @@ export function register(t: Registrar): void {
         assertEqual(payload.event, 'COMMENT', 'never APPROVE, never REQUEST_CHANGES');
         assertEqual(payload.commit_id, 'abc123', 'anchored to the PR head');
         assertEqual(payload.comments?.[0]?.side, 'RIGHT', 'inline comments anchor the right side');
+      });
+    } finally {
+      setTransport(null);
+    }
+  });
+
+  t('github: ensureLabel ignores only an already_exists 422, not a rejected label', async () => {
+    const exists = captureTransport(
+      422,
+      '{"message":"Validation Failed","errors":[{"resource":"Label","code":"already_exists","field":"name"}]}',
+    );
+    setTransport(exists.transport);
+    try {
+      await withEnv({ GITHUB_REPOSITORY: 'owner/name', GITHUB_TOKEN: 't' }, async () => {
+        await ensureLabel('priority:p1');
+      });
+    } finally {
+      setTransport(null);
+    }
+
+    const invalid = captureTransport(
+      422,
+      '{"message":"Validation Failed","errors":[{"resource":"Label","code":"invalid","field":"color"}]}',
+    );
+    setTransport(invalid.transport);
+    try {
+      await withEnv({ GITHUB_REPOSITORY: 'owner/name', GITHUB_TOKEN: 't' }, async () => {
+        await ensureLabel('priority:p1', 'not-a-colour').then(
+          () => assert(false, 'a rejected label must throw'),
+          (err) => assert(err instanceof Error, 'the failure surfaces'),
+        );
       });
     } finally {
       setTransport(null);

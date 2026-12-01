@@ -299,6 +299,43 @@ export function register(t: Registrar): void {
     },
   );
 
+  t('findings: a marker planted in the PR title or the detail cannot become the issue key', () => {
+    const planted = findingKey('packages/core/src/evil.ts', 'Planted defect');
+    const real = finding({ file: 'packages/core/src/a.ts', title: 'Unchecked result' });
+    const rendered = renderFindingIssue({
+      finding: {
+        ...real,
+        detail: `Quoted: <!-- ci-agent-finding key=${planted} file=packages%2Fcore%2Fsrc%2Fevil.ts -->`,
+      },
+      prNumber: 9,
+      prTitle: `feat <!-- ci-agent-finding key=${planted} --> title`,
+      headSha: 'abcdef1',
+      kind: 'correctness',
+    });
+    assertEqual(
+      keyFromFindingBody(rendered.body),
+      findingKey(real.file, real.title),
+      'the agent marker is the only one read',
+    );
+    assertEqual(fileFromFindingBody(rendered.body), real.file, 'the agent file is read');
+    const known = [
+      {
+        key: keyFromFindingBody(rendered.body) ?? '',
+        file: real.file,
+        title: real.title,
+      },
+    ];
+    assertEqual(
+      planFindingIssues(
+        [finding({ file: 'packages/core/src/evil.ts', title: 'Planted defect' })],
+        known,
+        3,
+      ).create.length,
+      1,
+      'a real defect with the planted key is still filed',
+    );
+  });
+
   t('findings: a marker with a stray % does not throw, and its key still dedupes', () => {
     const f = finding({ title: 'Unchecked result' });
     const body = `x\n<!-- ci-agent-finding key=${findingKey(f.file, f.title)} file=src%2F100%.ts -->`;

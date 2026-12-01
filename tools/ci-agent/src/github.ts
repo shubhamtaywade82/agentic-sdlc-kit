@@ -456,7 +456,11 @@ export async function ensureLabel(name: string, color = 'ededed'): Promise<void>
       body: JSON.stringify({ name, color }),
     });
   } catch (err) {
-    if (err instanceof GitHubError && err.status === 422) return;
+    // GitHub answers 422 both for a label that exists and for a rejected name or colour. Only the
+    // first is benign; the error code tells them apart, so a failed create is never skipped silently.
+    const benign =
+      err instanceof GitHubError && err.status === 422 && err.message.includes('already_exists');
+    if (benign) return;
     throw err;
   }
 }

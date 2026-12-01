@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@agentic-sdlc-kit/mod-sdk": "workspace:*",
-    "typescript": "^5.5.0",
+    "typescript": "^6.0.3",
     "vitest": "^2.0.0"
   }
 }

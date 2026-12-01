@@ -472,7 +472,9 @@ export async function listOpenPullRequestHeads(): Promise<string[]> {
       `${repoPath()}/pulls?state=open&per_page=100&page=${page}`,
     );
     for (const pr of batch) {
-      if (pr.head.repo?.full_name === `${owner}/${repo}`) out.push(pr.head.ref);
+      // Owner and repository names are case-insensitive on GitHub, so the comparison is too.
+      const same = pr.head.repo?.full_name?.toLowerCase() === `${owner}/${repo}`.toLowerCase();
+      if (same) out.push(pr.head.ref);
     }
     if (batch.length < 100) break;
   }
@@ -489,9 +491,16 @@ export async function tokenIsUser(): Promise<boolean> {
     const user = await ghJson<{ type?: string }>('/user');
     return user.type === 'User';
   } catch (err) {
-    // An installation token is refused /user with a permission response. Any other failure is unknown, so it is
-    // rethrown: a transient error must never read as "not a person" and let a repair past the attempt cap.
-    if (err instanceof GitHubError && (err.status === 403 || err.status === 404)) return false;
+    // An installation token is refused /user with this permission message. Anything else (a rate limit, a user
+    // token denied profile access, a transient failure) is unknown, so it is rethrown: none of it may read as
+    // "not a person" and let a repair past the attempt cap.
+    if (
+      err instanceof GitHubError &&
+      err.status === 403 &&
+      err.message.includes('Resource not accessible by integration')
+    ) {
+      return false;
+    }
     throw err;
   }
 }

@@ -7,7 +7,7 @@
 
 import type { RepoIssue } from '../github.js';
 
-/** Attempts per issue, counted from this agent's own outcome markers on the issue. */
+/** Attempts per issue, counted from this agent's own attempt markers on the issue. */
 export const REPAIR_ATTEMPT_CAP = 2;
 
 /** Labels a maintainer puts on an issue to take it out of autofix's queue. */
@@ -63,18 +63,28 @@ export function eligibility(
   return { ok: true };
 }
 
-export function fixBranchFor(issueNumber: number, attempt: number): string {
-  return `ai-autofix/issue-${issueNumber}-attempt-${attempt}`;
+/**
+ * A fix branch unique to one run. A branch left by a run that died must never block a later attempt,
+ * so the name carries the run id, and the attempt number only orders the attempts.
+ */
+export function fixBranchFor(issueNumber: number, attempt: number, unique: string): string {
+  return `ai-autofix/issue-${issueNumber}-attempt-${attempt}-${unique}`;
 }
 
 export function hasOpenFixPr(issueNumber: number, openHeadRefs: ReadonlyArray<string>): boolean {
   return openHeadRefs.some((ref) => ref.startsWith(`ai-autofix/issue-${issueNumber}-`));
 }
 
+export type AttemptOutcome = 'started' | 'pr' | 'no-patch' | 'error';
+
+/**
+ * Written as soon as an attempt starts, and updated with its outcome. A run that dies, or times out,
+ * before it finishes still leaves a 'started' marker, so the attempt counts toward the cap.
+ */
 export function attemptMarker(
   issueNumber: number,
   attempt: number,
-  outcome: 'pr' | 'no-patch' | 'error',
+  outcome: AttemptOutcome,
 ): string {
   return `<!-- ai-autofix issue=${issueNumber} attempt=${attempt} outcome=${outcome} -->`;
 }

@@ -393,17 +393,32 @@ export async function createRepoIssue(input: {
   });
 }
 
-/** Bodies of every comment on an issue (first page of 100, which is enough for the attempt markers). */
+/** Bodies of every comment on an issue, all pages, so the newest attempt markers are never missed. */
 export async function listIssueCommentBodies(issueNumber: number): Promise<string[]> {
-  const comments = await ghJson<Array<{ body: string | null }>>(
-    `${repoPath()}/issues/${issueNumber}/comments?per_page=100`,
-  );
-  return comments.map((c) => c.body ?? '');
+  const out: string[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const batch = await ghJson<Array<{ body: string | null }>>(
+      `${repoPath()}/issues/${issueNumber}/comments?per_page=100&page=${page}`,
+    );
+    for (const c of batch) out.push(c.body ?? '');
+    if (batch.length < 100) break;
+  }
+  return out;
 }
 
-export async function createIssueComment(issueNumber: number, body: string): Promise<void> {
-  await ghJson(`${repoPath()}/issues/${issueNumber}/comments`, {
+/** Posts a comment and returns its id, so the same comment can be updated when the attempt ends. */
+export async function createIssueComment(issueNumber: number, body: string): Promise<number> {
+  const comment = await ghJson<{ id: number }>(`${repoPath()}/issues/${issueNumber}/comments`, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body }),
+  });
+  return comment.id;
+}
+
+export async function updateIssueComment(commentId: number, body: string): Promise<void> {
+  await ghJson(`${repoPath()}/issues/comments/${commentId}`, {
+    method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ body }),
   });

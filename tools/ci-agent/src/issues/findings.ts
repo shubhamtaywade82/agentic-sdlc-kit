@@ -1,9 +1,10 @@
 // tools/ci-agent/src/issues/findings.ts
 //
 // Review findings that need addressing later become issues, so autofix (and a person) can pick them
-// up. Only must-fix findings are filed; suggestions, questions and advice stay as PR comments. The
-// key is derived from the file and the title, so a finding that persists across pushes is filed once,
-// and a closed issue is never reopened.
+// up. Only must-fix findings are filed; suggestions, questions and advice stay as PR comments. A
+// finding keeps one issue: the key is the file and the title, and a near-identical title on the same
+// file counts as the same finding, since the model rewords a defect between pushes. A closed issue is
+// never reopened.
 
 import { createHash } from 'node:crypto';
 import { createRepoIssue, ensureLabel, listRepoIssues } from '../github.js';
@@ -13,7 +14,24 @@ type Finding = ReviewResult['findings'][number];
 
 export const FINDING_LABEL = 'ai-review-finding';
 export const FINDING_CAP = 3;
-const MARKER = /<!-- ci-agent-finding key=([0-9a-f]{16}) -->/;
+const MARKER = /<!-- ci-agent-finding key=([0-9a-f]{16})(?: file=(\S*))? -->/;
+/** Titles on the same file that share at least this much of their words are one finding. */
+const SIMILAR = 0.5;
+const STOPWORDS: ReadonlySet<string> = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'not',
+  'from',
+  'that',
+  'this',
+  'are',
+  'was',
+  'but',
+  'into',
+  'when',
+]);
 
 const PRIORITY: Readonly<Record<Severity, string>> = {
   critical: 'p0',
@@ -39,15 +57,47 @@ export function keyFromFindingBody(body: string): string | undefined {
   return MARKER.exec(body)?.[1];
 }
 
+export function fileFromFindingBody(body: string): string | undefined {
+  const encoded = MARKER.exec(body)?.[2];
+  return encoded === undefined ? undefined : decodeURIComponent(encoded);
+}
+
+function wordsOf(title: string): Set<string> {
+  const words = title
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+  return new Set(words);
+}
+
+/** Share of words two titles have in common (Jaccard), from 0 to 1. */
+export function titleSimilarity(a: string, b: string): number {
+  const wa = wordsOf(a);
+  const wb = wordsOf(b);
+  if (wa.size === 0 || wb.size === 0) return 0;
+  const shared = [...wa].filter((w) => wb.has(w)).length;
+  return shared / (wa.size + wb.size - shared);
+}
+
+/** A finding this repository already has an issue for, open or closed. */
+export interface KnownFinding {
+  readonly key: string;
+  readonly file: string;
+  readonly title: string;
+}
+
 export interface PlannedFinding {
   readonly key: string;
   readonly finding: Finding;
 }
 
-/** Which must-fix findings to file now: most severe first, skipping keys already filed, capped. */
+/**
+ * Which must-fix findings to file now: most severe first, capped. A finding is skipped when its key is
+ * already filed, or when a filed finding on the same file has nearly the same title.
+ */
 export function planFindingIssues(
   findings: ReadonlyArray<Finding>,
-  existingKeys: ReadonlySet<string>,
+  known: ReadonlyArray<KnownFinding>,
   cap: number,
 ): { readonly create: PlannedFinding[]; readonly skipped: number } {
   const mustFix = findings
@@ -57,7 +107,16 @@ export function planFindingIssues(
   let skipped = 0;
   for (const finding of mustFix) {
     const key = findingKey(finding.file, finding.title);
-    if (existingKeys.has(key) || create.some((c) => c.key === key) || create.length >= cap) {
+    const filed: KnownFinding[] = [
+      ...known,
+      ...create.map((c) => ({ key: c.key, file: c.finding.file, title: c.finding.title })),
+    ];
+    const duplicate = filed.some(
+      (k) =>
+        k.key === key ||
+        (k.file === finding.file && titleSimilarity(k.title, finding.title) >= SIMILAR),
+    );
+    if (duplicate || create.length >= cap) {
       skipped += 1;
       continue;
     }
@@ -98,7 +157,7 @@ export function renderFindingIssue(input: {
     '---',
     `Filed automatically from a must-fix review finding (severity ${finding.severity}). Autofix can pick this up by priority. A person merges any fix.`,
     '',
-    `<!-- ci-agent-finding key=${key} -->`,
+    `<!-- ci-agent-finding key=${key} file=${encodeURIComponent(finding.file)} -->`,
     '',
   ].join('\n');
   return {
@@ -118,8 +177,18 @@ export async function openFindingIssues(input: {
   readonly kind: string;
 }): Promise<{ readonly created: number; readonly skipped: number }> {
   const existing = await listRepoIssues('all', FINDING_LABEL);
-  const existingKeys = new Set(existing.flatMap((i) => keyFromFindingBody(i.body) ?? []));
-  const plan = planFindingIssues(input.findings, existingKeys, FINDING_CAP);
+  const known = existing.flatMap((issue): KnownFinding[] => {
+    const key = keyFromFindingBody(issue.body);
+    if (key === undefined) return [];
+    return [
+      {
+        key,
+        file: fileFromFindingBody(issue.body) ?? '',
+        title: issue.title.replace(/^\[ai-review\] /, ''),
+      },
+    ];
+  });
+  const plan = planFindingIssues(input.findings, known, FINDING_CAP);
   const ensured = new Set<string>();
   for (const planned of plan.create) {
     const issue = renderFindingIssue({ ...input, finding: planned.finding });

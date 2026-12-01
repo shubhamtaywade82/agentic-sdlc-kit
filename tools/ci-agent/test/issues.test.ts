@@ -14,6 +14,8 @@ import {
   neutraliseClosingKeywords,
   priorityRank,
   rankIssues,
+  repairCommitMessage,
+  repairPrBody,
 } from '../src/issues/repair.js';
 import {
   findingKey,
@@ -454,6 +456,38 @@ export function register(t: Registrar): void {
       neutraliseClosingKeywords('Resolved #3').includes('Re\u200bsolved #3'),
       'the keyword is broken and the reference stays readable',
     );
+  });
+
+  t('repair: a keyword glued to letters is broken when a reference follows it', () => {
+    assert(
+      neutraliseClosingKeywords('xfixes #12').includes('xfi​xes #12'),
+      'xfixes #12 is broken, as the policy in repair.ts says',
+    );
+  });
+
+  t('repair: the commit and PR text put our closing keyword after model text, and break model keywords', () => {
+    const commit = repairCommitMessage({
+      issueNumber: 5,
+      title: 'fix: handle null',
+      body: 'See #12 for the cause.',
+      footer: 'footer line',
+    });
+    assertEqual(commit.split('\n')[0], 'fix: handle null', 'the subject is the model title, unchanged');
+    assert(commit.indexOf('Fixes #5') > commit.indexOf('See #12'), 'our keyword follows the model body');
+
+    const pr = repairPrBody({
+      issueNumber: 5,
+      body: 'Closes the parser gap.',
+      edits: [{ path: 'packages/a/src/a.ts', explanation: 'Fixes #12 in the parser' }],
+      rejected: [{ path: 'packages/a/src/b.ts', reason: 'closes #9 is not allowed' }],
+      footer: 'footer line',
+    });
+    assert(!pr.includes('Fixes #12'), 'an edit explanation cannot close #12');
+    assert(pr.includes('Fi​xes #12 in the parser'), 'the explanation is broken and still readable');
+    assert(!pr.includes('closes #9'), 'a rejection reason cannot close #9');
+    const ours = pr.indexOf('Fixes #5');
+    assert(ours > pr.indexOf('Closes the parser gap'), 'our keyword follows the model body');
+    assert(ours < pr.indexOf('### Applied edits'), 'and precedes the applied edits');
   });
 
   t(

@@ -498,6 +498,8 @@ export async function listOpenPullRequestHeads(): Promise<string[]> {
 export async function tokenIsUser(): Promise<boolean> {
   try {
     const user = await ghJson<{ type?: string }>('/user');
+    // Logs the account type only, never the login: the run log is public.
+    console.log(`token check: /user answered with account type '${user.type ?? 'none'}'`);
     return user.type === 'User';
   } catch (err) {
     // An installation token is refused /user with this permission message. Anything else (a rate limit, a user
@@ -508,8 +510,11 @@ export async function tokenIsUser(): Promise<boolean> {
       err.status === 403 &&
       err.message.includes('Resource not accessible by integration')
     ) {
+      console.log('token check: /user refused with the integration message, so the token is an installation token');
       return false;
     }
+    const detail = err instanceof GitHubError ? `HTTP ${err.status}` : 'no HTTP status';
+    console.log(`token check: /user failed (${detail}), so the token type is unknown and the repair stops`);
     throw err;
   }
 }

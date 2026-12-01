@@ -75,12 +75,14 @@ export function fixBranchFor(issueNumber: number, attempt: number, unique: strin
   return `ai-autofix/issue-${issueNumber}-attempt-${attempt}-${unique}`;
 }
 
-// A keyword closes only when a reference follows it. The break is confined to those cases, so commit subjects
-// ("fix: handle null"), prose, paths and code spans are left as written. Every keyword followed by a reference is
-// broken, whatever precedes it: "auto-fixes #12", "x.fixes #12" and "a.fixes#12" may close on GitHub too, and a
-// zero-width break is the safe side of not knowing. A bare github.com issue URL is a reference as well.
+// A keyword is broken only when a reference follows it, so commit subjects ("fix: handle null"), prose and file
+// paths with no reference after them are left as written. Every keyword followed by a reference is broken,
+// whatever precedes it: "auto-fixes #12", "x.fixes #12" and "a.fixes#12" may close on GitHub too, and a
+// zero-width break is the safe side of not knowing. That includes a keyword inside a URL path that a reference
+// follows ("https://example.com/fixes#12"): the link still reads the same. A bare github.com issue URL is a
+// reference as well.
 const CLOSING_KEYWORD =
-  /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?=\s*:?\s*(?:#\d|GH-\d|[\w.-]+\/[\w.-]+#\d|https?:\/\/|github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d))/gi;
+  /(close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?=\s*:?\s*(?:#\d|GH-\d|[\w.-]+\/[\w.-]+#\d|https?:\/\/|github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d))/gi;
 
 /**
  * Model text is written into commits and PR bodies. A closing keyword ("Fixes", "closes") followed by a reference
@@ -90,6 +92,59 @@ const CLOSING_KEYWORD =
  */
 export function neutraliseClosingKeywords(text: string): string {
   return text.replace(CLOSING_KEYWORD, (word) => `${word.slice(0, 2)}\u200b${word.slice(2)}`);
+}
+
+/**
+ * The commit message of a repair. Model text is neutralised here, and the closing keyword this agent adds comes after
+ * it, never before: a keyword directly followed by model-written text is the one shape neutralisation cannot judge,
+ * because the reference it precedes may be the model's own.
+ */
+export function repairCommitMessage(input: {
+  readonly issueNumber: number;
+  readonly title: string;
+  readonly body: string;
+  readonly footer: string;
+}): string {
+  return [
+    neutraliseClosingKeywords(input.title),
+    '',
+    neutraliseClosingKeywords(input.body),
+    '',
+    `Fixes #${input.issueNumber}`,
+    '',
+    input.footer,
+  ].join('\n');
+}
+
+/**
+ * The draft PR body of a repair. Every model-written part is neutralised: the body, each edit's explanation and each
+ * rejection reason. The closing keyword comes after the model body, as in the commit message.
+ */
+export function repairPrBody(input: {
+  readonly issueNumber: number;
+  readonly body: string;
+  readonly edits: ReadonlyArray<{ readonly path: string; readonly explanation: string }>;
+  readonly rejected: ReadonlyArray<{ readonly path: string; readonly reason: string }>;
+  readonly footer: string;
+}): string {
+  const applied = input.edits.map((e) => `- \`${e.path}\`: ${e.explanation}`).join('\n');
+  const rejected = input.rejected.map((r) => `- \`${r.path}\`: ${r.reason}`).join('\n');
+  return [
+    neutraliseClosingKeywords(input.body),
+    '',
+    `Fixes #${input.issueNumber}`,
+    '',
+    '### Applied edits',
+    neutraliseClosingKeywords(applied),
+    input.rejected.length > 0
+      ? `\n### Rejected by policy or verification (not applied)\n${neutraliseClosingKeywords(rejected)}`
+      : '',
+    '',
+    '---',
+    input.footer,
+  ]
+    .filter((s) => s !== '')
+    .join('\n');
 }
 
 export function hasOpenFixPr(issueNumber: number, openHeadRefs: ReadonlyArray<string>): boolean {

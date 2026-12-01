@@ -4,6 +4,10 @@
 // issue, proposes a bounded fix from the files that issue names, and opens a DRAFT pull request that
 // closes the issue when a person merges it. It never merges, and it works on one issue per run.
 // The issue title and body are UNTRUSTED data: they are passed as data, never as instructions.
+//
+// Every attempt is recorded on the issue before the model is called (a 'started' comment), and its
+// outcome updates that same comment. So an attempt that fails, or times out, still counts toward the
+// cap, and one bad issue cannot hold the queue.
 
 import {
   createBlob,
@@ -20,6 +24,7 @@ import {
   listOpenPullRequestHeads,
   listRepoIssues,
   repoContext,
+  updateIssueComment,
   type RepoIssue,
 } from './github.js';
 import { structuredChat } from './llm.js';
@@ -39,6 +44,7 @@ import {
   fixBranchFor,
   hasOpenFixPr,
   rankIssues,
+  type AttemptOutcome,
 } from './issues/repair.js';
 
 const MAX_CHECKS = 25;
@@ -53,6 +59,10 @@ const SYSTEM_PREAMBLE = `You are the Agentic SDLC Kit's issue-repair agent, runn
 
 function notice(message: string): void {
   console.log(`::notice::${message}`);
+}
+
+function footer(attempt: number): string {
+  return `---\n_Ollama Cloud CI agent, advisory. Attempt ${attempt} of ${REPAIR_ATTEMPT_CAP}. A draft pull request is never merged automatically; a person reviews it._`;
 }
 
 function issueMessage(
@@ -76,43 +86,55 @@ function issueMessage(
   ].join('\n');
 }
 
-async function postOutcome(
-  issue: RepoIssue,
-  attempt: number,
-  outcome: 'pr' | 'no-patch',
-  message: string,
-): Promise<void> {
-  await createIssueComment(
+/** Records that an attempt has started. Returns the comment id, so the same comment carries the outcome. */
+async function startAttempt(issue: RepoIssue, attempt: number): Promise<number> {
+  return createIssueComment(
     issue.number,
     [
-      attemptMarker(issue.number, attempt, outcome),
-      message,
+      attemptMarker(issue.number, attempt, 'started'),
+      `Working on this issue (attempt ${attempt} of ${REPAIR_ATTEMPT_CAP}). The result will appear here.`,
       '',
-      '---',
-      `_Ollama Cloud CI agent, advisory. Attempt ${attempt} of ${REPAIR_ATTEMPT_CAP}. A draft pull request is never merged automatically; a person reviews it._`,
+      footer(attempt),
     ].join('\n'),
   );
 }
 
-async function repair(
+async function finishAttempt(
+  issue: RepoIssue,
+  attempt: number,
+  commentId: number,
+  outcome: Exclude<AttemptOutcome, 'started'>,
+  message: string,
+): Promise<void> {
+  await updateIssueComment(
+    commentId,
+    [attemptMarker(issue.number, attempt, outcome), message, '', footer(attempt)].join('\n'),
+  );
+}
+
+interface AttemptResult {
+  readonly outcome: 'pr' | 'no-patch';
+  readonly message: string;
+}
+
+/** One attempt: the files the issue names, a proposal, verification, and a draft PR when there is a change. */
+async function attemptRepair(
   issue: RepoIssue,
   attempt: number,
   defaultBranch: string,
   apiKey: string,
-): Promise<number> {
+): Promise<AttemptResult> {
   // Only files the issue names, inside the bounded-write allowlist, read at the default branch.
   const paths = mapFilePaths(`${issue.title}\n${issue.body}`, MAX_PATHS);
   const candidates = await selectCandidates([...paths], (path) =>
     fetchFileContents(path, defaultBranch),
   );
   if (candidates.length === 0) {
-    await postOutcome(
-      issue,
-      attempt,
-      'no-patch',
-      'No patchable file (packages/<pkg>/src/**) is named in this issue, so there is nothing to propose.',
-    );
-    return 0;
+    return {
+      outcome: 'no-patch',
+      message:
+        'No patchable file (packages/<pkg>/src/**) is named in this issue, so there is nothing to propose.',
+    };
   }
 
   const proposal = await structuredChat<FixProposal>(
@@ -129,8 +151,7 @@ async function repair(
     const reasons =
       rejected.map((r) => `- \`${r.path}\`: ${r.reason}`).join('\n') ||
       '- the model proposed no edits';
-    await postOutcome(issue, attempt, 'no-patch', `No proposed edit could be applied:\n${reasons}`);
-    return 0;
+    return { outcome: 'no-patch', message: `No proposed edit could be applied:\n${reasons}` };
   }
 
   // Second, independent policy check before anything reaches the git data API.
@@ -154,7 +175,12 @@ async function repair(
   ].join('\n');
   const newSha = await createCommit(commitMessage, treeSha, [baseSha]);
 
-  const branch = fixBranchFor(issue.number, attempt);
+  // Unique to this run, so a branch left by an earlier run that died cannot block this one.
+  const branch = fixBranchFor(
+    issue.number,
+    attempt,
+    process.env.GITHUB_RUN_ID ?? String(Date.now()),
+  );
   await createBranchRef(branch, newSha);
 
   const appliedLines = applied.map((edit) => `- \`${edit.path}\`: ${edit.explanation}`).join('\n');
@@ -177,16 +203,13 @@ async function repair(
     .filter((s) => s !== '')
     .join('\n');
   const pr = await createDraftPullRequest(branch, defaultBranch, proposal.title, prBody);
-  await postOutcome(
-    issue,
-    attempt,
-    'pr',
-    `Opened draft PR #${pr.number} for this issue. A person must review and merge it; merging it closes this issue.`,
-  );
   console.log(
     `opened draft PR #${pr.number} (${branch}) for issue #${issue.number}: ${applied.length} edit(s) applied`,
   );
-  return 0;
+  return {
+    outcome: 'pr',
+    message: `Opened draft PR #${pr.number} for this issue. A person must review and merge it; merging it closes this issue.`,
+  };
 }
 
 async function main(): Promise<number> {
@@ -228,10 +251,38 @@ async function main(): Promise<number> {
       continue;
     }
     // One issue per run, so each repair gets the whole run and the logs stay readable.
-    return repair(issue, attempts + 1, defaultBranch, apiKey);
+    return runAttempt(issue, attempts + 1, defaultBranch, apiKey);
   }
   notice('no eligible issue this run.');
   return 0;
+}
+
+async function runAttempt(
+  issue: RepoIssue,
+  attempt: number,
+  defaultBranch: string,
+  apiKey: string,
+): Promise<number> {
+  const commentId = await startAttempt(issue, attempt);
+  try {
+    const result = await attemptRepair(issue, attempt, defaultBranch, apiKey);
+    await finishAttempt(issue, attempt, commentId, result.outcome, result.message);
+    return 0;
+  } catch (err) {
+    // Recorded on the issue, so the attempt still counts toward the cap. The run still fails, so it shows.
+    const reason =
+      (err instanceof Error ? err.message : String(err)).split('\n')[0]?.slice(0, 200) ??
+      'unknown error';
+    await finishAttempt(
+      issue,
+      attempt,
+      commentId,
+      'error',
+      `This attempt failed before a pull request was opened: ${reason}`,
+    ).catch(() => notice(`could not record the failed attempt on issue #${issue.number}`));
+    console.error(`::error::AI issue autofix failed on issue #${issue.number}: ${reason}`);
+    return 1;
+  }
 }
 
 try {

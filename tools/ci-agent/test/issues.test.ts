@@ -24,6 +24,7 @@ import type { RepoIssue } from '../src/github.js';
 import { setTransport } from '../src/github.js';
 import { withEnv } from './harness.js';
 import { findingKey as keyOf, openFindingIssues } from '../src/issues/findings.js';
+import { fileFromFindingBody } from '../src/issues/findings.js';
 import type { ReviewResult } from '../src/schemas.js';
 
 type Finding = ReviewResult['findings'][number];
@@ -116,8 +117,20 @@ export function register(t: Registrar): void {
     assertEqual(countAttempts(5, comments), 0, 'no attempts yet');
   });
 
-  t('repair: fix branches are unique per attempt, and an open one is detected per issue', () => {
-    assertEqual(fixBranchFor(12, 2), 'ai-autofix/issue-12-attempt-2', 'branch name');
+  t('repair: a started attempt counts even if the run dies before its outcome', () => {
+    assertEqual(
+      countAttempts(8, [attemptMarker(8, 1, 'started')]),
+      1,
+      'started counts as an attempt',
+    );
+  });
+
+  t('repair: fix branches are unique per run, and an open one is detected per issue', () => {
+    assertEqual(fixBranchFor(12, 2, 'r9'), 'ai-autofix/issue-12-attempt-2-r9', 'branch name');
+    assert(
+      fixBranchFor(12, 2, 'r9') !== fixBranchFor(12, 2, 'r10'),
+      'different runs, different branches',
+    );
     assert(hasOpenFixPr(12, ['ai-autofix/issue-12-attempt-1']), 'open branch found');
     assert(!hasOpenFixPr(1, ['ai-autofix/issue-12-attempt-1']), 'issue 1 does not match issue 12');
     assert(!hasOpenFixPr(12, ['feature/x']), 'unrelated branch ignored');
@@ -143,7 +156,7 @@ export function register(t: Registrar): void {
       finding({ kind: 'must-fix', severity: 'high', title: 'high one' }),
       finding({ kind: 'must-fix', severity: 'low', title: 'low one' }),
     ];
-    const plan = planFindingIssues(findings, new Set(), 2);
+    const plan = planFindingIssues(findings, [], 2);
     assertEqual(
       plan.create.map((c) => c.finding.title),
       ['critical one', 'high one'],
@@ -156,10 +169,46 @@ export function register(t: Registrar): void {
     'findings: a finding whose key already has an issue (open or closed) is not filed again',
     () => {
       const f = finding({ title: 'Unchecked result' });
-      const existing = new Set([findingKey(f.file, f.title)]);
+      const existing = [{ key: findingKey(f.file, f.title), file: f.file, title: f.title }];
       assertEqual(planFindingIssues([f], existing, 3).create.length, 0, 'no duplicate');
     },
   );
+
+  t('findings: a reworded title for the same file, with the same words, is not filed again', () => {
+    const f = finding({ title: 'Unchecked result of parse()' });
+    const existing = [
+      { key: 'ffffffffffffffff', file: f.file, title: 'Unchecked result from parse' },
+    ];
+    assertEqual(planFindingIssues([f], existing, 3).create.length, 0, 'near-duplicate skipped');
+    const elsewhere = [
+      {
+        key: 'ffffffffffffffff',
+        file: 'packages/core/src/other.ts',
+        title: 'Unchecked result from parse',
+      },
+    ];
+    assertEqual(
+      planFindingIssues([f], elsewhere, 3).create.length,
+      1,
+      'same words in another file is a new finding',
+    );
+  });
+
+  t('findings: the marker records the file, and the file is read back from the body', () => {
+    const f = finding({ file: 'packages/core/src/has space.ts' });
+    const rendered = renderFindingIssue({
+      finding: f,
+      prNumber: 1,
+      prTitle: 't',
+      headSha: 'abcdef1',
+      kind: 'correctness',
+    });
+    assertEqual(
+      fileFromFindingBody(rendered.body),
+      'packages/core/src/has space.ts',
+      'file round-trips',
+    );
+  });
 
   t('findings: the rendered issue carries the key, a priority and the PR it came from', () => {
     const f = finding({ severity: 'critical' });

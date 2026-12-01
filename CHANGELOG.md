@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.4.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.3.0...v1.4.0) (2026-12-01)
+
+
+### Features
+
+* **ci-agent:** push low-risk review fixes to the same pull request ([4026b0d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4026b0d55d3ab2581b6798dba428614f2c0fcae9))
+* **ci-agent:** push low-risk review fixes to the same pull request ([d02f163](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d02f163c394b7269b2939d6ee3b6d5143cba44bb))
+
+
+### Bug Fixes
+
+* **ci-agent:** accept only the installation refusal on /user, break closing keywords whole ([508fa99](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/508fa99fe33c3cf7c60190040a46acacbff91ab5))
+* **ci-agent:** accept only the installation refusal on /user, break closing keywords whole ([e7bb92b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e7bb92b7a5847503b67d0cfaf84187de68a9b1dc))
+* **ci-agent:** anchor each suggestion to a shown line and its current text ([628ab71](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/628ab71aca0a39cbc543e25782a997ad85994cd2))
+* **ci-agent:** break a closing keyword after a hyphen or dot when a reference follows ([bb56949](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/bb56949d9f1f391788f312b571b1cb338b4ebc90))
+* **ci-agent:** break a closing keyword after a hyphen or dot when a reference follows ([721f634](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/721f634cd42ea6a14fb44cc116863b40ac58e091))
+* **ci-agent:** break a closing keyword glued to its reference, and cover scheme-less issue URLs ([c57bf18](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c57bf18709e86cf078ad3f64857bdec731386a53))
+* **ci-agent:** break a closing keyword glued to its reference, and cover scheme-less issue URLs ([f69b88c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f69b88c158ebd6a96c36a447f88ec697edcab45a))
+* **ci-agent:** break a closing keyword only when a reference follows it ([f087281](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f087281b7b9d2247487008aeddecf5c804ebe495))
+* **ci-agent:** break a closing keyword only when a reference follows it ([74090b3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/74090b3c3ff88914fd759c3a8c64e5102219f15f))
+* **ci-agent:** close four gaps in the autofix path found by the review of a57df95 ([8d39c6d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8d39c6d8593d3ba4728b838d61db60fe16dfdc68))
+* **ci-agent:** close the gaps in the review of eac467a ([232f00a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/232f00ad69d99761b5344d6450a2408927602ecd))
+* **ci-agent:** close the gaps in the review of eac467a ([7fbfcdb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7fbfcdb570135c51308510bf3af7fe53124600f1))
+* **ci-agent:** fail closed on the token probe, scrub cross-repository closing references ([866a6a3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/866a6a3f1cf6a4d3c93d10c4d8fe6eae7e8ec9d2))
+* **ci-agent:** fail closed on the token probe, scrub cross-repository closing references ([45e4c55](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/45e4c552377cc9644b1ee7486b6ec323ba0fc206))
+* **ci-agent:** keep fork branches, model text and personal tokens out of issue repair ([dc049d2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/dc049d25b4a11cb9aa2c81eb1507ef5652025190))
+* **ci-agent:** keep fork branches, model text and personal tokens out of issue repair ([90bffa0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/90bffa0df346391a17288fac6d1719e390ae4390))
+* **ci-agent:** keep keywords inside paths alone, and cover the GH- reference form ([ccb4e48](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ccb4e48edd2b8c7ff51f1f6fe9eacf0a539561f4))
+* **ci-agent:** keep keywords inside paths alone, and cover the GH- reference form ([2c02a7d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2c02a7d7817b7e67bf048360616b40a9051376ff))
+* **ci-agent:** state the token-classification assumption, and log which branch ran ([403045b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/403045b0f1a229285e4ac60ff181ba085baa8d44))
+* **ci-agent:** state the token-classification assumption, and log which branch ran ([eac467a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/eac467a1e45d2c9f5016c14ca66570c586037512))
+
 ## [1.3.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.2.1...v1.3.0) (2026-12-01)
 
 

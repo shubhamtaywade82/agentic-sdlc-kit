@@ -458,17 +458,39 @@ export async function getBranchHeadSha(branch: string): Promise<string> {
   return ref.object.sha;
 }
 
-/** Head branch names of every open pull request, so a repair does not stack a second PR on an open one. */
+type PullHeadBatch = Array<{ head: { ref: string; repo: { full_name: string } | null } }>;
+
+/**
+ * Head branch names of this repository's open pull requests, so a repair does not stack a second PR on an open
+ * one. A fork PR may use any branch name, so forks are excluded: a fork must not block a repair.
+ */
 export async function listOpenPullRequestHeads(): Promise<string[]> {
+  const { owner, repo } = repoContext();
   const out: string[] = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const batch = await ghJson<Array<{ head: { ref: string } }>>(
+    const batch = await ghJson<PullHeadBatch>(
       `${repoPath()}/pulls?state=open&per_page=100&page=${page}`,
     );
-    for (const pr of batch) out.push(pr.head.ref);
+    for (const pr of batch) {
+      if (pr.head.repo?.full_name === `${owner}/${repo}`) out.push(pr.head.ref);
+    }
     if (batch.length < 100) break;
   }
   return out;
+}
+
+/**
+ * True when the token authenticates as a person. Attempt markers would then be user-authored, the attempt cap
+ * could never engage, and a repair would retry the same issue forever. An installation token (GitHub App or
+ * GITHUB_TOKEN) cannot read /user, which is the expected case.
+ */
+export async function tokenIsUser(): Promise<boolean> {
+  try {
+    const user = await ghJson<{ type?: string }>('/user');
+    return user.type === 'User';
+  } catch {
+    return false;
+  }
 }
 
 /** Creates a label if it does not exist. An existing label (422) is not an error. */

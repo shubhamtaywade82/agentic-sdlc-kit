@@ -115,11 +115,16 @@ export function planFindingIssues(
   findings: ReadonlyArray<Finding>,
   known: ReadonlyArray<KnownFinding>,
   cap: number,
-): { readonly create: PlannedFinding[]; readonly skipped: number } {
+): {
+  readonly create: PlannedFinding[];
+  readonly skipped: number;
+  readonly duplicates: DuplicateOf[];
+} {
   const mustFix = findings
     .filter((f) => f.kind === 'must-fix')
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
   const create: PlannedFinding[] = [];
+  const duplicates: DuplicateOf[] = [];
   let skipped = 0;
   for (const finding of mustFix) {
     const key = findingKey(finding.file, finding.title);
@@ -127,18 +132,30 @@ export function planFindingIssues(
       ...known,
       ...create.map((c) => ({ key: c.key, file: c.finding.file, title: c.finding.title })),
     ];
-    const duplicate = filed.some(
+    const match = filed.find(
       (k) =>
         k.key === key ||
         (k.file === finding.file && titleSimilarity(k.title, finding.title) >= SIMILAR),
     );
-    if (duplicate || create.length >= cap) {
+    if (match !== undefined) {
+      // Logged so a dropped finding is visible: it is a near-duplicate of the title shown, not a silent loss.
+      duplicates.push({ title: finding.title, matched: match.title });
+      skipped += 1;
+      continue;
+    }
+    if (create.length >= cap) {
       skipped += 1;
       continue;
     }
     create.push({ key, finding });
   }
-  return { create, skipped };
+  return { create, skipped, duplicates };
+}
+
+/** A must-fix finding that was not filed because a filed one has the same key, or a near-identical title. */
+export interface DuplicateOf {
+  readonly title: string;
+  readonly matched: string;
 }
 
 export interface RenderedFindingIssue {
@@ -215,13 +232,23 @@ export async function openFindingIssues(input: {
   readonly prTitle: string;
   readonly headSha: string;
   readonly kind: string;
-}): Promise<{ readonly created: number; readonly skipped: number }> {
+}): Promise<{
+  readonly created: number;
+  readonly skipped: number;
+  readonly duplicates: DuplicateOf[];
+}> {
   const plan = planFindingIssues(input.findings, await listKnownFindings(), FINDING_CAP);
   const ensured = new Set<string>();
+  const duplicates: DuplicateOf[] = [...plan.duplicates];
   let created = 0;
   for (const planned of plan.create) {
     const latest = await listKnownFindings();
-    if (planFindingIssues([planned.finding], latest, 1).create.length === 0) continue;
+    const recheck = planFindingIssues([planned.finding], latest, 1);
+    if (recheck.create.length === 0) {
+      // Filed by another review since the first list: reported the same way, not dropped silently.
+      duplicates.push(...recheck.duplicates);
+      continue;
+    }
     const issue = renderFindingIssue({ ...input, finding: planned.finding });
     for (const label of issue.labels) {
       if (!ensured.has(label)) {
@@ -232,5 +259,5 @@ export async function openFindingIssues(input: {
     await createRepoIssue({ title: issue.title, body: issue.body, labels: issue.labels });
     created += 1;
   }
-  return { created, skipped: plan.skipped + (plan.create.length - created) };
+  return { created, skipped: plan.skipped + (plan.create.length - created), duplicates };
 }

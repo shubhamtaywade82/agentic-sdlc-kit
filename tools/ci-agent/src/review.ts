@@ -220,6 +220,9 @@ async function main(): Promise<number> {
       headSha: pr.head.sha,
       kind: request.kind,
     });
+    for (const d of filed.duplicates) {
+      console.log(`not filed: "${d.title}" is a near-duplicate of "${d.matched}" (title similarity >= 0.5)`);
+    }
     console.log(`filed ${filed.created} must-fix issue(s); ${filed.skipped} not filed (tracked already, or over the cap)`);
   } catch (err) {
     notice(`could not file finding issues: ${err instanceof Error ? err.message : String(err)}`);

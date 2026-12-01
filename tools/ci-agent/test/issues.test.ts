@@ -298,4 +298,74 @@ export function register(t: Registrar): void {
       }
     },
   );
+
+  t('findings: a marker with a stray % does not throw, and its key still dedupes', () => {
+    const f = finding({ title: 'Unchecked result' });
+    const body = `x\n<!-- ci-agent-finding key=${findingKey(f.file, f.title)} file=src%2F100%.ts -->`;
+    assertEqual(fileFromFindingBody(body), undefined, 'malformed file ignored, no throw');
+    const known = [
+      {
+        key: keyFromFindingBody(body) ?? '',
+        file: fileFromFindingBody(body) ?? '',
+        title: f.title,
+      },
+    ];
+    assertEqual(planFindingIssues([f], known, 3).create.length, 0, 'key match still skips');
+  });
+
+  t(
+    'findings io: a finding another review filed after the first list is not filed twice',
+    async () => {
+      const f = finding({ title: 'Racing finding', severity: 'critical' });
+      const key = findingKey(f.file, f.title);
+      const created: string[] = [];
+      let lists = 0;
+      const transport = async (url: string, init: RequestInit): Promise<Response> => {
+        const method = init.method ?? 'GET';
+        if (method === 'GET' && url.includes('/issues?')) {
+          lists += 1;
+          // The first list sees nothing; the other review files the issue before our create.
+          const rows =
+            lists === 1
+              ? []
+              : [
+                  {
+                    number: 7,
+                    title: '[ai-review] Racing finding',
+                    body: `<!-- ci-agent-finding key=${key} file=${encodeURIComponent(f.file)} -->`,
+                    state: 'open',
+                    labels: [],
+                    html_url: 'u',
+                    created_at: '2026-12-01T00:00:00Z',
+                  },
+                ];
+          return new Response(JSON.stringify(rows), { status: 200 });
+        }
+        if (method === 'POST' && url.endsWith('/labels'))
+          return new Response('{}', { status: 201 });
+        if (method === 'POST' && url.endsWith('/issues')) {
+          created.push(String(init.body));
+          return new Response(JSON.stringify({ number: 8, html_url: 'u' }), { status: 201 });
+        }
+        return new Response('{}', { status: 404 });
+      };
+      setTransport(transport);
+      try {
+        await withEnv({ GITHUB_REPOSITORY: 'owner/name', GITHUB_TOKEN: 'test-token' }, async () => {
+          const result = await openFindingIssues({
+            findings: [f],
+            prNumber: 9,
+            prTitle: 'feat: x',
+            headSha: 'abcdef1234',
+            kind: 'correctness',
+          });
+          assertEqual(lists, 2, 'listed again right before the create');
+          assertEqual(created.length, 0, 'no duplicate issue POSTed');
+          assertEqual(result, { created: 0, skipped: 1 }, 'counted as skipped');
+        });
+      } finally {
+        setTransport(null);
+      }
+    },
+  );
 }

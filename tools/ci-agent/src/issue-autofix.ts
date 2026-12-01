@@ -31,7 +31,7 @@ import { structuredChat } from './llm.js';
 import { mapFilePaths } from './log-minimizer.js';
 import { FIX_JSON_CONTRACT, FixProposal } from './schemas.js';
 import {
-  applyEdits,
+  applyEditsAtHead,
   assertPatchablePaths,
   selectCandidates,
   type CandidateFile,
@@ -124,9 +124,9 @@ async function attemptRepair(
   defaultBranch: string,
   apiKey: string,
 ): Promise<AttemptResult> {
-  // Only files the issue names, inside the bounded-write allowlist, read at the default branch.
-  const paths = mapFilePaths(`${issue.title}\n${issue.body}`, MAX_PATHS);
-  const candidates = await selectCandidates([...paths], (path) =>
+  // Only files the issue names, inside the bounded-write allowlist. The model reads this snapshot.
+  const paths = [...mapFilePaths(`${issue.title}\n${issue.body}`, MAX_PATHS)];
+  const candidates = await selectCandidates(paths, (path) =>
     fetchFileContents(path, defaultBranch),
   );
   if (candidates.length === 0) {
@@ -146,7 +146,11 @@ async function attemptRepair(
     { apiKey, model: process.env.OLLAMA_MODEL, timeoutMs: 180_000 },
   );
 
-  const { applied, rejected, folded } = applyEdits(proposal, candidates);
+  // Verified at the head the commit will sit on, not against the snapshot above (see applyEditsAtHead).
+  const { applied, rejected, folded, baseSha } = await applyEditsAtHead(proposal, paths, {
+    head: () => getBranchHeadSha(defaultBranch),
+    read: (path, sha) => fetchFileContents(path, sha),
+  });
   if (applied.length === 0) {
     const reasons =
       rejected.map((r) => `- \`${r.path}\`: ${r.reason}`).join('\n') ||
@@ -156,7 +160,6 @@ async function attemptRepair(
 
   // Second, independent policy check before anything reaches the git data API.
   assertPatchablePaths(folded.keys());
-  const baseSha = await getBranchHeadSha(defaultBranch);
   const commit = await getGitCommit(baseSha);
   const entries = [];
   for (const [path, content] of folded) {

@@ -53,6 +53,15 @@ export function findingKey(file: string, title: string): string {
   return createHash('sha256').update(`${file}\u0000${normalized}`).digest('hex').slice(0, 16);
 }
 
+/**
+ * Untrusted text (the PR title, the model's detail) is written into the body. A literal marker inside it
+ * would be read back as this issue's key, so its comment opener is escaped. The agent's own marker is
+ * then the only comment left in the body, and it is the only one the parser can see.
+ */
+function neutralise(text: string): string {
+  return text.replace(/<!--/g, '&lt;!--');
+}
+
 export function keyFromFindingBody(body: string): string | undefined {
   return MARKER.exec(body)?.[1];
 }
@@ -148,14 +157,18 @@ export function renderFindingIssue(input: {
 }): RenderedFindingIssue {
   const { finding } = input;
   const key = findingKey(finding.file, finding.title);
-  const where = finding.line === undefined ? finding.file : `${finding.file}:${finding.line}`;
+  const where = neutralise(
+    finding.line === undefined ? finding.file : `${finding.file}:${finding.line}`,
+  );
   const body = [
     '## Finding',
     '',
-    `\`${where}\` at \`${input.headSha.slice(0, 7)}\`, found in #${input.prNumber} (${input.prTitle}) by the AI ${input.kind} review.`,
+    `\`${where}\` at \`${input.headSha.slice(0, 7)}\`, found in #${input.prNumber} (${neutralise(input.prTitle)}) by the AI ${input.kind} review.`,
     '',
-    finding.detail,
-    ...(finding.suggestion === undefined ? [] : ['', `Suggested change: ${finding.suggestion}`]),
+    neutralise(finding.detail),
+    ...(finding.suggestion === undefined
+      ? []
+      : ['', `Suggested change: ${neutralise(finding.suggestion)}`]),
     '',
     '## Acceptance criteria',
     '',

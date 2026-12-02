@@ -9,7 +9,7 @@ export {
   type ExternalCallRequest,
   type ExternalCallResult,
 } from './tool-broker.js';
-export { decideToolCall, APPROVAL_REQUIRED, type PolicyVerdict } from './tool-policy.js';
+export { decideToolCall, requiresApproval, type PolicyVerdict } from './tool-policy.js';
 export {
   loadServerConfig,
   parseServerConfig,

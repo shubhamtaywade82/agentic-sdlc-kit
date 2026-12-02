@@ -69,8 +69,10 @@ export type ExternalMcpConfig = z.infer<typeof ExternalMcpConfigSchema>;
 /**
  * A human's approval of exactly one call: one tool on one server, with one set of
  * arguments (`inputHash`, the digest of the canonical arguments), before `expiresAt`.
- * Single use is enforced by the execution log: an approval whose digest already appears
- * on a `started` record is spent.
+ * An approval is spent when its `started` record is written, which is before the server is
+ * contacted. A call that then fails, even before the tool runs, still spends it, so a retry
+ * needs a new approval. This is deliberate: once a server has been contacted, the kit cannot
+ * know what it did, so the approver decides again.
  */
 export const ExternalMcpApprovalSchema = z
   .object({
@@ -101,8 +103,12 @@ export const ExternalExecutionReasonSchema = z.enum([
   'not_granted',
   'tool_unavailable',
   'approval_required',
+  'approval_invalid',
   'approval_expired',
   'approval_reused',
+  'ledger_locked',
+  'protocol_error',
+  'internal_error',
   'input_too_large',
   'input_invalid',
   'start_failed',

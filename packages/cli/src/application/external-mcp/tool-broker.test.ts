@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { callExternalTool, EXECUTION_LOG_PATH, SERVER_CONFIG_PATH } from './index.js';
+import { LEDGER_LOCK_PATH } from './ledger-lock.js';
 import { digestOf } from './canonical.js';
 
 const FAKE_SERVER = fileURLToPath(new URL('./testing/fake-server.mjs', import.meta.url));
@@ -175,13 +176,39 @@ describe('callExternalTool: approvals', () => {
     expect(result).toMatchObject({ status: 'needs_approval', reason: 'approval_expired' });
   });
 
-  it('ignores an approval that does not match the approval schema', async () => {
+  it('reports an approval that does not match the approval schema as invalid, not as absent', async () => {
     await registry();
     const result = await callExternalTool(
       root,
       note('write_note', WRITE, { approval: { serverId: 'fake', tool: 'write_note' } }),
     );
-    expect(result.status).toBe('needs_approval');
+    expect(result).toMatchObject({ status: 'needs_approval', reason: 'approval_invalid' });
+  });
+
+  it('refuses a call while another holder keeps the ledger lock, rather than spending without the check', async () => {
+    await registry();
+    await fs.mkdir(path.join(root, LEDGER_LOCK_PATH), { recursive: true });
+    const result = await callExternalTool(
+      root,
+      note('write_note', WRITE, { approval: approvalFor('write_note', WRITE) }),
+      { ledgerWaitMs: 60 },
+    );
+    expect(result).toMatchObject({ status: 'denied', reason: 'ledger_locked' });
+    expect(await records()).toEqual([
+      expect.objectContaining({ status: 'denied', reason: 'ledger_locked' }),
+    ]);
+  });
+
+  it('reclaims a ledger lock left behind by a dead holder', async () => {
+    await registry();
+    const dir = path.join(root, LEDGER_LOCK_PATH);
+    await fs.mkdir(dir, { recursive: true });
+    const old = new Date(Date.now() - 60 * 60 * 1000);
+    await fs.utimes(dir, old, old);
+    const result = await callExternalTool(root, note('read_note', { path: 'a' }), {
+      ledgerWaitMs: 100,
+    });
+    expect(result.status).toBe('success');
   });
 });
 
@@ -238,6 +265,18 @@ describe('callExternalTool: the calls that are refused before any server is cont
     const result = await callExternalTool(root, note('read_note', { path: 'a' }));
     expect(result).toMatchObject({ status: 'denied', reason: 'record_failed', recorded: false });
     expect(result.value).toBeUndefined();
+  });
+
+  it('keeps the intended outcome when a refusal cannot be recorded, so the cause is not lost', async () => {
+    await registry();
+    await fs.writeFile(path.join(root, '.ai-kit', 'state'), 'not a directory');
+    const result = await callExternalTool(root, note('unlisted', {}));
+    expect(result).toMatchObject({
+      status: 'denied',
+      reason: 'record_failed',
+      recorded: false,
+      intended: { status: 'denied', reason: 'not_granted' },
+    });
   });
 
   it('refuses a state-changing call when the spend ledger cannot be read, so approvals cannot be checked', async () => {

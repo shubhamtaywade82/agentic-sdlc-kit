@@ -2,9 +2,9 @@
 //
 // Decides whether one call may run. Pure: no I/O and no process. The project's grant is
 // the only authority, and a server's own annotations are never read here. A tool the project
-// did not grant is denied, not asked about. A state-changing capability needs an approval
-// that names this server and tool, covers exactly these arguments, has not expired, and has
-// not already been spent (ADR-0029).
+// did not grant is denied, not asked about. A capability that is not known to be read-only
+// needs an approval that names this server and tool, covers exactly these arguments, has not
+// expired, and has not been spent (ADR-0029).
 
 import type {
   AgentCapability,
@@ -14,11 +14,20 @@ import type {
 } from '@agentic-sdlc-kit/contracts';
 import { digestOf } from './canonical.js';
 
-export const APPROVAL_REQUIRED: readonly AgentCapability[] = [
-  'repository.write',
-  'git.write',
-  'external.approval',
+/**
+ * The only capabilities that run without approval. Everything else is gated, so a value added
+ * to the capability enum is gated until someone classifies it here. A test enforces that every
+ * enum value is classified.
+ */
+const WITHOUT_APPROVAL: readonly AgentCapability[] = [
+  'repository.read',
+  'git.read',
+  'network.access',
 ];
+
+export function requiresApproval(capability: AgentCapability): boolean {
+  return !WITHOUT_APPROVAL.includes(capability);
+}
 
 export interface PolicyContext {
   /** Digest of this call's canonical arguments. An approval covers exactly one value of it. */
@@ -64,7 +73,7 @@ export function decideToolCall(
   if (!server.enabled) return { verdict: 'deny', reason: 'server_disabled' };
   const grant = server.tools.find((t) => t.name === tool);
   if (grant === undefined) return { verdict: 'deny', reason: 'not_granted' };
-  if (!APPROVAL_REQUIRED.includes(grant.capability))
+  if (!requiresApproval(grant.capability))
     return { verdict: 'allow', capability: grant.capability };
   const checked = checkApproval(server.id, tool, ctx);
   return 'gap' in checked

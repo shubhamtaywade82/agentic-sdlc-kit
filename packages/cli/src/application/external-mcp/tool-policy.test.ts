@@ -1,8 +1,8 @@
 // The policy is pure. A grant is the only authority, and an approval names its server and tool,
 // covers exactly one argument set, has not expired, and has not been spent.
 import { describe, expect, it } from 'vitest';
-import type { ExternalMcpServer } from '@agentic-sdlc-kit/contracts';
-import { decideToolCall, type PolicyContext } from './tool-policy.js';
+import { AGENT_CAPABILITIES, type ExternalMcpServer } from '@agentic-sdlc-kit/contracts';
+import { decideToolCall, requiresApproval, type PolicyContext } from './tool-policy.js';
 import { digestOf } from './canonical.js';
 
 const server: ExternalMcpServer = {
@@ -114,5 +114,29 @@ describe('decideToolCall', () => {
       verdict: 'needs_approval',
       gap: 'approval_reused',
     });
+  });
+});
+
+describe('capability gating', () => {
+  it('runs without approval only for the capabilities known to be read-only', () => {
+    const ungated = AGENT_CAPABILITIES.filter((c) => !requiresApproval(c));
+    expect(ungated).toEqual(['repository.read', 'git.read', 'network.access']);
+  });
+
+  it('names every capability in the contract here, so a new one is a decision someone makes', () => {
+    // A capability added to the contract fails this test until it is classified below.
+    const classified = [
+      'repository.read',
+      'git.read',
+      'network.access',
+      'repository.write',
+      'git.write',
+      'external.approval',
+      'process.test',
+      'process.build',
+      'process.lint',
+      'process.typecheck',
+    ];
+    expect([...AGENT_CAPABILITIES].sort()).toEqual([...classified].sort());
   });
 });

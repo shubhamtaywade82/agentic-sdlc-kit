@@ -69,7 +69,7 @@ Run `kit mcp servers` to see what each server may do. It starts no process.
 A call runs only if all of these hold, in this order:
 
 - the registry is valid, the server is enabled, and the tool is granted;
-- if the capability changes state (`repository.write`, `git.write`, `external.approval`), the call carries an approval that names the same server and tool, covers these exact arguments (its `inputHash`), has not expired, and has not been spent. An approval is spent once a `started` record carries its digest, so one approval authorises one call;
+- if the capability is not known to be read-only (only `repository.read`, `git.read` and `network.access` run without approval, and any capability added later is gated by default), the call carries an approval that names the same server and tool, covers these exact arguments (its `inputHash`), has not expired, and has not been spent. An approval is spent when its `started` record is written, which happens before the server is contacted. A call that then fails, even before the tool runs, still spends it, so a retry needs a new approval. Once a server has been contacted, the kit cannot know what it did, so the approver decides again;
 - the arguments are within the server's size limit and fit the tool's declared schema;
 - a `started` record is written first. If it cannot be written, the call is refused and the server is never contacted.
 

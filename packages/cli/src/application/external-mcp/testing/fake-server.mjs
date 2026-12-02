@@ -9,7 +9,12 @@ const TOOLS = [
   {
     name: 'read_note',
     description: 'Echo a note path.',
-    inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false },
+    inputSchema: {
+      type: 'object',
+      properties: { path: { type: 'string' } },
+      required: ['path'],
+      additionalProperties: false,
+    },
   },
   {
     name: 'write_note',
@@ -21,11 +26,31 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
-  { name: 'slow', description: 'Answers after thirty seconds.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'huge', description: 'Returns a large text block.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'env_probe', description: 'Reports which test variables reached this process.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'fail', description: 'Reports a tool-level error that names a secret.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'unlisted', description: 'Offered by the server but never granted by a project.', inputSchema: { type: 'object', properties: {} } },
+  {
+    name: 'slow',
+    description: 'Answers after thirty seconds.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'huge',
+    description: 'Returns a large text block.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'env_probe',
+    description: 'Reports which test variables reached this process.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'fail',
+    description: 'Reports a tool-level error that names a secret.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'unlisted',
+    description: 'Offered by the server but never granted by a project.',
+    inputSchema: { type: 'object', properties: {} },
+  },
 ];
 
 const text = (value) => ({ content: [{ type: 'text', text: String(value) }] });
@@ -54,13 +79,18 @@ async function call(name, args) {
 }
 
 function factory() {
-  const server = new Server({ name: 'fake-mcp', version: '0.0.0' }, { capabilities: { tools: {} } });
+  const server = new Server(
+    { name: 'fake-mcp', version: '0.0.0' },
+    { capabilities: { tools: {} } },
+  );
   server.setRequestHandler('tools/list', async () => {
     // A server that completes the handshake and then never answers the listing.
     if (process.env.FAKE_STALL_LIST === '1') return new Promise(() => {});
     return { tools: TOOLS };
   });
-  server.setRequestHandler('tools/call', async (request) => call(request.params.name, request.params.arguments ?? {}));
+  server.setRequestHandler('tools/call', async (request) =>
+    call(request.params.name, request.params.arguments ?? {}),
+  );
   return server;
 }
 

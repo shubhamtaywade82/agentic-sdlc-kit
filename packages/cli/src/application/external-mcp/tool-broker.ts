@@ -3,18 +3,15 @@
 // The one path by which the kit calls an external MCP tool (ADR-0029). Checks run in this
 // order, and a refused call never contacts the server:
 //   1. the registry is valid, the server is configured, and the arguments can be serialised;
-//   2. the policy: the server is enabled, the tool is granted, and a state-changing capability
-//      has an approval that names this server and tool, covers these exact arguments, has
-//      not expired, and has not been spent in the log;
+//   2. under the ledger lock (shared across processes): the policy, with an approval that names
+//      this server and tool, covers these exact arguments, has not expired, and has not been spent;
 //   3. the arguments are an object within the server's size limit;
-//   4. a `started` record is appended, and only then is the server contacted;
+//   4. a `started` record is appended, which spends the approval, and only then is the server
+//      contacted;
 //   5. the tool is confirmed in the server's own list, its arguments fit its schema, and it is
 //      called with a timeout;
 //   6. the result is bounded, and an outcome record is appended.
 // Every attempt writes at least one record. A record that cannot be written refuses the call.
-//
-// Steps 2 and 4 run under a per-project lock, so two calls in one process cannot both spend
-// the same approval. The lock does not cover other processes.
 
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
@@ -26,10 +23,12 @@ import {
   type ExternalMcpApproval,
   type ExternalMcpServer,
 } from '@agentic-sdlc-kit/contracts';
-import { SdkError, SdkErrorCode, type Client } from '@modelcontextprotocol/client';
+import type { Client } from '@modelcontextprotocol/client';
 import { digestOf } from './canonical.js';
 import { appendExecution, spentApprovalDigests } from './execution-recorder.js';
 import { ConnectError, withConnectedClient } from './client-manager.js';
+import { classifyFailure } from './failure-classifier.js';
+import { LEDGER_WAIT_MS, LedgerLockedError, withLedgerLock } from './ledger-lock.js';
 import { normalizeResult, type NormalizedResult } from './result-normalizer.js';
 import { argumentsDoNotFit, listOfferedTools } from './tool-discovery.js';
 import { loadServerConfig } from './server-config.js';
@@ -43,6 +42,11 @@ export interface ExternalCallRequest {
   readonly workflowId?: string;
 }
 
+export interface CallOptions {
+  /** How long to wait for the ledger lock before refusing with `ledger_locked`. */
+  readonly ledgerWaitMs?: number;
+}
+
 export interface ExternalCallResult {
   readonly executionId: string;
   readonly status: ExternalExecutionStatus;
@@ -50,10 +54,15 @@ export interface ExternalCallResult {
   readonly value?: NormalizedResult;
   /**
    * False when a record could not be written. Status `denied`, reason `record_failed`: the call
-   * did not run. Status `success` or `failed` with recorded false: the call ran, and its outcome
-   * is not in the ledger. A caller must treat the second case as a fault to surface, not as "nothing happened".
+   * did not run, and `intended` names the outcome the kit had decided on. Status `success` or
+   * `failed` with recorded false: the call ran, and its outcome is not in the ledger. A caller
+   * must surface that as a fault, not read it as "nothing happened".
    */
   readonly recorded: boolean;
+  readonly intended?: {
+    readonly status: ExternalExecutionStatus;
+    readonly reason?: ExternalExecutionReason;
+  };
 }
 
 interface Attempt {
@@ -98,11 +107,8 @@ async function record(
   fields: Record<string, unknown>,
 ): Promise<boolean> {
   try {
-    await appendExecution(projectRoot, {
-      ...attempt,
-      ts: new Date().toISOString(),
-      ...fields,
-    } as Parameters<typeof appendExecution>[1]);
+    const entry = { ...attempt, ts: new Date().toISOString(), ...fields };
+    await appendExecution(projectRoot, entry as Parameters<typeof appendExecution>[1]);
     return true;
   } catch {
     return false;
@@ -115,25 +121,23 @@ function approvalFor(request: ExternalCallRequest): ExternalMcpApproval | undefi
   return parsed.success ? parsed.data : undefined;
 }
 
+/** Writes one refusal record. If that write fails, the call is still refused, and the intended outcome is kept. */
 async function refuse(
   projectRoot: string,
   attempt: Attempt,
   status: ExternalExecutionStatus,
   reason: ExternalExecutionReason,
 ): Promise<ExternalCallResult> {
-  const recorded = await record(projectRoot, attempt, { status, reason });
-  if (!recorded)
-    return {
-      executionId: attempt.executionId,
-      status: 'denied',
-      reason: 'record_failed',
-      recorded,
-    };
-  return { executionId: attempt.executionId, status, reason, recorded };
-}
-
-function isTimeout(err: unknown): boolean {
-  return err instanceof SdkError && err.code === SdkErrorCode.RequestTimeout;
+  if (await record(projectRoot, attempt, { status, reason })) {
+    return { executionId: attempt.executionId, status, reason, recorded: true };
+  }
+  return {
+    executionId: attempt.executionId,
+    status: 'denied',
+    reason: 'record_failed',
+    recorded: false,
+    intended: { status, reason },
+  };
 }
 
 async function callWithin(
@@ -151,12 +155,7 @@ async function callWithin(
     { timeout: server.timeoutMs },
   );
   const normalized = normalizeResult(result, server.maxOutputBytes);
-  if (!normalized.ok) {
-    return {
-      status: 'failed',
-      reason: normalized.reason === 'tool_error' ? 'tool_error' : 'output_too_large',
-    };
-  }
+  if (!normalized.ok) return { status: 'failed', reason: normalized.reason };
   return { status: 'success', value: normalized.value, outputHash: normalized.outputHash };
 }
 
@@ -172,37 +171,12 @@ async function invoke(
     );
   } catch (err) {
     if (err instanceof ConnectError) return { status: 'failed', reason: 'start_failed' };
-    if (isTimeout(err)) return { status: 'timeout', reason: 'timeout' };
-    return { status: 'failed', reason: 'tool_error' };
+    return classifyFailure(err);
   }
 }
 
-/** Serialises admissions per project, so two calls in this process cannot spend one approval twice. */
-const locks = new Map<string, Promise<void>>();
-
-async function exclusive<T>(key: string, work: () => Promise<T>): Promise<T> {
-  const previous = locks.get(key) ?? Promise.resolve();
-  let release!: () => void;
-  const current = new Promise<void>((resolve) => (release = resolve));
-  locks.set(
-    key,
-    previous.then(() => current),
-  );
-  await previous;
-  try {
-    return await work();
-  } finally {
-    release();
-  }
-}
-
-/** The spend ledger cannot be read, so approvals cannot be checked. The call is refused rather than run unchecked. */
-async function ledgerUnreadable(projectRoot: string, base: Attempt): Promise<Admission> {
-  return { admitted: false, result: await refuse(projectRoot, base, 'denied', 'record_failed') };
-}
-
-/** Policy, argument checks, and the `started` record. Runs under the project lock. */
-async function admit(
+/** Policy, argument checks, and the `started` record. Runs while the ledger lock is held. */
+async function admitLocked(
   projectRoot: string,
   server: ExternalMcpServer,
   request: ExternalCallRequest,
@@ -212,8 +186,9 @@ async function admit(
   try {
     spent = await spentApprovalDigests(projectRoot);
   } catch {
-    return ledgerUnreadable(projectRoot, base);
+    return { admitted: false, result: await refuse(projectRoot, base, 'denied', 'record_failed') };
   }
+  const supplied = request.approval !== undefined;
   const approval = approvalFor(request);
   const verdict = decideToolCall(server, request.tool, {
     inputHash: base.inputHash,
@@ -230,9 +205,11 @@ async function admit(
   }
   const granted = { ...base, capabilityGranted: verdict.capability };
   if (verdict.verdict === 'needs_approval') {
+    // An approval was supplied but did not pass the schema: say so, rather than read as none given.
+    const reason = supplied && approval === undefined ? 'approval_invalid' : verdict.gap;
     return {
       admitted: false,
-      result: await refuse(projectRoot, granted, 'needs_approval', verdict.gap),
+      result: await refuse(projectRoot, granted, 'needs_approval', reason),
     };
   }
   if (!isPlainObject(request.args)) {
@@ -291,6 +268,7 @@ async function run(
 export async function callExternalTool(
   projectRoot: string,
   request: ExternalCallRequest,
+  options: CallOptions = {},
 ): Promise<ExternalCallResult> {
   const executionId = randomUUID();
   const loaded = await loadServerConfig(projectRoot);
@@ -309,7 +287,36 @@ export async function callExternalTool(
     inputHash: inputHash ?? UNSERIALISABLE_HASH,
   };
   if (inputHash === null) return refuse(projectRoot, base, 'denied', 'input_invalid');
-  const admission = await exclusive(projectRoot, () => admit(projectRoot, server, request, base));
+  // A grant or an enabled flag does not depend on the ledger, so a refusal on either is decided
+  // before the lock. Then a broken ledger cannot hide the real cause.
+  const early = decideToolCall(server, request.tool, {
+    inputHash,
+    now: new Date(),
+    spentApprovals: new Set(),
+  });
+  if (early.verdict === 'deny') {
+    return refuse(
+      projectRoot,
+      { ...base, capabilityGranted: early.capability },
+      'denied',
+      early.reason,
+    );
+  }
+  let admission: Admission;
+  try {
+    admission = await withLedgerLock(
+      projectRoot,
+      () => admitLocked(projectRoot, server, request, base),
+      options.ledgerWaitMs ?? LEDGER_WAIT_MS,
+    );
+  } catch (err) {
+    return refuse(
+      projectRoot,
+      base,
+      'denied',
+      err instanceof LedgerLockedError ? 'ledger_locked' : 'record_failed',
+    );
+  }
   return admission.admitted
     ? run(projectRoot, server, request, admission.attempt)
     : admission.result;

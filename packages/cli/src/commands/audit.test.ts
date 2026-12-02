@@ -153,16 +153,28 @@ describe('kit audit status', () => {
 });
 
 describe('kit audit footprint', () => {
+  async function kitRepo(dir: string): Promise<void> {
+    await fs.mkdir(path.join(dir, 'docs', 'audits'), { recursive: true });
+    await fs.writeFile(path.join(dir, 'docs', 'audits', 'spec-review.md'), '# spec');
+  }
+
   it('computes bytes and characters, and labels tokens as an estimate', async () => {
+    await kitRepo(root);
     await fs.writeFile(path.join(root, 'AGENTS.md'), 'é'.repeat(10));
     const c = ctx(['footprint', '--json'], root);
     expect((await auditCommand.run(c)).exitCode).toBe(0);
     const parsed = JSON.parse(c.out.join(''));
-    expect(parsed.files).toEqual([{ file: 'AGENTS.md', bytes: 20, chars: 10, estimatedTokens: 3 }]);
+    expect(parsed.files).toContainEqual({
+      file: 'AGENTS.md',
+      bytes: 20,
+      chars: 10,
+      estimatedTokens: 3,
+    });
     expect(parsed.usage).toBe('UNKNOWN');
   });
 
   it('prints the table with the estimate label and the usage caveat', async () => {
+    await kitRepo(root);
     await fs.writeFile(path.join(root, 'AGENTS.md'), 'x'.repeat(8));
     const c = ctx(['footprint'], root);
     await auditCommand.run(c);
@@ -181,14 +193,18 @@ describe('kit audit footprint', () => {
     expect(json.out.join('')).toBe('');
   });
 
-  it('names the instruction files it could not find, in the table and in --json', async () => {
+  it('refuses instruction files that come without a kit audit prompt, since that is not the kit repository', async () => {
     await fs.writeFile(path.join(root, 'AGENTS.md'), 'x'.repeat(8));
-    const expected = [
-      'GEMINI.md',
-      'CLAUDE.md',
-      'docs/audits/spec-review.md',
-      'docs/audits/token-audit.md',
-    ];
+    const c = ctx(['footprint'], root);
+    expect((await auditCommand.run(c)).exitCode).toBe(1);
+    expect(c.out.join('')).toBe('');
+    expect(c.err.join('')).toContain('this is not the kit repository');
+  });
+
+  it('names the instruction files it could not find, in the table and in --json', async () => {
+    await kitRepo(root);
+    await fs.writeFile(path.join(root, 'AGENTS.md'), 'x'.repeat(8));
+    const expected = ['GEMINI.md', 'CLAUDE.md', 'docs/audits/token-audit.md'];
     const table = ctx(['footprint'], root);
     expect((await auditCommand.run(table)).exitCode).toBe(0);
     expect(table.out.join('')).toContain(`Not found: ${expected.join(', ')}`);
@@ -222,6 +238,8 @@ describe('kit audit help and alignment', () => {
 
   it('the footprint total token count lines up with the rows', async () => {
     await fs.writeFile(path.join(root, 'AGENTS.md'), 'x'.repeat(4000));
+    await fs.mkdir(path.join(root, 'docs', 'audits'), { recursive: true });
+    await fs.writeFile(path.join(root, 'docs', 'audits', 'spec-review.md'), '# spec');
     const c = ctx(['footprint'], root);
     await auditCommand.run(c);
     const lines = c.out.join('').split('\n');
@@ -255,5 +273,19 @@ describe('kit audit options are refused, not ignored', () => {
     expect(bare.err.join('')).toContain('--dir needs a path');
     const empty = ctx(['status', '--dir='], root);
     expect((await auditCommand.run(empty)).exitCode).toBe(1);
+  });
+});
+
+describe('kit audit refuses the arguments a subcommand does not take', () => {
+  it('refuses an extra positional argument', async () => {
+    const c = ctx(['prompt', 'spec', 'extra'], root);
+    expect((await auditCommand.run(c)).exitCode).toBe(1);
+    expect(c.err.join('')).toContain("unexpected argument 'extra' for 'prompt'");
+  });
+
+  it('refuses --json on a subcommand that does not print JSON', async () => {
+    const c = ctx(['prompt', '--json', 'spec'], root);
+    expect((await auditCommand.run(c)).exitCode).toBe(1);
+    expect(c.err.join('')).toContain("'--json' does not apply to 'prompt'");
   });
 });

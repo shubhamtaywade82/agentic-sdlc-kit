@@ -34,7 +34,7 @@ interface Status {
 
 type Run = (
   argv: readonly string[],
-  init: { cwd: string },
+  init: { cwd: string; timeoutMs?: number },
 ) => Promise<{ exitCode: number; stdout: string; stderr: string }>;
 
 const SEVERITIES = ['critical', 'high', 'medium', 'low', 'unknown'] as const;
@@ -94,16 +94,17 @@ export async function fetchStatus(
     );
   });
   try {
-    return await Promise.race([readStatus(run, cwd), expired]);
+    return await Promise.race([readStatus(run, cwd, timeoutMs), expired]);
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function readStatus(run: Run, cwd: string): Promise<Status | string> {
+async function readStatus(run: Run, cwd: string, timeoutMs: number): Promise<Status | string> {
   let out: { exitCode: number; stdout: string; stderr: string };
   try {
-    out = await run(['kit', 'audit', 'status', '--json'], { cwd });
+    // The engine ends the child at the same bound, so a hung kit is not left running after the session moves on.
+    out = await run(['kit', 'audit', 'status', '--json'], { cwd, timeoutMs });
   } catch (err) {
     return `kit audit did not start: ${String(err)}`;
   }

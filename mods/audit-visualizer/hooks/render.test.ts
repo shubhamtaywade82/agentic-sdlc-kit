@@ -38,12 +38,14 @@ test('the status line is one line with the counts, and names the audit not run',
 });
 
 test('the status is read with kit audit status --json in the session directory', async () => {
-  const calls: Array<{ argv: string[]; cwd: string }> = [];
+  const calls: Array<{ argv: string[]; cwd: string; timeoutMs?: number }> = [];
   await fetchStatus(async (argv, init) => {
-    calls.push({ argv: [...argv], cwd: init.cwd });
+    calls.push({ argv: [...argv], cwd: init.cwd, timeoutMs: init.timeoutMs });
     return { exitCode: 0, stdout: JSON.stringify(status), stderr: '' };
   }, '/repo');
-  expect(calls).toEqual([{ argv: ['kit', 'audit', 'status', '--json'], cwd: '/repo' }]);
+  expect(calls).toEqual([
+    { argv: ['kit', 'audit', 'status', '--json'], cwd: '/repo', timeoutMs: 3000 },
+  ]);
 });
 
 test('a status that parses comes back whole', async () => {

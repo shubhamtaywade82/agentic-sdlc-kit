@@ -23,6 +23,9 @@ const FOOTPRINT_FILES = [
   'docs/audits/token-audit.md',
 ];
 
+/** Files that only the kit repository has. Their presence is what makes a footprint a kit footprint. */
+const KIT_MARKERS = ['docs/audits/spec-review.md', 'docs/audits/token-audit.md'];
+
 const USAGE = [
   'Usage: kit audit prompt <spec|tokens> [--dir <repo>]',
   '       kit audit status [--json] [--dir <repo>]',
@@ -55,6 +58,25 @@ function refusal(argv: ReadonlyArray<string>): string | undefined {
   if (unknown !== undefined) return `unknown option '${unknown}'`;
   if (argv.some(isDir) && option(argv, '--dir') === undefined) return '--dir needs a path';
   return undefined;
+}
+
+/** The arguments each subcommand takes. Anything beyond them is refused, not dropped. */
+const SHAPE: Record<string, { positionals: number; flags: readonly string[] }> = {
+  prompt: { positionals: 2, flags: [] },
+  status: { positionals: 1, flags: ['--json'] },
+  footprint: { positionals: 1, flags: ['--json'] },
+};
+
+/** Why a subcommand's arguments cannot run, or undefined. A value it does not use is refused, not ignored. */
+function subcommandRefusal(argv: ReadonlyArray<string>): string | undefined {
+  const args = positionals(argv);
+  const sub = args[0] ?? '';
+  const shape = SHAPE[sub];
+  if (shape === undefined) return undefined;
+  if (args.length > shape.positionals)
+    return `unexpected argument '${args[shape.positionals]}' for '${sub}'`;
+  const flag = argv.find((a) => a === '--json' && !shape.flags.includes(a));
+  return flag === undefined ? undefined : `'${flag}' does not apply to '${sub}'`;
 }
 
 /** Positional arguments, with the values of the value-taking options removed. */
@@ -157,6 +179,14 @@ async function footprint(ctx: CommandContext, root: string): Promise<CommandResu
     );
     return { exitCode: 1 };
   }
+  // Instruction files alone do not make a kit repository. AGENTS.md is common elsewhere, so without a kit
+  // audit prompt the footprint would report a success that describes some other project.
+  if (!rows.some((r) => KIT_MARKERS.includes(r.file))) {
+    ctx.stderr(
+      `kit audit footprint: no kit audit prompt (docs/audits/) under ${root}; this is not the kit repository. Pass --dir.\n`,
+    );
+    return { exitCode: 1 };
+  }
   const total = rows.reduce((s, r) => s + r.estimatedTokens, 0);
   if (ctx.argv.includes('--json')) {
     ctx.stdout(
@@ -193,7 +223,7 @@ export const auditCommand: Command = {
       // Asking for help is success, whether or not a subcommand was given.
       return { exitCode: asked || sub !== undefined ? 0 : 1 };
     }
-    const why = refusal(ctx.argv);
+    const why = refusal(ctx.argv) ?? subcommandRefusal(ctx.argv);
     if (why !== undefined) {
       ctx.stderr(`kit audit: ${why}\n${USAGE}\n`);
       return { exitCode: 1 };

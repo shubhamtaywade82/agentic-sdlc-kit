@@ -1,0 +1,60 @@
+// packages/cli/src/application/external-mcp/server-config.ts
+//
+// Loads and validates .ai-kit/mcp-servers.json, the project's registry of external MCP
+// servers. A missing file means no external servers, which is the default. An invalid
+// file is an error the caller must report: a partly read registry could silently drop a
+// restriction or a grant.
+
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { ExternalMcpConfigSchema, type ExternalMcpConfig } from '@agentic-sdlc-kit/contracts';
+
+export const SERVER_CONFIG_PATH = path.join('.ai-kit', 'mcp-servers.json');
+
+export type ServerConfigResult =
+  { ok: true; config: ExternalMcpConfig } | { ok: false; error: string };
+
+const NO_SERVERS: ExternalMcpConfig = { schemaVersion: 1, servers: [] };
+
+export async function loadServerConfig(projectRoot: string): Promise<ServerConfigResult> {
+  let text: string;
+  try {
+    text = await fs.readFile(path.join(projectRoot, SERVER_CONFIG_PATH), 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { ok: true, config: NO_SERVERS };
+    return { ok: false, error: `cannot read ${SERVER_CONFIG_PATH}` };
+  }
+  return parseServerConfig(text);
+}
+
+function firstDuplicate(values: readonly string[]): string | undefined {
+  return values.find((v, i) => values.indexOf(v) !== i);
+}
+
+export function parseServerConfig(text: string): ServerConfigResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, error: `${SERVER_CONFIG_PATH} is not valid JSON` };
+  }
+  const parsed = ExternalMcpConfigSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const where = issue?.path.length ? issue.path.join('.') : '(root)';
+    return { ok: false, error: `${SERVER_CONFIG_PATH}: ${where}: ${issue?.message ?? 'invalid'}` };
+  }
+  const dupServer = firstDuplicate(parsed.data.servers.map((s) => s.id));
+  if (dupServer !== undefined)
+    return { ok: false, error: `${SERVER_CONFIG_PATH}: duplicate server id '${dupServer}'` };
+  for (const server of parsed.data.servers) {
+    const dupTool = firstDuplicate(server.tools.map((t) => t.name));
+    if (dupTool !== undefined) {
+      return {
+        ok: false,
+        error: `${SERVER_CONFIG_PATH}: server '${server.id}' grants tool '${dupTool}' twice`,
+      };
+    }
+  }
+  return { ok: true, config: parsed.data };
+}

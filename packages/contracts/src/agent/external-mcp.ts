@@ -23,9 +23,16 @@ const EnvNameSchema = z.string().regex(/^[A-Z_][A-Z0-9_]*$/, 'an environment var
 
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, 'a SHA-256 hex digest');
 
+// Only a strict ISO 8601 instant with an explicit offset. Date.parse also reads forms such as
+// 'March 5, 2026', and it reads a space-separated time as local time, so the same approval would
+// expire at different moments on different machines.
 const IsoDateSchema = z
   .string()
-  .refine((s) => !Number.isNaN(Date.parse(s)), 'an ISO 8601 date and time');
+  .regex(
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/,
+    'an ISO 8601 instant with an explicit Z or offset',
+  )
+  .refine((s) => !Number.isNaN(Date.parse(s)), 'an ISO 8601 instant with an explicit Z or offset');
 
 export const ExternalMcpToolGrantSchema = z
   .object({

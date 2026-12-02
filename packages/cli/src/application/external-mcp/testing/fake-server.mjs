@@ -83,9 +83,15 @@ function factory() {
     { name: 'fake-mcp', version: '0.0.0' },
     { capabilities: { tools: {} } },
   );
-  server.setRequestHandler('tools/list', async () => {
+  server.setRequestHandler('tools/list', async (request) => {
     // A server that completes the handshake and then never answers the listing.
     if (process.env.FAKE_STALL_LIST === '1') return new Promise(() => {});
+    // A server that pages its listing: the second page holds the rest of the tools.
+    if (process.env.FAKE_PAGED === '1') {
+      const cursor = request.params?.cursor;
+      if (cursor === undefined) return { tools: TOOLS.slice(0, 1), nextCursor: 'page-2' };
+      return { tools: TOOLS.slice(1) };
+    }
     return { tools: TOOLS };
   });
   server.setRequestHandler('tools/call', async (request) =>

@@ -17,7 +17,7 @@ const fake = {
   id: 'fake',
   command: process.execPath,
   args: [FAKE_SERVER],
-  envAllowlist: ['FAKE_ALLOWED', 'FAKE_STALL_LIST'],
+  envAllowlist: ['FAKE_ALLOWED', 'FAKE_STALL_LIST', 'FAKE_PAGED'],
   timeoutMs: 1500,
   maxInputBytes: 4096,
   maxOutputBytes: 4096,
@@ -40,6 +40,7 @@ beforeEach(async () => {
   process.env.FAKE_SECRET = 'hunter2-test-only';
   delete process.env.FAKE_ALLOWED;
   delete process.env.FAKE_STALL_LIST;
+  delete process.env.FAKE_PAGED;
 });
 
 afterEach(async () => {
@@ -174,6 +175,13 @@ describe('callExternalTool: approvals', () => {
     const result = await callExternalTool(root, note('write_note', WRITE, { approval }));
     // An expired approval fails the schema's date check only if it does not parse; a past date parses, so the policy refuses it.
     expect(result).toMatchObject({ status: 'needs_approval', reason: 'approval_expired' });
+  });
+
+  it('refuses an approval whose expiry is not a strict ISO instant, as invalid rather than as absent', async () => {
+    await registry();
+    const approval = approvalFor('write_note', WRITE, { expiresAt: 'March 5, 2026' });
+    const result = await callExternalTool(root, note('write_note', WRITE, { approval }));
+    expect(result).toMatchObject({ status: 'needs_approval', reason: 'approval_invalid' });
   });
 
   it('reports an approval that does not match the approval schema as invalid, not as absent', async () => {
@@ -334,6 +342,13 @@ describe('callExternalTool: the calls that reach a server and fail', () => {
     expect(result).toMatchObject({ status: 'timeout', reason: 'timeout' });
     expect(Date.now() - t0).toBeLessThan(10_000);
     expect((await records()).at(-1)).toMatchObject({ status: 'timeout' });
+  });
+
+  it('finds a granted tool that the server lists on a later page', async () => {
+    process.env.FAKE_PAGED = '1';
+    await registry();
+    const result = await callExternalTool(root, note('env_probe', {}));
+    expect(result.status).toBe('success');
   });
 
   it('refuses an output over the limit whole, returning no part of it', async () => {

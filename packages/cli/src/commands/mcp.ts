@@ -1,29 +1,46 @@
 // packages/cli/src/commands/mcp.ts
 //
-// `kit mcp` serves the agent tool surface (kit_next, kit_phase, kit_status) over
-// the Model Context Protocol on stdio, so a host can call the kit's typed tools
-// instead of shelling out. Stdout carries the protocol only.
+// `kit mcp` serves the agent tool surface over the Model Context Protocol on stdio, so a host
+// can call the kit's typed tools instead of shelling out. Stdout carries the protocol only.
+// `kit mcp servers` lists the external MCP servers the project's registry grants (ADR-0029).
+// It starts no server.
 
 import path from 'node:path';
+import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
 import { serveAgentTools } from '../application/agent-tools/mcp-server.js';
+import { formatServerList, loadServerConfig } from '../application/external-mcp/index.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
+
+const COUNT = AGENT_TOOL_NAMES.length;
+
+const USAGE = [
+  'Usage: kit mcp                 serve the kit tools over MCP on stdio',
+  '       kit mcp servers         list external MCP servers and their grants (starts none)',
+  '',
+  `Serves the ${COUNT} agent tools (the workflow tools and the read-only context tools). The working`,
+  'directory is the project. Stdout carries the protocol only.',
+  '',
+].join('\n');
+
+async function listServers(ctx: CommandContext): Promise<CommandResult> {
+  const loaded = await loadServerConfig(path.resolve(ctx.cwd));
+  if (!loaded.ok) {
+    ctx.stderr(`kit mcp servers: ${loaded.error}\n`);
+    return { exitCode: 1 };
+  }
+  ctx.stdout(formatServerList(loaded.config));
+  return { exitCode: 0 };
+}
 
 export const mcpCommand: Command = {
   name: 'mcp',
-  summary: 'Serve the agent tool surface over MCP on stdio (kit_next, kit_phase, kit_status).',
+  summary: `Serve the ${COUNT} agent tools over MCP on stdio, or list external MCP servers (kit mcp servers).`,
   async run(ctx: CommandContext): Promise<CommandResult> {
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
-      ctx.stdout(
-        [
-          'Usage: kit mcp',
-          '',
-          'Serve kit_next, kit_phase and kit_status over the Model Context Protocol on',
-          'stdio. The working directory is the project. Stdout carries the protocol only.',
-          '',
-        ].join('\n'),
-      );
+      ctx.stdout(USAGE);
       return { exitCode: 0 };
     }
+    if (ctx.argv[0] === 'servers') return listServers(ctx);
     await serveAgentTools({ projectRoot: path.resolve(ctx.cwd) });
     return { exitCode: 0 };
   },

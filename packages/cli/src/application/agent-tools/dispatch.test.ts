@@ -24,7 +24,7 @@ afterEach(async () => {
 });
 
 describe('agent tool surface', () => {
-  it('exposes exactly the three protocol tools', () => {
+  it('exposes exactly the agent tool names in the contract', () => {
     expect([...AGENT_TOOL_NAMES]).toEqual([
       'kit_next',
       'kit_phase',

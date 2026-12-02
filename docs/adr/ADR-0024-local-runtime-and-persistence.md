@@ -104,3 +104,7 @@ deployments need a server database, which is a later ADR.
   must be reviewable in git diffs.
 - **Per-mod databases/MCP servers**: rejected — duplicate sources of
   truth.
+
+## Amendment (2026-12-02, ADR-0029)
+
+The MCP server serves eleven tools, not three. The three-tool statement in the Decision section above described the server when it was written. The tool registry (`AGENT_TOOL_NAMES`, held equal to the served tools and to the README by tests) is now the authority. The server runs on the MCP TypeScript SDK v2 (ADR-0029), and the kit consumes external MCP servers only through the broker that ADR describes.

@@ -79,6 +79,13 @@ test('a report with null or non-numeric counts is refused, not drawn', async () 
   );
 });
 
+test('a kit that never answers is abandoned at the bound, so session start cannot hang on it', async () => {
+  const hung = () => new Promise<never>(() => {});
+  const t0 = Date.now();
+  expect(await fetchStatus(hung, '/repo', 50)).toEqual('kit audit did not answer within 0.05s');
+  expect(Date.now() - t0).toBeLessThan(2000);
+});
+
 test('a status from a different kit schema is refused with a line, not drawn', async () => {
   const other = { ...status, schemaVersion: 2 };
   expect(await fetchStatus(ok(JSON.stringify(other)), '/repo')).toEqual(

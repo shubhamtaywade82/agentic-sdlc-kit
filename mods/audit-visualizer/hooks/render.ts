@@ -77,8 +77,30 @@ export function headline(status: Status): string {
   return `audit: ${part('spec', status.latest.spec)} · ${part('tokens', status.latest.tokens)}`;
 }
 
-/** Runs `kit audit status --json`. Returns the parsed status, or a line that says why it could not.  */
-export async function fetchStatus(run: Run, cwd: string): Promise<Status | string> {
+/**
+ * Runs `kit audit status --json`. Returns the parsed status, or a line that says why it could not.
+ * Bounded: the status is awaited at session start, so a hung `kit` must not hold the session.
+ */
+export async function fetchStatus(
+  run: Run,
+  cwd: string,
+  timeoutMs = 3000,
+): Promise<Status | string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<string>((resolve) => {
+    timer = setTimeout(
+      () => resolve(`kit audit did not answer within ${timeoutMs / 1000}s`),
+      timeoutMs,
+    );
+  });
+  try {
+    return await Promise.race([readStatus(run, cwd), expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readStatus(run: Run, cwd: string): Promise<Status | string> {
   let out: { exitCode: number; stdout: string; stderr: string };
   try {
     out = await run(['kit', 'audit', 'status', '--json'], { cwd });

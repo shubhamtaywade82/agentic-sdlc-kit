@@ -45,25 +45,22 @@ describe('withLedgerLock', () => {
     await expect(withLedgerLock(root, async () => 'ran', 100)).resolves.toBe('ran');
   });
 
-  it('serialises two holders in one process', async () => {
-    const order: string[] = [];
-    const slow = withLedgerLock(
-      root,
-      async () => {
-        order.push('a-start');
-        await new Promise((r) => setTimeout(r, 80));
-        order.push('a-end');
-      },
-      2000,
-    );
-    const second = withLedgerLock(
-      root,
-      async () => {
-        order.push('b');
-      },
-      2000,
-    );
-    await Promise.all([slow, second]);
-    expect(order).toEqual(['a-start', 'a-end', 'b']);
+  it('lets one holder at a time through, within one process', async () => {
+    // Which holder goes first is not promised: callers race on mkdir. What is promised is that they never overlap.
+    let active = 0;
+    let peak = 0;
+    const holder = (ms: number) =>
+      withLedgerLock(
+        root,
+        async () => {
+          active += 1;
+          peak = Math.max(peak, active);
+          await new Promise((r) => setTimeout(r, ms));
+          active -= 1;
+        },
+        2000,
+      );
+    await Promise.all([holder(80), holder(10), holder(10)]);
+    expect(peak).toBe(1);
   });
 });

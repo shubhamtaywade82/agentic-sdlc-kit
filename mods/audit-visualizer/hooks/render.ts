@@ -72,7 +72,9 @@ export function headline(status: Status): string {
   const part = (label: string, r: Report | null): string => {
     if (!r) return `${label} not run`;
     const f = r.findings;
-    return `${label} ${r.date} ${f.critical}C ${f.high}H ${f.medium}M ${f.low}L`;
+    // A finding whose severity could not be read is counted, so a report of only such findings does not read as clean.
+    const unknown = f.unknown > 0 ? ` ${f.unknown}?` : '';
+    return `${label} ${r.date} ${f.critical}C ${f.high}H ${f.medium}M ${f.low}L${unknown}`;
   };
   return `audit: ${part('spec', status.latest.spec)} · ${part('tokens', status.latest.tokens)}`;
 }

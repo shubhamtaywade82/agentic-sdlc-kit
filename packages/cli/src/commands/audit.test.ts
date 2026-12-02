@@ -289,3 +289,18 @@ describe('kit audit refuses the arguments a subcommand does not take', () => {
     expect(c.err.join('')).toContain("'--json' does not apply to 'prompt'");
   });
 });
+
+describe('kit audit help is handled before any refusal', () => {
+  it('prints the usage and exits 0 for -h or --help after any subcommand', async () => {
+    for (const argv of [
+      ['prompt', '-h'],
+      ['status', '--help'],
+      ['footprint', '-h'],
+    ]) {
+      const c = ctx(argv, root);
+      expect((await auditCommand.run(c)).exitCode).toBe(0);
+      expect(c.out.join('')).toContain('Usage: kit audit');
+      expect(c.err.join('')).toBe('');
+    }
+  });
+});

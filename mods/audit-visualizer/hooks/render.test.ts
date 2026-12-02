@@ -37,6 +37,20 @@ test('the status line is one line with the counts, and names the audit not run',
   expect(headline(status)).toEqual('audit: spec 2026-12-01 1C 2H 4M 3L · tokens not run');
 });
 
+test('the status line counts findings whose severity could not be read, so they do not read as clean', async () => {
+  const unreadable = {
+    ...status,
+    latest: {
+      spec: {
+        ...status.latest.spec,
+        findings: { critical: 0, high: 0, medium: 0, low: 0, unknown: 3, total: 3 },
+      },
+      tokens: null,
+    },
+  };
+  expect(headline(unreadable)).toEqual('audit: spec 2026-12-01 0C 0H 0M 0L 3? · tokens not run');
+});
+
 test('the status is read with kit audit status --json in the session directory', async () => {
   const calls: Array<{ argv: string[]; cwd: string; timeoutMs?: number }> = [];
   await fetchStatus(async (argv, init) => {

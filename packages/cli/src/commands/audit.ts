@@ -34,10 +34,27 @@ const USAGE = [
   '  footprint  size of the instruction files, in bytes and estimated tokens',
 ].join('\n');
 
+const BOOLEAN_FLAGS = new Set(['--json', '--help', '-h']);
+
+/** The value of `--name value` or `--name=value`; undefined when absent, empty, or followed by another flag. */
 function option(argv: ReadonlyArray<string>, name: string): string | undefined {
+  const inline = argv.find((a) => a.startsWith(`${name}=`));
+  if (inline !== undefined) return inline.slice(name.length + 1) || undefined;
   const i = argv.indexOf(name);
   const value = i === -1 ? undefined : argv[i + 1];
   return value && !value.startsWith('-') ? value : undefined;
+}
+
+/**
+ * Why these arguments cannot run, or undefined. Refused rather than ignored: a dropped `--dir=repo` would audit
+ * the wrong directory, and a misspelt `--jsom` would print the wrong format, both with exit 0.
+ */
+function refusal(argv: ReadonlyArray<string>): string | undefined {
+  const isDir = (a: string): boolean => a === '--dir' || a.startsWith('--dir=');
+  const unknown = argv.find((a) => a.startsWith('-') && !BOOLEAN_FLAGS.has(a) && !isDir(a));
+  if (unknown !== undefined) return `unknown option '${unknown}'`;
+  if (argv.some(isDir) && option(argv, '--dir') === undefined) return '--dir needs a path';
+  return undefined;
 }
 
 /** Positional arguments, with the values of the value-taking options removed. */
@@ -175,6 +192,11 @@ export const auditCommand: Command = {
       ctx.stdout(`${USAGE}\n`);
       // Asking for help is success, whether or not a subcommand was given.
       return { exitCode: asked || sub !== undefined ? 0 : 1 };
+    }
+    const why = refusal(ctx.argv);
+    if (why !== undefined) {
+      ctx.stderr(`kit audit: ${why}\n${USAGE}\n`);
+      return { exitCode: 1 };
     }
     const root = path.resolve(ctx.cwd, option(ctx.argv, '--dir') ?? '.');
     if (sub === 'prompt') return prompt(ctx, root);

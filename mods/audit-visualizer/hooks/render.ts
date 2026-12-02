@@ -67,7 +67,7 @@ export function renderStatus(status: Status): string {
   ].join('\n');
 }
 
-/** The status-line entry: one short line, or nothing when there is no audit yet. */
+/** The status-line entry: one short line. An audit that has not run reads "not run", so the gap stays visible. */
 export function headline(status: Status): string {
   const part = (label: string, r: Report | null): string => {
     if (!r) return `${label} not run`;

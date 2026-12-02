@@ -230,3 +230,30 @@ describe('kit audit help and alignment', () => {
     expect(total.indexOf(' tok')).toEqual(row.indexOf(' tok'));
   });
 });
+
+describe('kit audit options are refused, not ignored', () => {
+  it('--dir=<path> audits the named directory, not the working directory', async () => {
+    const other = path.join(root, 'other');
+    const dir = path.join(other, '.ai-kit', 'reports', 'audits');
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, 'spec-review-2026-12-01.md'), REPORT);
+    const c = ctx(['status', `--dir=${other}`], root);
+    expect((await auditCommand.run(c)).exitCode).toBe(0);
+    expect(c.out.join('')).toContain('Specification audit: 2026-12-01');
+  });
+
+  it('an unknown option exits 1 with no output, instead of rendering the default', async () => {
+    const c = ctx(['status', '--jsom'], root);
+    expect((await auditCommand.run(c)).exitCode).toBe(1);
+    expect(c.out.join('')).toBe('');
+    expect(c.err.join('')).toContain("unknown option '--jsom'");
+  });
+
+  it('--dir with no path exits 1', async () => {
+    const bare = ctx(['status', '--dir'], root);
+    expect((await auditCommand.run(bare)).exitCode).toBe(1);
+    expect(bare.err.join('')).toContain('--dir needs a path');
+    const empty = ctx(['status', '--dir='], root);
+    expect((await auditCommand.run(empty)).exitCode).toBe(1);
+  });
+});

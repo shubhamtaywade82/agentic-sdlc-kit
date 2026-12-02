@@ -15,6 +15,7 @@ import { verifyCommand } from '../commands/verify.js';
 import { rulesCommand } from '../commands/rules.js';
 import { onboardCommand } from '../commands/onboard.js';
 import { contextCommand } from '../commands/context.js';
+import { auditCommand } from '../commands/audit.js';
 import { learningCommand } from '../commands/learning.js';
 import { improveCommand } from '../commands/improve.js';
 import { benchCommand } from '../commands/bench.js';
@@ -64,6 +65,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('rules')) registry.register(rulesCommand);
   if (!registry.get('onboard')) registry.register(onboardCommand);
   if (!registry.get('context')) registry.register(contextCommand);
+  if (!registry.get('audit')) registry.register(auditCommand);
   if (!registry.get('learning')) registry.register(learningCommand);
   if (!registry.get('improve')) registry.register(improveCommand);
   if (!registry.get('bench')) registry.register(benchCommand);

@@ -53,6 +53,16 @@ describe('kit host', () => {
     expect(await fs.readdir(proj)).toEqual([]);
   });
 
+  it('--maintainer also installs the two audit commands; the default install does not', async () => {
+    const plain = await run('install', 'claude-code', '--dry-run');
+    expect(plain.out).not.toContain('kit-audit-spec.md');
+
+    const maintainer = await run('install', 'claude-code', '--dry-run', '--maintainer');
+    const text = maintainer.out;
+    expect(text).toContain('.claude/commands/kit-audit-spec.md');
+    expect(text).toContain('.claude/commands/kit-audit-tokens.md');
+  });
+
   it('is idempotent: second install reports unchanged and rewrites nothing', async () => {
     await run('install', 'claude-code');
     const p = path.join(home, '.claude/commands/kit-fix.md');

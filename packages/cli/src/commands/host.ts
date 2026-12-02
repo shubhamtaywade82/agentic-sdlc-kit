@@ -23,7 +23,7 @@ import type { Command, CommandContext, CommandResult } from './types.js';
 const USAGE = [
   'Usage: kit host list',
   '       kit host install <host|all> [--scope user|project] [--dir <project>] [--home <dir>]',
-  '                        [--force] [--dry-run] [--json]',
+  '                        [--force] [--dry-run] [--json] [--maintainer]',
   '',
   `Hosts: ${HOST_IDS.join(', ')}`,
   'Default scope: user where the host has a global surface, otherwise project.',
@@ -81,9 +81,10 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
     return { exitCode: 1 };
   }
   const opts = { force: ctx.argv.includes('--force'), dryRun: ctx.argv.includes('--dry-run') };
+  const maintainer = ctx.argv.includes('--maintainer');
   const results: Array<ApplyResult & { host: HostId; scope: HostScope }> = [];
   for (const p of plans) {
-    for (const t of planHostTargets(p.host, p.scope)!) {
+    for (const t of planHostTargets(p.host, p.scope, { maintainer })!) {
       results.push({ host: p.host, scope: p.scope, ...(await applyTarget(p.root, t, opts)) });
     }
   }

@@ -1,5 +1,6 @@
 // packages/core/src/host-instructions/host-instructions.test.ts
 import { describe, expect, it } from 'vitest';
+import { auditCommandBody } from './procedure.js';
 import {
   BLOCK_BEGIN,
   DEFAULT_SCOPE,
@@ -91,5 +92,32 @@ describe('managed blocks', () => {
 
   it('creates the file content when none exists', () => {
     expect(upsertBlock(null, 'x')).toContain(BLOCK_BEGIN);
+  });
+});
+
+describe('kit-maintainer audit commands', () => {
+  it('are planned for claude-code only when the maintainer option is set', () => {
+    const plain = planHostTargets('claude-code', 'user')!.map((t) => t.path);
+    expect(plain).not.toContain('.claude/commands/kit-audit-spec.md');
+
+    const maintainer = planHostTargets('claude-code', 'user', { maintainer: true })!.map(
+      (t) => t.path,
+    );
+    expect(maintainer).toContain('.claude/commands/kit-audit-spec.md');
+    expect(maintainer).toContain('.claude/commands/kit-audit-tokens.md');
+    expect(maintainer.length).toBe(plain.length + 2);
+  });
+
+  it('other hosts ignore the maintainer option', () => {
+    const plain = planHostTargets('codex', 'user')!.map((t) => t.path);
+    const maintainer = planHostTargets('codex', 'user', { maintainer: true })!.map((t) => t.path);
+    expect(maintainer).toEqual(plain);
+  });
+
+  it('the command body delegates to kit audit prompt and says it is read-only', () => {
+    const body = auditCommandBody('tokens');
+    expect(body).toContain('kit audit prompt tokens');
+    expect(body).toContain('read-only');
+    expect(body).not.toContain('docs/audits');
   });
 });

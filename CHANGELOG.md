@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.5.0...v1.6.0) (2026-12-02)
+
+
+### Features
+
+* **mcp:** move to SDK v2 and add a policy-governed external MCP broker ([e42efbc](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e42efbcc8b34dc5403c401fa724921bb80696e2f))
+
 ## [1.5.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.4.1...v1.5.0) (2026-12-02)
 
 

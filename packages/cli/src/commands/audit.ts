@@ -100,11 +100,25 @@ async function status(ctx: CommandContext, root: string): Promise<CommandResult>
   return { exitCode: 0 };
 }
 
-async function footprint(ctx: CommandContext, root: string): Promise<CommandResult> {
-  const rows: Array<{ file: string; bytes: number; chars: number; estimatedTokens: number }> = [];
+interface FootprintRow {
+  file: string;
+  bytes: number;
+  chars: number;
+  estimatedTokens: number;
+}
+
+/** Measures each instruction file that exists, and names the ones that do not. */
+async function measureFootprint(
+  root: string,
+): Promise<{ rows: FootprintRow[]; missing: string[] }> {
+  const rows: FootprintRow[] = [];
+  const missing: string[] = [];
   for (const rel of FOOTPRINT_FILES) {
     const text = await readOrNull(path.join(root, rel));
-    if (text === null) continue;
+    if (text === null) {
+      missing.push(rel);
+      continue;
+    }
     const chars = [...text].length;
     rows.push({
       file: rel,
@@ -114,10 +128,22 @@ async function footprint(ctx: CommandContext, root: string): Promise<CommandResu
       estimatedTokens: Math.ceil(chars / 4),
     });
   }
+  return { rows, missing };
+}
+
+async function footprint(ctx: CommandContext, root: string): Promise<CommandResult> {
+  const { rows, missing } = await measureFootprint(root);
+  // Nothing measured is a failure, not an empty table: the command was most likely run in the wrong directory.
+  if (rows.length === 0) {
+    ctx.stderr(
+      `kit audit footprint: none of the ${FOOTPRINT_FILES.length} instruction files were found under ${root}; run this from the kit repository root, or pass --dir.\n`,
+    );
+    return { exitCode: 1 };
+  }
   const total = rows.reduce((s, r) => s + r.estimatedTokens, 0);
   if (ctx.argv.includes('--json')) {
     ctx.stdout(
-      `${JSON.stringify({ schemaVersion: 1, files: rows, estimatedTokensTotal: total, usage: 'UNKNOWN' }, null, 2)}\n`,
+      `${JSON.stringify({ schemaVersion: 1, files: rows, missing, estimatedTokensTotal: total, usage: 'UNKNOWN' }, null, 2)}\n`,
     );
     return { exitCode: 0 };
   }
@@ -131,6 +157,7 @@ async function footprint(ctx: CommandContext, root: string): Promise<CommandResu
     '',
     `  ${'total'.padEnd(30)} ${' '.repeat(12)}${String(total).padStart(7)} tok`,
     '',
+    ...(missing.length > 0 ? [`Not found: ${missing.join(', ')}`, ''] : []),
     'Actual token usage: UNKNOWN. This repository records no provider usage.',
   ];
   ctx.stdout(`${lines.join('\n')}\n`);

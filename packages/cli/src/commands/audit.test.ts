@@ -163,11 +163,38 @@ describe('kit audit footprint', () => {
   });
 
   it('prints the table with the estimate label and the usage caveat', async () => {
+    await fs.writeFile(path.join(root, 'AGENTS.md'), 'x'.repeat(8));
     const c = ctx(['footprint'], root);
     await auditCommand.run(c);
     const text = c.out.join('');
     expect(text).toContain('ESTIMATED at chars/4');
     expect(text).toContain('Actual token usage: UNKNOWN');
+  });
+
+  it('fails, with no table, when none of the instruction files is found', async () => {
+    const c = ctx(['footprint'], root);
+    expect((await auditCommand.run(c)).exitCode).toBe(1);
+    expect(c.out.join('')).toBe('');
+    expect(c.err.join('')).toContain('none of the 5 instruction files were found under');
+    const json = ctx(['footprint', '--json'], root);
+    expect((await auditCommand.run(json)).exitCode).toBe(1);
+    expect(json.out.join('')).toBe('');
+  });
+
+  it('names the instruction files it could not find, in the table and in --json', async () => {
+    await fs.writeFile(path.join(root, 'AGENTS.md'), 'x'.repeat(8));
+    const expected = [
+      'GEMINI.md',
+      'CLAUDE.md',
+      'docs/audits/spec-review.md',
+      'docs/audits/token-audit.md',
+    ];
+    const table = ctx(['footprint'], root);
+    expect((await auditCommand.run(table)).exitCode).toBe(0);
+    expect(table.out.join('')).toContain(`Not found: ${expected.join(', ')}`);
+    const json = ctx(['footprint', '--json'], root);
+    await auditCommand.run(json);
+    expect(JSON.parse(json.out.join('')).missing).toEqual(expected);
   });
 });
 

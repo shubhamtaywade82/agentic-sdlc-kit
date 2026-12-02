@@ -7,7 +7,8 @@ import type { Register } from 'claude-code';
 import { fetchStatus, headline, renderStatus } from './render';
 
 export const register: Register = (on) => {
-  // The session's directory, learned at session.start: the command hook is given no cwd of its own.
+  // The session's directory, learned at session.start: the command hook is given no cwd of its own. One variable
+  // is enough because session.start's input is the session the process starts with, so a process holds one session.
   let cwd = '.';
 
   on('session.start', async ($, e, next) => {

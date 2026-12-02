@@ -96,6 +96,21 @@ export async function fetchStatus(run: Run, cwd: string): Promise<Status | strin
   return isStatus(parsed) ? parsed : 'kit audit printed an unexpected status schema';
 }
 
+const COUNT_KEYS = ['critical', 'high', 'medium', 'low', 'unknown', 'total'] as const;
+
+/** Every count must be a finite number. typeof null is 'object', so a null findings must fail here, not later. */
+function isCounts(value: unknown): value is Counts {
+  if (typeof value !== 'object' || value === null) return false;
+  const c = value as Record<string, unknown>;
+  return COUNT_KEYS.every((k) => typeof c[k] === 'number' && Number.isFinite(c[k]));
+}
+
+function isReport(value: unknown): value is Report {
+  if (typeof value !== 'object' || value === null) return false;
+  const r = value as { date?: unknown; file?: unknown; findings?: unknown };
+  return typeof r.date === 'string' && typeof r.file === 'string' && isCounts(r.findings);
+}
+
 /** The shape the drawing reads. A different or older kit must not throw inside a hook. */
 function isStatus(value: unknown): value is Status {
   if (typeof value !== 'object' || value === null) return false;
@@ -108,9 +123,5 @@ function isStatus(value: unknown): value is Status {
   )
     return false;
   const latest = v.latest as { spec?: unknown; tokens?: unknown };
-  return [latest.spec, latest.tokens].every(
-    (r) =>
-      r === null ||
-      (typeof r === 'object' && r !== null && typeof (r as Report).findings === 'object'),
-  );
+  return [latest.spec, latest.tokens].every((r) => r === null || isReport(r));
 }

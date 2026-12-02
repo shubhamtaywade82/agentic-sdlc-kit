@@ -59,6 +59,26 @@ test('a failure says why, instead of drawing an empty panel', async () => {
   expect(await fetchStatus(ok('not json'), '/repo')).toEqual('kit audit printed no status JSON');
 });
 
+test('a report with null or non-numeric counts is refused, not drawn', async () => {
+  const nullCounts = {
+    ...status,
+    latest: { spec: { ...status.latest.spec, findings: null }, tokens: null },
+  };
+  expect(await fetchStatus(ok(JSON.stringify(nullCounts)), '/repo')).toEqual(
+    'kit audit printed an unexpected status schema',
+  );
+  const textCount = {
+    ...status,
+    latest: {
+      spec: { ...status.latest.spec, findings: { ...status.latest.spec.findings, high: '2' } },
+      tokens: null,
+    },
+  };
+  expect(await fetchStatus(ok(JSON.stringify(textCount)), '/repo')).toEqual(
+    'kit audit printed an unexpected status schema',
+  );
+});
+
 test('a status from a different kit schema is refused with a line, not drawn', async () => {
   const other = { ...status, schemaVersion: 2 };
   expect(await fetchStatus(ok(JSON.stringify(other)), '/repo')).toEqual(

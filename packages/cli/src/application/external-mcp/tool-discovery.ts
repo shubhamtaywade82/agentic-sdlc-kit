@@ -9,11 +9,14 @@ import type { Client, Tool } from '@modelcontextprotocol/client';
 
 const MAX_PAGES = 20;
 
-export async function listOfferedTools(client: Client): Promise<Tool[]> {
+/** Lists every page of the server's tools. Each page is bounded by the server's timeout, not the SDK default. */
+export async function listOfferedTools(client: Client, timeoutMs: number): Promise<Tool[]> {
   const tools: Tool[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const listed = await client.listTools(cursor === undefined ? undefined : { cursor });
+    const listed = await client.listTools(cursor === undefined ? undefined : { cursor }, {
+      timeout: timeoutMs,
+    });
     tools.push(...listed.tools);
     if (listed.nextCursor === undefined) return tools;
     cursor = listed.nextCursor;

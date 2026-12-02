@@ -55,7 +55,11 @@ async function call(name, args) {
 
 function factory() {
   const server = new Server({ name: 'fake-mcp', version: '0.0.0' }, { capabilities: { tools: {} } });
-  server.setRequestHandler('tools/list', async () => ({ tools: TOOLS }));
+  server.setRequestHandler('tools/list', async () => {
+    // A server that completes the handshake and then never answers the listing.
+    if (process.env.FAKE_STALL_LIST === '1') return new Promise(() => {});
+    return { tools: TOOLS };
+  });
   server.setRequestHandler('tools/call', async (request) => call(request.params.name, request.params.arguments ?? {}));
   return server;
 }

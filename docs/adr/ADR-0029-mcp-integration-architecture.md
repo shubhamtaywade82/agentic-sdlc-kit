@@ -29,7 +29,7 @@ The broker (`tool-broker.ts`) is the only path by which the kit calls an externa
 
 1. The registry (`.ai-kit/mcp-servers.json`) is valid. Without this, a partly read file could drop a restriction. A missing file means no servers.
 2. The server is configured and enabled, and the tool is granted by the project. A grant is the only authority. A server's `readOnlyHint` or `destructiveHint` is never read as permission. Discovering a tool never grants a call.
-3. A state-changing capability (`repository.write`, `git.write`, `external.approval`) needs an approval for that call. The approval names both the server and the tool, so it cannot authorise another tool. An approval that fails its schema is ignored, which is a refusal.
+3. A state-changing capability (`repository.write`, `git.write`, `external.approval`) needs an approval for that call. The approval names the server and the tool, carries the digest of the exact arguments it covers, and has an expiry. It is spent when a `started` record carries its digest, so one approval authorises one call. The spend check and the `started` write run under a per-project lock. That lock does not cover other processes, and the spend ledger is read in full on each call. An approval that fails its schema is ignored, which is a refusal.
 4. The arguments are an object within the server's byte limit.
 5. A `started` record is appended. Only after that write does the broker start the server. If the write fails, the call is refused and the server is never contacted.
 6. The server is started with a sanitized environment, and its stderr is discarded. The tool is confirmed in the server's own list, its arguments are checked against its declared schema, and it is called with a timeout.
@@ -40,11 +40,11 @@ Every attempt writes at least one record. An unknown server is the only refusal 
 
 ### Environment isolation
 
-The child receives the SDK's default environment (`HOME`, `PATH`, `SHELL`, `TERM`) and only the variables named in the server's `envAllowlist`. Names must be upper-case. Verification in this review found that `npx`-launched servers hang without the sandbox's network variables. Those are therefore allowlisted by name (`HTTPS_PROXY`, `NO_PROXY`, `NODE_EXTRA_CA_CERTS`, `NPM_CONFIG_USERCONFIG`). Nothing else from the environment is passed.
+The child receives the SDK's default environment (`HOME`, `PATH`, `SHELL`, `TERM`) and only the variables named in the server's `envAllowlist`. `PATH` is included by default, which is how bare-name commands such as `npx` are found. Names must be upper-case. Verification in this review found that `npx`-launched servers hang without the sandbox's network variables. Those are therefore allowlisted by name (`HTTPS_PROXY`, `NO_PROXY`, `NODE_EXTRA_CA_CERTS`, `NPM_CONFIG_USERCONFIG`). Nothing else from the environment is passed.
 
 ### Records
 
-Records are JSON lines in `.ai-kit/state/external-mcp/executions.jsonl`, which is gitignored. Each record holds identifiers, the server and tool names, the granted capability, reason codes, durations, and SHA-256 digests of the server's configuration entry (`policyHash`), of the arguments (`inputHash`), and of the output (`outputHash`). A record never holds arguments, output, environment values, or error text.
+Records are JSON lines in `.ai-kit/state/external-mcp/executions.jsonl`, which is gitignored. Each record holds identifiers, the server and tool names, the granted capability, reason codes, durations, and SHA-256 digests of the server's configuration entry (`policyHash`), of the arguments (`inputHash`), of the approval that authorised the call (`approvalDigest`), and of the output (`outputHash`). A record never holds arguments, output, environment values, or error text.
 
 The run journal (ADR-0021) is a hash chain per feature run. An external call made outside a run has no run to join, so it cannot go in that chain. Joining external records to the run journal is a later step (MCP-06 in the original plan) and needs a run identifier at call time.
 

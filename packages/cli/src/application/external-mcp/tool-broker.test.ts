@@ -1,12 +1,14 @@
 // The broker, run against a real stdio server in a child process. Every refusal and failure
 // below is one the kit must hold across a process boundary: a timeout must end, an oversized
-// result must not leak, a secret in the kit's environment must not reach the server.
+// result must not leak, a secret in the kit's environment must not reach the server, and an
+// approval must authorise exactly one call.
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { callExternalTool, EXECUTION_LOG_PATH, SERVER_CONFIG_PATH } from './index.js';
+import { digestOf } from './canonical.js';
 
 const FAKE_SERVER = fileURLToPath(new URL('./testing/fake-server.mjs', import.meta.url));
 
@@ -14,7 +16,7 @@ const fake = {
   id: 'fake',
   command: process.execPath,
   args: [FAKE_SERVER],
-  envAllowlist: ['FAKE_ALLOWED'],
+  envAllowlist: ['FAKE_ALLOWED', 'FAKE_STALL_LIST'],
   timeoutMs: 1500,
   maxInputBytes: 4096,
   maxOutputBytes: 4096,
@@ -36,6 +38,7 @@ beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-ext-mcp-'));
   process.env.FAKE_SECRET = 'hunter2-test-only';
   delete process.env.FAKE_ALLOWED;
+  delete process.env.FAKE_STALL_LIST;
 });
 
 afterEach(async () => {
@@ -68,6 +71,25 @@ const note = (tool: string, args: Record<string, unknown>, extra = {}) => ({
   ...extra,
 });
 
+/** An approval for exactly this call: this tool, these arguments, and a window that is open now. */
+function approvalFor(
+  tool: string,
+  args: Record<string, unknown>,
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    serverId: 'fake',
+    tool,
+    inputHash: digestOf(args),
+    approver: 'user',
+    rationale: 'reviewed the diff',
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    ...overrides,
+  };
+}
+
+const WRITE = { path: 'a.md', text: 'x' };
+
 describe('callExternalTool: the calls that run', () => {
   it('runs a granted read and records a start and an outcome, never the arguments', async () => {
     await registry();
@@ -87,89 +109,101 @@ describe('callExternalTool: the calls that run', () => {
     const result = await callExternalTool(root, note('env_probe', {}));
     expect(result.value?.content[0]?.text).toBe('allowed=present secret=absent');
   });
-});
 
-describe('callExternalTool: the calls that are refused', () => {
-  it('refuses a tool the project did not grant before any process starts', async () => {
-    await registry();
-    const result = await callExternalTool(root, note('unlisted', {}));
-    expect(result).toMatchObject({ status: 'denied', reason: 'not_granted' });
-    expect((await records()).map((r) => r.status)).toEqual(['denied']);
-  });
-
-  it('refuses a granted tool the server does not offer, after the server is contacted', async () => {
-    await registry();
-    const result = await callExternalTool(root, note('ghost', {}));
-    expect(result).toMatchObject({ status: 'denied', reason: 'not_granted' });
-    expect((await records()).map((r) => r.status)).toEqual(['started', 'denied']);
-  });
-
-  it('holds a state-changing call until an approval names this server and this tool', async () => {
-    await registry();
-    const held = await callExternalTool(root, note('write_note', { path: 'a.md', text: 'x' }));
-    expect(held).toMatchObject({ status: 'needs_approval', reason: 'approval_required' });
-    const approved = await callExternalTool(
-      root,
-      note(
-        'write_note',
-        { path: 'a.md', text: 'x' },
-        {
-          approval: {
-            serverId: 'fake',
-            tool: 'write_note',
-            approver: 'user',
-            rationale: 'reviewed the diff',
-          },
-        },
-      ),
-    );
-    expect(approved.status).toBe('success');
-  });
-
-  it('does not treat an approval for another tool as approval for this one', async () => {
+  it('runs a state-changing call once, when it carries an approval for these arguments', async () => {
     await registry();
     const result = await callExternalTool(
       root,
-      note(
-        'write_note',
-        { path: 'a.md', text: 'x' },
-        {
-          approval: {
-            serverId: 'fake',
-            tool: 'read_note',
-            approver: 'user',
-            rationale: 'reviewed',
-          },
-        },
-      ),
+      note('write_note', WRITE, { approval: approvalFor('write_note', WRITE) }),
     );
-    expect(result.status).toBe('needs_approval');
+    expect(result.status).toBe('success');
+    const started = (await records()).find((r) => r.status === 'started');
+    expect(started?.approvalDigest).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('callExternalTool: approvals', () => {
+  it('holds a state-changing call that has no approval', async () => {
+    await registry();
+    const held = await callExternalTool(root, note('write_note', WRITE));
+    expect(held).toMatchObject({ status: 'needs_approval', reason: 'approval_required' });
+  });
+
+  it('spends an approval: the same approval cannot authorise a second call', async () => {
+    await registry();
+    const approval = approvalFor('write_note', WRITE);
+    expect((await callExternalTool(root, note('write_note', WRITE, { approval }))).status).toBe(
+      'success',
+    );
+    const again = await callExternalTool(root, note('write_note', WRITE, { approval }));
+    expect(again).toMatchObject({ status: 'needs_approval', reason: 'approval_reused' });
+  });
+
+  it('lets exactly one of two concurrent calls spend an approval', async () => {
+    await registry();
+    const approval = approvalFor('write_note', WRITE);
+    const [a, b] = await Promise.all([
+      callExternalTool(root, note('write_note', WRITE, { approval })),
+      callExternalTool(root, note('write_note', WRITE, { approval })),
+    ]);
+    expect([a.status, b.status].sort()).toEqual(['needs_approval', 'success']);
+    const spentOn = (await records()).filter((r) => r.status === 'started');
+    expect(spentOn).toHaveLength(1);
+  });
+
+  it('does not let an approval for different arguments authorise this call', async () => {
+    await registry();
+    const approval = approvalFor('write_note', { path: 'other.md', text: 'x' });
+    const result = await callExternalTool(root, note('write_note', WRITE, { approval }));
+    expect(result).toMatchObject({ status: 'needs_approval', reason: 'approval_required' });
+  });
+
+  it('does not let an approval for another tool authorise this one', async () => {
+    await registry();
+    const approval = approvalFor('read_note', WRITE);
+    const result = await callExternalTool(root, note('write_note', WRITE, { approval }));
+    expect(result).toMatchObject({ status: 'needs_approval', reason: 'approval_required' });
+  });
+
+  it('refuses an approval whose window has closed', async () => {
+    await registry();
+    const approval = approvalFor('write_note', WRITE, {
+      expiresAt: new Date(Date.now() - 1000).toISOString(),
+    });
+    const result = await callExternalTool(root, note('write_note', WRITE, { approval }));
+    // An expired approval fails the schema's date check only if it does not parse; a past date parses, so the policy refuses it.
+    expect(result).toMatchObject({ status: 'needs_approval', reason: 'approval_expired' });
   });
 
   it('ignores an approval that does not match the approval schema', async () => {
     await registry();
     const result = await callExternalTool(
       root,
-      note(
-        'write_note',
-        { path: 'a.md', text: 'x' },
-        { approval: { serverId: 'fake', tool: 'write_note' } },
-      ),
+      note('write_note', WRITE, { approval: { serverId: 'fake', tool: 'write_note' } }),
     );
     expect(result.status).toBe('needs_approval');
   });
+});
 
-  it('refuses arguments that miss a required key, after discovery confirms the declared shape', async () => {
+describe('callExternalTool: the calls that are refused before any server is contacted', () => {
+  it('refuses a tool the project did not grant', async () => {
     await registry();
-    const result = await callExternalTool(root, note('read_note', {}));
-    expect(result).toMatchObject({ status: 'denied', reason: 'input_invalid' });
-    expect((await records()).map((r) => r.status)).toEqual(['started', 'denied']);
+    const result = await callExternalTool(root, note('unlisted', {}));
+    expect(result).toMatchObject({ status: 'denied', reason: 'not_granted' });
+    expect((await records()).map((r) => r.status)).toEqual(['denied']);
   });
 
-  it('refuses arguments over the input limit before any process starts', async () => {
+  it('refuses arguments over the input limit', async () => {
     await registry();
     const result = await callExternalTool(root, note('read_note', { path: 'x'.repeat(5000) }));
     expect(result).toMatchObject({ status: 'denied', reason: 'input_too_large' });
+    expect((await records()).map((r) => r.status)).toEqual(['denied']);
+  });
+
+  it('records arguments that cannot be serialised as refused, rather than throwing', async () => {
+    await registry();
+    const result = await callExternalTool(root, note('read_note', { path: 1n }));
+    expect(result).toMatchObject({ status: 'denied', reason: 'input_invalid', recorded: true });
     expect((await records()).map((r) => r.status)).toEqual(['denied']);
   });
 
@@ -205,18 +239,53 @@ describe('callExternalTool: the calls that are refused', () => {
     expect(result).toMatchObject({ status: 'denied', reason: 'record_failed', recorded: false });
     expect(result.value).toBeUndefined();
   });
+
+  it('refuses a state-changing call when the spend ledger cannot be read, so approvals cannot be checked', async () => {
+    await registry();
+    await fs.mkdir(path.join(root, EXECUTION_LOG_PATH), { recursive: true });
+    const result = await callExternalTool(
+      root,
+      note('write_note', WRITE, { approval: approvalFor('write_note', WRITE) }),
+    );
+    expect(result).toMatchObject({ status: 'denied', reason: 'record_failed' });
+    expect(result.value).toBeUndefined();
+  });
 });
 
-describe('callExternalTool: the calls that fail, and how each one ends', () => {
+describe('callExternalTool: the calls that reach a server and fail', () => {
+  it('refuses arguments that miss a required key, after discovery confirms the declared shape', async () => {
+    await registry();
+    const result = await callExternalTool(root, note('read_note', {}));
+    expect(result).toMatchObject({ status: 'denied', reason: 'input_invalid' });
+    expect((await records()).map((r) => r.status)).toEqual(['started', 'denied']);
+  });
+
+  it('reports a granted tool the server does not offer as tool_unavailable, a failure and not a refusal', async () => {
+    await registry();
+    const result = await callExternalTool(root, note('ghost', {}));
+    expect(result).toMatchObject({ status: 'failed', reason: 'tool_unavailable' });
+    expect((await records()).map((r) => r.status)).toEqual(['started', 'failed']);
+  });
+
   it('ends a call that outlives its timeout as a timeout, instead of hanging', async () => {
     await registry();
     const t0 = Date.now();
     const result = await callExternalTool(root, note('slow', {}));
     expect(result).toMatchObject({ status: 'timeout', reason: 'timeout' });
     // The server would answer after 30 seconds. The call returns at the timeout. Closing the connection then waits
-    // up to the SDK's two-second grace period before it signals the child, so the bound is generous on purpose.
+    // up to the SDK's grace period before it signals the child, so the bound is generous on purpose.
     expect(Date.now() - t0).toBeLessThan(10_000);
     expect((await records()).at(-1)).toMatchObject({ status: 'timeout', reason: 'timeout' });
+  });
+
+  it('bounds the listing by the server timeout, so a server that stalls after the handshake still ends', async () => {
+    process.env.FAKE_STALL_LIST = '1';
+    await registry();
+    const t0 = Date.now();
+    const result = await callExternalTool(root, note('read_note', { path: 'a' }));
+    expect(result).toMatchObject({ status: 'timeout', reason: 'timeout' });
+    expect(Date.now() - t0).toBeLessThan(10_000);
+    expect((await records()).at(-1)).toMatchObject({ status: 'timeout' });
   });
 
   it('refuses an output over the limit whole, returning no part of it', async () => {

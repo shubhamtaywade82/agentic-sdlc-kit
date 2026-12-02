@@ -30,8 +30,8 @@ function registry(tools: Array<{ name: string; capability: string }>): string {
         id: 'fs-fixture',
         command: 'npx',
         args: ['-y', PINNED, '--read-only', FIXTURE],
-        // npx needs the sandbox's network settings to reach the registry. They are named here, one by one,
-        // and nothing else from the kit's environment reaches the server.
+        // npx needs the sandbox's network settings to reach the registry. They are named here, one by one.
+        // The child also gets the SDK's default set (HOME, PATH, SHELL, TERM); nothing else reaches the server.
         envAllowlist: ['HTTPS_PROXY', 'NO_PROXY', 'NODE_EXTRA_CA_CERTS', 'NPM_CONFIG_USERCONFIG'],
         timeoutMs: 60_000,
         maxOutputBytes: 262_144,
@@ -50,7 +50,9 @@ async function main(): Promise<void> {
     if (!probe.ok) throw new Error(probe.error);
     const server = probe.config.servers[0]!;
 
-    const offered = await withConnectedClient(server, project, listOfferedTools);
+    const offered = await withConnectedClient(server, project, (client) =>
+      listOfferedTools(client, server.timeoutMs),
+    );
     console.log(`offered by ${PINNED} (--read-only): ${offered.length} tools`);
     for (const tool of offered)
       console.log(`  ${tool.name}  required=[${(tool.inputSchema.required ?? []).join(',')}]`);

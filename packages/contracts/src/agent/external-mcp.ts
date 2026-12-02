@@ -23,6 +23,10 @@ const EnvNameSchema = z.string().regex(/^[A-Z_][A-Z0-9_]*$/, 'an environment var
 
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, 'a SHA-256 hex digest');
 
+const IsoDateSchema = z
+  .string()
+  .refine((s) => !Number.isNaN(Date.parse(s)), 'an ISO 8601 date and time');
+
 export const ExternalMcpToolGrantSchema = z
   .object({
     name: z.string().min(1).max(128),
@@ -38,10 +42,14 @@ export const ExternalMcpServerSchema = z
     // Spawned directly, never through a shell: `command` is one executable.
     command: z.string().min(1),
     args: z.array(z.string()).default([]),
-    // Names of the host environment variables the server may receive. Nothing else is passed.
+    // Host environment variables the server may receive, by name. The child also gets the
+    // SDK's default set (HOME, PATH, SHELL, TERM), which a stdio server needs to start.
+    // Nothing else from the environment is passed.
     envAllowlist: z.array(EnvNameSchema).default([]),
     // 'legacy' avoids the extra short-lived probe process that 'auto' starts over stdio.
     protocol: z.enum(['legacy', 'auto']).default('legacy'),
+    // Bounds each step on its own: connecting, listing tools, and calling the tool. A call's
+    // worst case is therefore about three times this value.
     timeoutMs: z.number().int().min(100).max(120_000).default(30_000),
     maxInputBytes: z.number().int().min(1).max(1_048_576).default(16_384),
     maxOutputBytes: z.number().int().min(1).max(4_194_304).default(65_536),
@@ -58,13 +66,20 @@ export const ExternalMcpConfigSchema = z
   .strict();
 export type ExternalMcpConfig = z.infer<typeof ExternalMcpConfigSchema>;
 
-/** A human's approval of one call to one tool on one server. It names both, so it cannot authorise another tool. */
+/**
+ * A human's approval of exactly one call: one tool on one server, with one set of
+ * arguments (`inputHash`, the digest of the canonical arguments), before `expiresAt`.
+ * Single use is enforced by the execution log: an approval whose digest already appears
+ * on a `started` record is spent.
+ */
 export const ExternalMcpApprovalSchema = z
   .object({
     serverId: ServerIdSchema,
     tool: z.string().min(1).max(128),
+    inputHash: Sha256Schema,
     approver: z.string().min(1),
     rationale: z.string().min(1).max(500),
+    expiresAt: IsoDateSchema,
   })
   .strict();
 export type ExternalMcpApproval = z.infer<typeof ExternalMcpApprovalSchema>;
@@ -84,7 +99,10 @@ export const ExternalExecutionReasonSchema = z.enum([
   'unknown_server',
   'server_disabled',
   'not_granted',
+  'tool_unavailable',
   'approval_required',
+  'approval_expired',
+  'approval_reused',
   'input_too_large',
   'input_invalid',
   'start_failed',
@@ -113,6 +131,9 @@ export const ExternalMcpExecutionSchema = z
     // Hash of the server's configuration entry, so a record names the policy it ran under.
     policyHash: Sha256Schema,
     inputHash: Sha256Schema,
+    // Digest of the approval that authorised this call, when one did. A ledger entry can
+    // therefore prove an approval existed and was spent.
+    approvalDigest: Sha256Schema.optional(),
     outputHash: Sha256Schema.optional(),
     durationMs: z.number().int().nonnegative().optional(),
   })

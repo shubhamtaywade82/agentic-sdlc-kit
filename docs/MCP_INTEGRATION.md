@@ -21,7 +21,7 @@ The kit uses the Model Context Protocol in two directions. Both are governed by 
 
 ## 2. Name external servers in the kit's registry
 
-`.ai-kit/mcp-servers.json` is the project's registry. Each server is spawned directly, without a shell. Only the environment variables named in `envAllowlist` reach it, and its stderr is discarded.
+`.ai-kit/mcp-servers.json` is the project's registry. Each server is spawned directly, without a shell. Its environment is the SDK's default set (`HOME`, `PATH`, `SHELL`, `TERM`) plus the variables named in `envAllowlist`. Its stderr is discarded. `timeoutMs` bounds each step separately (connecting, listing tools, calling the tool), so a call's worst case is about three times that value.
 
 This is the read-only reference filesystem server, which was checked against the real package (see "Verification" below):
 
@@ -69,11 +69,11 @@ Run `kit mcp servers` to see what each server may do. It starts no process.
 A call runs only if all of these hold, in this order:
 
 - the registry is valid, the server is enabled, and the tool is granted;
-- if the capability changes state (`repository.write`, `git.write`, `external.approval`), the call carries an approval that names the same server and the same tool;
+- if the capability changes state (`repository.write`, `git.write`, `external.approval`), the call carries an approval that names the same server and tool, covers these exact arguments (its `inputHash`), has not expired, and has not been spent. An approval is spent once a `started` record carries its digest, so one approval authorises one call;
 - the arguments are within the server's size limit and fit the tool's declared schema;
 - a `started` record is written first. If it cannot be written, the call is refused and the server is never contacted.
 
-The server's own annotations (`readOnlyHint`, `destructiveHint`) are never used as permission.
+A granted tool that the server no longer offers ends as `tool_unavailable`, a failure rather than a refusal. The server's own annotations (`readOnlyHint`, `destructiveHint`) are never used as permission.
 
 Each attempt appends records to `.ai-kit/state/external-mcp/executions.jsonl`, which is gitignored. A record holds identifiers, reason codes and digests. It never holds arguments, output or credentials.
 

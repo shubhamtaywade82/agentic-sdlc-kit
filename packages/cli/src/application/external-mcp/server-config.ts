@@ -14,14 +14,15 @@ export const SERVER_CONFIG_PATH = path.join('.ai-kit', 'mcp-servers.json');
 export type ServerConfigResult =
   { ok: true; config: ExternalMcpConfig } | { ok: false; error: string };
 
-const NO_SERVERS: ExternalMcpConfig = { schemaVersion: 1, servers: [] };
+// A fresh object per call: a caller that mutates the config must not change the default for every later load.
+const noServers = (): ExternalMcpConfig => ({ schemaVersion: 1, servers: [] });
 
 export async function loadServerConfig(projectRoot: string): Promise<ServerConfigResult> {
   let text: string;
   try {
     text = await fs.readFile(path.join(projectRoot, SERVER_CONFIG_PATH), 'utf8');
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { ok: true, config: NO_SERVERS };
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { ok: true, config: noServers() };
     return { ok: false, error: `cannot read ${SERVER_CONFIG_PATH}` };
   }
   return parseServerConfig(text);

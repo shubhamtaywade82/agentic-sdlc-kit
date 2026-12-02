@@ -1,7 +1,9 @@
-// The policy is pure: a grant is the only authority, and an approval names its server and tool.
+// The policy is pure. A grant is the only authority, and an approval names its server and tool,
+// covers exactly one argument set, has not expired, and has not been spent.
 import { describe, expect, it } from 'vitest';
 import type { ExternalMcpServer } from '@agentic-sdlc-kit/contracts';
-import { decideToolCall } from './tool-policy.js';
+import { decideToolCall, type PolicyContext } from './tool-policy.js';
+import { digestOf } from './canonical.js';
 
 const server: ExternalMcpServer = {
   id: 'fake',
@@ -20,66 +22,97 @@ const server: ExternalMcpServer = {
   ],
 };
 
+const ARGS = { path: 'a.md', text: 'x' };
+const NOW = new Date('2026-12-02T10:00:00Z');
+
+function context(overrides: Partial<PolicyContext> = {}): PolicyContext {
+  const inputHash = digestOf(ARGS);
+  const approval = {
+    serverId: 'fake',
+    tool: 'write_note',
+    inputHash,
+    approver: 'user',
+    rationale: 'reviewed',
+    expiresAt: '2026-12-02T11:00:00Z',
+  };
+  return { inputHash, approval, now: NOW, spentApprovals: new Set(), ...overrides };
+}
+
 describe('decideToolCall', () => {
   it('allows a granted read-only capability without approval', () => {
-    expect(decideToolCall(server, 'read_note')).toEqual({
+    expect(decideToolCall(server, 'read_note', context({ approval: undefined }))).toEqual({
       verdict: 'allow',
       capability: 'repository.read',
     });
   });
 
   it('denies a tool the project did not grant, so an offered tool cannot widen the grant', () => {
-    expect(decideToolCall(server, 'delete_everything')).toEqual({
+    expect(decideToolCall(server, 'delete_everything', context())).toEqual({
       verdict: 'deny',
       reason: 'not_granted',
     });
   });
 
   it('denies every call to a disabled server', () => {
-    expect(decideToolCall({ ...server, enabled: false }, 'read_note')).toEqual({
+    expect(decideToolCall({ ...server, enabled: false }, 'read_note', context())).toEqual({
       verdict: 'deny',
       reason: 'server_disabled',
     });
   });
 
   it('asks for approval before a state-changing capability runs', () => {
-    expect(decideToolCall(server, 'write_note')).toEqual({
+    expect(decideToolCall(server, 'write_note', context({ approval: undefined }))).toEqual({
       verdict: 'needs_approval',
       capability: 'repository.write',
-    });
-    expect(decideToolCall(server, 'commit')).toEqual({
-      verdict: 'needs_approval',
-      capability: 'git.write',
+      gap: 'approval_required',
     });
   });
 
-  it('allows a state-changing call only with an approval naming this server and this tool', () => {
-    const approval = {
-      serverId: 'fake',
-      tool: 'write_note',
-      approver: 'user',
-      rationale: 'reviewed',
-    };
-    expect(decideToolCall(server, 'write_note', approval)).toEqual({
-      verdict: 'allow',
-      capability: 'repository.write',
+  it('allows a state-changing call with an approval for this server, tool and argument set', () => {
+    const verdict = decideToolCall(server, 'write_note', context());
+    expect(verdict).toMatchObject({ verdict: 'allow', capability: 'repository.write' });
+    expect(verdict).toHaveProperty('approvalDigest');
+  });
+
+  it('does not let an approval for other arguments, another tool, or another server authorise this call', () => {
+    const base = context();
+    const approval = base.approval!;
+    expect(
+      decideToolCall(server, 'write_note', { ...base, inputHash: digestOf({ path: 'b.md' }) })
+        .verdict,
+    ).toBe('needs_approval');
+    expect(
+      decideToolCall(server, 'commit', { ...base, approval: { ...approval, tool: 'write_note' } }),
+    ).toMatchObject({
+      verdict: 'needs_approval',
+      gap: 'approval_required',
+    });
+    expect(
+      decideToolCall(server, 'write_note', {
+        ...base,
+        approval: { ...approval, serverId: 'elsewhere' },
+      }).verdict,
+    ).toBe('needs_approval');
+  });
+
+  it('refuses an approval once its window has closed, and one whose date does not parse', () => {
+    expect(
+      decideToolCall(server, 'write_note', context({ now: new Date('2026-12-02T12:00:00Z') })),
+    ).toMatchObject({
+      gap: 'approval_expired',
+    });
+    const approval = { ...context().approval!, expiresAt: 'not a date' };
+    expect(decideToolCall(server, 'write_note', context({ approval }))).toMatchObject({
+      gap: 'approval_expired',
     });
   });
 
-  it('does not let an approval for one tool authorise another, or one server authorise another', () => {
-    const forOtherTool = {
-      serverId: 'fake',
-      tool: 'read_note',
-      approver: 'user',
-      rationale: 'reviewed',
-    };
-    const forOtherServer = {
-      serverId: 'elsewhere',
-      tool: 'write_note',
-      approver: 'user',
-      rationale: 'reviewed',
-    };
-    expect(decideToolCall(server, 'write_note', forOtherTool).verdict).toBe('needs_approval');
-    expect(decideToolCall(server, 'write_note', forOtherServer).verdict).toBe('needs_approval');
+  it('refuses an approval that has already been spent', () => {
+    const base = context();
+    const spent = new Set([digestOf(base.approval)]);
+    expect(decideToolCall(server, 'write_note', { ...base, spentApprovals: spent })).toMatchObject({
+      verdict: 'needs_approval',
+      gap: 'approval_reused',
+    });
   });
 });

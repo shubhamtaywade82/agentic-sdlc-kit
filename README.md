@@ -223,11 +223,29 @@ kit host install cursor --dir .
 
 ### Agent tools over MCP (`kit mcp`)
 
-Instead of shelling out, a host can call three typed tools served over the Model Context Protocol on stdio:
+Instead of shelling out, a host can call eleven typed tools served over the Model Context Protocol on stdio. The server runs on the official TypeScript SDK v2 (`@modelcontextprotocol/server`).
+
+Workflow tools:
 
 - `kit_next`: the next protocol action for a feature run, with feedback on a rejected attempt when one applies.
 - `kit_phase`: run one TDD phase (`red`, `green`, `refactor`) for a task. The kit runs the plan's own verification command. A call carrying a command is refused.
 - `kit_status`: each task's phase and attempt count.
+
+Read-only context tools (`kit_rules_resolve`, `kit_rules_evaluate`, `kit_project_context`, `kit_rules_explain`, `kit_adr_search`, `kit_patterns_search`, `kit_verification_status`):
+
+- `kit_rules_resolve`: the engineering rules that apply to given files, with the files each rule matched.
+- `kit_rules_evaluate`: evaluate the project constitution (ADR-0023) over given files or the whole repository.
+- `kit_project_context`: task-scoped rules, constitution gate, patterns, decision titles and the last verification.
+- `kit_rules_explain`: one engineering rule, its scope and its history.
+- `kit_adr_search`: architecture decision records matching a query.
+- `kit_patterns_search`: project design patterns matching a query.
+- `kit_verification_status`: the most recent recorded `kit verify` report, or `null`.
+
+Learning tool:
+
+- `kit_learning_record`: record one privacy-safe learning event. Free text is refused by the schema.
+
+The kit also consumes external MCP servers under its own policy, which is separate from this server. See [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) and `kit mcp servers`.
 
 Register the server with an MCP-capable host, for example in a project's `.mcp.json`:
 

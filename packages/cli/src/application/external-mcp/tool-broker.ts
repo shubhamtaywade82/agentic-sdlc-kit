@@ -26,7 +26,7 @@ import {
 import type { Client } from '@modelcontextprotocol/client';
 import { digestOf } from './canonical.js';
 import { appendExecution, spentApprovalDigests } from './execution-recorder.js';
-import { ConnectError, withConnectedClient, type TransportFactory } from './client-manager.js';
+import { ConnectError, withConnectedClient } from './client-manager.js';
 import { classifyFailure } from './failure-classifier.js';
 import { LEDGER_WAIT_MS, LedgerLockedError, withLedgerLock } from './ledger-lock.js';
 import { normalizeResult, type NormalizedResult } from './result-normalizer.js';
@@ -45,11 +45,6 @@ export interface ExternalCallRequest {
 export interface CallOptions {
   /** How long to wait for the ledger lock before refusing with `ledger_locked`. */
   readonly ledgerWaitMs?: number;
-  /**
-   * Replaces the configured stdio process with another transport for this one connection. Only the
-   * tests pass it. It is read after the policy and ledger checks, so it cannot grant a call.
-   */
-  readonly transport?: TransportFactory;
 }
 
 export interface ExternalCallResult {
@@ -174,14 +169,10 @@ async function invoke(
   server: ExternalMcpServer,
   tool: string,
   args: Record<string, unknown>,
-  transportFor?: TransportFactory,
 ): Promise<Outcome> {
   try {
-    return await withConnectedClient(
-      server,
-      projectRoot,
-      (client) => callWithin(client, server, tool, args),
-      transportFor,
+    return await withConnectedClient(server, projectRoot, (client) =>
+      callWithin(client, server, tool, args),
     );
   } catch (err) {
     if (err instanceof ConnectError) return { status: 'failed', reason: 'start_failed' };
@@ -258,11 +249,10 @@ async function run(
   server: ExternalMcpServer,
   request: ExternalCallRequest,
   attempt: Attempt,
-  options: CallOptions,
 ): Promise<ExternalCallResult> {
   const args = request.args as Record<string, unknown>;
   const t0 = performance.now();
-  const outcome = await invoke(projectRoot, server, request.tool, args, options.transport);
+  const outcome = await invoke(projectRoot, server, request.tool, args);
   const durationMs = Math.round(performance.now() - t0);
   const recorded = await record(projectRoot, attempt, {
     status: outcome.status,
@@ -333,6 +323,6 @@ export async function callExternalTool(
     );
   }
   return admission.admitted
-    ? run(projectRoot, server, request, admission.attempt, options)
+    ? run(projectRoot, server, request, admission.attempt)
     : admission.result;
 }

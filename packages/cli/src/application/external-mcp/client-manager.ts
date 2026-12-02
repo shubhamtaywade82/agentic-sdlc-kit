@@ -5,18 +5,13 @@
 // covers. The connect timeout is enforced here, because the v2 connect() takes no timeout of
 // its own. Every close is bounded, so a close that hangs cannot hang the call waiting on it.
 
-import { Client, type Transport } from '@modelcontextprotocol/client';
+import { Client } from '@modelcontextprotocol/client';
+import type { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { ExternalMcpServer } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../version.js';
 import { stdioTransportFor } from './transport/stdio.js';
 
 const CLOSE_GRACE_MS = 5_000;
-
-/**
- * Builds the transport for one connection. Production always uses the configured stdio process;
- * the broker's `transport` option, which only the tests pass, replaces it.
- */
-export type TransportFactory = (server: ExternalMcpServer) => Transport;
 
 /** Raised when the server could not be started or connected, before any tool was called. */
 export class ConnectError extends Error {
@@ -47,7 +42,7 @@ async function settle(closing: Promise<unknown>): Promise<void> {
 
 async function connectWithin(
   client: Client,
-  transport: Transport,
+  transport: StdioClientTransport,
   timeoutMs: number,
 ): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
@@ -70,13 +65,12 @@ export async function withConnectedClient<T>(
   server: ExternalMcpServer,
   projectRoot: string,
   use: (client: Client) => Promise<T>,
-  transportFor: TransportFactory = (target) => stdioTransportFor(target, projectRoot),
 ): Promise<T> {
   const client = new Client(
     { name: 'agentic-sdlc-kit', version: VERSION },
     { versionNegotiation: { mode: server.protocol } },
   );
-  await connectWithin(client, transportFor(server), server.timeoutMs);
+  await connectWithin(client, stdioTransportFor(server, projectRoot), server.timeoutMs);
   try {
     return await use(client);
   } finally {

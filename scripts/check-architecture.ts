@@ -164,7 +164,7 @@ async function checkPackage(pkg: Pkg): Promise<Violation[]> {
     const content = await fs.readFile(file, 'utf8');
     // Match import statements. Handles:
     //   import ... from "..."
-    //   import(...) (dynamic)
+    //   a dynamic import with a quoted specifier (dynamic)
     //   export ... from "..."
     const importRegex = /(?:import|export)(?:\s+[^;]*?\s+from|\s*\(\s*)\s*["']([^"']+)["']/g;
     let m: RegExpExecArray | null;
@@ -215,12 +215,12 @@ async function checkSdkBoundary(): Promise<Violation[]> {
     for (const file of await listTsFiles(path.join(ROOT, dir), isSdkScannedFile)) {
       const rel = path.relative(ROOT, file).split(path.sep).join('/');
       const source = await fs.readFile(file, 'utf8');
-      for (const specifier of sdkImportViolations(rel, source)) {
+      for (const finding of sdkImportViolations(rel, source)) {
         violations.push({
           pkg: 'mcp-sdk',
           file: rel,
-          importStatement: specifier,
-          reason: 'imports the MCP SDK outside the external-mcp layer (ADR-0029)',
+          importStatement: finding.specifier,
+          reason: finding.reason,
         });
       }
     }

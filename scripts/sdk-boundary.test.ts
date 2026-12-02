@@ -1,8 +1,8 @@
 // scripts/sdk-boundary.test.ts
 //
 // Negative fixtures for the MCP SDK import boundary (ADR-0029). Fixtures are source text, so the
-// tree never holds a deliberate violation. The SDK name is spliced in from a constant, so no line
-// of this file reads as an import of the SDK, and the architecture check passes on this file.
+// tree never holds a deliberate violation. The keywords and the SDK names are spliced in from
+// constants, so no line of this file reads as an import the architecture check would flag.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +10,11 @@ import { isSdkScannedFile, sdkImportViolations } from './sdk-boundary.js';
 
 const CLIENT = '@modelcontextprotocol/client';
 const SERVER = '@modelcontextprotocol/server';
+const IMPORT_WORD = 'import';
+const REQUIRE_WORD = 'require';
+const BUILTIN = 'node:module';
+const COMPUTED_IMPORT = `${IMPORT_WORD}(<computed>)`;
+const COMPUTED_REQUIRE = `${REQUIRE_WORD}(<computed>)`;
 
 const EXTERNAL = 'packages/cli/src/application/external-mcp/tool-broker.ts';
 const EXTERNAL_TEST = 'packages/cli/src/application/external-mcp/in-memory.test.ts';
@@ -20,39 +25,48 @@ const CORE = 'packages/core/src/run.ts';
 const clientImport = `import { Client } from '${CLIENT}';\n`;
 const serverImport = `import { McpServer } from '${SERVER}';\n`;
 
+/** The specifiers a source is flagged for, in the order the scanner reports them. */
+const flagged = (relPath: string, source: string): string[] =>
+  sdkImportViolations(relPath, source).map((finding) => finding.specifier);
+
 describe('sdkImportViolations: allowed locations', () => {
   test('production code under external-mcp may import the client', () => {
-    assert.deepEqual(sdkImportViolations(EXTERNAL, clientImport), []);
+    assert.deepEqual(flagged(EXTERNAL, clientImport), []);
   });
 
   test('tests under external-mcp may import the server', () => {
-    assert.deepEqual(sdkImportViolations(EXTERNAL_TEST, serverImport), []);
+    assert.deepEqual(flagged(EXTERNAL_TEST, serverImport), []);
   });
 
   test('the kit MCP server and its test may import the SDK', () => {
-    assert.deepEqual(sdkImportViolations(SERVER_FILE, serverImport), []);
-    assert.deepEqual(sdkImportViolations(SERVER_TEST, clientImport), []);
+    assert.deepEqual(flagged(SERVER_FILE, serverImport), []);
+    assert.deepEqual(flagged(SERVER_TEST, clientImport), []);
+  });
+
+  test('inside the boundary a computed import is allowed, since the SDK may be imported there', () => {
+    const source = `const m = await ${IMPORT_WORD}(name);\n`;
+    assert.deepEqual(flagged(EXTERNAL, source), []);
   });
 
   test('a directory that only shares the prefix is not inside the boundary', () => {
     const sibling = 'packages/cli/src/application/external-mcp-old/tool-broker.ts';
-    assert.deepEqual(sdkImportViolations(sibling, clientImport), [CLIENT]);
+    assert.deepEqual(flagged(sibling, clientImport), [CLIENT]);
   });
 });
 
-describe('sdkImportViolations: negative fixtures', () => {
+describe('sdkImportViolations: literal specifiers', () => {
   test('flags a static import in core', () => {
-    assert.deepEqual(sdkImportViolations(CORE, clientImport), [CLIENT]);
+    assert.deepEqual(flagged(CORE, clientImport), [CLIENT]);
   });
 
   test('flags an SDK import in another CLI module', () => {
     const file = 'packages/cli/src/commands/mcp.ts';
-    assert.deepEqual(sdkImportViolations(file, serverImport), [SERVER]);
+    assert.deepEqual(flagged(file, serverImport), [SERVER]);
   });
 
   test('flags an SDK import in a test that is not one of the two locations', () => {
     const other = 'packages/cli/src/application/agent-tools/other.test.ts';
-    assert.deepEqual(sdkImportViolations(other, clientImport), [CLIENT]);
+    assert.deepEqual(flagged(other, clientImport), [CLIENT]);
   });
 
   test('flags an SDK import in a plugin, a mod and the contracts package', () => {
@@ -62,18 +76,50 @@ describe('sdkImportViolations: negative fixtures', () => {
       'packages/contracts/src/agent/x.ts',
     ];
     for (const file of files) {
-      assert.deepEqual(sdkImportViolations(file, clientImport), [CLIENT], file);
+      assert.deepEqual(flagged(file, clientImport), [CLIENT], file);
     }
   });
 
-  test('flags a re-export and a dynamic import', () => {
-    const source = `export { Client } from '${CLIENT}';\nconst m = await import('${SERVER}');\n`;
-    assert.deepEqual(sdkImportViolations(CORE, source), [CLIENT, SERVER]);
+  test('flags a re-export and a literal dynamic import', () => {
+    const source = `export { Client } from '${CLIENT}';\nconst m = await ${IMPORT_WORD}('${SERVER}');\n`;
+    assert.deepEqual(flagged(CORE, source), [CLIENT, SERVER]);
   });
 
   test('flags a sub-path import', () => {
     const source = `import { getDefaultEnvironment } from '${CLIENT}/stdio';\n`;
-    assert.deepEqual(sdkImportViolations(CORE, source), [`${CLIENT}/stdio`]);
+    assert.deepEqual(flagged(CORE, source), [`${CLIENT}/stdio`]);
+  });
+
+  test('flags a literal require of the SDK in a CommonJS module', () => {
+    const source = `const client = ${REQUIRE_WORD}('${CLIENT}');\n`;
+    assert.deepEqual(flagged('packages/core/src/run.cjs', source), [CLIENT]);
+  });
+});
+
+describe('sdkImportViolations: forms the scanner cannot read', () => {
+  test('flags a dynamic import whose specifier is a variable, in any module', () => {
+    const source = `const m = await ${IMPORT_WORD}(name);\n`;
+    assert.deepEqual(flagged(CORE, source), [COMPUTED_IMPORT]);
+  });
+
+  test('flags a dynamic import whose specifier is a template literal', () => {
+    const source = `const m = await ${IMPORT_WORD}(\`${CLIENT}\`);\n`;
+    assert.deepEqual(flagged(CORE, source), [COMPUTED_IMPORT]);
+  });
+
+  test('flags a require whose specifier is a variable', () => {
+    const source = `const m = ${REQUIRE_WORD}(name);\n`;
+    assert.deepEqual(flagged('packages/core/src/run.cjs', source), [COMPUTED_REQUIRE]);
+  });
+
+  test('flags the module builtin, whose loader can load the SDK past the scanner', () => {
+    const source = `import { createRequire } from '${BUILTIN}';\n`;
+    assert.deepEqual(flagged(CORE, source), [BUILTIN]);
+  });
+
+  test('leaves an empty pair of parentheses in prose alone, since it loads nothing', () => {
+    const source = '// the dynamic import() form and the require() form are both covered\n';
+    assert.deepEqual(flagged(CORE, source), []);
   });
 });
 
@@ -94,10 +140,10 @@ describe('isSdkScannedFile', () => {
 describe('sdkImportViolations: what is not an import', () => {
   test('ignores a package name held in a string constant', () => {
     const source = `const PINNED = '${SERVER}';\n`;
-    assert.deepEqual(sdkImportViolations('scripts/smoke.ts', source), []);
+    assert.deepEqual(flagged('scripts/smoke.ts', source), []);
   });
 
   test('ignores imports of other packages', () => {
-    assert.deepEqual(sdkImportViolations(CORE, "import { z } from 'zod';\n"), []);
+    assert.deepEqual(flagged(CORE, "import { z } from 'zod';\n"), []);
   });
 });

@@ -94,6 +94,16 @@ describe('sdkImportViolations: literal specifiers', () => {
     const source = `const client = ${REQUIRE_WORD}('${CLIENT}');\n`;
     assert.deepEqual(flagged('packages/core/src/run.cjs', source), [CLIENT]);
   });
+
+  test('flags a bare side-effect import of the SDK, which names its module with no clause', () => {
+    const source = `${IMPORT_WORD}('${CLIENT}');\n`;
+    assert.deepEqual(flagged(CORE, source), [CLIENT]);
+  });
+
+  test('flags a bare side-effect import of the module builtin', () => {
+    const source = `${IMPORT_WORD}('${BUILTIN}');\n`;
+    assert.deepEqual(flagged(CORE, source), [BUILTIN]);
+  });
 });
 
 describe('sdkImportViolations: forms the scanner cannot read', () => {
@@ -110,6 +120,28 @@ describe('sdkImportViolations: forms the scanner cannot read', () => {
   test('flags a require whose specifier is a variable', () => {
     const source = `const m = ${REQUIRE_WORD}(name);\n`;
     assert.deepEqual(flagged('packages/core/src/run.cjs', source), [COMPUTED_REQUIRE]);
+  });
+
+  test('flags a quoted specifier with a trailing expression, so a name split in two cannot smuggle the SDK', () => {
+    const head = CLIENT.slice(0, 16);
+    const tail = CLIENT.slice(16);
+    const source = `const m = await ${IMPORT_WORD}('${head}' + '${tail}');\n`;
+    assert.deepEqual(flagged(CORE, source), [COMPUTED_IMPORT]);
+  });
+
+  test('flags a quoted require with a trailing expression', () => {
+    const source = `const m = ${REQUIRE_WORD}('pkg' + name);\n`;
+    assert.deepEqual(flagged('packages/core/src/run.cjs', source), [COMPUTED_REQUIRE]);
+  });
+
+  test('reads a quoted argument that ends the call as a literal, however the result is used', () => {
+    const source = `const m = ${REQUIRE_WORD}('zod').rules;\n`;
+    assert.deepEqual(flagged('packages/core/src/run.cjs', source), []);
+  });
+
+  test('reads a quoted import with an options argument as a literal', () => {
+    const source = `const m = await ${IMPORT_WORD}('zod', { with: { type: 'json' } });\n`;
+    assert.deepEqual(flagged(CORE, source), []);
   });
 
   test('flags the module builtin, whose loader can load the SDK past the scanner', () => {

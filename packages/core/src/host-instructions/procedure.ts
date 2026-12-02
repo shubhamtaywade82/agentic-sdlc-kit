@@ -94,3 +94,20 @@ export function skillBody(host: string, name: string): string {
     protocolBlock(host),
   ].join('\n');
 }
+
+/**
+ * Body of a kit-maintainer audit command. The prompt text lives in the kit repository's docs/audits and is printed by
+ * `kit audit prompt`, so the command carries no copy of it that could drift.
+ */
+export function auditCommandBody(kind: 'spec' | 'tokens'): string {
+  const title =
+    kind === 'spec' ? 'Kit specification and architecture audit' : 'Kit token-consumption audit';
+  return [
+    '---',
+    `description: ${title} (kit maintainers, run inside the kit repository)`,
+    '---',
+    `Run \`kit audit prompt ${kind}\` from the kit repository root, then follow the printed prompt exactly.`,
+    'It is read-only: it writes one report under .ai-kit/reports/audits/ and stops. Do not fix anything it finds.',
+    '',
+  ].join('\n');
+}

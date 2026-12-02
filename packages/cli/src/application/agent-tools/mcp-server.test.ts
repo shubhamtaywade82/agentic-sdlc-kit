@@ -8,9 +8,9 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { createAgentToolServer } from './mcp-server.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
+import { createAgentToolServer, TOOLS } from './mcp-server.js';
 
 const dirs: string[] = [];
 
@@ -35,7 +35,7 @@ function textOf(result: unknown): string {
 }
 
 describe('agent tool MCP server', () => {
-  it('lists the three protocol tools, each with a strict input schema', async () => {
+  it('lists every agent tool, each with a strict input schema', async () => {
     const client = await connectedClient();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
@@ -82,5 +82,19 @@ describe('agent tool MCP server', () => {
       .callTool({ name: 'kit_status', arguments: { featureId: 'FEATURE-404' } })
       .then((r) => (r.isError ? 'error' : 'ok'), () => 'error');
     expect(outcome).toBe('error');
+  });
+});
+
+describe('the agent tool registry', () => {
+  it('registers exactly the contract tool names, once each', () => {
+    expect(TOOLS.map((t) => t.name)).toEqual([...AGENT_TOOL_NAMES]);
+  });
+
+  it('documents every tool name in the README section for kit mcp', async () => {
+    const readme = await fs.readFile(new URL('../../../../../README.md', import.meta.url), 'utf8');
+    const start = readme.indexOf('### Agent tools over MCP');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const section = readme.slice(start, readme.indexOf('\n#', start + 1));
+    for (const name of AGENT_TOOL_NAMES) expect(section).toContain(`\`${name}\``);
   });
 });

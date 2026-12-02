@@ -3,7 +3,7 @@
 // Where each host reads its standing instructions. Pure data + rendering:
 // no filesystem access (the CLI applies targets).
 
-import { featurePrompt, fixPrompt, protocolBlock, resumePrompt, skillBody } from './procedure.js';
+import { auditCommandBody, featurePrompt, fixPrompt, protocolBlock, resumePrompt, skillBody } from './procedure.js';
 import { withTrailer } from './managed.js';
 
 export const HOST_IDS = ['claude-code', 'codex', 'cursor', 'agy', 'gemini', 'aider'] as const;
@@ -23,23 +23,41 @@ export const isHostId = (v: string): v is HostId => (HOST_IDS as readonly string
 const file = (p: string, body: string): HostTarget => ({ path: p, mode: 'file', content: withTrailer(body) });
 const block = (p: string, body: string): HostTarget => ({ path: p, mode: 'block', content: body });
 
-function claudeCode(): HostTarget[] {
+export interface PlanOptions {
+  /**
+   * Also install the kit-maintainer commands (`/kit-audit-spec`, `/kit-audit-tokens`). They print the audit prompts
+   * from this repository's docs/audits, so they are useful only inside the kit repository. Opt-in for that reason.
+   */
+  readonly maintainer?: boolean;
+}
+
+function claudeCode(maintainer: boolean): HostTarget[] {
   const dir = '.claude';
-  return [
+  const base = [
     file(`${dir}/commands/kit-feature.md`, featurePrompt()),
     file(`${dir}/commands/kit-fix.md`, fixPrompt()),
     file(`${dir}/commands/kit-resume.md`, resumePrompt()),
     file(`${dir}/skills/agentic-sdlc-kit/SKILL.md`, skillBody('claude-code', 'agentic-sdlc-kit')),
+  ];
+  if (!maintainer) return base;
+  return [
+    ...base,
+    file(`${dir}/commands/kit-audit-spec.md`, auditCommandBody('spec')),
+    file(`${dir}/commands/kit-audit-tokens.md`, auditCommandBody('tokens')),
   ];
 }
 
 const CURSOR_FRONTMATTER = ['---', 'description: agentic-sdlc-kit SDLC protocol', 'alwaysApply: true', '---', ''].join('\n');
 
 /** Returns null when the host has no instruction surface at that scope. */
-export function planHostTargets(host: HostId, scope: HostScope): HostTarget[] | null {
+export function planHostTargets(
+  host: HostId,
+  scope: HostScope,
+  options: PlanOptions = {},
+): HostTarget[] | null {
   switch (host) {
     case 'claude-code':
-      return claudeCode();
+      return claudeCode(options.maintainer === true);
     case 'codex':
       return [block(scope === 'user' ? '.codex/AGENTS.md' : 'AGENTS.md', protocolBlock('codex'))];
     case 'gemini':

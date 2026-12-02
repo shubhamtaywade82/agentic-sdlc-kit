@@ -1,0 +1,126 @@
+# MCP integration
+
+The kit uses the Model Context Protocol in two directions. Both are governed by ADR-0029.
+
+1. **The kit as a server.** `kit mcp` serves eleven typed tools to a host over stdio: the workflow tools (`kit_next`, `kit_phase`, `kit_status`), the read-only context tools, and `kit_learning_record`. The README's "Agent tools over MCP" section lists them, and a test keeps that list equal to the registry.
+2. **The kit as a client.** The kit can call tools on external MCP servers, but only those that a project names in `.ai-kit/mcp-servers.json` and grants tool by tool. Nothing is discovered, installed, or started automatically.
+
+## 1. Register the kit with a host
+
+**Claude Code** reads `.mcp.json` at the project root:
+
+```json
+{
+  "mcpServers": {
+    "agentic-sdlc-kit": { "command": "kit", "args": ["mcp"] }
+  }
+}
+```
+
+**Cursor** reads `.cursor/mcp.json` at the project root, which is shared with the team when committed. The same server entry applies. Cursor's documentation describes this location, and it also reads `~/.cursor/mcp.json` for all projects. Project-level entries take precedence over global ones with the same name.
+
+## 2. Name external servers in the kit's registry
+
+`.ai-kit/mcp-servers.json` is the project's registry. Each server is spawned directly, without a shell. Its environment is the SDK's default set (`HOME`, `PATH`, `SHELL`, `TERM`) plus the variables named in `envAllowlist`. Its stderr is discarded. `timeoutMs` bounds each step separately (connecting, listing tools, calling the tool), so a call's worst case is about three times that value.
+
+This is the read-only reference filesystem server, which was checked against the real package (see "Verification" below):
+
+```json
+{
+  "schemaVersion": 1,
+  "servers": [
+    {
+      "id": "fs-fixture",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2.4.1",
+        "--read-only",
+        "fixtures/fixture-node-fullstack"
+      ],
+      "envAllowlist": ["HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS", "NPM_CONFIG_USERCONFIG"],
+      "protocol": "legacy",
+      "timeoutMs": 60000,
+      "maxOutputBytes": 262144,
+      "tools": [
+        { "name": "read_file", "capability": "repository.read" },
+        { "name": "read_text_file", "capability": "repository.read" },
+        { "name": "list_directory", "capability": "repository.read" },
+        { "name": "directory_tree", "capability": "repository.read" },
+        { "name": "search_files", "capability": "repository.read" },
+        { "name": "get_file_info", "capability": "repository.read" }
+      ]
+    }
+  ]
+}
+```
+
+Notes on that entry:
+
+- Relative paths resolve against the project root, the working directory the kit gives the child process.
+- `envAllowlist` names the sandbox's network variables because `npx` cannot reach the registry without them in some environments. Without them, the server never answers. Add or remove names to match your own environment. Keep credentials out of the registry.
+- The package declares `node >=24`. It runs on Node 22 with an npm warning, which the smoke run showed.
+- Only the six tools above are granted. The server also offers `read_multiple_files`, `list_allowed_directories` and others, and a tool that is offered but not granted is refused.
+
+Run `kit mcp servers` to see what each server may do. It starts no process.
+
+## 3. How a grant is decided
+
+A call runs only if all of these hold, in this order:
+
+- the registry is valid, the server is enabled, and the tool is granted;
+- if the capability is not known to be read-only (only `repository.read` and `git.read` run without approval, and any capability added later is gated by default, including `network.access`), the call carries an approval that names the same server and tool, covers these exact arguments (its `inputHash`), has not expired, and has not been spent. An approval is spent when its `started` record is written, which happens before the server is contacted. A call that then fails, even before the tool runs, still spends it, so a retry needs a new approval. Once a server has been contacted, the kit cannot know what it did, so the approver decides again;
+- the arguments are within the server's size limit and fit the tool's declared schema;
+- a `started` record is written first. If it cannot be written, the call is refused and the server is never contacted.
+
+A granted tool that the server no longer offers ends as `tool_unavailable`, a failure rather than a refusal. The server's own annotations (`readOnlyHint`, `destructiveHint`) are never used as permission.
+
+Each attempt appends records to `.ai-kit/state/external-mcp/executions.jsonl`, which is gitignored. A record holds identifiers, reason codes and digests. It never holds arguments, output or credentials.
+
+**There is no CLI or MCP entry point that calls an external tool yet.** The broker is reached from code (`callExternalTool` in `packages/cli/src/application/external-mcp`). Exposing it to a host is a separate decision, because it puts external tools in front of an agent.
+
+## 4. GitHub (not yet verified here)
+
+GitHub's own MCP server (`github/github-mcp-server`) is the intended GitHub integration. Its configuration guide documents `GITHUB_READ_ONLY` and `GITHUB_TOOLSETS`. This configuration has **not** been run in this repository, because it needs a token that must come from the host environment and must never be committed:
+
+```json
+{
+  "command": "docker",
+  "args": [
+    "run",
+    "--rm",
+    "-i",
+    "-e",
+    "GITHUB_PERSONAL_ACCESS_TOKEN",
+    "-e",
+    "GITHUB_TOOLSETS",
+    "-e",
+    "GITHUB_READ_ONLY",
+    "ghcr.io/github/github-mcp-server"
+  ],
+  "env": {
+    "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_PERSONAL_ACCESS_TOKEN}",
+    "GITHUB_TOOLSETS": "repos,issues,pull_requests,actions",
+    "GITHUB_READ_ONLY": "1"
+  }
+}
+```
+
+Set toolsets explicitly. The documentation mixes default lists across versions. Verify the variable names against the release you run before you grant any of its tools.
+
+## Verification
+
+- `pnpm --filter @agentic-sdlc-kit/cli test` runs the broker, policy and registry tests. The broker tests spawn a real stdio fixture server (`packages/cli/src/application/external-mcp/testing/fake-server.mjs`) and cover every refusal and failure path.
+- `pnpm run mcp:smoke` starts the pinned filesystem server over the Node fixture and reports what it offers. It fails if the server offers a write-like tool, and then makes one read through the broker. It needs network access for `npx` and is not part of CI.
+
+## Not implemented
+
+These are proposed in ADR-0029 and have no code:
+
+- the `--profile` flag for `kit mcp`;
+- Streamable HTTP transport and OAuth;
+- progress and cancellation for external calls;
+- MCP resources and prompts;
+- the server portfolio beyond `kit mcp`: workflow, workspace, verification, intelligence, delivery, security, observability and release servers;
+- the Skills extension of SDK v2;
+- the run-journal join for external records (needs a run identifier at call time).

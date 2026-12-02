@@ -1,14 +1,15 @@
 // packages/cli/src/application/agent-tools/mcp-server.ts
 //
-// Serves the agent tool surface over the Model Context Protocol (item 4).
+// Serves the agent tool surface over the Model Context Protocol (item 4), on the
+// official TypeScript SDK v2 (ADR-0029).
 //
 // Each tool's input schema is the strict contract schema, so the protocol layer
 // refuses an unrecognized key before any handler runs. The handler then calls
 // callAgentTool, which validates the same schema again, so the two layers agree.
 // stdout carries the protocol only, so nothing here writes to it.
 
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { McpServer } from '@modelcontextprotocol/server';
+import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import {
   KitNextInputSchema,
   KitPhaseInputSchema,
@@ -24,7 +25,9 @@ import {
 import { VERSION } from '../version.js';
 import { callAgentTool, type AgentToolContext } from './dispatch.js';
 
-const TOOLS = [
+// The single list the server registers. The drift test in mcp-server.test.ts holds
+// it equal to AGENT_TOOL_NAMES, and the README to both.
+export const TOOLS = [
   {
     name: 'kit_next',
     description:
@@ -111,16 +114,24 @@ export function createAgentToolServer(ctx: AgentToolContext): McpServer {
 }
 
 /**
- * Serve the tools on stdio until the host closes the connection. The promise
- * resolves on close, not on connect: the CLI exits as soon as a command's
- * promise settles, which would end the session before any request arrives.
+ * Serve the tools on stdio until the host closes stdin. The promise resolves on
+ * close, not on start: the CLI exits as soon as a command's promise settles, which
+ * would end the session before any request arrives.
+ *
+ * serveStdio installs its own onclose on the transport, so the close hook is
+ * chained after it rather than set before it.
  */
 export function serveAgentTools(ctx: AgentToolContext): Promise<void> {
-  const server = createAgentToolServer(ctx);
   const transport = new StdioServerTransport();
-  return new Promise<void>((resolve, reject) => {
-    transport.onclose = () => resolve();
-    transport.onerror = (err) => reject(err);
-    server.connect(transport).catch(reject);
+  serveStdio(() => createAgentToolServer(ctx), {
+    transport,
+    onerror: (err) => process.stderr.write(`kit mcp: ${err.message}\n`),
+  });
+  return new Promise<void>((resolve) => {
+    const served = transport.onclose;
+    transport.onclose = () => {
+      served?.();
+      resolve();
+    };
   });
 }

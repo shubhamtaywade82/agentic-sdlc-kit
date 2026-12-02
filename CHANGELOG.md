@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.5.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.4.1...v1.5.0) (2026-12-02)
+
+
+### Features
+
+* kit audit command, maintainer audit commands, and an audit visualizer mod ([c89d70f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c89d70fad24838948a0df895bae794638b33604e))
+
+
+### Bug Fixes
+
+* **audit:** address the review of c9b5141 ([942ecf8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/942ecf871b4a12defc401b1668a19d3c224dfec9))
+* **audit:** bound the status read at session start ([38f8126](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/38f8126550438d823075a72cc5db2d934916e846))
+* **audit:** count unreadable findings on the status line, and pin help for each subcommand ([a391553](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a391553262a9a664254413939ab9b248bf3e05a3))
+* **audit:** refuse arguments a subcommand does not take, require a kit marker, bound the status child ([5bd6fc7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5bd6fc7e0ea3d8fe35a644c7fd9e511b64c56a0a))
+* **audit:** refuse null report counts and report missing instruction files ([b3307e8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b3307e8c92e3519882415f531ad787ec27572788))
+* **audit:** refuse unknown options and a --dir with no path ([56cc2f2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/56cc2f2794e56afc84d8996ff43f2c10bbd9f505))
+
 ## [1.4.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.4.0...v1.4.1) (2026-12-01)
 
 

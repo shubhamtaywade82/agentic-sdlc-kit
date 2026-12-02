@@ -78,6 +78,9 @@ async function main(): Promise<void> {
     console.log(`broker call list_directory: status=${result.status} recorded=${result.recorded}`);
     if (result.status !== 'success')
       throw new Error(`broker call did not succeed: ${result.status} ${result.reason ?? ''}`);
+    // A successful call whose outcome is missing from the ledger is a fault, not a pass.
+    if (!result.recorded)
+      throw new Error('the call succeeded but its outcome is not in the ledger');
     console.log(
       result.value?.content
         .map((c) => c.text)

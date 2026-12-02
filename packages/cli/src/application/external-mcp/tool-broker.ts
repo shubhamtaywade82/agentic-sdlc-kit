@@ -13,7 +13,7 @@
 //   6. the result is bounded, and an outcome record is appended.
 // Every attempt writes at least one record. A record that cannot be written refuses the call.
 
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import {
   ExternalMcpApprovalSchema,
@@ -86,8 +86,13 @@ interface Outcome {
 type Admission =
   { admitted: true; attempt: Attempt } | { admitted: false; result: ExternalCallResult };
 
-/** Recorded in place of an argument digest that could not be computed. */
-const UNSERIALISABLE_HASH = digestOf('unserialisable-arguments');
+/**
+ * Recorded in place of an argument digest that could not be computed. The text starts with a NUL byte,
+ * which canonical JSON never produces, so no serialisable argument can share this digest.
+ */
+const UNSERIALISABLE_HASH = createHash('sha256')
+  .update('\u0000unserialisable-arguments', 'utf8')
+  .digest('hex');
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === 'object' && !Array.isArray(v);

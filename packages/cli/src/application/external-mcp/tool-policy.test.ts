@@ -120,7 +120,11 @@ describe('decideToolCall', () => {
 describe('capability gating', () => {
   it('runs without approval only for the capabilities known to be read-only', () => {
     const ungated = AGENT_CAPABILITIES.filter((c) => !requiresApproval(c));
-    expect(ungated).toEqual(['repository.read', 'git.read', 'network.access']);
+    expect(ungated).toEqual(['repository.read', 'git.read']);
+  });
+
+  it('gates network access, because a network tool can post as easily as it reads', () => {
+    expect(requiresApproval('network.access')).toBe(true);
   });
 
   it('names every capability in the contract here, so a new one is a decision someone makes', () => {

@@ -17,13 +17,11 @@ import { digestOf } from './canonical.js';
 /**
  * The only capabilities that run without approval. Everything else is gated, so a value added
  * to the capability enum is gated until someone classifies it here. A test enforces that every
- * enum value is classified.
+ * enum value is classified. Network access is gated too: a server's network tool can post as
+ * easily as it can read, and a grant does not say which. ADR-0020 gives network tools no allowing
+ * rule by default, and this follows it.
  */
-const WITHOUT_APPROVAL: readonly AgentCapability[] = [
-  'repository.read',
-  'git.read',
-  'network.access',
-];
+const WITHOUT_APPROVAL: readonly AgentCapability[] = ['repository.read', 'git.read'];
 
 export function requiresApproval(capability: AgentCapability): boolean {
   return !WITHOUT_APPROVAL.includes(capability);

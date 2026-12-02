@@ -24,10 +24,10 @@ const fake = {
   tools: [
     { name: 'read_note', capability: 'repository.read' },
     { name: 'write_note', capability: 'repository.write' },
-    { name: 'slow', capability: 'network.access' },
-    { name: 'huge', capability: 'network.access' },
-    { name: 'env_probe', capability: 'network.access' },
-    { name: 'fail', capability: 'network.access' },
+    { name: 'slow', capability: 'repository.read' },
+    { name: 'huge', capability: 'repository.read' },
+    { name: 'env_probe', capability: 'repository.read' },
+    { name: 'fail', capability: 'repository.read' },
     { name: 'ghost', capability: 'repository.read' },
   ],
 };
@@ -225,6 +225,15 @@ describe('callExternalTool: the calls that are refused before any server is cont
     const result = await callExternalTool(root, note('read_note', { path: 'x'.repeat(5000) }));
     expect(result).toMatchObject({ status: 'denied', reason: 'input_too_large' });
     expect((await records()).map((r) => r.status)).toEqual(['denied']);
+  });
+
+  it('records a string argument spelled like the placeholder under its own digest, not the unserialisable one', async () => {
+    await registry();
+    await callExternalTool(
+      root,
+      note('read_note', 'unserialisable-arguments' as unknown as Record<string, unknown>),
+    );
+    expect((await records())[0]).toMatchObject({ inputHash: digestOf('unserialisable-arguments') });
   });
 
   it('records arguments that cannot be serialised as refused, rather than throwing', async () => {

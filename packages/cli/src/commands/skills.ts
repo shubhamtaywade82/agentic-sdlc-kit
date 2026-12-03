@@ -56,7 +56,7 @@ function formatList(): string {
   for (const pack of listSkillsPacks()) {
     lines.push(`  ${pack.id} (${pack.scope})`);
     lines.push(`    ${pack.description}`);
-    lines.push(`    Repository: ${pack.repository} (${pack.skillCount} skills, MIT)`);
+    lines.push(`    Repository: ${pack.repository} (${pack.skillCount} skills, ${pack.license})`);
     lines.push('');
   }
   lines.push("Run 'kit skills show <pack>' for the workflow mapping.");

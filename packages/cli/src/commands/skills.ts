@@ -22,11 +22,13 @@ import {
   crossCuttingSkillsForStage,
   defaultSkillsPackForStack,
   listSkillsPacks,
+  listStackPacks,
   recommendSkillsByStage,
   recommendSkillsForStage,
   resolveSkillsPack,
   resolveStackPack,
   skillsPacksForStack,
+  type SkillsPackSource,
   type WorkflowStage,
 } from '@agentic-sdlc-kit/core';
 import { promises as fs } from 'node:fs';
@@ -42,6 +44,12 @@ function optValue(argv: ReadonlyArray<string>, name: string): string | undefined
 }
 
 const hasFlag = (argv: ReadonlyArray<string>, name: string): boolean => argv.includes(name);
+
+// Known kit stack ids, derived from the core stack registry that backs
+// resolveStackPack — the single source for the help text, the coverage
+// filter, and every error message below. Adding a stack in core updates
+// this command with no hand-copied list to drift.
+const KIT_STACK_IDS: readonly string[] = listStackPacks().map((p) => p.id);
 
 function formatList(): string {
   const lines: string[] = ['kit skills — integrated agent skills packs', ''];
@@ -66,11 +74,11 @@ function formatWorkflowMap(stackIds: readonly string[]): string {
   return lines.join('\n');
 }
 
-/** Advisory stage map for cross-cutting packs: the persona per stage, same everywhere. */
-function formatCrossCuttingMap(): string {
+/** Advisory stage map for a cross-cutting pack: that pack's own skills per stage. */
+function formatCrossCuttingMap(pack: SkillsPackSource): string {
   const lines: string[] = ['  Workflow mapping (advisory, every stack and stage):'];
   for (const stage of WORKFLOW_STAGES) {
-    const skills = crossCuttingSkillsForStage(stage);
+    const skills = crossCuttingSkillsForStage(pack, stage);
     lines.push(`    ${stage.padEnd(12)} ${skills.join(', ')}`);
   }
   return lines.join('\n');
@@ -81,9 +89,7 @@ function formatShow(packId: string): string {
   const isCrossCutting = pack.scope === 'cross-cutting';
   const stackIds = isCrossCutting
     ? []
-    : ['node-typescript', 'react-typescript', 'ruby-rails', 'ruby'].filter(
-        (s) => defaultSkillsPackForStack(s)?.id === pack.id,
-      );
+    : KIT_STACK_IDS.filter((s) => defaultSkillsPackForStack(s)?.id === pack.id);
   const kitStacks = isCrossCutting ? 'all (cross-cutting)' : stackIds.join(', ');
   const lines: string[] = [
     `kit skills show ${pack.id}`,
@@ -97,7 +103,9 @@ function formatShow(packId: string): string {
     `  Scope:        ${pack.scope}`,
     `  Kit stacks:   ${kitStacks}`,
     '',
-    isCrossCutting ? formatCrossCuttingMap() : formatWorkflowMap(stackIds),
+    // A cross-cutting pack renders its own advisory stage map, never another
+    // pack's; a stack pack renders the workflow map of the stacks it serves.
+    isCrossCutting ? formatCrossCuttingMap(pack) : formatWorkflowMap(stackIds),
     '',
   ];
   return lines.join('\n');
@@ -148,6 +156,7 @@ function formatRecommend(stackId: string, stage: string | undefined, isJson: boo
 }
 
 function formatSkillsHelp(): string {
+  const languageStacks = KIT_STACK_IDS.filter((s) => defaultSkillsPackForStack(s) !== undefined);
   return [
     'Usage: kit skills [list | show <pack> | for-stack <stack> | recommend | install <pack>]',
     '',
@@ -169,9 +178,9 @@ function formatSkillsHelp(): string {
     '  --dry-run        Preview without cloning or writing',
     '  --json           Machine-readable output',
     '',
-    'Stacks: node-typescript, react-typescript, ruby-rails, ruby, python, go.',
-    'Language packs cover the first four; operator-persona-skills is cross-cutting:',
-    'its advisory personas serve every stack, and it installs the same way.',
+    `Stacks: ${KIT_STACK_IDS.join(', ')}.`,
+    `Language packs cover ${languageStacks.join(', ')}; the cross-cutting persona pack`,
+    'serves every stack, and it installs the same way.',
     'Install target: skills are copied to <project>/.claude/skills/<skill>/SKILL.md',
     'and recorded in <project>/.ai-kit/skills-manifest.json.',
     '',
@@ -210,7 +219,7 @@ export const skillsCommand: Command = {
       // validation is the only failure mode left for for-stack.
       if (!stackId || !resolveStackPack(stackId)) {
         ctx.stderr(
-          `kit skills: unknown stack '${stackId ?? '(missing)'}'. Known stacks: node-typescript, react-typescript, ruby-rails, ruby, python, go\n`,
+          `kit skills: unknown stack '${stackId ?? '(missing)'}'. Known stacks: ${KIT_STACK_IDS.join(', ')}\n`,
         );
         return { exitCode: 1, message: 'unknown or missing stack id' };
       }
@@ -223,7 +232,7 @@ export const skillsCommand: Command = {
       if (!stackId || skillsPacksForStack(stackId).length === 0) {
         ctx.stderr(
           'kit skills: recommend requires --stack with a known kit stack ' +
-            '(node-typescript, react-typescript, ruby-rails, ruby, python, go); ' +
+            `(${KIT_STACK_IDS.join(', ')}); ` +
             'stacks without a language pack still get the cross-cutting persona skills\n',
         );
         return { exitCode: 1, message: 'missing or unsupported --stack' };

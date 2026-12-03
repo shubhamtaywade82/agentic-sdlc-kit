@@ -168,7 +168,7 @@ import {
   defaultSkillsPackForStack, // (stackId) => SkillsPackSource | undefined (language pack only)
   recommendSkillsForStage, // (stackId, stage) => string[] (stack expertise + advisory persona)
   recommendSkillsByStage, // (stackId) => Record<WorkflowStage, string[]>
-  crossCuttingSkillsForStage, // (stage) => string[] — the advisory persona per stage
+  crossCuttingSkillsForStage, // (pack, stage) => string[] — the pack's own advisory skills per stage
   WORKFLOW_STAGES, // the 9 workflow stages
 } from '@agentic-sdlc-kit/core';
 ```

@@ -10,6 +10,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
+import { listStackPacks } from '@agentic-sdlc-kit/core';
 import { runSkillsInstall } from './skills-install.js';
 import { skillsCommand } from './skills.js';
 import type { CommandContext } from './types.js';
@@ -55,6 +56,8 @@ describe('kit skills list/show/recommend', () => {
     expect(text).toContain('ruby-rails');
     expect(text).toContain('planning-spec');
     expect(text).toContain('rails-release-engineering');
+    // A stack pack never renders a cross-cutting pack's advisory map.
+    expect(text).not.toContain('advisory, every stack and stage');
   });
 
   it('shows the cross-cutting persona pack with its advisory stage map', async () => {
@@ -101,6 +104,9 @@ describe('kit skills list/show/recommend', () => {
     const ctx = makeCtx(['for-stack', 'cobol']);
     expect((await skillsCommand.run(ctx)).exitCode).toBe(1);
     expect(ctx.err.join('')).toMatch(/unknown stack 'cobol'/);
+    // The known-stack list is derived from the core stack registry.
+    const known = `Known stacks: ${listStackPacks().map((p) => p.id).join(', ')}`;
+    expect(ctx.err.join('')).toContain(known);
   });
 
   it('recommends stage skills for a stack, in text and JSON', async () => {
@@ -153,6 +159,10 @@ describe('kit skills list/show/recommend', () => {
     const help = makeCtx(['--help']);
     expect((await skillsCommand.run(help)).exitCode).toBe(0);
     expect(help.out.join('')).toContain('Usage: kit skills');
+    // The help stack list is derived from the core stack registry.
+    expect(help.out.join('')).toContain(
+      `Stacks: ${listStackPacks().map((p) => p.id).join(', ')}.`,
+    );
   });
 });
 

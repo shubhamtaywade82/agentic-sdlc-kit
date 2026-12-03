@@ -133,9 +133,34 @@ describe('Skills Packs registry', () => {
       'operator-stoic-scientist',
     ]);
     // Investigation and evidence stages get the scientist; the rest get the operator.
-    expect(crossCuttingSkillsForStage('verify')).toEqual(['operator-stoic-scientist']);
-    expect(crossCuttingSkillsForStage('review')).toEqual(['hyper-efficient-operator']);
-    expect(crossCuttingSkillsForStage('nonsense' as never)).toEqual([]);
+    expect(crossCuttingSkillsForStage(OPERATOR_PERSONA_SKILLS_PACK, 'verify')).toEqual([
+      'operator-stoic-scientist',
+    ]);
+    expect(crossCuttingSkillsForStage(OPERATOR_PERSONA_SKILLS_PACK, 'review')).toEqual([
+      'hyper-efficient-operator',
+    ]);
+    expect(crossCuttingSkillsForStage(OPERATOR_PERSONA_SKILLS_PACK, 'nonsense' as never)).toEqual(
+      [],
+    );
+  });
+
+  it('keeps each cross-cutting pack as the sole owner of its advisory stage map', () => {
+    // The stage map lives on the pack's registry entry, so show/recommend can
+    // never render one cross-cutting pack's map for another.
+    const map = OPERATOR_PERSONA_SKILLS_PACK.advisoryStageSkills!;
+    for (const stage of WORKFLOW_STAGES) {
+      expect(map[stage].length, `${stage}`).toBeGreaterThan(0);
+      expect(crossCuttingSkillsForStage(OPERATOR_PERSONA_SKILLS_PACK, stage)).toEqual(map[stage]);
+    }
+    // Investigation/evidence stages route to the scientist, the rest to the operator.
+    expect(map.fix).toEqual(['operator-stoic-scientist']);
+    expect(map.verify).toEqual(['operator-stoic-scientist']);
+    expect(map.tdd).toEqual(['hyper-efficient-operator']);
+    // Stack packs carry no advisory map at all.
+    for (const pack of STACK_PACKS) {
+      expect(pack.advisoryStageSkills).toBeUndefined();
+      expect(crossCuttingSkillsForStage(pack, 'tdd')).toEqual([]);
+    }
   });
 
   it('maps the kit TDD loop onto pack TDD and review skills', () => {

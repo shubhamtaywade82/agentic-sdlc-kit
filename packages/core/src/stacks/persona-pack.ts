@@ -14,11 +14,12 @@
 // Stage recommendations therefore ADD a persona on top of the stack
 // expertise; they never replace it.
 //
-// This module is data plus lookup helpers (no I/O) and imports only types
-// from ./skills-pack.js (type-only imports are erased at emit time, so the
-// runtime dependency stays one-directional: skills-pack -> persona-pack).
+// This module is pure data (no I/O, no lookup helpers — the registry in
+// ./skills-pack.js owns those) and imports only types from ./skills-pack.js
+// (type-only imports are erased at emit time, so the runtime dependency stays
+// one-directional: skills-pack -> persona-pack).
 
-import type { SkillsPackSource, WorkflowStage } from './skills-pack.js';
+import type { SkillsPackSource } from './skills-pack.js';
 
 export const OPERATOR_PERSONA_SKILLS_PACK: SkillsPackSource = {
   id: 'operator-persona-skills',
@@ -39,32 +40,27 @@ export const OPERATOR_PERSONA_SKILLS_PACK: SkillsPackSource = {
   categories: ['persona', 'execution', 'investigation', 'communication'],
   license: 'MIT',
   scope: 'cross-cutting',
+  /**
+   * Advisory persona per SDLC stage, routed with the personas' own activation
+   * triggers (both SKILL.md files state the routing rule): execution and
+   * communication stages work in the operator persona; investigation and
+   * evidence stages (fix, verify) work in the scientist persona. Living on
+   * the pack keeps `kit skills show` output tied to the pack being shown.
+   */
+  advisoryStageSkills: {
+    requirements: ['hyper-efficient-operator'],
+    spec: ['hyper-efficient-operator'],
+    plan: ['hyper-efficient-operator'],
+    tdd: ['hyper-efficient-operator'],
+    verify: ['operator-stoic-scientist'],
+    review: ['hyper-efficient-operator'],
+    fix: ['operator-stoic-scientist'],
+    refactor: ['hyper-efficient-operator'],
+    release: ['hyper-efficient-operator'],
+  },
 };
 
 /** Packs that apply to every kit stack instead of exactly one. */
 export const CROSS_CUTTING_SKILLS_PACKS: readonly SkillsPackSource[] = [
   OPERATOR_PERSONA_SKILLS_PACK,
 ];
-
-/**
- * Advisory persona per SDLC stage, routed with the personas' own activation
- * triggers (both SKILL.md files state the routing rule): execution and
- * communication stages work in the operator persona; investigation and
- * evidence stages (fix, verify) work in the scientist persona.
- */
-const PERSONA_STAGE_SKILLS: Readonly<Record<WorkflowStage, readonly string[]>> = {
-  requirements: ['hyper-efficient-operator'],
-  spec: ['hyper-efficient-operator'],
-  plan: ['hyper-efficient-operator'],
-  tdd: ['hyper-efficient-operator'],
-  verify: ['operator-stoic-scientist'],
-  review: ['hyper-efficient-operator'],
-  fix: ['operator-stoic-scientist'],
-  refactor: ['hyper-efficient-operator'],
-  release: ['hyper-efficient-operator'],
-};
-
-/** Advisory cross-cutting skills for a stage; empty for an unknown stage. */
-export function crossCuttingSkillsForStage(stage: WorkflowStage): readonly string[] {
-  return PERSONA_STAGE_SKILLS[stage] ?? [];
-}

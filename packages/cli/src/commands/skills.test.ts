@@ -74,6 +74,8 @@ describe('kit skills list/show/recommend', () => {
     expect(text).toContain('Workflow mapping (advisory, every stack and stage)');
     expect(text).toContain('hyper-efficient-operator');
     expect(text).toContain('operator-stoic-scientist');
+    // Every stage has a persona: no stage row renders the '(none)' fallback.
+    expect(text).not.toContain('(none)');
   });
 
   it('fails show for an unknown pack', async () => {
@@ -283,9 +285,11 @@ describe('kit skills install (cross-cutting persona pack)', () => {
   let source: TempDir;
 
   // The persona pack publishes its skills at the repository root, next to
-  // README.md/CHANGELOG.md/LICENSE/skill-pack.json — not under a skills/
-  // subdirectory. The stray root files prove the installer copies ONLY
-  // directories containing SKILL.md and never pack-level files.
+  // README.md/CHANGELOG.md/LICENSE/skill-pack.json and the non-skill
+  // directories of a real clone (.git, .github, docs/) — not under a skills/
+  // subdirectory. The stray files and directories prove the installer copies
+  // ONLY directories containing SKILL.md: pack-level files, plain non-skill
+  // directories, and hidden dot-directories never land in the target.
   const makePersonaSource = async (): Promise<void> => {
     for (const name of ['hyper-efficient-operator', 'operator-stoic-scientist']) {
       const dir = path.join(source.path, name);
@@ -307,6 +311,12 @@ describe('kit skills install (cross-cutting persona pack)', () => {
       '{"name":"fixture","skillsPath":"."}\n',
       'utf8',
     );
+    // A plain and a hidden directory without SKILL.md, as a real clone has
+    // (docs/, .github/, .git/): the sweep must skip them, not install them.
+    await fs.mkdir(path.join(source.path, 'docs'), { recursive: true });
+    await fs.writeFile(path.join(source.path, 'docs', 'index.md'), '# fixture docs\n', 'utf8');
+    await fs.mkdir(path.join(source.path, '.github'), { recursive: true });
+    await fs.writeFile(path.join(source.path, '.github', 'CODEOWNERS'), '* @owner\n', 'utf8');
   };
 
   beforeEach(async () => {

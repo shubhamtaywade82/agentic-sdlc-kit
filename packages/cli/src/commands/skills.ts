@@ -79,7 +79,9 @@ function formatCrossCuttingMap(pack: SkillsPackSource): string {
   const lines: string[] = ['  Workflow mapping (advisory, every stack and stage):'];
   for (const stage of WORKFLOW_STAGES) {
     const skills = crossCuttingSkillsForStage(pack, stage);
-    lines.push(`    ${stage.padEnd(12)} ${skills.join(', ')}`);
+    // A stage the pack does not cover renders an explicit '(none)' instead of
+    // a blank row, so partial-coverage cross-cutting packs stay unambiguous.
+    lines.push(`    ${stage.padEnd(12)} ${skills.length > 0 ? skills.join(', ') : '(none)'}`);
   }
   return lines.join('\n');
 }

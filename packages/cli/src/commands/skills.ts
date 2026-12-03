@@ -189,7 +189,8 @@ function formatSkillsHelp(): string {
 
 export const skillsCommand: Command = {
   name: 'skills',
-  summary: 'Inspect and install external agent skills packs (ruby/node/react personas).',
+  summary:
+    'Inspect and install external agent skills packs (language packs + cross-cutting personas).',
   async run(ctx: CommandContext): Promise<CommandResult> {
     const argv = ctx.argv;
     if (argv.includes('--help') || argv.includes('-h')) {

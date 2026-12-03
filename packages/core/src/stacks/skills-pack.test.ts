@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { listStackPacks } from './stack-pack.js';
 import {
   NODE_SKILLS_PACK,
   OPERATOR_PERSONA_SKILLS_PACK,
@@ -161,6 +162,20 @@ describe('Skills Packs registry', () => {
       expect(pack.advisoryStageSkills).toBeUndefined();
       expect(crossCuttingSkillsForStage(pack, 'tdd')).toEqual([]);
     }
+  });
+
+  it('keeps the stack registry the single unknown-stack authority for both lookups', () => {
+    // skillsPacksForStack and defaultSkillsPackForStack share the same
+    // resolveStackPack gate, so they cannot drift apart: for every stack the
+    // core registry knows, the stack-scoped pack returned by the former is
+    // exactly the latter's default; for ids outside the registry, both return
+    // nothing (an orphaned STACK_TO_PACK key serves no pack anywhere).
+    for (const stack of listStackPacks()) {
+      const pack = skillsPacksForStack(stack.id).find((p) => p.scope === 'stack');
+      expect(pack, stack.id).toBe(defaultSkillsPackForStack(stack.id));
+    }
+    expect(skillsPacksForStack('cobol')).toEqual([]);
+    expect(defaultSkillsPackForStack('cobol')).toBeUndefined();
   });
 
   it('maps the kit TDD loop onto pack TDD and review skills', () => {

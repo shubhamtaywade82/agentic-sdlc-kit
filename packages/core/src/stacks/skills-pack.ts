@@ -258,6 +258,11 @@ export function skillsPacksForStack(stackId: string): SkillsPackSource[] {
 
 /** The default (stack-scoped) pack for a stack, or undefined when none is published. */
 export function defaultSkillsPackForStack(stackId: string): SkillsPackSource | undefined {
+  // Same unknown-stack gate as skillsPacksForStack: the stack registry is the
+  // single authority on which stack ids exist, so the two lookups cannot
+  // drift — a STACK_TO_PACK key absent from the registry serves no pack at
+  // all instead of diverging between the two functions.
+  if (resolveStackPack(stackId) === undefined) return undefined;
   const packId = STACK_TO_PACK.get(stackId);
   return packId ? SKILLS_PACKS.get(packId) : undefined;
 }

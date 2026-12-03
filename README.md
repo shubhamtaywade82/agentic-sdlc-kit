@@ -308,23 +308,33 @@ Status: **scaffold**. The mods compile and are registered in the marketplace man
 
 ## Skills Packs Integration
 
-The kit integrates three external agent-skills packs as stack-scoped expertise
-for AI coding agents. Each pack follows the open Agent Skills format
-(`skills/<name>/SKILL.md`); the kit never bundles pack content — `kit skills`
-fetches packs from their GitHub repositories at install time and maps the kit's
-SDLC workflow stages (requirements, spec, plan, tdd, verify, review, fix,
-refactor, release) to concrete skills per stack:
+The kit integrates four external agent-skills packs: three stack-scoped
+expertise sources for AI coding agents, plus one cross-cutting persona pack.
+Each pack follows the open Agent Skills format; the kit never bundles pack
+content — `kit skills` fetches packs from their GitHub repositories at
+install time and maps the kit's SDLC workflow stages (requirements, spec,
+plan, tdd, verify, review, fix, refactor, release) to concrete skills per
+stack:
 
 | Pack | Repository | Skills | Kit stacks served |
 | :------------------- | :----------------------------------------------------------- | -----: | :------------------ |
 | **`ruby-agent-skills`** | [shubhamtaywade82/ruby-agent-skills](https://github.com/shubhamtaywade82/ruby-agent-skills) | 104 | `ruby-rails`, `ruby` |
 | **`node-agent-skills`** | [shubhamtaywade82/node-agent-skills](https://github.com/shubhamtaywade82/node-agent-skills) | 322 | `node-typescript` |
 | **`react-agent-skills`** | [shubhamtaywade82/react-agent-skills](https://github.com/shubhamtaywade82/react-agent-skills) | 129 | `react-typescript` |
+| **`operator-persona-skills`** | [shubhamtaywade82/operator-persona-skills](https://github.com/shubhamtaywade82/operator-persona-skills) | 2 | all (cross-cutting) |
+
+`operator-persona-skills` adds two advisory working personas — an
+execution-first operator and an evidence-driven stoic scientist — that apply
+to every stack and stage. Persona recommendations ride along the stage
+expertise (`fix` and `verify` work in the scientist persona; the rest in the
+operator persona) and never gate or alter deterministic SDLC phases,
+verification outcomes, or approvals.
 
 ```bash
 kit skills                                          # list the integrated packs
 kit skills recommend --stack ruby-rails --stage tdd # which expertise to load per SDLC stage
 kit skills install node-agent-skills --dir ./my-app # install into .claude/skills (idempotent)
+kit skills install operator-persona-skills --dir ./my-app # personas install the same way
 ```
 
 Installed skills land in `<project>/.claude/skills/<skill>/` and are recorded

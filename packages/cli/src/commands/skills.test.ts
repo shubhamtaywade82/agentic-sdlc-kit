@@ -269,7 +269,9 @@ describe('kit skills install (cross-cutting persona pack)', () => {
   let source: TempDir;
 
   // The persona pack publishes its skills at the repository root, next to
-  // README.md/skill-pack.json — not under a skills/ subdirectory.
+  // README.md/CHANGELOG.md/LICENSE/skill-pack.json — not under a skills/
+  // subdirectory. The stray root files prove the installer copies ONLY
+  // directories containing SKILL.md and never pack-level files.
   const makePersonaSource = async (): Promise<void> => {
     for (const name of ['hyper-efficient-operator', 'operator-stoic-scientist']) {
       const dir = path.join(source.path, name);
@@ -285,6 +287,12 @@ describe('kit skills install (cross-cutting persona pack)', () => {
         'utf8',
       );
     }
+    await fs.writeFile(path.join(source.path, 'README.md'), '# fixture pack\n', 'utf8');
+    await fs.writeFile(
+      path.join(source.path, 'skill-pack.json'),
+      '{"name":"fixture","skillsPath":"."}\n',
+      'utf8',
+    );
   };
 
   beforeEach(async () => {
@@ -336,6 +344,10 @@ describe('kit skills install (cross-cutting persona pack)', () => {
     expect(
       await exists(path.join(project.path, '.claude', 'skills', 'operator-stoic-scientist', 'SKILL.md')),
     ).toBe(true);
+    // Stray root files from the pack layout never land in the target: only
+    // directories containing SKILL.md are installed.
+    const installed = (await fs.readdir(path.join(project.path, '.claude', 'skills'))).sort();
+    expect(installed).toEqual(['hyper-efficient-operator', 'operator-stoic-scientist']);
     const manifest = JSON.parse(
       await fs.readFile(path.join(project.path, '.ai-kit', 'skills-manifest.json'), 'utf8'),
     ) as { packs: Record<string, { skills: Array<{ name: string; status: string }> }> };

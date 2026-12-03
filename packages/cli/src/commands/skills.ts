@@ -78,10 +78,13 @@ function formatCrossCuttingMap(): string {
 
 function formatShow(packId: string): string {
   const pack = resolveSkillsPack(packId)!;
-  const stackIds = ['node-typescript', 'react-typescript', 'ruby-rails', 'ruby'].filter(
-    (s) => defaultSkillsPackForStack(s)?.id === pack.id,
-  );
-  const kitStacks = stackIds.length > 0 ? stackIds.join(', ') : 'all (cross-cutting)';
+  const isCrossCutting = pack.scope === 'cross-cutting';
+  const stackIds = isCrossCutting
+    ? []
+    : ['node-typescript', 'react-typescript', 'ruby-rails', 'ruby'].filter(
+        (s) => defaultSkillsPackForStack(s)?.id === pack.id,
+      );
+  const kitStacks = isCrossCutting ? 'all (cross-cutting)' : stackIds.join(', ');
   const lines: string[] = [
     `kit skills show ${pack.id}`,
     '',
@@ -94,7 +97,7 @@ function formatShow(packId: string): string {
     `  Scope:        ${pack.scope}`,
     `  Kit stacks:   ${kitStacks}`,
     '',
-    stackIds.length > 0 ? formatWorkflowMap(stackIds) : formatCrossCuttingMap(),
+    isCrossCutting ? formatCrossCuttingMap() : formatWorkflowMap(stackIds),
     '',
   ];
   return lines.join('\n');
@@ -203,15 +206,13 @@ export const skillsCommand: Command = {
     }
     if (sub === 'for-stack') {
       const stackId = rest.find((a) => a !== 'for-stack' && !a.startsWith('-'));
+      // Every known kit stack has at least the cross-cutting packs, so this
+      // validation is the only failure mode left for for-stack.
       if (!stackId || !resolveStackPack(stackId)) {
         ctx.stderr(
           `kit skills: unknown stack '${stackId ?? '(missing)'}'. Known stacks: node-typescript, react-typescript, ruby-rails, ruby, python, go\n`,
         );
         return { exitCode: 1, message: 'unknown or missing stack id' };
-      }
-      if (skillsPacksForStack(stackId).length === 0) {
-        ctx.stderr(`kit skills: no skills pack covers stack '${stackId}' yet\n`);
-        return { exitCode: 1, message: `no pack for stack: ${stackId}` };
       }
       ctx.stdout(formatForStack(stackId));
       return { exitCode: 0 };

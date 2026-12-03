@@ -43,7 +43,10 @@ describe('kit skills list/show/recommend', () => {
     expect(text).toContain('shubhamtaywade82/node-agent-skills');
     expect(text).toContain('shubhamtaywade82/operator-persona-skills');
     expect(text).toContain('322 skills');
-    expect(text).toContain('2 skills');
+    // Anchor to the unique count segment: a bare '2 skills' is a substring of
+    // the node pack's '322 skills' line and would pass even if the persona
+    // pack's measured count were wrong.
+    expect(text).toContain('(2 skills, MIT)');
   });
 
   it('shows one pack with its workflow mapping', async () => {
@@ -105,7 +108,9 @@ describe('kit skills list/show/recommend', () => {
     expect((await skillsCommand.run(ctx)).exitCode).toBe(1);
     expect(ctx.err.join('')).toMatch(/unknown stack 'cobol'/);
     // The known-stack list is derived from the core stack registry.
-    const known = `Known stacks: ${listStackPacks().map((p) => p.id).join(', ')}`;
+    const known = `Known stacks: ${listStackPacks()
+      .map((p) => p.id)
+      .join(', ')}`;
     expect(ctx.err.join('')).toContain(known);
   });
 
@@ -161,7 +166,9 @@ describe('kit skills list/show/recommend', () => {
     expect(help.out.join('')).toContain('Usage: kit skills');
     // The help stack list is derived from the core stack registry.
     expect(help.out.join('')).toContain(
-      `Stacks: ${listStackPacks().map((p) => p.id).join(', ')}.`,
+      `Stacks: ${listStackPacks()
+        .map((p) => p.id)
+        .join(', ')}.`,
     );
   });
 });
@@ -227,10 +234,7 @@ describe('kit skills install', () => {
       'utf8',
     );
     const manifest = JSON.parse(manifestRaw) as {
-      packs: Record<
-        string,
-        { skills: Array<{ name: string; status: string }> }
-      >;
+      packs: Record<string, { skills: Array<{ name: string; status: string }> }>;
     };
     expect(manifest.packs['node-agent-skills'].repository).toBe(
       'shubhamtaywade82/node-agent-skills',
@@ -348,11 +352,20 @@ describe('kit skills install (cross-cutting persona pack)', () => {
     expect(await exists(skillMd)).toBe(true);
     expect(
       await exists(
-        path.join(project.path, '.claude', 'skills', 'hyper-efficient-operator', 'references', 'principles.md'),
+        path.join(
+          project.path,
+          '.claude',
+          'skills',
+          'hyper-efficient-operator',
+          'references',
+          'principles.md',
+        ),
       ),
     ).toBe(true);
     expect(
-      await exists(path.join(project.path, '.claude', 'skills', 'operator-stoic-scientist', 'SKILL.md')),
+      await exists(
+        path.join(project.path, '.claude', 'skills', 'operator-stoic-scientist', 'SKILL.md'),
+      ),
     ).toBe(true);
     // Stray root files from the pack layout never land in the target: only
     // directories containing SKILL.md are installed.

@@ -48,6 +48,11 @@ describe('sdkImportViolations: allowed locations', () => {
     assert.deepEqual(flagged(EXTERNAL, source), []);
   });
 
+  test('inside the boundary a no-whitespace static import is allowed, since the SDK may be imported there', () => {
+    const source = `${IMPORT_WORD}{Client}from'${CLIENT}';\n`;
+    assert.deepEqual(flagged(EXTERNAL, source), []);
+  });
+
   test('a directory that only shares the prefix is not inside the boundary', () => {
     const sibling = 'packages/cli/src/application/external-mcp-old/tool-broker.ts';
     assert.deepEqual(flagged(sibling, clientImport), [CLIENT]);
@@ -103,6 +108,21 @@ describe('sdkImportViolations: literal specifiers', () => {
   test('flags a bare side-effect import of the module builtin', () => {
     const source = `${IMPORT_WORD}('${BUILTIN}');\n`;
     assert.deepEqual(flagged(CORE, source), [BUILTIN]);
+  });
+
+  test('flags a static import with no whitespace after the keyword, as a minified tree would hold', () => {
+    const source = `${IMPORT_WORD}{Client}from'${CLIENT}';\n`;
+    assert.deepEqual(flagged(CORE, source), [CLIENT]);
+  });
+
+  test('flags a static import with no whitespace before from', () => {
+    const source = `${IMPORT_WORD} {Client}from'${CLIENT}';\n`;
+    assert.deepEqual(flagged(CORE, source), [CLIENT]);
+  });
+
+  test('flags an export-from with no whitespace between the keywords', () => {
+    const source = `export{Client}from'${SERVER}';\n`;
+    assert.deepEqual(flagged(CORE, source), [SERVER]);
   });
 });
 

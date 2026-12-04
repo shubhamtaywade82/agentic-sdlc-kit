@@ -38,9 +38,10 @@ const LOADER_BUILTINS: ReadonlySet<string> = new Set(['node:module', 'module']);
 
 // A static import or export-from with a quoted specifier, and the bare side-effect import, which
 // names its module with no from and no clause. Group 1 holds the from-form's specifier, group 2
-// the bare form's.
+// the bare form's. Zero whitespace is allowed between the keywords, so a minified or
+// machine-written `import{X}from'...'` or `import {X}from'...'` is read like any other form.
 const STATIC =
-  /\b(?:import|export)\s+[^;]*?\s+from\s*["']([^"']+)["']|\bimport\s*["']([^"']+)["']/g;
+  /\b(?:import|export)\s*[^;]*?\s*from\s*["']([^"']+)["']|\bimport\s*["']([^"']+)["']/g;
 
 // Every dynamic import() or require() call site. Each one is then classified: the argument list
 // either begins with exactly one quoted string (a literal the scanner can read), is empty (prose;

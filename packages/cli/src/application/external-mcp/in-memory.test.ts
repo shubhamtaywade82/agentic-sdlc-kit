@@ -37,6 +37,8 @@ const TOOLS = [
 interface MemoryServer {
   readonly opened: () => number;
   readonly closed: () => number;
+  /** The error a server-side connect() rejected with, if it ever did. */
+  readonly connectError: () => unknown;
 }
 
 interface Behaviour {
@@ -47,6 +49,7 @@ interface Behaviour {
 function memoryServer(behaviour: Behaviour = {}): MemoryServer {
   let opened = 0;
   let closed = 0;
+  let connectError: unknown;
   seam.next = () => {
     opened += 1;
     const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
@@ -63,12 +66,17 @@ function memoryServer(behaviour: Behaviour = {}): MemoryServer {
     serverSide.onclose = () => {
       closed += 1;
     };
-    void server.connect(serverSide);
+    // A rejection here would otherwise be an unhandled one. It is recorded instead, and each
+    // test that opens a connection asserts it stayed undefined.
+    server.connect(serverSide).catch((error: unknown) => {
+      connectError = error;
+    });
     return clientSide;
   };
   return {
     opened: () => opened,
     closed: () => closed,
+    connectError: () => connectError,
   };
 }
 
@@ -112,6 +120,7 @@ describe('callExternalTool over the in-memory transport', () => {
     expect(memory.opened()).toBe(1);
     await new Promise((resolve) => setImmediate(resolve));
     expect(memory.closed()).toBe(memory.opened());
+    expect(memory.connectError()).toBeUndefined();
   });
 
   it('refuses a tool the project did not grant before any connection is made', async () => {
@@ -140,5 +149,6 @@ describe('callExternalTool over the in-memory transport', () => {
     expect(Date.now() - t0).toBeLessThan(10_000);
     await new Promise((resolve) => setImmediate(resolve));
     expect(memory.closed()).toBe(memory.opened());
+    expect(memory.connectError()).toBeUndefined();
   });
 });

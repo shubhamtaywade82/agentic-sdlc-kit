@@ -109,7 +109,7 @@ async function listTsFiles(
   const out: string[] = [];
   const entries = await fs.readdir(dir, { withFileTypes: true });
   for (const e of entries) {
-    if (e.name === 'node_modules' || e.name === 'dist') continue;
+    if (e.name === 'node_modules' || e.name === 'dist' || e.name === '.git') continue;
     const full = path.join(dir, e.name);
     if (e.isDirectory()) {
       out.push(...(await listTsFiles(full, accept)));
@@ -204,37 +204,22 @@ async function checkPackage(pkg: Pkg): Promise<Violation[]> {
 }
 
 /**
- * Directories searched for MCP SDK imports. tools/ and fixtures/ are included because a new
- * module there would otherwise escape the boundary. node_modules and dist are skipped.
+ * The whole repository is walked from the root, so a module file in a new top-level directory
+ * — or at the root itself, like eslint.config.js — cannot escape the boundary. node_modules,
+ * dist and .git are skipped. Every module extension is accepted, per isSdkScannedFile.
  */
-const SDK_SCAN_DIRS = ['packages', 'plugins', 'mods', 'scripts', 'tools', 'fixtures'];
-
 async function checkSdkBoundary(): Promise<Violation[]> {
   const violations: Violation[] = [];
-  for (const dir of SDK_SCAN_DIRS) {
-    const full = path.join(ROOT, dir);
-    // A scan dir that does not exist holds no files, so it can hide no violation: it is
-    // skipped with a note. readdir would otherwise reject with ENOENT and turn config drift
-    // into an internal-error crash of the gate instead of a violation report.
-    const exists = await fs.stat(full).then(
-      (s) => s.isDirectory(),
-      () => false,
-    );
-    if (!exists) {
-      console.warn(`check-architecture: note — scan dir ${dir}/ not found, skipped`);
-      continue;
-    }
-    for (const file of await listTsFiles(full, isSdkScannedFile)) {
-      const rel = path.relative(ROOT, file).split(path.sep).join('/');
-      const source = await fs.readFile(file, 'utf8');
-      for (const finding of sdkImportViolations(rel, source)) {
-        violations.push({
-          pkg: 'mcp-sdk',
-          file: rel,
-          importStatement: finding.specifier,
-          reason: finding.reason,
-        });
-      }
+  for (const file of await listTsFiles(ROOT, isSdkScannedFile)) {
+    const rel = path.relative(ROOT, file).split(path.sep).join('/');
+    const source = await fs.readFile(file, 'utf8');
+    for (const finding of sdkImportViolations(rel, source)) {
+      violations.push({
+        pkg: 'mcp-sdk',
+        file: rel,
+        importStatement: finding.specifier,
+        reason: finding.reason,
+      });
     }
   }
   return violations;

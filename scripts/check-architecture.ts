@@ -212,7 +212,19 @@ const SDK_SCAN_DIRS = ['packages', 'plugins', 'mods', 'scripts', 'tools', 'fixtu
 async function checkSdkBoundary(): Promise<Violation[]> {
   const violations: Violation[] = [];
   for (const dir of SDK_SCAN_DIRS) {
-    for (const file of await listTsFiles(path.join(ROOT, dir), isSdkScannedFile)) {
+    const full = path.join(ROOT, dir);
+    // A scan dir that does not exist holds no files, so it can hide no violation: it is
+    // skipped with a note. readdir would otherwise reject with ENOENT and turn config drift
+    // into an internal-error crash of the gate instead of a violation report.
+    const exists = await fs.stat(full).then(
+      (s) => s.isDirectory(),
+      () => false,
+    );
+    if (!exists) {
+      console.warn(`check-architecture: note — scan dir ${dir}/ not found, skipped`);
+      continue;
+    }
+    for (const file of await listTsFiles(full, isSdkScannedFile)) {
       const rel = path.relative(ROOT, file).split(path.sep).join('/');
       const source = await fs.readFile(file, 'utf8');
       for (const finding of sdkImportViolations(rel, source)) {

@@ -13,6 +13,10 @@ import type * as Stdio from './transport/stdio.js';
 // The stdio factory the broker would call for a child process. Each test points `next` at its own server.
 const seam = vi.hoisted(() => ({ next: undefined as (() => Transport) | undefined }));
 
+// The bound the stalled call is configured with. The test asserts the call fires at this
+// timeout, not merely that it finished inside some generous constant.
+const TIMEOUT_MS = 1500;
+
 vi.mock('./transport/stdio.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Stdio>()),
   stdioTransportFor: () => {
@@ -93,7 +97,7 @@ beforeEach(async () => {
         {
           id: 'mem',
           command: 'unused-because-the-transport-is-in-memory',
-          timeoutMs: 1500,
+          timeoutMs: TIMEOUT_MS,
           tools: [
             { name: 'read_note', capability: 'repository.read' },
             { name: 'write_note', capability: 'repository.write' },
@@ -146,7 +150,12 @@ describe('callExternalTool over the in-memory transport', () => {
     const t0 = Date.now();
     const result = await callExternalTool(root, READ);
     expect(result).toMatchObject({ status: 'timeout', reason: 'timeout' });
-    expect(Date.now() - t0).toBeLessThan(10_000);
+    // The call must fire at the timeout it was configured with, not before it and not long
+    // after it: the lower bound catches a timeout that resolves instantly, and the upper
+    // bound allows connect, listing, and close around the stalled call itself.
+    const elapsed = Date.now() - t0;
+    expect(elapsed).toBeGreaterThanOrEqual(TIMEOUT_MS - 250);
+    expect(elapsed).toBeLessThan(TIMEOUT_MS * 2);
     await new Promise((resolve) => setImmediate(resolve));
     expect(memory.closed()).toBe(memory.opened());
     expect(memory.connectError()).toBeUndefined();

@@ -6,7 +6,7 @@
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isSdkScannedFile, sdkImportViolations } from './sdk-boundary.js';
+import { isSdkScannedFile, sdkImportViolations, stripComments } from './sdk-boundary.js';
 
 const CLIENT = '@modelcontextprotocol/client';
 const SERVER = '@modelcontextprotocol/server';
@@ -172,6 +172,82 @@ describe('sdkImportViolations: forms the scanner cannot read', () => {
   test('leaves an empty pair of parentheses in prose alone, since it loads nothing', () => {
     const source = '// the dynamic import() form and the require() form are both covered\n';
     assert.deepEqual(flagged(CORE, source), []);
+  });
+});
+
+describe('sdkImportViolations: whitespace the parser does not need', () => {
+  test('flags a static import with partial spacing, in either position', () => {
+    const head = `${IMPORT_WORD} {Client} from'${SERVER}';\n`;
+    const tail = `${IMPORT_WORD} {Client}from '${SERVER}';\n`;
+    assert.deepEqual(flagged(CORE, head), [SERVER]);
+    assert.deepEqual(flagged(CORE, tail), [SERVER]);
+  });
+
+  test('leaves prose that merely contains the keywords, even with a quoted tail', () => {
+    const source = 'importantly, re-exported things come from ' + "'source'" + '\n';
+    assert.deepEqual(flagged(CORE, source), []);
+  });
+});
+
+describe('sdkImportViolations: comments are prose, not imports', () => {
+  test('ignores an SDK import spelled out in a line comment, since a comment loads nothing', () => {
+    const source = `// the guide says ${IMPORT_WORD}('${CLIENT}') is the SDK entry point\n`;
+    assert.deepEqual(flagged(CORE, source), []);
+  });
+
+  test('ignores import forms in a block comment, including a computed one and the loader builtin', () => {
+    const source = `/* a comment may say ${IMPORT_WORD}(name) or ${REQUIRE_WORD}('${BUILTIN}') */\n`;
+    assert.deepEqual(flagged(CORE, source), []);
+  });
+
+  test('keeps a string holding // intact, so a real import on the next line is still read', () => {
+    const source = `const u = 'https://example.com/page';\n${IMPORT_WORD} { Client } from '${CLIENT}';\n`;
+    assert.deepEqual(flagged(CORE, source), [CLIENT]);
+  });
+
+  test('follows interpolation inside a template, so a quote there does not derail the scan', () => {
+    const inner = "x ${'y'} u";
+    const source = 'const s = `' + inner + '`;\n' + `${IMPORT_WORD} { Client } from '${CLIENT}';\n`;
+    assert.deepEqual(flagged(CORE, source), [CLIENT]);
+  });
+
+  test('still flags import forms spelled inside a string literal, which is code', () => {
+    const message = `const m = 'call ${IMPORT_WORD}(x) here';\n`;
+    assert.deepEqual(flagged(CORE, message), [COMPUTED_IMPORT]);
+  });
+});
+
+describe('stripComments', () => {
+  /** Collapses runs of blanks, so assertions pin structure, not an exact count of them. */
+  const shape = (s: string): string => s.replace(/ +/g, ' ');
+
+  test('blanks a line comment to end of line and keeps the newline', () => {
+    assert.equal(
+      shape(stripComments('const a = 1; // note\nconst b = 2;\n')),
+      'const a = 1; \nconst b = 2;\n',
+    );
+  });
+
+  test('blanks a block comment across lines, keeping the line breaks', () => {
+    assert.equal(
+      shape(stripComments('const a = 1; /* one\ntwo */ const b = 2;')),
+      'const a = 1; \n const b = 2;',
+    );
+  });
+
+  test('leaves a URL in a string alone, so its // is not a comment', () => {
+    const source = "const u = 'https://example.com';\nconst v = 2;\n";
+    assert.equal(stripComments(source), source);
+  });
+
+  test('keeps an escaped quote inside a string from opening a comment', () => {
+    const source = "const s = 'it\\'s /* here */ fine';\n";
+    assert.equal(stripComments(source), source);
+  });
+
+  test('follows quotes inside template interpolation, and the template still closes', () => {
+    const source = 'const s = `a $' + '{' + "'b'" + '} c`;// real note\n';
+    assert.equal(shape(stripComments(source)), 'const s = `a $' + '{' + "'b'" + '} c`; \n');
   });
 });
 

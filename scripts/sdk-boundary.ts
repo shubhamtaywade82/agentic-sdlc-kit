@@ -17,8 +17,9 @@
 // Comments are stripped before the scan, so prose in a comment may spell out any import form: a
 // comment loads nothing. String contents stay code — the scanner reads the quoted specifier of a
 // real import from a literal, and prose inside a string is still flagged rather than excused. The
-// stripper tracks quotes and template interpolation but is not a JavaScript parser, so a quote
-// inside a regex literal can tilt its state and leave text unstripped for the scanner to still see.
+// stripper tracks quotes, template interpolation and regex literals, so neither prose in a comment
+// nor the interior of a regex can blank a real import from the scan: a misread leaves text in the
+// scan, never out of it.
 //
 // Pure functions over repo-relative paths and source text, so the rule is tested with fixtures
 // (scripts/sdk-boundary.test.ts) and the tree is checked by check-architecture.ts.
@@ -86,12 +87,84 @@ function sdkImportAllowed(relPath: string): boolean {
  * not eat its line. Template interpolation is followed with a brace count, so a quote inside
  * `${...}` does not tilt the state. Comments inside an interpolation are left in place: the
  * scanner then still sees them, which is the conservative direction.
+ *
+ * A `/` that can open a regex literal is followed to its own closing `/`, honouring escapes and
+ * character classes, so an escaped `\/\/` pair or a `/*` inside a class is regex content, not a
+ * comment opener: a regex cannot blank its line — or, with `/*`, the rest of the file — and so
+ * cannot hide a real import from the scan. The reader is not a JavaScript parser: a regex is
+ * recognised only where one can start (after an operator, a keyword, or start-of-file — never
+ * after an identifier, a number, or a closing quote, where a `/` is division) and only when it
+ * closes on its own line. Every misread leaves text in the scan, never out of it.
  */
 type Frame = { kind: 'single' | 'double' } | { kind: 'tpl' } | { kind: 'tplExpr'; depth: number };
+
+/** A keyword after which a `/` opens a regex literal rather than division. */
+const REGEX_KEYWORDS: ReadonlySet<string> = new Set([
+  'await',
+  'case',
+  'delete',
+  'do',
+  'else',
+  'in',
+  'instanceof',
+  'new',
+  'of',
+  'return',
+  'throw',
+  'typeof',
+  'void',
+  'yield',
+]);
+
+/**
+ * Whether a `/` at this point in code can open a regex literal. After an identifier, a number,
+ * or a closing quote a `/` is division; after an operator, a keyword, or start-of-file one may
+ * open a regex. `)` and `}` are read as regex-opening: a misread there keeps the text in the
+ * scan, and a missed regex there could have blanked real code.
+ */
+function regexCanStart(prev: string | undefined, prevWord: string): boolean {
+  if (prev === undefined) return true;
+  if (/[A-Za-z0-9_$]/.test(prev)) return REGEX_KEYWORDS.has(prevWord);
+  return prev !== "'" && prev !== '"';
+}
+
+/**
+ * The index just past a regex literal opened at `start`, or -1 when the line holds no closing
+ * `/`: a regex cannot span lines, so a `/` that does not close on its own line is division.
+ * Escapes are honoured anywhere in the literal, and `/` is plain content inside a `[...]`
+ * character class, so `/x\/\//` and `/[/*]/` close on their own delimiter.
+ */
+function regexLiteralEnd(source: string, start: number): number {
+  let i = start + 1;
+  let inClass = false;
+  while (i < source.length) {
+    const c = source[i]!;
+    if (c === '\n') return -1;
+    if (c === '\\') {
+      if (source[i + 1] === '\n') return -1;
+      i += 2;
+      continue;
+    }
+    if (inClass) {
+      if (c === ']') inClass = false;
+      i += 1;
+      continue;
+    }
+    if (c === '[') inClass = true;
+    else if (c === '/') return i + 1;
+    i += 1;
+  }
+  return -1;
+}
 
 export function stripComments(source: string): string {
   const frames: Frame[] = [];
   const out: string[] = [];
+  // The last significant character at code position, and the identifier ending at it, so a
+  // `/` can be told apart as a regex opener from division. Comments and quoted regions do
+  // not update them: a regex may open right after either.
+  let prev: string | undefined;
+  let prevWord = '';
   let i = 0;
   while (i < source.length) {
     const c = source[i]!;
@@ -119,10 +192,29 @@ export function stripComments(source: string): string {
       }
       continue;
     }
+    if (frame === undefined && c === '/' && regexCanStart(prev, prevWord)) {
+      // A regex literal is content: its interior may hold `//` or `/*` (an escaped slash pair,
+      // or a character class), which must not open a comment that blanks real code on this
+      // line or below it. It is followed only to its own closing delimiter, never past its line.
+      const end = regexLiteralEnd(source, i);
+      if (end !== -1) {
+        for (let k = i; k < end; k += 1) out.push(source[k]!);
+        prev = '/';
+        prevWord = '';
+        i = end;
+        continue;
+      }
+      // No closing delimiter on this line: division, pushed as plain content below.
+    }
     if (frame === undefined) {
       if (c === "'") frames.push({ kind: 'single' });
       else if (c === '"') frames.push({ kind: 'double' });
       else if (c === '`') frames.push({ kind: 'tpl' });
+      else {
+        if (/[A-Za-z0-9_$]/.test(c)) prevWord += c;
+        else prevWord = '';
+        prev = c;
+      }
       out.push(c);
       i += 1;
       continue;
@@ -137,14 +229,26 @@ export function stripComments(source: string): string {
       case 'single':
       case 'double': {
         const closes = frame.kind === 'single' ? "'" : '"';
-        if (c === closes) frames.pop();
+        if (c === closes) {
+          frames.pop();
+          // A closed string is a value: a following `/` is division, not a regex opener.
+          if (frames.length === 0) {
+            prev = c;
+            prevWord = '';
+          }
+        }
         out.push(c);
         i += 1;
         break;
       }
       case 'tpl': {
-        if (c === '`') frames.pop();
-        else if (c === '$' && next === '{') {
+        if (c === '`') {
+          frames.pop();
+          if (frames.length === 0) {
+            prev = c;
+            prevWord = '';
+          }
+        } else if (c === '$' && next === '{') {
           frames.push({ kind: 'tplExpr', depth: 0 });
           out.push(c, next);
           i += 2;

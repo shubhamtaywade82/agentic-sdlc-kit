@@ -217,6 +217,29 @@ describe('sdkImportViolations: comments are prose, not imports', () => {
   });
 });
 
+describe('sdkImportViolations: a regex interior is not a comment', () => {
+  test('an escaped slash pair in a regex does not open a line comment that blanks a same-line import', () => {
+    const source = `const r = /x\\/\\//; ${IMPORT_WORD} { Client } from '${CLIENT}';\n`;
+    assert.deepEqual(flagged(CORE, source), [CLIENT]);
+  });
+
+  test('a slash or star inside a regex character class does not blank the rest of the file', () => {
+    const head = `const r = /[/*]/;\n`;
+    const source = head + clientImport + clientImport;
+    assert.deepEqual(flagged(CORE, source), [CLIENT, CLIENT]);
+  });
+
+  test('a regex after a closing parenthesis is read to its close, so a later comment still strips', () => {
+    const source = `if (x) /re/.test(y); // note\n` + clientImport;
+    assert.deepEqual(flagged(CORE, source), [CLIENT]);
+  });
+
+  test('a slash after an identifier is division, and a comment later on that line still strips', () => {
+    const source = `const a = b / c; // note\n` + clientImport;
+    assert.deepEqual(flagged(CORE, source), [CLIENT]);
+  });
+});
+
 describe('stripComments', () => {
   /** Collapses runs of blanks, so assertions pin structure, not an exact count of them. */
   const shape = (s: string): string => s.replace(/ +/g, ' ');

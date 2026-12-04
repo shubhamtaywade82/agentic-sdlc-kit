@@ -1,7 +1,8 @@
 // packages/cli/src/commands/skills.ts
 //
 // `kit skills` — inspect and install the external agent-skills packs
-// (ruby-agent-skills, node-agent-skills, react-agent-skills) that the kit
+// (ruby-agent-skills, node-agent-skills, react-agent-skills, plus the
+// cross-cutting operator-persona-skills persona pack) that the kit
 // integrates with its M14 stack packs and SDLC workflow stages.
 //
 // Subcommands:
@@ -18,12 +19,16 @@
 
 import {
   WORKFLOW_STAGES,
+  crossCuttingSkillsForStage,
   defaultSkillsPackForStack,
   listSkillsPacks,
+  listStackPacks,
   recommendSkillsByStage,
   recommendSkillsForStage,
   resolveSkillsPack,
   resolveStackPack,
+  skillsPacksForStack,
+  type SkillsPackSource,
   type WorkflowStage,
 } from '@agentic-sdlc-kit/core';
 import { promises as fs } from 'node:fs';
@@ -40,12 +45,18 @@ function optValue(argv: ReadonlyArray<string>, name: string): string | undefined
 
 const hasFlag = (argv: ReadonlyArray<string>, name: string): boolean => argv.includes(name);
 
+// Known kit stack ids, derived from the core stack registry that backs
+// resolveStackPack — the single source for the help text, the coverage
+// filter, and every error message below. Adding a stack in core updates
+// this command with no hand-copied list to drift.
+const KIT_STACK_IDS: readonly string[] = listStackPacks().map((p) => p.id);
+
 function formatList(): string {
   const lines: string[] = ['kit skills — integrated agent skills packs', ''];
   for (const pack of listSkillsPacks()) {
-    lines.push(`  ${pack.id}`);
+    lines.push(`  ${pack.id} (${pack.scope})`);
     lines.push(`    ${pack.description}`);
-    lines.push(`    Repository: ${pack.repository} (${pack.skillCount} skills, MIT)`);
+    lines.push(`    Repository: ${pack.repository} (${pack.skillCount} skills, ${pack.license})`);
     lines.push('');
   }
   lines.push("Run 'kit skills show <pack>' for the workflow mapping.");
@@ -63,11 +74,25 @@ function formatWorkflowMap(stackIds: readonly string[]): string {
   return lines.join('\n');
 }
 
+/** Advisory stage map for a cross-cutting pack: that pack's own skills per stage. */
+function formatCrossCuttingMap(pack: SkillsPackSource): string {
+  const lines: string[] = ['  Workflow mapping (advisory, every stack and stage):'];
+  for (const stage of WORKFLOW_STAGES) {
+    const skills = crossCuttingSkillsForStage(pack, stage);
+    // A stage the pack does not cover renders an explicit '(none)' instead of
+    // a blank row, so partial-coverage cross-cutting packs stay unambiguous.
+    lines.push(`    ${stage.padEnd(12)} ${skills.length > 0 ? skills.join(', ') : '(none)'}`);
+  }
+  return lines.join('\n');
+}
+
 function formatShow(packId: string): string {
   const pack = resolveSkillsPack(packId)!;
-  const stackIds = ['node-typescript', 'react-typescript', 'ruby-rails', 'ruby'].filter(
-    (s) => defaultSkillsPackForStack(s)?.id === pack.id,
-  );
+  const isCrossCutting = pack.scope === 'cross-cutting';
+  const stackIds = isCrossCutting
+    ? []
+    : KIT_STACK_IDS.filter((s) => defaultSkillsPackForStack(s)?.id === pack.id);
+  const kitStacks = isCrossCutting ? 'all (cross-cutting)' : stackIds.join(', ');
   const lines: string[] = [
     `kit skills show ${pack.id}`,
     '',
@@ -77,27 +102,33 @@ function formatShow(packId: string): string {
     `  Skills:       ${pack.skillCount}`,
     `  Categories:   ${pack.categories.join(', ')}`,
     `  License:      ${pack.license}`,
-    `  Kit stacks:   ${stackIds.join(', ')}`,
+    `  Scope:        ${pack.scope}`,
+    `  Kit stacks:   ${kitStacks}`,
     '',
-    formatWorkflowMap(stackIds),
+    // A cross-cutting pack renders its own advisory stage map, never another
+    // pack's; a stack pack renders the workflow map of the stacks it serves.
+    isCrossCutting ? formatCrossCuttingMap(pack) : formatWorkflowMap(stackIds),
     '',
   ];
   return lines.join('\n');
 }
 
 function formatForStack(stackId: string): string {
-  const pack = defaultSkillsPackForStack(stackId)!;
+  const packs = skillsPacksForStack(stackId);
+  const stackPack = defaultSkillsPackForStack(stackId);
   const byStage = recommendSkillsByStage(stackId);
   const total = Object.values(byStage).reduce((n, skills) => n + skills.length, 0);
-  const lines: string[] = [
-    `kit skills for-stack ${stackId}`,
-    '',
-    `  Pack:         ${pack.id} (${pack.repository})`,
+  const packList = packs.map((p) => `${p.id} (${p.scope})`).join(', ');
+  const lines: string[] = [`kit skills for-stack ${stackId}`, '', `  Packs:        ${packList}`];
+  if (!stackPack) {
+    lines.push('  Language pack: none for this stack yet (persona recommendations only)');
+  }
+  lines.push(
     `  Recommended:  ${total} skill(s) across ${WORKFLOW_STAGES.length} workflow stages`,
     '',
     formatWorkflowMap([stackId]),
     '',
-  ];
+  );
   return lines.join('\n');
 }
 
@@ -127,6 +158,7 @@ function formatRecommend(stackId: string, stage: string | undefined, isJson: boo
 }
 
 function formatSkillsHelp(): string {
+  const languageStacks = KIT_STACK_IDS.filter((s) => defaultSkillsPackForStack(s) !== undefined);
   return [
     'Usage: kit skills [list | show <pack> | for-stack <stack> | recommend | install <pack>]',
     '',
@@ -148,7 +180,9 @@ function formatSkillsHelp(): string {
     '  --dry-run        Preview without cloning or writing',
     '  --json           Machine-readable output',
     '',
-    'Stacks with a pack: node-typescript, react-typescript, ruby-rails, ruby.',
+    `Stacks: ${KIT_STACK_IDS.join(', ')}.`,
+    `Language packs cover ${languageStacks.join(', ')}; the cross-cutting persona pack`,
+    'serves every stack, and it installs the same way.',
     'Install target: skills are copied to <project>/.claude/skills/<skill>/SKILL.md',
     'and recorded in <project>/.ai-kit/skills-manifest.json.',
     '',
@@ -157,7 +191,8 @@ function formatSkillsHelp(): string {
 
 export const skillsCommand: Command = {
   name: 'skills',
-  summary: 'Inspect and install external agent skills packs (ruby/node/react).',
+  summary:
+    'Inspect and install external agent skills packs (language packs + cross-cutting personas).',
   async run(ctx: CommandContext): Promise<CommandResult> {
     const argv = ctx.argv;
     if (argv.includes('--help') || argv.includes('-h')) {
@@ -183,15 +218,13 @@ export const skillsCommand: Command = {
     }
     if (sub === 'for-stack') {
       const stackId = rest.find((a) => a !== 'for-stack' && !a.startsWith('-'));
+      // Every known kit stack has at least the cross-cutting packs, so this
+      // validation is the only failure mode left for for-stack.
       if (!stackId || !resolveStackPack(stackId)) {
         ctx.stderr(
-          `kit skills: unknown stack '${stackId ?? '(missing)'}'. Known stacks: node-typescript, react-typescript, ruby-rails, ruby, python, go\n`,
+          `kit skills: unknown stack '${stackId ?? '(missing)'}'. Known stacks: ${KIT_STACK_IDS.join(', ')}\n`,
         );
         return { exitCode: 1, message: 'unknown or missing stack id' };
-      }
-      if (!defaultSkillsPackForStack(stackId)) {
-        ctx.stderr(`kit skills: no skills pack covers stack '${stackId}' yet\n`);
-        return { exitCode: 1, message: `no pack for stack: ${stackId}` };
       }
       ctx.stdout(formatForStack(stackId));
       return { exitCode: 0 };
@@ -199,9 +232,11 @@ export const skillsCommand: Command = {
     if (sub === 'recommend') {
       const stackId = optValue(rest, '--stack');
       const stage = optValue(rest, '--stage');
-      if (!stackId || !defaultSkillsPackForStack(stackId)) {
+      if (!stackId || skillsPacksForStack(stackId).length === 0) {
         ctx.stderr(
-          `kit skills: recommend requires --stack with a pack-covered stack (node-typescript, react-typescript, ruby-rails, ruby)\n`,
+          'kit skills: recommend requires --stack with a known kit stack ' +
+            `(${KIT_STACK_IDS.join(', ')}); ` +
+            'stacks without a language pack still get the cross-cutting persona skills\n',
         );
         return { exitCode: 1, message: 'missing or unsupported --stack' };
       }
@@ -216,7 +251,7 @@ export const skillsCommand: Command = {
       const packId = rest.find((a) => a !== 'install' && !a.startsWith('-'));
       if (!packId) {
         ctx.stderr(
-          'kit skills: install requires a pack id (ruby-agent-skills, node-agent-skills, react-agent-skills)\n',
+          'kit skills: install requires a pack id (ruby-agent-skills, node-agent-skills, react-agent-skills, operator-persona-skills)\n',
         );
         return { exitCode: 1, message: 'missing pack id' };
       }

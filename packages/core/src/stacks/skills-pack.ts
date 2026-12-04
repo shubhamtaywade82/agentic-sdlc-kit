@@ -1,22 +1,34 @@
 // packages/core/src/stacks/skills-pack.ts
 //
-// Skills-pack registry: integrates the three external agent-skills packs
-// (ruby-agent-skills, node-agent-skills, react-agent-skills) with the kit's
-// stack packs (M14) and SDLC workflow stages.
+// Skills-pack registry: integrates the external agent-skills packs
+// (ruby-agent-skills, node-agent-skills, react-agent-skills, and the
+// cross-cutting operator-persona-skills pack) with the kit's stack packs
+// (M14) and SDLC workflow stages.
 //
 // Each pack is a GitHub repository of Agent Skills in the open agentskills
-// format: `skills/<name>/SKILL.md` with YAML frontmatter (name, description,
-// license). The registry is pure data plus lookup functions — no I/O — so it
-// stays inside the core architectural invariant (core imports only from
-// contracts, and this module imports nothing at all).
+// format: a `SKILL.md` with YAML frontmatter (name, description, license)
+// per skill directory. The registry is pure data plus lookup functions — no
+// I/O — so it stays inside the core architectural invariant (core imports
+// only from contracts; besides intra-package lookups it imports nothing).
 //
 // It provides three things:
 //   1. Pack sources: where each pack lives, its size, and its categories.
-//   2. Stack mapping: which pack serves each kit stack id (M14 stack packs).
+//   2. Stack mapping: which pack serves each kit stack id (M14 stack packs),
+//      plus the cross-cutting packs that apply to every known stack.
 //   3. Workflow mapping: which concrete skills an agent should load for each
 //      SDLC stage (requirements, spec, plan, tdd, verify, review, fix,
 //      refactor, release) on each mapped stack, so `kit skills recommend`
 //      can point an agent at exactly the right expertise before it starts.
+
+import { resolveStackPack } from './stack-pack.js';
+import { CROSS_CUTTING_SKILLS_PACKS, OPERATOR_PERSONA_SKILLS_PACK } from './persona-pack.js';
+
+// Re-exported so the registry module stays the single surface for pack
+// lookups (stacks/index.ts and the core package index re-export this file).
+export { OPERATOR_PERSONA_SKILLS_PACK };
+
+/** How a pack attaches to kit stacks: one mapped stack, or all of them. */
+export type SkillsPackScope = 'stack' | 'cross-cutting';
 
 export interface SkillsPackSource {
   readonly id: string;
@@ -28,11 +40,20 @@ export interface SkillsPackSource {
   readonly url: string;
   /** Directory inside the repository that holds the skills. */
   readonly skillsPath: string;
-  /** Number of skills (directories containing SKILL.md) measured 2026-11-25. */
+  /** Number of skills (directories containing SKILL.md); per-pack measurement dates in docs. */
   readonly skillCount: number;
   /** Coarse content categories, derived from skill-name prefixes. */
   readonly categories: readonly string[];
   readonly license: string;
+  /** Stack packs serve mapped stacks; cross-cutting packs serve every known stack. */
+  readonly scope: SkillsPackScope;
+  /**
+   * Advisory skills a cross-cutting pack contributes per SDLC stage — the
+   * pack's own per-stage map, so show/recommend output can never drift from
+   * the pack being rendered. Stack packs stay undefined: their per-stage
+   * expertise lives in WORKFLOW_SKILLS keyed by stack.
+   */
+  readonly advisoryStageSkills?: Readonly<Record<WorkflowStage, readonly string[]>>;
 }
 
 export const RUBY_SKILLS_PACK: SkillsPackSource = {
@@ -48,6 +69,7 @@ export const RUBY_SKILLS_PACK: SkillsPackSource = {
   skillCount: 104,
   categories: ['rails', 'ruby', 'planning', 'code-review', 'rubocop', 'stack-minimality'],
   license: 'MIT',
+  scope: 'stack',
 };
 
 export const NODE_SKILLS_PACK: SkillsPackSource = {
@@ -74,6 +96,7 @@ export const NODE_SKILLS_PACK: SkillsPackSource = {
     'agent-process',
   ],
   license: 'MIT',
+  scope: 'stack',
 };
 
 export const REACT_SKILLS_PACK: SkillsPackSource = {
@@ -98,18 +121,21 @@ export const REACT_SKILLS_PACK: SkillsPackSource = {
     'agent-process',
   ],
   license: 'MIT',
+  scope: 'stack',
 };
 
 const SKILLS_PACKS: ReadonlyMap<string, SkillsPackSource> = new Map([
   [RUBY_SKILLS_PACK.id, RUBY_SKILLS_PACK],
   [NODE_SKILLS_PACK.id, NODE_SKILLS_PACK],
   [REACT_SKILLS_PACK.id, REACT_SKILLS_PACK],
+  [OPERATOR_PERSONA_SKILLS_PACK.id, OPERATOR_PERSONA_SKILLS_PACK],
 ]);
 
 /**
- * Kit stack id -> default skills pack id. Mirrors the M14 stack packs:
- * `node-typescript` and `react-typescript` and the Ruby family map to their
- * language packs; python and go have no published pack yet and stay absent.
+ * Kit stack id -> default (stack-scoped) skills pack id. Mirrors the M14
+ * stack packs: `node-typescript` and `react-typescript` and the Ruby family
+ * map to their language packs; python and go have no published language pack
+ * yet and stay absent (the cross-cutting persona pack still serves them).
  */
 const STACK_TO_PACK: ReadonlyMap<string, string> = new Map([
   ['node-typescript', NODE_SKILLS_PACK.id],
@@ -132,6 +158,18 @@ export const WORKFLOW_STAGES = [
 ] as const;
 
 export type WorkflowStage = (typeof WORKFLOW_STAGES)[number];
+
+/**
+ * Advisory skills the given cross-cutting pack contributes to a stage, read
+ * from that pack's own registry entry. Empty for stack packs, stages the
+ * pack does not cover, or an unknown stage — advisory data never gates.
+ */
+export function crossCuttingSkillsForStage(
+  pack: SkillsPackSource,
+  stage: WorkflowStage,
+): readonly string[] {
+  return pack.advisoryStageSkills?.[stage] ?? [];
+}
 
 /**
  * Stage -> stack id -> skills to load from that stack's pack. Every skill
@@ -205,20 +243,47 @@ export function listSkillsPacks(): SkillsPackSource[] {
   return Array.from(SKILLS_PACKS.values());
 }
 
-/** All packs whose content applies to the given kit stack id. */
+/**
+ * All packs whose content applies to the given kit stack id: the stack's
+ * language pack (when one is published) plus every cross-cutting pack.
+ * Unknown stack ids map to no packs; python and go get the cross-cutting
+ * packs only.
+ */
 export function skillsPacksForStack(stackId: string): SkillsPackSource[] {
+  if (resolveStackPack(stackId) === undefined) return [];
   const packId = STACK_TO_PACK.get(stackId);
-  return packId ? [SKILLS_PACKS.get(packId)!] : [];
+  const packs = packId ? [SKILLS_PACKS.get(packId)!] : [];
+  return [...packs, ...CROSS_CUTTING_SKILLS_PACKS];
 }
 
-/** The default pack for a stack, or undefined when no pack covers it. */
+/** The default (stack-scoped) pack for a stack, or undefined when none is published. */
 export function defaultSkillsPackForStack(stackId: string): SkillsPackSource | undefined {
-  return skillsPacksForStack(stackId)[0];
+  // Same unknown-stack gate as skillsPacksForStack: the stack registry is the
+  // single authority on which stack ids exist, so the two lookups cannot
+  // drift — a STACK_TO_PACK key absent from the registry serves no pack at
+  // all instead of diverging between the two functions.
+  if (resolveStackPack(stackId) === undefined) return undefined;
+  const packId = STACK_TO_PACK.get(stackId);
+  return packId ? SKILLS_PACKS.get(packId) : undefined;
 }
 
-/** Stage-specific skill recommendations for a stack; empty for unknown input. */
-export function recommendSkillsForStage(stackId: string, stage: WorkflowStage): readonly string[] {
-  return WORKFLOW_SKILLS[stage]?.[stackId] ?? [];
+/**
+ * Stage-specific skill recommendations for a stack: the stack expertise plus
+ * the advisory cross-cutting persona for that stage. Empty for unknown
+ * stacks or stages; never gates any deterministic SDLC phase.
+ */
+export function recommendSkillsForStage(
+  stackId: string,
+  stage: WorkflowStage,
+): readonly string[] {
+  const stackSkills = WORKFLOW_SKILLS[stage]?.[stackId] ?? [];
+  if (resolveStackPack(stackId) === undefined) return stackSkills;
+  // Every cross-cutting pack appends its own advisory stage skills after the
+  // stack expertise; they never replace or gate the stack mapping.
+  const crossSkills = CROSS_CUTTING_SKILLS_PACKS.flatMap((pack) =>
+    crossCuttingSkillsForStage(pack, stage),
+  );
+  return [...stackSkills, ...crossSkills];
 }
 
 /** Recommendations for every stage at once, ordered by WORKFLOW_STAGES. */

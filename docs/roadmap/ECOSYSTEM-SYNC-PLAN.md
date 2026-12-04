@@ -48,6 +48,7 @@ Synchronize through shared, versioned contracts and one publication authority. D
 | ruby-agent-skills | Skill pack | 9 | 1 of 29 | None | n/a | **Unverified**. Its `CLAUDE.md` requires `bin/validate`. |
 | node-agent-skills | Skill pack | 3 | 0 of 7 | None | engines `>=24` | **Unverified** |
 | react-agent-skills | Skill pack | 1 | 0 of 4 | None | engines `>=22` | **Unverified** |
+| operator-persona-skills | Skill pack (cross-cutting personas, no language runtime) | 0 | n/a | None | No `package.json`; validation lives in the companion `agent-skill-infra` project. | n/a (content-only repo) |
 
 ### 2.3 Corrections to the audit
 
@@ -92,6 +93,7 @@ Fix pattern: run install, tests, and build in a job without `id-token`. That job
 | Publication mechanics | `npm-release-kit` |
 | Claude Code integration | `agentic-mods` |
 | Cross-agent engineering expertise | `ruby-agent-skills`, `node-agent-skills`, `react-agent-skills` |
+| Working personas (cross-cutting, advisory) | `operator-persona-skills` |
 | CI review, autofix, CI evidence | `ci-agent` |
 | Long-running execution and evolution | `nexum` and `agent-runtime` |
 | Domain tests and upstream contract checks | Each SDK, library, or pack |

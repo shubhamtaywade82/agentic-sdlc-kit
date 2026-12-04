@@ -14,9 +14,9 @@ import {
 import type { GhRunner } from '../application/improvement/upstream.js';
 
 const run = promisify(execFile);
-// Assembled at runtime so this file contains no literal PAN for the scan to flag.
+// Assembled at runtime so this file contains no literal PAN or email for the scan to flag.
 const PAN = 'ABCPE' + '1234F';
-const MAIL = 'jane.doe@corp-example-test.dev';
+const MAIL = 'jane.doe' + '@' + 'corp-example-test.dev';
 const ENV = { GITHUB_TOKEN: 'test-token', GITHUB_REPOSITORY: 'acme/app' };
 const noGh: GhRunner = async () => ({ code: 127, stdout: '', stderr: '' });
 

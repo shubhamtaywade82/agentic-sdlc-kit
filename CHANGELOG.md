@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.7.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.6.0...v1.7.0) (2026-12-03)
+
+
+### Features
+
+* **cli:** surface the cross-cutting persona pack across kit skills ([a7ae439](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a7ae439355bd2b8e9c98685fad8b9a8cbfc324b8))
+* **core:** register operator-persona-skills as a cross-cutting persona pack ([f83c6bb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f83c6bbb5c5ba95fbfd6ef0bd6f18a8e30ea7990))
+* integrate operator-persona-skills as a cross-cutting persona pack ([a4cc1e4](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a4cc1e41b41074e3a09632dbad5e8b9ccc1e873f))
+
+
+### Bug Fixes
+
+* **cli:** render each pack's own license in the skills list ([5ec615d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5ec615defe38a08a53edbe5f4a65b838511936c4))
+* **cli:** separate language packs from cross-cutting personas in the skills summary ([509a2aa](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/509a2aa3b40aaab6b43b00a6fa579c9d345a6bd1))
+* **cli:** skip-proof the persona install fixture and render uncovered stages as '(none)' ([ebcd2cf](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ebcd2cfc65e8e25c481329a01fb6feb273fffb83))
+
 ## [1.6.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.5.0...v1.6.0) (2026-12-02)
 
 

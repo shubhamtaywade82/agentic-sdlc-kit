@@ -75,6 +75,25 @@ describe('listOfferedTools: pages that do not hold the shape', () => {
     await rejectsAsInvalid({ tools: [READ_NOTE], nextCursor: 42 });
   });
 
+  it('rejects an empty nextCursor up front, rather than paging to the cap on it', async () => {
+    // A server that answers '' forever would otherwise spend all twenty page round trips
+    // before the same listing_invalid is recorded.
+    await rejectsAsInvalid({ tools: [READ_NOTE], nextCursor: '' });
+  });
+
+  it('rejects a listing whose total entries pass the cap, before the list is used', async () => {
+    const page = () => ({
+      tools: Array.from({ length: 600 }, (_, i) => ({
+        name: `t${i}`,
+        inputSchema: { type: 'object' },
+      })),
+      nextCursor: 'more',
+    });
+    await expect(listOfferedTools(clientReturning([page(), page()]), 1500)).rejects.toThrow(
+      'exceeded 1000 listed tools',
+    );
+  });
+
   it('rejects a listing that pages forever, rather than reading it as no tools', async () => {
     const looping = { tools: [READ_NOTE], nextCursor: 'again' };
     await expect(listOfferedTools(clientReturning([looping]), 1500)).rejects.toThrow(

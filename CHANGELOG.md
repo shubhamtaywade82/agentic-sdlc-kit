@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.7.0...v1.7.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **test:** assemble email fixture from fragments to clear email scan finding ([#137](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/137)) ([9fdcaac](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9fdcaac4590366439ada9c155f75b6ec2d49f917))
+
 ## [1.7.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.6.0...v1.7.0) (2026-12-03)
 
 

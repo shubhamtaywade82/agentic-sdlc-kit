@@ -86,7 +86,10 @@ if (!wfFile.ok) {
 }
 
 // 5. Workflow `uses:` references in this repository are pinned to SHAs.
-const pinRe = /^(\s*uses:\s*)(\S+)$/;
+// The reference may be followed by end-of-line, whitespace, or a trailing comment: a
+// `uses:` line with a comment after the reference is still a `uses:` line, so an
+// unpinned reference cannot escape the check by carrying one.
+const pinRe = /^(\s*uses:\s*)(\S+)(?:\s.*)?$/;
 const localOrDocker = (ref) => ref.startsWith('./') || ref.startsWith('docker://');
 let pinWarnings = 0;
 for (const file of readdirSync('.github/workflows')) {

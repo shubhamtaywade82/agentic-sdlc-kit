@@ -28,7 +28,7 @@ Adopt the reusable Ruby CI from `engineering-workflows` pinned to a commit SHA:
 ```yaml
 jobs:
   ci:
-    uses: shubhamtaywade82/engineering-workflows/.github/workflows/ruby-ci.yml@<pinned-sha>
+    uses: shubhamtaywade82/engineering-workflows/.github/workflows/ruby-ci.yml@27970bd5c1529ae41b57de86337ed4b0aacb96e0
     with:
       ruby-version: '3.3'
       lint-command: bundle exec rubocop
@@ -51,5 +51,5 @@ Revert the workflow pin; a bad gem release is documented via `gem yank` where st
 
 ## Status
 
-- **Verified:** reusable Ruby CI exists on `engineering-workflows`.
-- **Proposed:** the reusable gem release contract (plan B4, GEM-001) and the Kit `ruby-gem` profile (plan KIT-002).
+- **Verified:** reusable Ruby CI exists on `engineering-workflows` and the Kit `ruby-gem` profile is `supported` (`ollama-client`, `agent-runtime`).
+- **Proposed:** the reusable gem release contract (plan B4, GEM-001).

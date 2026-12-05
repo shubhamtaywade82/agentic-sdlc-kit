@@ -47,20 +47,26 @@ const fail = (msg) => {
 // ---------------------------------------------------------------------------
 // The probe writes its result to a file: importing @agentic-sdlc-kit/cli prints a
 // banner on stdout (the bin entry point), so stdout cannot carry the result.
+// Import specifiers are written as quoted literals, one record per package, so the
+// ADR-0029 boundary scanner can read every dynamic import this file spells out.
 const RESULT_FILE = path.join(consumerDir, "consumer-check-result.json");
 const PROBE = `
 const { writeFileSync } = await import("node:fs");
-const names = ${JSON.stringify(IMPORTABLE_PACKAGES)};
-const out = {};
-for (const name of names) {
+const results = {};
+async function record(name, load) {
   try {
-    const mod = await import(name);
-    out[name] = { ok: true, exports: Object.keys(mod).length };
+    const mod = await load();
+    results[name] = { ok: true, exports: Object.keys(mod).length };
   } catch (err) {
-    out[name] = { ok: false, error: String(err) };
+    results[name] = { ok: false, error: String(err) };
   }
 }
-writeFileSync(process.env.RESULT_FILE, JSON.stringify(out));
+await record("@agentic-sdlc-kit/contracts", () => import("@agentic-sdlc-kit/contracts"));
+await record("@agentic-sdlc-kit/core", () => import("@agentic-sdlc-kit/core"));
+await record("@agentic-sdlc-kit/testing", () => import("@agentic-sdlc-kit/testing"));
+await record("@agentic-sdlc-kit/mod-sdk", () => import("@agentic-sdlc-kit/mod-sdk"));
+await record("@agentic-sdlc-kit/claude-code-adapter", () => import("@agentic-sdlc-kit/claude-code-adapter"));
+writeFileSync(process.env.RESULT_FILE, JSON.stringify(results));
 `;
 const probe = spawnSync(process.execPath, ["--input-type=module", "-e", PROBE], {
   cwd: consumerDir,

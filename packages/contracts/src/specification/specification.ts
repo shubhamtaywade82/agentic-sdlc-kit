@@ -63,6 +63,8 @@ export const FeatureSpecificationSchema = z
     dependencies: z.array(z.string()),
     risks: z.array(RiskSchema),
     openQuestions: z.array(OpenQuestionSchema),
+    // Rows of the optional `## Reuse Decisions` section: capability | decision | evidence.
+    reuseDecisions: z.array(z.string()).optional(),
   })
   .strict();
 

@@ -31,6 +31,8 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'release',
   'verification',
   'constitution',
+  'reuseDecisions',
+  'codeIntelligence',
 ]);
 const COMMAND_CATEGORIES = new Set(['test', 'lint', 'typecheck', 'build']);
 const STRENGTH_SETTINGS_KEYS = new Set(['enabled', 'threshold', 'budgetMs', 'scope', 'gateMode']);
@@ -62,6 +64,18 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
   if (profile.constitution) {
     lines.push('constitution:');
     lines.push(`  required: ${profile.constitution.required}`);
+  }
+
+  if (profile.reuseDecisions) {
+    lines.push('reuseDecisions:');
+    lines.push(`  required: ${profile.reuseDecisions.required}`);
+  }
+
+  if (profile.codeIntelligence) {
+    lines.push('codeIntelligence:');
+    for (const [key, value] of Object.entries(profile.codeIntelligence)) {
+      lines.push(`  ${key}: ${value}`);
+    }
   }
 
   if (profile.verification?.strength) {
@@ -188,13 +202,14 @@ function unquote(s: string): string {
 class ProfileParseError extends Error {}
 
 /**
- * Parse the `constitution:` section (ADR-0023). Only `required` exists. It is
- * a strict boolean, and an unknown key is an error, so a typo cannot silently
+ * Parse a section whose only key is `required` (constitution, ADR-0023; reuseDecisions).
+ * It is a strict boolean, and an unknown key is an error, so a typo cannot silently
  * weaken the policy.
  */
-function parseConstitutionSection(
+function parseRequiredFlagSection(
   lines: readonly { readonly raw: string; readonly lineNo: number; readonly indent: number }[],
-): { constitution: NonNullable<ProjectProfile['constitution']>; next: number } {
+  section: string,
+): { flag: { required: boolean }; next: number } {
   let required: boolean | undefined;
   let i = 0;
   while (i < lines.length) {
@@ -209,16 +224,42 @@ function parseConstitutionSection(
     const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
     if (!kv || kv[1] !== 'required' || indent !== 2) {
       throw new ProfileParseError(
-        `line ${lineNo}: unsupported key under constitution: (expected required)`,
+        `line ${lineNo}: unsupported key under ${section}: (expected required)`,
       );
     }
     required = parseStrictBoolean(kv[2] ?? '', lineNo, 'required');
     i++;
   }
   if (required === undefined) {
-    throw new ProfileParseError('constitution: must set required: true or required: false');
+    throw new ProfileParseError(`${section}: must set required: true or required: false`);
   }
-  return { constitution: { required }, next: i };
+  return { flag: { required }, next: i };
+}
+
+/**
+ * Parse a flat section of `key: scalar` lines (codeIntelligence). true/false become
+ * booleans; key names, value types and defaults are left to the profile schema.
+ */
+function parseScalarSection(
+  lines: readonly { readonly raw: string; readonly lineNo: number; readonly indent: number }[],
+  section: string,
+): { values: Record<string, string | boolean>; next: number } {
+  const values: Record<string, string | boolean> = {};
+  let i = 0;
+  for (; i < lines.length; i++) {
+    const { raw, lineNo } = lines[i]!;
+    const line = stripComment(raw).trim();
+    const indent = raw.length - raw.trimStart().length;
+    if (!line) continue;
+    if (indent === 0) break;
+    const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+    if (!kv || !kv[1] || indent !== 2) {
+      throw new ProfileParseError(`line ${lineNo}: expected "  key: value" under ${section}:`);
+    }
+    const value = unquote((kv[2] ?? '').trim());
+    values[kv[1]] = value === 'true' ? true : value === 'false' ? false : value;
+  }
+  return { values, next: i };
 }
 
 /**
@@ -380,6 +421,8 @@ function parseYamlLines(yaml: string): {
   let release: NonNullable<ProjectProfile['release']> | undefined;
   let verification: NonNullable<ProjectProfile['verification']> | undefined;
   let constitution: NonNullable<ProjectProfile['constitution']> | undefined;
+  let reuseDecisions: NonNullable<ProjectProfile['reuseDecisions']> | undefined;
+  let codeIntelligence: Record<string, string | boolean> | undefined;
 
   let inCommands = false;
   let currentCategory: keyof ProjectProfile['commands'] | null = null;
@@ -467,16 +510,25 @@ function parseYamlLines(yaml: string): {
         );
         verification = parsed.verification;
         idx += parsed.next;
-      } else if (key === 'constitution') {
+      } else if (key === 'constitution' || key === 'reuseDecisions') {
         if (rest && rest !== '{}') {
           throw new ProfileParseError(
-            `line ${lineNo}: expected "constitution:" or "constitution: {}" but got "${rest}"`,
+            `line ${lineNo}: expected "${key}:" or "${key}: {}" but got "${rest}"`,
           );
         }
-        const parsed = parseConstitutionSection(
+        const parsed = parseRequiredFlagSection(
           lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+          key,
         );
-        constitution = parsed.constitution;
+        if (key === 'constitution') constitution = parsed.flag;
+        else reuseDecisions = parsed.flag;
+        idx += parsed.next;
+      } else if (key === 'codeIntelligence') {
+        const parsed = parseScalarSection(
+          lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+          key,
+        );
+        codeIntelligence = parsed.values;
         idx += parsed.next;
       }
       continue;
@@ -568,6 +620,8 @@ function parseYamlLines(yaml: string): {
     ...(release !== undefined ? { release } : {}),
     ...(verification !== undefined ? { verification } : {}),
     ...(constitution !== undefined ? { constitution } : {}),
+    ...(reuseDecisions !== undefined ? { reuseDecisions } : {}),
+    ...(codeIntelligence !== undefined ? { codeIntelligence } : {}),
   };
 }
 

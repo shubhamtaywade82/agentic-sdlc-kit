@@ -31,6 +31,41 @@ describe('constitution section in project.yml', () => {
     expect(parseProfileYaml(text).ok).toBe(false);
   });
 
+  it('round-trips a codeIntelligence section', () => {
+    const codeIntelligence = {
+      provider: 'rails-flow-explorer' as const,
+      serverId: 'rfe',
+      failOpen: false,
+      requireFreshRevision: true,
+    };
+    const parsed = parseProfileYaml(serializeProfileYaml({ ...base, codeIntelligence }));
+    expect(parsed.ok && parsed.value.codeIntelligence).toEqual(codeIntelligence);
+  });
+
+  it('fills codeIntelligence defaults and rejects unknown keys', () => {
+    const minimal = serializeProfileYaml(base) + 'codeIntelligence:\n  provider: rails-flow-explorer\n';
+    const parsed = parseProfileYaml(minimal);
+    expect(parsed.ok && parsed.value.codeIntelligence).toEqual({
+      provider: 'rails-flow-explorer',
+      serverId: 'rails-flow-explorer',
+      failOpen: true,
+      requireFreshRevision: true,
+    });
+    const typo = serializeProfileYaml(base) + 'codeIntelligence:\n  provder: rails-flow-explorer\n';
+    expect(parseProfileYaml(typo).ok).toBe(false);
+  });
+
+  it.each([true, false])('round-trips reuseDecisions required: %s', (required) => {
+    const text = serializeProfileYaml({ ...base, reuseDecisions: { required } });
+    const parsed = parseProfileYaml(text);
+    expect(parsed.ok && parsed.value.reuseDecisions).toEqual({ required });
+  });
+
+  it('rejects an unknown key under reuseDecisions', () => {
+    const text = serializeProfileYaml(base) + 'reuseDecisions:\n  requird: true\n';
+    expect(parseProfileYaml(text).ok).toBe(false);
+  });
+
   it('regression: verification.strength survives a profile with no commands', () => {
     const text = serializeProfileYaml({
       ...base,

@@ -32,6 +32,7 @@ import {
   runFeatureOrchestration,
   type OrchestrationReport,
 } from '../application/agent/index.js';
+import { collectFeatureImpactForRun } from '../application/code-intelligence/index.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const PHASES = ['red', 'green', 'refactor'] as const;
@@ -297,7 +298,24 @@ async function runVerify(
   } else {
     ctx.stdout(formatSummary(res.value));
   }
+  let impact: string | null = null;
+  try {
+    impact = dryRun ? null : await impactLine(root, featureId);
+  } catch (err) {
+    return fail(ctx, `code intelligence: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  // JSON mode keeps stdout parseable.
+  if (impact) (isJson ? ctx.stderr : ctx.stdout)(impact);
   return { exitCode: res.value.status === 'passed' ? 0 : 1 };
+}
+
+/** One status line for the run's code-intelligence snapshot; null when the profile has none. */
+async function impactLine(root: string, featureId: string): Promise<string | null> {
+  const impact = await collectFeatureImpactForRun(root, featureId);
+  if (!impact) return null;
+  return impact.status === 'collected'
+    ? `Code intelligence: impact snapshot ${path.relative(root, impact.impactPath)}\n`
+    : `Code intelligence: degraded (${impact.reason})\n`;
 }
 
 /**

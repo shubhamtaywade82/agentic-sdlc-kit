@@ -1,7 +1,11 @@
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { ExternalMcpConfigSchema, makeProfile } from '@agentic-sdlc-kit/contracts';
 import {
   RFE_READ_ONLY_TOOLS,
+  collectFeatureImpact,
   createCodeIntelligenceProvider,
   defaultRfeMcpServerConfig,
 } from './rfe-bridge.js';
@@ -17,6 +21,9 @@ describe('cli code-intelligence rfe-bridge', () => {
     expect(config.servers[0]?.id).toBe('rails-flow-explorer');
     expect(config.servers[0]?.tools.map((t) => t.name)).toEqual([...RFE_READ_ONLY_TOOLS]);
     expect(config.servers[0]?.tools.every((t) => t.capability === 'repository.read')).toBe(true);
+    expect(config.servers[0]?.envAllowlist).toEqual(
+      expect.arrayContaining(['GEM_HOME', 'GEM_PATH', 'RFE_DB_PATH']),
+    );
   });
 
   it('returns null when codeIntelligence is unset and delegates via callExternalTool when enabled', async () => {
@@ -103,6 +110,115 @@ describe('cli code-intelligence rfe-bridge', () => {
     expect(strict?.failOpen).toBe(false);
 
     callSpy.mockRestore();
+  });
+
+  it('unwraps the rfe-mcp context envelope so payload fields resolve', async () => {
+    // Shape mirrors rails-flow-explorer mcp-server ContextEnvelope.
+    const envelopeText = JSON.stringify({
+      schemaVersion: '1',
+      repository: 'repo-1',
+      revision: 'abc1234',
+      generatedAt: '2026-12-05T00:00:00.000Z',
+      providers: ['rails-ai-context'],
+      truncated: false,
+      data: {
+        matches: [{ id: 'service:Documents::Uploader', kind: 'service', label: 'Uploader' }],
+      },
+      evidence: [],
+      unverifiedNotes: [],
+    });
+    const callSpy = vi.spyOn(externalMcp, 'callExternalTool').mockResolvedValueOnce({
+      executionId: 'exec-3',
+      status: 'success',
+      recorded: true,
+      value: { omittedBlocks: 0, content: [{ type: 'text', text: envelopeText }] },
+    });
+    const profile = makeProfile({
+      name: 'vault',
+      stack: ['rails'],
+      commands: {},
+      codeIntelligence: {
+        provider: 'rails-flow-explorer',
+        serverId: 'rails-flow-explorer',
+        failOpen: true,
+        requireFreshRevision: true,
+      },
+    });
+    const created = createCodeIntelligenceProvider({ profile, projectRoot: '/repos/vault' });
+
+    const result = await created?.provider.searchFeature('repo-1', 'upload');
+
+    expect(result?.matches.map((m) => m.id)).toEqual(['service:Documents::Uploader']);
+    expect(result?.provenance.revision).toBe('abc1234');
+    callSpy.mockRestore();
+  });
+
+  it('collects a feature impact snapshot when the profile enables code intelligence', async () => {
+    const envelopeOf = (data: unknown) => ({
+      executionId: 'exec',
+      status: 'success' as const,
+      recorded: true,
+      value: {
+        omittedBlocks: 0,
+        content: [
+          {
+            type: 'text' as const,
+            text: JSON.stringify({ schemaVersion: '1.0', repository: 'repo-1', revision: 'abc1234', data }),
+          },
+        ],
+      },
+    });
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rfe-impact-'));
+    const callSpy = vi
+      .spyOn(externalMcp, 'callExternalTool')
+      .mockResolvedValueOnce(envelopeOf({ repos: [{ id: 'repo-1', name: 'vault', path: tmp, branch: 'main', revision: 'abc1234' }] }))
+      .mockResolvedValueOnce(
+        envelopeOf({
+          changedFiles: ['app/services/charge.rb'],
+          matchedSymbols: [{ id: 'service:Charge', kind: 'service', label: 'Charge' }],
+          directCallers: [],
+          transitiveCallers: [],
+          dataDependents: [],
+          relatedTests: [],
+          unverifiedNotes: [],
+        }),
+      );
+    const base = { name: 'vault', stack: ['rails'], commands: {} };
+    try {
+      const disabled = await collectFeatureImpact({
+        profile: makeProfile(base),
+        projectRoot: tmp,
+        featureId: 'FEAT-001',
+        query: 'charge',
+      });
+      expect(disabled).toBeNull();
+
+      const outcome = await collectFeatureImpact({
+        profile: makeProfile({
+          ...base,
+          codeIntelligence: {
+            provider: 'rails-flow-explorer',
+            serverId: 'rails-flow-explorer',
+            failOpen: true,
+            requireFreshRevision: false,
+          },
+        }),
+        projectRoot: tmp,
+        featureId: 'FEAT-001',
+        query: 'charge',
+      });
+      // Shows the degraded reason on failure instead of a bare status mismatch.
+      expect(outcome?.status === 'collected' ? 'collected' : outcome).toBe('collected');
+      const saved = outcome?.status === 'collected' ? await fs.readFile(outcome.impactPath, 'utf8') : '';
+      expect(saved).toContain('service:Charge');
+      expect(callSpy).toHaveBeenLastCalledWith(tmp, expect.objectContaining({
+        tool: 'rfe_get_changed_impact',
+        args: { repoId: 'repo-1', query: 'charge', files: [] },
+      }));
+    } finally {
+      callSpy.mockRestore();
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
   });
 
   it('surfaces explicit error when external broker rejects or fails a call', async () => {

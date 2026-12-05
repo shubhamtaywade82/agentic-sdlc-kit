@@ -64,6 +64,24 @@ Notes on that entry:
 
 Run `kit mcp servers` to see what each server may do. It starts no process.
 
+### Code intelligence (Rails Flow Explorer)
+
+For Rails projects, `kit feature <ID> verify` can record a revision-bound impact snapshot of the working-tree changes, at `.ai-kit/runs/<ID>/code-intelligence/`, using `rfe-mcp`. It needs both of these:
+
+1. In `.ai-kit/project.yml`:
+
+   ```yaml
+   codeIntelligence:
+     provider: rails-flow-explorer
+     # optional, with defaults: serverId rails-flow-explorer, failOpen true, requireFreshRevision true
+   ```
+
+2. In `.ai-kit/mcp-servers.json`, a server with that `serverId` (`kit mcp init-rfe` writes this reference entry, and refuses to overwrite an existing registry) that grants the `rfe_*` tools as `repository.read`. `defaultRfeMcpServerConfig()` in `packages/cli/src/application/code-intelligence/rfe-bridge.ts` is the reference entry. The repository must also be registered in RFE (for example `RFE_DEFAULT_REPO`, which then also needs allowlisting).
+
+   `rfe-mcp` starts `rails-ai-context`, so the entry must allowlist the Ruby gem environment (`GEM_HOME`, `GEM_PATH`, `MY_RUBY_HOME`, `RUBY_VERSION` under rvm). Without it every call ends as `tool_error`. Allowlist `RFE_DB_PATH` and set it outside the project, because `rfe-mcp` otherwise writes its cache to `storage/cache/explorer.db` under the project root. `envAllowlist` takes upper-case names only.
+
+The spec title is the graph query, and `rfe-mcp` derives changed files from `git diff HEAD` plus untracked files. With `failOpen: true` an unavailable server prints `Code intelligence: degraded (<reason>)` and verify continues. With `failOpen: false` it fails verify. `--dry-run` skips collection.
+
 ## 3. How a grant is decided
 
 A call runs only if all of these hold, in this order:
@@ -77,7 +95,7 @@ A granted tool that the server no longer offers ends as `tool_unavailable`, a fa
 
 Each attempt appends records to `.ai-kit/state/external-mcp/executions.jsonl`, which is gitignored. A record holds identifiers, reason codes and digests. It never holds arguments, output or credentials.
 
-**There is no CLI or MCP entry point that calls an external tool yet.** The broker is reached from code (`callExternalTool` in `packages/cli/src/application/external-mcp`). Exposing it to a host is a separate decision, because it puts external tools in front of an agent.
+**The only CLI entry point that calls an external tool is the code-intelligence snapshot in `kit feature <ID> verify`** (above), which calls only the granted read-only `rfe_*` tools. Otherwise the broker is reached from code (`callExternalTool` in `packages/cli/src/application/external-mcp`). Exposing it to a host is a separate decision, because it puts external tools in front of an agent.
 
 ## 4. GitHub (not yet verified here)
 

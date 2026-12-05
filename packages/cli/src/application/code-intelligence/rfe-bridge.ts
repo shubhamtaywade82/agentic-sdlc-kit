@@ -10,7 +10,15 @@ import type {
   ProjectProfile,
 } from '@agentic-sdlc-kit/contracts';
 import { ExternalMcpServerSchema } from '@agentic-sdlc-kit/contracts';
-import { RailsFlowExplorerProvider } from '@agentic-sdlc-kit/core';
+import {
+  RailsFlowExplorerProvider,
+  collectImpactSnapshot,
+  loadSpecification,
+  parseProfileYaml,
+  type StageIntelligenceOutcome,
+} from '@agentic-sdlc-kit/core';
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
 import { callExternalTool } from '../external-mcp/index.js';
 
 export const RFE_READ_ONLY_TOOLS = [
@@ -37,7 +45,9 @@ export function defaultRfeMcpServerConfig(options?: {
     enabled: true,
     command: options?.command ?? 'rfe-mcp',
     args: [...(options?.args ?? ['--transport', 'stdio'])],
-    envAllowlist: [],
+    // rfe-mcp spawns rails-ai-context: without the Ruby gem env (rvm) every tool call fails.
+    // RFE_DB_PATH keeps rfe-mcp's cache out of the Rails app (its default is under cwd).
+    envAllowlist: ['GEM_HOME', 'GEM_PATH', 'MY_RUBY_HOME', 'RUBY_VERSION', 'RFE_DB_PATH'],
     protocol: 'legacy',
     timeoutMs: 30_000,
     maxInputBytes: 16_384,
@@ -47,6 +57,16 @@ export function defaultRfeMcpServerConfig(options?: {
       capability: 'repository.read',
     })),
   });
+}
+
+/** rfe-mcp nests payloads under `data`; lift them, keeping provenance fields beside them. */
+function unwrapRfeEnvelope(parsed: unknown): unknown {
+  if (typeof parsed !== 'object' || parsed === null) return parsed;
+  const record = parsed as Record<string, unknown>;
+  if (!('schemaVersion' in record) || typeof record.data !== 'object' || record.data === null) {
+    return parsed;
+  }
+  return { ...record.data, repository: record.repository, revision: record.revision };
 }
 
 /** Wrap the ADR-0029 external MCP broker as a typed JSON CodeIntelligenceToolCaller. */
@@ -68,7 +88,7 @@ export function createExternalMcpCodeIntelligenceCaller(
         throw new Error(`External code-intelligence tool ${tool} failed: ${reason}`);
       }
       const rawText = outcome.value.content.map((block) => block.text).join('\n');
-      return JSON.parse(rawText) as T;
+      return unwrapRfeEnvelope(JSON.parse(rawText)) as T;
     },
   };
 }
@@ -107,4 +127,51 @@ export function createCodeIntelligenceProvider(options: {
     // without also holding the other: a profile's failOpen can no longer be dropped.
     failOpen: cfg.failOpen,
   };
+}
+
+/**
+ * Save an impact snapshot of the working-tree changes for a feature run, or null when the
+ * profile has no code intelligence. An empty file list lets rfe-mcp derive changes from git.
+ */
+export async function collectFeatureImpact(options: {
+  readonly profile: ProjectProfile;
+  readonly projectRoot: string;
+  readonly featureId: string;
+  readonly query: string;
+}): Promise<StageIntelligenceOutcome | null> {
+  const created = createCodeIntelligenceProvider({ ...options, workflowId: options.featureId });
+  if (!created) return null;
+  try {
+    const { registeredId } = await created.provider.discoverProject(options.projectRoot);
+    return await collectImpactSnapshot({
+      provider: created.provider,
+      projectRoot: options.projectRoot,
+      runId: options.featureId,
+      repoId: registeredId,
+      query: options.query,
+      changedFiles: [],
+      failOpen: created.failOpen,
+    });
+  } catch (err) {
+    if (!created.failOpen) throw err;
+    return { status: 'degraded', reason: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** collectFeatureImpact for a kit feature run: the profile and the spec title (as query) come from disk. */
+export async function collectFeatureImpactForRun(
+  projectRoot: string,
+  featureId: string,
+): Promise<StageIntelligenceOutcome | null> {
+  const yaml = await fs.readFile(path.join(projectRoot, '.ai-kit', 'project.yml'), 'utf8');
+  const profile = parseProfileYaml(yaml);
+  const specDir = path.join(projectRoot, 'docs', 'specifications', 'features', featureId);
+  const spec = await loadSpecification(specDir);
+  if (!profile.ok || !spec.ok) return null;
+  return collectFeatureImpact({
+    profile: profile.value,
+    projectRoot,
+    featureId,
+    query: spec.value.title,
+  });
 }

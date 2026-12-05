@@ -13,6 +13,15 @@ import {
 import { validateProfile } from './validator.js';
 import { commandsForStack } from '../stacks/stack-commands.js';
 
+// failOpen: an unreachable rfe-mcp must degrade verify to a recorded note, never block a Rails repo
+// that has not registered the server yet (.ai-kit/mcp-servers.json is still a manual step).
+const RAILS_CODE_INTELLIGENCE: NonNullable<ProjectProfile['codeIntelligence']> = {
+  provider: 'rails-flow-explorer',
+  serverId: 'rails-flow-explorer',
+  failOpen: true,
+  requireFreshRevision: true,
+};
+
 function deriveCommands(scan: RepositoryScan): ProjectProfile['commands'] {
   const commands: ProjectProfile['commands'] = {};
   const primary = scan.detectedStacks[0];
@@ -72,6 +81,7 @@ export function generateProfile(scan: RepositoryScan): Result<ProjectProfile> {
     kind: deriveKind(scan),
     stack: scan.detectedStacks,
     commands: deriveCommands(scan),
+    ...(primary === 'ruby-rails' ? { codeIntelligence: RAILS_CODE_INTELLIGENCE } : {}),
   };
   return validateProfile(candidate);
 }

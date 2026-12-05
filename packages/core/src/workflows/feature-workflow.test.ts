@@ -147,6 +147,19 @@ describe('startFeatureRun', () => {
     }
   });
 
+  it('refuses to start when the profile requires Reuse Decisions and the spec has none', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const profilePath = path.join(project.root, '.ai-kit', 'project.yml');
+      const profileText = await fs.readFile(profilePath, 'utf8');
+      await fs.writeFile(profilePath, `${profileText.trimEnd()}\nreuseDecisions:\n  required: true\n`);
+      const res = await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: project.root });
+      expect(res.ok ? '' : res.error.message).toContain('Reuse Decisions');
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
   it('rejects a second start to protect accumulated evidence', async () => {
     const project = await setupProject(['TASK-001']);
     try {

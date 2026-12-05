@@ -32,6 +32,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { FileSystemRepositoryScanner } from '../discovery/repository-scanner.js';
 import { loadSpecification } from '../specification/parser.js';
+import { checkReuseDecisions } from '../specification/validator.js';
 import { loadPlan } from '../planning/parser.js';
 import { TddSession, type TddStepRecord, type TddStepVerification } from '../tdd/cycle.js';
 import { runStrengthCheck, type StrengthExecutor } from '../tdd/strength.js';
@@ -157,6 +158,10 @@ async function loadFeatureContext(opts: FeatureWorkflowOptions): Promise<Result<
   const specDir = path.join(opts.projectRoot, 'docs', 'specifications', 'features', opts.featureId);
   const specRes = await loadSpecification(specDir);
   if (!specRes.ok) return specRes;
+  if (profileRes.value.reuseDecisions?.required) {
+    const reuseRes = checkReuseDecisions(specRes.value);
+    if (!reuseRes.ok) return reuseRes;
+  }
 
   // The spec's id must match the requested feature — a mismatch means the
   // directory contents belong to a different feature. Silent substitution

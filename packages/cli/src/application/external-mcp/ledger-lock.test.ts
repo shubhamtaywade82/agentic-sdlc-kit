@@ -1,4 +1,6 @@
-// The ledger lock excludes other holders, reclaims a lock left by a dead holder, and bounds its wait.
+// The ledger lock excludes other holders, reclaims a lock left by a dead holder, keeps the
+// lock of a holder that still exists however long it has been held, and bounds its wait.
+import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -38,11 +40,53 @@ describe('withLedgerLock', () => {
     await expect(fs.stat(lockDir())).resolves.toBeDefined();
   });
 
-  it('reclaims a lock left by a holder that died, once it is older than the stale limit', async () => {
+  it('reclaims a lock whose holder cannot be named, once it is older than the stale limit', async () => {
     await fs.mkdir(lockDir(), { recursive: true });
     const old = new Date(Date.now() - 60 * 60 * 1000);
     await fs.utimes(lockDir(), old, old);
     await expect(withLedgerLock(root, async () => 'ran', 100)).resolves.toBe('ran');
+  });
+
+  it('reclaims a lock whose holder process no longer exists, without waiting out the stale limit', async () => {
+    // A process that has exited and been reaped: its id answers no liveness probe.
+    const child = spawn(process.execPath, ['-e', 'process.exit(0)']);
+    expect(child.pid).toBeGreaterThan(0);
+    const pid = child.pid as number;
+    await new Promise((resolve) => child.on('exit', resolve));
+    await fs.mkdir(lockDir(), { recursive: true });
+    await fs.writeFile(path.join(lockDir(), 'holder'), `${pid}\nthe-dead-holder\n`, 'utf8');
+    await expect(withLedgerLock(root, async () => 'ran', 100)).resolves.toBe('ran');
+  });
+
+  it('keeps the lock of a holder whose process still exists, however long it has been held', async () => {
+    await fs.mkdir(lockDir(), { recursive: true });
+    await fs.writeFile(path.join(lockDir(), 'holder'), `${process.pid}\nanother-holder\n`, 'utf8');
+    const old = new Date(Date.now() - 60 * 60 * 1000);
+    await fs.utimes(lockDir(), old, old);
+    await expect(withLedgerLock(root, async () => 'never', 60)).rejects.toBeInstanceOf(
+      LedgerLockedError,
+    );
+    // The live holder's claim is left exactly as it was: no taker overlapped it.
+    await expect(fs.readFile(path.join(lockDir(), 'holder'), 'utf8')).resolves.toBe(
+      `${process.pid}\nanother-holder\n`,
+    );
+  });
+
+  it('does not remove a lock that was re-taken under the same name while this holder stalled', async () => {
+    await withLedgerLock(
+      root,
+      async () => {
+        // A reclaimer took the name after this holder stalled past every limit, and a new
+        // holder wrote its own claim: this release must leave both alone.
+        await fs.writeFile(path.join(lockDir(), 'holder'), '1\nthe-later-holder\n', 'utf8');
+        await expect(fs.stat(lockDir())).resolves.toBeDefined();
+        return 'ran';
+      },
+      100,
+    );
+    await expect(fs.readFile(path.join(lockDir(), 'holder'), 'utf8')).resolves.toBe(
+      '1\nthe-later-holder\n',
+    );
   });
 
   it('lets one holder at a time through, within one process', async () => {

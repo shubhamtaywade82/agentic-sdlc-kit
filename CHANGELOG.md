@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.10.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.9.0...v1.10.0) (2026-12-05)
+
+
+### Features
+
+* **code-intelligence:** integrate Rails Flow Explorer provider via external-mcp ([#143](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/143)) ([f708ede](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f708ede2f283072cfa6edc8b16af6f167a0d136b))
+* **profiles,ci:** complete project profile CLI wiring, SHA pinning, and CI-006 migration ([#153](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/153)) ([3dffc40](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3dffc40ac7d0011c41a5e82408481f82ccf72fee))
+
+
+### Bug Fixes
+
+* **mcp:** hold the ledger lock by a claim, and reclaim it only when its holder is gone ([#146](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/146)) ([8c829e6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8c829e62dfbc75ff03413bd3274db0de19c2f128))
+
 ## [1.9.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.8.0...v1.9.0) (2026-12-05)
 
 

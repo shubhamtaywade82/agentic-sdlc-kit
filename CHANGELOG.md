@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.10.0...v1.11.0) (2026-12-05)
+
+
+### Features
+
+* **code-intelligence:** wire Rails Flow Explorer into feature verify and add reuse decisions ([#158](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/158)) ([b59e27a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b59e27ab056bc8212731d752c523a83bb559a22c))
+
 ## [1.10.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.9.0...v1.10.0) (2026-12-05)
 
 

@@ -5,6 +5,7 @@
 
 import {
   Errors,
+  type ProjectKind,
   type ProjectProfile,
   type RepositoryScan,
   type Result,
@@ -38,6 +39,24 @@ function deriveCommands(scan: RepositoryScan): ProjectProfile['commands'] {
   return fromPack;
 }
 
+/**
+ * Conservative project-kind derivation (ADR-ECO-006). The scan cannot see a
+ * gemspec, publishConfig or intent, so only stack evidence strong enough to
+ * matter is used; everything else stays `generic` — the explicitly
+ * confirmed kind (plan D2). `kind` is a proposal that `kit init` shows to
+ * the user for confirmation, never an assumption that changes behaviour.
+ */
+export function deriveKind(scan: RepositoryScan): ProjectKind {
+  const stacks = scan.detectedStacks;
+  const has = (s: string): boolean => stacks.includes(s);
+  if (has('ruby-rails')) return 'application';
+  // A detected Rails app is an application; a Rails *API* is a `service`
+  // refinement a human confirms at init. Plain Ruby and plain
+  // node-typescript projects can be libraries, apps or bots — the scan
+  // cannot tell, so they stay generic until confirmed.
+  return 'generic';
+}
+
 export function generateProfile(scan: RepositoryScan): Result<ProjectProfile> {
   const primary = scan.detectedStacks[0];
   if (!primary) {
@@ -50,6 +69,7 @@ export function generateProfile(scan: RepositoryScan): Result<ProjectProfile> {
   const candidate: ProjectProfile = {
     schemaVersion: 1,
     name: deriveName(scan),
+    kind: deriveKind(scan),
     stack: scan.detectedStacks,
     commands: deriveCommands(scan),
   };

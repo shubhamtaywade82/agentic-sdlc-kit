@@ -1,0 +1,109 @@
+# Packed-consumer verification for the Kit's public npm packages (plan D4 / REL-004).
+#
+# The release pipeline (publish.yml) packs the six @agentic-sdlc-kit/* packages with
+# `pnpm pack`, which rewrites workspace: specs to real versions. This workflow packs
+# EXACTLY like the release and then proves the tarballs in a clean consumer project:
+#
+#   verify      build, pack the same six packages (same command as publish.yml)
+#   consumer    npm-install the tarballs into an empty project, then:
+#                - import every public entry point from the installed packages
+#                - assert no workspace:/file: protocol leaked into any manifest
+#                - assert inter-package ^ ranges are satisfied by the installed versions
+#                - start `kit mcp` from the consumer and check tools/list matches
+#                  AGENT_TOOL_NAMES from the installed contracts package
+#                - run the CLI binary: kit --version, kit doctor, a read-only
+#                  `kit inspect` and `kit doctor` over a real fixture profile
+#
+# This is the standing contract for REL-004: a package that only works inside the
+# monorepo fails here. Node 22 mirrors the release pipeline's runtime.
+
+name: Package consumer
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'packages/**'
+      - '.github/workflows/package-consumer.yml'
+      - '.github/scripts/package-consumer-check.mjs'
+      - 'fixtures/fixture-node-fullstack/**'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-consumer-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  consumer:
+    name: packed tarballs in a clean consumer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        # Pin: actions/checkout@v7.0.1, as in publish.yml.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        # Pin: pnpm/action-setup@v6, as in publish.yml.
+        uses: pnpm/action-setup@5eea8caf49c844361c1e9ddc1324e179c54b58e9
+        with:
+          version: 12.21.0
+
+      - name: Setup Node 22
+        # Pin: actions/setup-node@v4.1.0, as in publish.yml.
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+
+      - name: Install dependencies (frozen-lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the packages
+        run: pnpm -r --filter "./packages/*" build
+
+      - name: Pack the kit packages (exactly as the release pipeline)
+        # The same six and the same command as publish.yml.
+        run: |
+          pnpm -r \
+            --filter @agentic-sdlc-kit/contracts \
+            --filter @agentic-sdlc-kit/core \
+            --filter @agentic-sdlc-kit/cli \
+            --filter @agentic-sdlc-kit/mod-sdk \
+            --filter @agentic-sdlc-kit/testing \
+            --filter @agentic-sdlc-kit/claude-code-adapter \
+            pack --pack-destination release-tarballs
+          ls release-tarballs/
+
+      - name: Install the tarballs into a clean consumer
+        run: |
+          set -euo pipefail
+          mkdir consumer
+          cd consumer
+          npm init -y >/dev/null
+          npm install ../release-tarballs/*.tgz
+          ls node_modules/@agentic-sdlc-kit/
+
+      - name: Entry points, manifest hygiene, inter-package semver, MCP tools/list
+        run: node .github/scripts/package-consumer-check.mjs consumer
+
+      - name: CLI binary — kit --version and kit doctor (clean project)
+        working-directory: consumer
+        run: |
+          node_modules/.bin/kit --version
+          node_modules/.bin/kit doctor
+
+      - name: CLI read-only — kit inspect over a real fixture
+        working-directory: consumer
+        run: |
+          cp -r ../fixtures/fixture-node-fullstack fixture
+          node_modules/.bin/kit inspect fixture
+
+      - name: CLI — kit doctor validates a real fixture profile
+        working-directory: consumer/fixture
+        run: ../node_modules/.bin/kit doctor

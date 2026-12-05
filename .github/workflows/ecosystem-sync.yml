@@ -1,0 +1,52 @@
+# Ecosystem synchronization checks (ADR-ECO-005, plan section A4).
+#
+# Read-only cross-repository checks, run weekly and whenever the registry or
+# this workflow changes. The script (.github/scripts/ecosystem-sync.mjs) verifies:
+#   1. every registered repository is reachable,
+#   2. the Mods vendored-plugin provenance commit exists in Kit history,
+#   3. the pinned npm-release-kit release tag exists,
+#   4. engineering-workflows delegates npm publication to the pinned kit
+#      (warns while the REL-003 pull request is still pending),
+#   5. workflow `uses:` references in this repository are pinned to full
+#      commit SHAs (drift warnings; docs/security/SECURITY.md section 6).
+#
+# Failures in 1-3 are hard errors (the registry lied or an integration broke);
+# 4-5 are drift warnings reported to the job summary until remediated.
+# Structural registry validation itself runs in test:tooling on every PR.
+# Nothing writes: permissions are contents: read only.
+
+name: Ecosystem sync
+
+on:
+  schedule:
+    - cron: '0 5 * * 1' # Monday 05:00 UTC
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ecosystem/**'
+      - '.github/workflows/ecosystem-sync.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecosystem-sync-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: cross-repository sync checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        # Pin: actions/checkout@v4 -> SHA at tag v4.2.2.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check ecosystem sync (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/ecosystem-sync.mjs

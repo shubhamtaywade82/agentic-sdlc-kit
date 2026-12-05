@@ -1,6 +1,5 @@
-// packages/core/src/project-profile/generator.test.ts
 import { describe, expect, it } from 'vitest';
-import { generateProfile } from './generator.js';
+import { deriveKind, generateProfile } from './generator.js';
 import type { RepositoryScan } from '@agentic-sdlc-kit/contracts';
 
 const baseScan = (overrides: Partial<RepositoryScan> = {}): RepositoryScan => ({
@@ -27,6 +26,20 @@ describe('generateProfile', () => {
       expect(r.value.commands.build).toEqual([['pnpm', 'build']]);
       expect(r.value.schemaVersion).toBe(1);
     }
+  });
+
+  it('sets the conservative project kind (ADR-ECO-006)', () => {
+    const r = generateProfile(baseScan());
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.kind).toBe('generic');
+  });
+
+  it('sets kind application for a Rails scan', () => {
+    const r = generateProfile(
+      baseScan({ root: '/repo/fixture-rails-api', detectedStacks: ['ruby-rails'] }),
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.kind).toBe('application');
   });
 
   it('returns DISCOVERY_FAILED when no stacks are detected', () => {
@@ -93,5 +106,17 @@ describe('generateProfile', () => {
     const r = generateProfile(weird);
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.value.name).toBe('unnamed-project');
+  });
+});
+
+describe('deriveKind', () => {
+  it('maps a Rails stack to application', () => {
+    expect(deriveKind(baseScan({ detectedStacks: ['ruby-rails'] }))).toBe('application');
+  });
+
+  it('stays generic for stacks it cannot classify (node, ruby, react)', () => {
+    expect(deriveKind(baseScan({ detectedStacks: ['node-typescript'] }))).toBe('generic');
+    expect(deriveKind(baseScan({ detectedStacks: ['ruby'] }))).toBe('generic');
+    expect(deriveKind(baseScan({ detectedStacks: ['react'] }))).toBe('generic');
   });
 });

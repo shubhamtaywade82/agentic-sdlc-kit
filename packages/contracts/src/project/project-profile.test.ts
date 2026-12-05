@@ -1,8 +1,10 @@
 // packages/contracts/src/project/project-profile.test.ts
 import { describe, expect, it } from 'vitest';
 import {
+  PROJECT_KINDS,
   PROJECT_PROFILE_SCHEMA_VERSION,
   ProjectProfileSchema,
+  RELEASE_CHANNELS,
   makeProfile,
 } from './project-profile.js';
 
@@ -22,6 +24,64 @@ describe('ProjectProfileSchema', () => {
   it('accepts a valid profile', () => {
     const parsed = ProjectProfileSchema.safeParse(validProfile);
     expect(parsed.success).toBe(true);
+  });
+
+  it('accepts kind and release (ADR-ECO-006, additive)', () => {
+    const parsed = ProjectProfileSchema.safeParse({
+      ...validProfile,
+      kind: 'library',
+      release: { channel: 'npm' },
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it('keeps pre-ADR-ECO-006 profiles valid: kind and release are optional', () => {
+    const parsed = ProjectProfileSchema.safeParse(validProfile);
+    expect(parsed.success).toBe(true);
+  });
+
+  it('rejects an unknown project kind', () => {
+    const r = ProjectProfileSchema.safeParse({ ...validProfile, kind: 'spacecraft' });
+    expect(r.success).toBe(false);
+  });
+
+  it('rejects an unknown release channel', () => {
+    const r = ProjectProfileSchema.safeParse({
+      ...validProfile,
+      release: { channel: 'ftp' },
+    });
+    expect(r.success).toBe(false);
+  });
+
+  it('rejects extra keys inside the release section (.strict())', () => {
+    const r = ProjectProfileSchema.safeParse({
+      ...validProfile,
+      release: { channel: 'npm', extra: true },
+    });
+    expect(r.success).toBe(false);
+  });
+
+  it('exposes every project kind and release channel from ADR-ECO-006', () => {
+    expect([...PROJECT_KINDS]).toEqual([
+      'application',
+      'service',
+      'library',
+      'ruby-gem',
+      'agent-runtime',
+      'trading-bot',
+      'workbench',
+      'infrastructure',
+      'monorepo',
+      'generic',
+    ]);
+    expect([...RELEASE_CHANNELS]).toEqual([
+      'npm',
+      'rubygems',
+      'github-release',
+      'marketplace',
+      'internal',
+      'none',
+    ]);
   });
 
   it('rejects wrong schemaVersion', () => {
@@ -94,5 +154,13 @@ describe('makeProfile', () => {
     const { schemaVersion: _omit, ...rest } = validProfile;
     void _omit;
     expect(() => makeProfile({ ...rest, stack: [] })).toThrow();
+  });
+
+  it('round-trips kind and release through validation', () => {
+    const { schemaVersion: _omit, ...rest } = validProfile;
+    void _omit;
+    const p = makeProfile({ ...rest, kind: 'ruby-gem', release: { channel: 'rubygems' } });
+    expect(p.kind).toBe('ruby-gem');
+    expect(p.release?.channel).toBe('rubygems');
   });
 });

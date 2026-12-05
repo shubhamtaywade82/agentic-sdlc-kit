@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/testing",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "description": "Shared test utilities: fixtures, assertions, validators, helpers.",
   "repository": {
     "type": "git",

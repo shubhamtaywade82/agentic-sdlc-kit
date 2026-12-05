@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.8.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.7.1...v1.8.0) (2026-12-05)
+
+
+### Features
+
+* **mcp:** refuse malformed external listings and results by name, and bound output in UTF-8 bytes ([eaeafc0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/eaeafc02668d6649b6241db8564c732b15a752ec))
+* **mcp:** verify external client over the SDK in-memory transport and enforce SDK boundary ([a2ded0c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a2ded0cc821f67ecdb1e7a9a21819c8910152ff0))
+
+
+### Bug Fixes
+
+* **ci:** read regex literals in the boundary stripper, so a regex cannot blank real code ([7c5f8ee](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7c5f8eea9d6e9772db81c341c80d6f68c28d6185))
+* **ci:** skip missing SDK scan dirs in the architecture check ([8566f5d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8566f5de975221b231af8ffdc01eadcf4958ac62)), closes [#139](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/139)
+* **ci:** strip comments, catch space-free statics, and walk the repo root in the SDK boundary ([abc71ab](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/abc71ab4cc84b735fc11e04869e58234eddc74e2))
+* **mcp:** reject an empty listing cursor up front and cap the listed total ([4679ca2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4679ca2bee1367b9748b2c915485a4cb1e3bec9a))
+* **mcp:** walk the whole repo for the SDK boundary and read no-whitespace imports ([d9e85ee](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d9e85ee097749e197cc78d5f90adbd8b0736a557))
+
 ## [1.7.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.7.0...v1.7.1) (2026-12-04)
 
 

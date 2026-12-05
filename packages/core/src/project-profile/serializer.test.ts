@@ -276,4 +276,21 @@ describe('verification.strength (ADR-0022)', () => {
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error.message).toContain('enabled');
   });
+
+  it('round-trips kind and release metadata', () => {
+    const profile: ProjectProfile = {
+      schemaVersion: 1,
+      name: 'binance-sdk',
+      kind: 'library',
+      stack: ['node-typescript'],
+      commands: { test: [['pnpm', 'test']] },
+      release: { channel: 'npm' },
+    };
+    const yaml = serializeProfileToYaml(profile);
+    expect(yaml).toContain('kind: library');
+    expect(yaml).toContain('channel: npm');
+    const parsed = parseProfileFromYaml(yaml);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.value).toEqual(profile);
+  });
 });

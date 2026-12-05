@@ -1,5 +1,7 @@
 # CI Agent — Ollama Cloud review & autofix for the Agentic SDLC Kit
 
+> **Deprecated migration source (`ADR-ECO-002` / `CI-006`):** Kit workflows now invoke `shubhamtaywade82/ci-agent/action@e6892ef8a0e8d85b72d3606c64b7e3774b5120be` configured by `.nemesis/ci-agent.yml`. `tools/ci-agent/` is retained only for the rollback window before removal (`CI-007`).
+
 Advisory AI agents that run in GitHub Actions on [Ollama Cloud](https://ollama.com),
 using [`@nemesis-oss/ollama-sdk`](https://www.npmjs.com/package/@nemesis-oss/ollama-sdk).
 They continuously improve the kit: a PR whose checks are green gets a focused
@@ -108,12 +110,12 @@ so a change to this workflow applies after it merges.
 A review reads at most 6 changed files. They are chosen by class, in an order that suits the
 request, then by size of change (largest first), then by path:
 
-| Kind                  | Order                          |
-| --------------------- | ------------------------------ |
-| `testing`             | tests, source, config, docs    |
-| `documentation`       | docs, source, config, tests    |
-| `security`            | source, config, tests, docs    |
-| every other kind      | source, tests, config, docs    |
+| Kind             | Order                       |
+| ---------------- | --------------------------- |
+| `testing`        | tests, source, config, docs |
+| `documentation`  | docs, source, config, tests |
+| `security`       | source, config, tests, docs |
+| every other kind | source, tests, config, docs |
 
 Lockfiles, build output and binary files always come last. The review summary says how many files
 of each class were left out, so a large PR shows what was not reviewed.
@@ -123,13 +125,13 @@ of each class were left out, so a large PR shows what was not reviewed.
 Every finding has a kind, which says what the author is asked to do. It is shown as the first word
 of each comment:
 
-| Kind           | Meaning                                                              | Expected before merge |
-| -------------- | -------------------------------------------------------------------- | --------------------- |
-| `must-fix`     | A defect in the cited code                                           | Yes                   |
+| Kind           | Meaning                                                                       | Expected before merge |
+| -------------- | ----------------------------------------------------------------------------- | --------------------- |
+| `must-fix`     | A defect in the cited code                                                    | Yes                   |
 | `suggestion`   | A concrete, small change. For a one-line change, a one-click suggestion block | No                    |
-| `question`     | The intent is unclear, so the author is asked to explain             | No                    |
-| `advice`       | A design or maintainability point; no change is required now         | No                    |
-| `nice-to-have` | Optional polish                                                      | No                    |
+| `question`     | The intent is unclear, so the author is asked to explain                      | No                    |
+| `advice`       | A design or maintainability point; no change is required now                  | No                    |
+| `nice-to-have` | Optional polish                                                               | No                    |
 
 The review summary counts findings by kind. Only `must-fix` is expected to be addressed before
 merge. No kind blocks a merge: the review stays advisory.
@@ -219,6 +221,7 @@ the head the review read. It is the only write the review job makes, and it is g
 `src/autofix/policy.ts`; the runner is `src/autofix/run.ts`.
 
 **What may change**
+
 - Tier 0, formatting: the default branch's `.prettierrc.json` applied to files the PR touched. No model is involved.
   Plugins and overrides in that configuration are refused, and `.prettierignore` is honoured.
 - Tier 1, suggestions: a one-line `replacement` the model proposed, on a finding of low or info severity. It applies
@@ -240,6 +243,7 @@ then a non-forced move of the branch. The GitHub App token is used for those wri
 A PR comment lists what changed. The agent never approves, never merges, and never resolves a thread.
 
 **Configuration (repository variables and secrets):**
+
 - `AI_AUTOFIX_ENABLED` = `true` turns it on. Anything else leaves it off.
 - `AI_AUTOFIX_MAX_COMMITS` (1 to 10, default 2) and `AI_AUTOFIX_ALLOW_PATHS` (comma-separated globs).
 - `CI_AGENT_APP_ID` and `CI_AGENT_APP_PRIVATE_KEY` must be set. Without them nothing is pushed.

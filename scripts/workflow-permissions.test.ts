@@ -66,3 +66,13 @@ describe('improvement-discovery.yml', () => {
     assert.match(yaml, /if \[ "\$SYNC" = "true" \]; then args\+=\(--sync\); fi/);
   });
 });
+
+describe('CI-006 standalone ci-agent workflow migration', () => {
+  for (const wf of ['ai-review.yml', 'ai-autofix.yml', 'ollama-cloud.yml']) {
+    const yaml = read(`.github/workflows/${wf}`);
+    test(`${wf} invokes standalone shubhamtaywade82/ci-agent/action pinned by SHA`, () => {
+      assert.match(yaml, /uses:\s*shubhamtaywade82\/ci-agent\/action@[0-9a-f]{40}/);
+      assert.doesNotMatch(yaml, /working-directory:\s*tools\/ci-agent/);
+    });
+  }
+});

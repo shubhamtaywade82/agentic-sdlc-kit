@@ -22,7 +22,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'tools/ci-agent/**'
+      - '.nemesis/ci-agent.yml'
       - '.github/workflows/ollama-cloud.yml'
 
 permissions:
@@ -34,31 +34,21 @@ concurrency:
 
 jobs:
   unit-tests:
-    name: agent unit tests (offline)
+    name: manifest validate (offline)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
         # Pin: actions/checkout@v4 → SHA at tag v4.2.2.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Setup Node 22
-        # Pin: actions/setup-node@v4 → SHA at tag v4.1.0.
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
+          persist-credentials: false
 
-      - name: Install (from the committed lockfile)
-        working-directory: tools/ci-agent
-        run: npm ci
-
-      - name: Typecheck
-        working-directory: tools/ci-agent
-        run: npm run typecheck
-
-      - name: Unit tests (mocked transports — no cloud calls)
-        working-directory: tools/ci-agent
-        run: npm test
+      - name: Validate .nemesis/ci-agent.yml via standalone Action (CI-006)
+        uses: shubhamtaywade82/ci-agent/action@e6892ef8a0e8d85b72d3606c64b7e3774b5120be
+        with:
+          mode: validate
+          config: .nemesis/ci-agent.yml
 
   canary:
     name: connectivity canary (live)
@@ -69,6 +59,8 @@ jobs:
       - name: Checkout
         # Pin: actions/checkout@v4 → SHA at tag v4.2.2.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Check Ollama credentials
         id: creds
@@ -80,22 +72,13 @@ jobs:
         if: steps.creds.outputs.has_key != 'true'
         run: echo '::notice::OLLAMA_API_KEY is not available for this run — connectivity canary skipped (a skip, never a failure).'
 
-      - name: Setup Node 22
+      - name: Probe Ollama Cloud (shared ci-agent doctor --probe)
         if: steps.creds.outputs.has_key == 'true'
-        # Pin: actions/setup-node@v4 → SHA at tag v4.1.0.
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: shubhamtaywade82/ci-agent/action@e6892ef8a0e8d85b72d3606c64b7e3774b5120be
         with:
-          node-version: '22'
-
-      - name: Install (from the committed lockfile)
-        if: steps.creds.outputs.has_key == 'true'
-        working-directory: tools/ci-agent
-        run: npm ci
-
-      - name: Probe Ollama Cloud (auth, model tag, structured inference)
-        if: steps.creds.outputs.has_key == 'true'
-        working-directory: tools/ci-agent
-        env:
-          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL_REVIEW }}
-        run: npm run probe
+          mode: doctor
+          probe: 'true'
+          config: .nemesis/ci-agent.yml
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
+          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW }}

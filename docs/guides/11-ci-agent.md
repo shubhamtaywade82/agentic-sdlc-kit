@@ -15,7 +15,7 @@ ci-agent doctor     # pre-flight: manifest, model tag, token class, CI coupling
 ## 2. Add the Action to a workflow
 
 ```yaml
-- uses: shubhamtaywade82/ci-agent@<pinned-sha>
+- uses: shubhamtaywade82/ci-agent/action@e6892ef8a0e8d85b72d3606c64b7e3774b5120be
   with:
     mode: review
     ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
@@ -49,5 +49,4 @@ Remove the workflow step and the manifest; nothing else changed. Review comments
 
 ## Status
 
-- **Verified:** Action + manifest + CLI (`run`, `doctor`) in the standalone repository; dogfooded in the ci-agent repository.
-- **Proposed:** `ci-agent init` / `validate` commands (CI-004, in review) and the Kit's migration to the shared Action (CI-006, sequenced after the CI-005 release).
+- **Verified:** Action (`ci-agent/action@e6892ef`), manifest (`.nemesis/ci-agent.yml`), and CLI (`init`, `validate`, `run`, `doctor`) in the standalone repository; adopted in `agentic-sdlc-kit`, `local-workbench`, and `rails-flow-explorer`.

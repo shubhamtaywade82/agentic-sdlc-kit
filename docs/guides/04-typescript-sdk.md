@@ -22,7 +22,7 @@ Adopt the reusable Node CI from `engineering-workflows` pinned to a commit SHA:
 ```yaml
 jobs:
   ci:
-    uses: shubhamtaywade82/engineering-workflows/.github/workflows/node-ci.yml@<pinned-sha>
+    uses: shubhamtaywade82/engineering-workflows/.github/workflows/node-ci.yml@27970bd5c1529ae41b57de86337ed4b0aacb96e0
     with:
       package-manager: npm
       verify-command: npm run lint && npm run typecheck && npm test
@@ -59,5 +59,5 @@ Pin changes are one-line diffs; revert the `uses:` ref. npm dist-tags can be mov
 
 ## Status
 
-- **Verified:** npm-release-kit reusable publish workflow and tags v0.2.0–v0.2.2 exist; the canary package proves the OIDC called-workflow arrangement.
-- **Proposed:** the Kit `node-typescript-sdk` profile (flips to `supported` once a fixture/consumer passes onboarding; plan KIT-002).
+- **Verified:** npm-release-kit reusable publish workflow and tags v0.2.0–v0.2.2 exist (SHA-pinned CI tested); the `node-typescript-sdk` Kit profile is `supported` across SDK adopters (`ollama-sdk`, `binance-sdk`, `coindcx-sdk`, `dhanhq-sdk`, `contractful-ts`, `pine-ts`).
+- **Proposed:** OIDC Trusted Publisher migration for individual domain SDK release workflows (`npm-release-kit`).

@@ -60,7 +60,7 @@ export const PROFILE_CATALOG: readonly ProfileDefinition[] = [
       'npm release gates via npm-release-kit',
     ],
     exampleConsumers: ['binance-sdk', 'coindcx-sdk', 'dhanhq-sdk', 'contractful-ts', 'pine-ts'],
-    status: 'proposed',
+    status: 'supported',
   },
   {
     id: 'ruby-gem',
@@ -77,7 +77,7 @@ export const PROFILE_CATALOG: readonly ProfileDefinition[] = [
       'RubyGems release contract',
     ],
     exampleConsumers: ['agent-runtime', 'ollama-client'],
-    status: 'proposed',
+    status: 'supported',
   },
   {
     id: 'rails-app',
@@ -128,7 +128,7 @@ export const PROFILE_CATALOG: readonly ProfileDefinition[] = [
       'dependency and secret scanning',
     ],
     exampleConsumers: ['local-workbench'],
-    status: 'proposed',
+    status: 'supported',
   },
   {
     id: 'trading-app-node',
@@ -178,7 +178,7 @@ export const PROFILE_CATALOG: readonly ProfileDefinition[] = [
       'packed consumer examples',
     ],
     exampleConsumers: ['agentic-runtime', 'nexum'],
-    status: 'proposed',
+    status: 'supported',
   },
   {
     id: 'agent-runtime-ruby',
@@ -193,7 +193,7 @@ export const PROFILE_CATALOG: readonly ProfileDefinition[] = [
       'executor never calls the LLM directly',
     ],
     exampleConsumers: ['agent-runtime'],
-    status: 'proposed',
+    status: 'supported',
   },
   {
     id: 'monorepo',
@@ -208,7 +208,7 @@ export const PROFILE_CATALOG: readonly ProfileDefinition[] = [
       'package smoke tests',
     ],
     exampleConsumers: ['agentic-sdlc-kit', 'ci-agent'],
-    status: 'proposed',
+    status: 'supported',
   },
   {
     id: 'generic',

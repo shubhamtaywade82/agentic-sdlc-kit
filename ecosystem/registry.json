@@ -87,7 +87,18 @@
         }
       ],
       "consumers": [
-        "agentic-sdlc-kit"
+        "agentic-sdlc-kit",
+        "local-workbench",
+        "rails-flow-explorer",
+        "ollama-sdk",
+        "ollama-client",
+        "binance-sdk",
+        "coindcx-sdk",
+        "dhanhq-sdk",
+        "contractful-ts",
+        "pine-ts",
+        "agentic-runtime",
+        "agent-runtime"
       ],
       "dependencies": [
         {
@@ -243,7 +254,13 @@
         "ci-agent",
         "agentic-runtime"
       ],
-      "dependencies": [],
+      "dependencies": [
+        {
+          "name": "ci-agent",
+          "integrationStatus": "verified",
+          "requirement": "Uses .nemesis/ci-agent.yml and SHA-pinned ci-agent/action in ai-review.yml."
+        }
+      ],
       "releaseAuthority": "self",
       "releaseAuthorityStatus": "verified",
       "adoptionStatus": "adopted",
@@ -253,10 +270,11 @@
       "integrationStatus": "verified",
       "evidence": [
         "https://github.com/shubhamtaywade82/ollama-sdk/blob/main/README.md",
-        "https://github.com/shubhamtaywade82/ollama-sdk/pull/150"
+        "https://github.com/shubhamtaywade82/ollama-sdk/pull/150",
+        "https://github.com/shubhamtaywade82/ollama-sdk/pull/151"
       ],
       "confidence": "high",
-      "notes": "Consumer integration status of ci-agent and agentic-runtime is tracked on those records; packed-tarball consumer tests are pending (plan section F1). Onboarded .ai-kit/project.yml and SHA-pinned CI workflows."
+      "notes": "Consumer integration status of ci-agent and agentic-runtime is tracked on those records; packed-tarball consumer tests are pending (plan section F1). Onboarded .ai-kit/project.yml and SHA-pinned CI workflows. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
     },
     {
       "name": "ollama-client",
@@ -273,7 +291,13 @@
       "consumers": [
         "agent-runtime"
       ],
-      "dependencies": [],
+      "dependencies": [
+        {
+          "name": "ci-agent",
+          "integrationStatus": "verified",
+          "requirement": "Uses .nemesis/ci-agent.yml and SHA-pinned ci-agent/action in ai-review.yml."
+        }
+      ],
       "releaseAuthority": "self",
       "releaseAuthorityStatus": "verified",
       "adoptionStatus": "adopted",
@@ -283,10 +307,11 @@
       "integrationStatus": "verified",
       "evidence": [
         "https://github.com/shubhamtaywade82/ollama-client/blob/main/README.md",
-        "https://github.com/shubhamtaywade82/ollama-client/pull/56"
+        "https://github.com/shubhamtaywade82/ollama-client/pull/56",
+        "https://github.com/shubhamtaywade82/ollama-client/pull/57"
       ],
       "confidence": "high",
-      "notes": "Ruby/TypeScript client rows are deliberately distinct (plan section A2). Onboarded .ai-kit/project.yml and SHA-pinned CI workflows."
+      "notes": "Ruby/TypeScript client rows are deliberately distinct (plan section A2). Onboarded .ai-kit/project.yml and SHA-pinned CI workflows. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
     },
     {
       "name": "agent-runtime",
@@ -306,6 +331,11 @@
           "name": "ollama-client",
           "integrationStatus": "verified",
           "requirement": "Tested gem release and supported Ruby range (plan section F4)."
+        },
+        {
+          "name": "ci-agent",
+          "integrationStatus": "verified",
+          "requirement": "Uses .nemesis/ci-agent.yml and SHA-pinned ci-agent/action in ai-review.yml."
         }
       ],
       "releaseAuthority": "self",
@@ -317,10 +347,11 @@
       "integrationStatus": "verified",
       "evidence": [
         "https://github.com/shubhamtaywade82/agent-runtime/blob/main/README.md",
-        "https://github.com/shubhamtaywade82/agent-runtime/pull/8"
+        "https://github.com/shubhamtaywade82/agent-runtime/pull/8",
+        "https://github.com/shubhamtaywade82/agent-runtime/pull/9"
       ],
       "confidence": "high",
-      "notes": "Depends on ollama-client. Distinct from the TypeScript agentic-runtime (plan section A2/ECO-004). Onboarded .ai-kit/project.yml and SHA-pinned CI workflows."
+      "notes": "Depends on ollama-client. Distinct from the TypeScript agentic-runtime (plan section A2/ECO-004). Onboarded .ai-kit/project.yml and SHA-pinned CI workflows. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
     },
     {
       "name": "agentic-runtime",
@@ -340,6 +371,11 @@
           "name": "ollama-sdk",
           "integrationStatus": "verified",
           "requirement": "Tested SDK range and runtime/Node range (plan section F4)."
+        },
+        {
+          "name": "ci-agent",
+          "integrationStatus": "verified",
+          "requirement": "Uses .nemesis/ci-agent.yml and SHA-pinned ci-agent/action in ai-review.yml."
         }
       ],
       "releaseAuthority": "self",
@@ -351,10 +387,11 @@
       "integrationStatus": "verified",
       "evidence": [
         "https://github.com/shubhamtaywade82/agentic-runtime/blob/main/README.md",
-        "https://github.com/shubhamtaywade82/agentic-runtime/pull/3"
+        "https://github.com/shubhamtaywade82/agentic-runtime/pull/3",
+        "https://github.com/shubhamtaywade82/agentic-runtime/pull/4"
       ],
       "confidence": "high",
-      "notes": "Distinct from the Ruby agent-runtime (plan section A2/ECO-004). Onboarded .ai-kit/project.yml and SHA-pinned CI workflows."
+      "notes": "Distinct from the Ruby agent-runtime (plan section A2/ECO-004). Onboarded .ai-kit/project.yml and SHA-pinned CI workflows. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
     },
     {
       "name": "nexum",
@@ -385,10 +422,11 @@
       "integrationStatus": "unverified",
       "evidence": [
         "https://github.com/shubhamtaywade82/nexum",
-        "https://github.com/shubhamtaywade82/nexum/pull/115"
+        "https://github.com/shubhamtaywade82/nexum/pull/115",
+        "https://github.com/shubhamtaywade82/nexum/pull/116"
       ],
       "confidence": "low",
-      "notes": "PR #115 adds .ai-kit/project.yml (agent-runtime profile) and SHA-pinned workflows with green CI (3/3), open awaiting required maintainer review. Kit-protocol dependency range check (NEX-001) remains unverified until merged."
+      "notes": "PR #115 (.ai-kit/project.yml + SHA-pinned workflows) and PR #116 (.nemesis/ci-agent.yml + ai-review.yml) have passing CI (3/3 each) and are open awaiting required maintainer review. Kit-protocol dependency range check (NEX-001) remains unverified until merged."
     },
     {
       "name": "binance-sdk",
@@ -407,6 +445,11 @@
           "name": "agentic-sdlc-kit",
           "integrationStatus": "verified",
           "requirement": "Uses .ai-kit/project.yml (node-typescript-sdk profile, kind: library)."
+        },
+        {
+          "name": "ci-agent",
+          "integrationStatus": "verified",
+          "requirement": "Uses .nemesis/ci-agent.yml and SHA-pinned ci-agent/action in ai-review.yml."
         }
       ],
       "releaseAuthority": "npm-release-kit",
@@ -418,10 +461,11 @@
       "integrationStatus": "verified",
       "evidence": [
         "https://github.com/shubhamtaywade82/binance-sdk",
-        "https://github.com/shubhamtaywade82/binance-sdk/pull/111"
+        "https://github.com/shubhamtaywade82/binance-sdk/pull/111",
+        "https://github.com/shubhamtaywade82/binance-sdk/pull/112"
       ],
       "confidence": "high",
-      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned."
+      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
     },
     {
       "name": "coindcx-sdk",
@@ -440,6 +484,11 @@
           "name": "agentic-sdlc-kit",
           "integrationStatus": "verified",
           "requirement": "Uses .ai-kit/project.yml (node-typescript-sdk profile, kind: library)."
+        },
+        {
+          "name": "ci-agent",
+          "integrationStatus": "verified",
+          "requirement": "Uses .nemesis/ci-agent.yml and SHA-pinned ci-agent/action in ai-review.yml."
         }
       ],
       "releaseAuthority": "npm-release-kit",
@@ -451,10 +500,11 @@
       "integrationStatus": "verified",
       "evidence": [
         "https://github.com/shubhamtaywade82/coindcx-sdk",
-        "https://github.com/shubhamtaywade82/coindcx-sdk/pull/18"
+        "https://github.com/shubhamtaywade82/coindcx-sdk/pull/18",
+        "https://github.com/shubhamtaywade82/coindcx-sdk/pull/19"
       ],
       "confidence": "high",
-      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned."
+      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
     },
     {
       "name": "dhanhq-sdk",
@@ -473,6 +523,11 @@
           "name": "agentic-sdlc-kit",
           "integrationStatus": "verified",
           "requirement": "Uses .ai-kit/project.yml (node-typescript-sdk profile, kind: library)."
+        },
+        {
+          "name": "ci-agent",
+          "integrationStatus": "verified",
+          "requirement": "Uses .nemesis/ci-agent.yml and SHA-pinned ci-agent/action in ai-review.yml."
         }
       ],
       "releaseAuthority": "npm-release-kit",
@@ -484,10 +539,11 @@
       "integrationStatus": "verified",
       "evidence": [
         "https://github.com/shubhamtaywade82/dhanhq-sdk",
-        "https://github.com/shubhamtaywade82/dhanhq-sdk/pull/63"
+        "https://github.com/shubhamtaywade82/dhanhq-sdk/pull/63",
+        "https://github.com/shubhamtaywade82/dhanhq-sdk/pull/64"
       ],
       "confidence": "high",
-      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned."
+      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
     },
     {
       "name": "contractful-ts",
@@ -506,6 +562,11 @@
           "name": "agentic-sdlc-kit",
           "integrationStatus": "verified",
           "requirement": "Uses .ai-kit/project.yml (node-typescript-sdk profile, kind: library)."
+        },
+        {
+          "name": "ci-agent",
+          "integrationStatus": "verified",
+          "requirement": "Uses .nemesis/ci-agent.yml and SHA-pinned ci-agent/action in ai-review.yml."
         }
       ],
       "releaseAuthority": "npm-release-kit",
@@ -517,10 +578,11 @@
       "integrationStatus": "verified",
       "evidence": [
         "https://github.com/shubhamtaywade82/contractful-ts",
-        "https://github.com/shubhamtaywade82/contractful-ts/pull/12"
+        "https://github.com/shubhamtaywade82/contractful-ts/pull/12",
+        "https://github.com/shubhamtaywade82/contractful-ts/pull/13"
       ],
       "confidence": "high",
-      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned."
+      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
     },
     {
       "name": "pine-ts",
@@ -539,6 +601,11 @@
           "name": "agentic-sdlc-kit",
           "integrationStatus": "verified",
           "requirement": "Uses .ai-kit/project.yml (node-typescript-sdk profile, kind: library)."
+        },
+        {
+          "name": "ci-agent",
+          "integrationStatus": "verified",
+          "requirement": "Uses .nemesis/ci-agent.yml and SHA-pinned ci-agent/action in ai-review.yml."
         }
       ],
       "releaseAuthority": "npm-release-kit",
@@ -550,10 +617,11 @@
       "integrationStatus": "verified",
       "evidence": [
         "https://github.com/shubhamtaywade82/pine-ts",
-        "https://github.com/shubhamtaywade82/pine-ts/pull/21"
+        "https://github.com/shubhamtaywade82/pine-ts/pull/21",
+        "https://github.com/shubhamtaywade82/pine-ts/pull/22"
       ],
       "confidence": "high",
-      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned."
+      "notes": "Onboarded with .ai-kit/project.yml (library profile) and SHA-pinned GitHub Actions; npm-release-kit Trusted Publisher OIDC workflow wiring remains planned. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
     },
     {
       "name": "local-workbench",

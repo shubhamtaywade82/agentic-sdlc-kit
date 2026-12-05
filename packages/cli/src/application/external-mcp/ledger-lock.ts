@@ -2,10 +2,30 @@
 //
 // A lock across processes for the approval spend check and the `started` append. It is a
 // directory created with mkdir, which is atomic on one filesystem, so two kit processes on
-// one checkout cannot both hold it. A holder that died leaves the directory behind, and a lock
-// older than STALE_MS is reclaimed. Waiting is bounded: a caller that cannot get the lock
-// refuses its call rather than run it without the check.
+// one checkout cannot both hold it.
+//
+// The holder writes a claim into the lock directory: its own process id and a nonce unique
+// to this acquisition. The claim answers two questions the directory alone cannot. A lock is
+// reclaimed only when the process that holds it no longer exists: elapsed time alone never
+// reclaims a lock, because a holder stalled inside its critical section still holds it, and
+// a taker would overlap it — a caller that cannot get the lock is refused instead. A release
+// removes only the claim that names this acquisition: a lock that was reclaimed and taken
+// again is left for its new holder. The claim goes first and the directory only once empty
+// (rmdir, never a recursive rm), so no removal path can take a live holder's lock with it.
+// A claim that cannot be read is reclaimed on the stale-time fallback: a lock whose holder
+// cannot be named cannot be proven held.
+//
+// One residual race is accepted and documented: between a reclaimer reading a dead holder's
+// claim and removing it, another reclaimer can finish the same removal while a waiter takes
+// the name and writes its own claim; the first reclaimer then removes the new holder's
+// claim. Fitting that window takes four filesystem operations in sequence between two of
+// this process's own, and closing it needs a kernel-provided lock. Every other ordering is
+// safe: a live holder is never reclaimed, and no release removes a claim it did not write.
+//
+// Waiting is bounded: a caller that cannot get the lock refuses its call rather than run it
+// without the check.
 
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
@@ -14,10 +34,118 @@ export const LEDGER_WAIT_MS = 5_000;
 const POLL_MS = 25;
 const STALE_MS = 30_000;
 
+/** The holder's claim inside the lock directory: its process id, and a nonce per acquisition. */
+const HOLDER_FILE = 'holder';
+
 export class LedgerLockedError extends Error {
   constructor() {
     super('the approval ledger is locked by another call');
     this.name = 'LedgerLockedError';
+  }
+}
+
+function holderFile(dir: string): string {
+  return path.join(dir, HOLDER_FILE);
+}
+
+/** The holder's claim, or undefined when no readable claim is in the directory. */
+async function readHolder(dir: string): Promise<{ pid: number; nonce: string } | undefined> {
+  let text: string;
+  try {
+    text = await fs.readFile(holderFile(dir), 'utf8');
+  } catch {
+    return undefined;
+  }
+  const [pidText, nonce] = text.trim().split('\n');
+  const pid = pidText === undefined ? Number.NaN : Number(pidText);
+  if (!Number.isInteger(pid) || pid <= 0 || nonce === undefined || nonce.length === 0) {
+    return undefined;
+  }
+  return { pid, nonce };
+}
+
+/** Whether the process that wrote a claim still exists. A probe the kernel refuses for
+ *  another reason (another user's process) reads as alive: a wrongly-kept lock is waited on
+ *  and refused, never wrongly taken. */
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code !== 'ESRCH';
+  }
+}
+
+/** Whether the lock is abandoned: its holder's process no longer exists, or its claim cannot
+ *  be read and the directory is older than the stale limit. A holder that still exists keeps
+ *  the lock however long it has been held. */
+async function abandoned(dir: string): Promise<boolean> {
+  const holder = await readHolder(dir);
+  if (holder !== undefined) return !processAlive(holder.pid);
+  try {
+    const info = await fs.stat(dir);
+    return Date.now() - info.mtimeMs > STALE_MS;
+  } catch {
+    // It was released while being read; the next round of the loop will tell.
+    return false;
+  }
+}
+
+/** Removes an abandoned lock. The claim is re-read first, so a lock taken between the
+ *  abandoned check and this removal is left for its new holder. The claim goes first and
+ *  the directory only once empty, so no other process can take the name meanwhile. */
+async function reclaim(dir: string): Promise<void> {
+  const holder = await readHolder(dir);
+  if (holder !== undefined && processAlive(holder.pid)) return;
+  try {
+    await fs.rm(holderFile(dir), { force: true });
+    await fs.rmdir(dir);
+  } catch {
+    // Another reclaimer finished first, or a holder took the name: the loop re-reads either way.
+  }
+}
+
+async function acquire(dir: string, waitMs: number): Promise<string> {
+  const deadline = Date.now() + waitMs;
+  const nonce = randomUUID();
+  for (;;) {
+    let created = false;
+    try {
+      await fs.mkdir(dir);
+      created = true;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+    }
+    if (created) {
+      // The directory is ours: name this acquisition in it, so a reclaimer can tell a dead
+      // holder from a stalled live one, and a release can tell its own claim from a later one.
+      try {
+        await fs.writeFile(holderFile(dir), `${process.pid}\n${nonce}\n`, 'utf8');
+      } catch (err) {
+        await fs.rmdir(dir).catch(() => undefined);
+        throw err;
+      }
+      return nonce;
+    }
+    if (Date.now() >= deadline) throw new LedgerLockedError();
+    if (await abandoned(dir)) {
+      await reclaim(dir);
+      continue;
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+}
+
+/** Removes only this acquisition's own claim: the claim goes first and the directory only
+ *  once empty. A lock re-taken under the name is left for its new holder. */
+async function release(dir: string, nonce: string): Promise<void> {
+  const holder = await readHolder(dir);
+  if (holder === undefined || holder.nonce !== nonce) return;
+  try {
+    await fs.rm(holderFile(dir), { force: true });
+    await fs.rmdir(dir);
+  } catch {
+    // Already released, or re-taken faster than this release could read it: nothing to undo.
   }
 }
 
@@ -28,34 +156,10 @@ export async function withLedgerLock<T>(
 ): Promise<T> {
   const dir = path.join(projectRoot, LEDGER_LOCK_PATH);
   await fs.mkdir(path.dirname(dir), { recursive: true });
-  await acquire(dir, waitMs);
+  const nonce = await acquire(dir, waitMs);
   try {
     return await work();
   } finally {
-    await fs.rm(dir, { recursive: true, force: true });
-  }
-}
-
-async function acquire(dir: string, waitMs: number): Promise<void> {
-  const deadline = Date.now() + waitMs;
-  for (;;) {
-    try {
-      await fs.mkdir(dir);
-      return;
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
-    }
-    await reclaimIfStale(dir);
-    if (Date.now() >= deadline) throw new LedgerLockedError();
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
-}
-
-async function reclaimIfStale(dir: string): Promise<void> {
-  try {
-    const info = await fs.stat(dir);
-    if (Date.now() - info.mtimeMs > STALE_MS) await fs.rm(dir, { recursive: true, force: true });
-  } catch {
-    // The holder released the lock between the check and the stat. Retrying is the right outcome.
+    await release(dir, nonce);
   }
 }

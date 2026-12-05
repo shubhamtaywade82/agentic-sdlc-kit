@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.9.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.8.0...v1.9.0) (2026-12-05)
+
+
+### Features
+
+* **ci:** packed-consumer verification for the public npm packages (D4 / REL-004) ([6bdc521](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6bdc5218c8865a807a84e0123479168f8dfe522e))
+* **ecosystem:** reusability foundation — registry, ADRs, profiles, guides, sync checks ([a20fd4b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a20fd4b3b43a883fd93dd3bc4ab199c4233a88ba))
+
+
+### Bug Fixes
+
+* **ci:** quoted import specifiers in the consumer probe (ADR-0029) ([978edde](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/978edde8c02d8f952506d11d7c808b7ec4de1547))
+* **ecosystem:** read trailing comments on uses: lines, so an unpinned action cannot escape the pin audit ([fbc4dce](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/fbc4dce793671a297a50e21583007177e8bfdb9e))
+
 ## [1.8.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.7.1...v1.8.0) (2026-12-05)
 
 

@@ -1,0 +1,687 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-05",
+  "inventoryEvidence": {
+    "scanDate": "2026-12-05",
+    "coverage": "Public repositories under shubhamtaywade82 that are evidence-linked in the ecosystem reusability plan (baseline section 2 and source references section 22). The GitHub account has 197 public repositories; this registry records only the evidence-linked subset and does not claim a complete inventory of them.",
+    "evidenceSource": "agentic-ecosystem-reusability-implementation-plan.md (sections 2, 3.2, 22) plus direct repository reads on 2026-12-05",
+    "publicRepositoriesSeen": 22,
+    "privateRepositoriesSeen": 0,
+    "confidence": "medium"
+  },
+  "repositories": [
+    {
+      "name": "agentic-sdlc-kit",
+      "role": "sdlc-governance",
+      "capability": "sdlc-governance",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/agentic-sdlc-kit",
+      "summary": "Runtime-independent Agentic SDLC Kit: lifecycle contracts, project profiles, feature/fix workflows, TDD state, evidence, policy evaluation, deterministic verification, CLI and MCP server.",
+      "distributions": [
+        {
+          "type": "npm",
+          "workspace": "packages/*",
+          "publicPackages": [
+            "@agentic-sdlc-kit/contracts",
+            "@agentic-sdlc-kit/core",
+            "@agentic-sdlc-kit/cli",
+            "@agentic-sdlc-kit/testing"
+          ]
+        }
+      ],
+      "consumers": ["agentic-mods", "nexum", "ruby-agent-skills", "node-agent-skills", "react-agent-skills", "operator-persona-skills"],
+      "dependencies": [],
+      "releaseAuthority": "npm-release-kit",
+      "releaseAuthorityStatus": "planned",
+      "adoptionStatus": "dogfood",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/agentic-sdlc-kit/blob/main/README.md",
+        "https://github.com/shubhamtaywade82/agentic-sdlc-kit/blob/main/package.json"
+      ],
+      "confidence": "high",
+      "notes": "Owns lifecycle and verification authority. Its Claude Code marketplace scaffold (mods/, presets/, marketplace tooling) is deprecated in favour of the standalone agentic-mods marketplace per ADR-ECO-003 and is retained only as a migration source until MOD-001 completes. Kit-local tools/ci-agent is a migration source for the standalone ci-agent per ADR-ECO-002 and is removed after CI-006/CI-007."
+    },
+    {
+      "name": "ci-agent",
+      "role": "ci-automation",
+      "capability": "ci-automation",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/ci-agent",
+      "summary": "Advisory CI agent: policy-gated PR review, failed-CI diagnosis with bounded draft fixes, improvement scans. Manifest at .nemesis/ci-agent.yml; Node 24 GitHub Action.",
+      "distributions": [
+        {
+          "type": "npm",
+          "publicPackages": [
+            "@nemesis-oss/ci-agent-core",
+            "@nemesis-oss/ci-agent-github",
+            "@nemesis-oss/ci-agent-ollama-cloud",
+            "@nemesis-oss/ci-agent-toolchains",
+            "@nemesis-oss/ci-agent"
+          ]
+        },
+        {
+          "type": "github-action",
+          "path": "action/"
+        }
+      ],
+      "consumers": ["agentic-sdlc-kit"],
+      "dependencies": [
+        {
+          "name": "ollama-sdk",
+          "integrationStatus": "unverified",
+          "requirement": "Tested SDK range, schema/streaming behaviour and cloud endpoint compatibility (plan section F4). Verify the actual manifest dependency before the CI-005 release gate."
+        }
+      ],
+      "releaseAuthority": "npm-release-kit",
+      "releaseAuthorityStatus": "planned",
+      "adoptionStatus": "dogfood",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/ci-agent/blob/main/README.md",
+        "https://github.com/shubhamtaywade82/ci-agent/blob/main/action/action.yml",
+        "https://github.com/shubhamtaywade82/ci-agent/blob/main/.nemesis/ci-agent.yml"
+      ],
+      "confidence": "high",
+      "notes": "Canonical CI-agent implementation (ADR-ECO-002). The npm package names above follow the planned release train in plan section C7 and must be confirmed against packages/*/package.json before publication."
+    },
+    {
+      "name": "agentic-mods",
+      "role": "claude-marketplace",
+      "capability": "claude-marketplace",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/agentic-mods",
+      "summary": "Claude Code plugin marketplace: 47 mods, four vendored Kit plugins with provenance pinning, marketplace presets, validation and test tooling.",
+      "distributions": [
+        {
+          "type": "marketplace-plugin",
+          "path": "plugins/"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "verified",
+          "requirement": "Vendored plugins are pinned to an exact Kit commit in plugins/PROVENANCE.json; only the bridge package may coordinate Kit APIs."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/agentic-mods/blob/main/README.md",
+        "https://github.com/shubhamtaywade82/agentic-mods/blob/main/plugins/PROVENANCE.json"
+      ],
+      "confidence": "high",
+      "notes": "Owns the Claude Code marketplace, mod registry, presets and Claude-specific UX (ADR-ECO-003). Vendored Kit plugins are generated/synchronized artifacts, never hand edits."
+    },
+    {
+      "name": "engineering-workflows",
+      "role": "reusable-workflows",
+      "capability": "reusable-workflows",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/engineering-workflows",
+      "summary": "Reusable GitHub Actions workflows for Node/Ruby CI, security checks, governance audit and npm release delegation. Contracts documented in docs/CONTRACTS.md.",
+      "distributions": [
+        {
+          "type": "reusable-workflow",
+          "path": ".github/workflows/"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [
+        {
+          "name": "npm-release-kit",
+          "integrationStatus": "planned",
+          "requirement": "npm-release.yml delegates to the pinned npm-release-kit publication workflow; it must not keep a second publish implementation (plan section B2/G2)."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/engineering-workflows/blob/main/README.md",
+        "https://github.com/shubhamtaywade82/engineering-workflows/blob/main/docs/CONTRACTS.md"
+      ],
+      "confidence": "high",
+      "notes": "No real caller has invoked these workflows yet; structural validation is not adoption evidence. Adoption waves are sequenced in plan section G4. The repository-audit workflow derives its scope from this registry (ECO-003)."
+    },
+    {
+      "name": "npm-release-kit",
+      "role": "npm-release-authority",
+      "capability": "npm-release-authority",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/npm-release-kit",
+      "summary": "Security-first npm release toolkit: package validation, tarball verification, reusable OIDC trusted-publishing workflow, canary package proving the called-workflow arrangement.",
+      "distributions": [
+        {
+          "type": "npm",
+          "publicPackages": ["@nemesis-oss/npm-release-kit"]
+        },
+        {
+          "type": "reusable-workflow",
+          "path": ".github/workflows/npm-publish.yml"
+        }
+      ],
+      "consumers": ["engineering-workflows"],
+      "dependencies": [],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "dogfood",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/npm-release-kit/blob/main/README.md",
+        "https://github.com/shubhamtaywade82/npm-release-kit/blob/main/.github/workflows/npm-publish.yml",
+        "https://github.com/shubhamtaywade82/npm-release-kit/blob/main/canary/README.md"
+      ],
+      "confidence": "high",
+      "notes": "Sole npm publication authority (ADR-ECO-004). Tags v0.2.0-v0.2.2 exist and the canary package is the OIDC proof vehicle. Whether every planned consumer has moved to this release path is tracked by releaseAuthorityStatus on each consumer record."
+    },
+    {
+      "name": "ollama-sdk",
+      "role": "model-adapter-sdk",
+      "capability": "model-adapter-sdk",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/ollama-sdk",
+      "summary": "TypeScript Ollama transport/client SDK. Separate product from the Ruby ollama-client.",
+      "distributions": [
+        {
+          "type": "npm",
+          "publicPackages": ["@nemesis-oss/ollama-sdk"]
+        }
+      ],
+      "consumers": ["ci-agent", "agentic-runtime"],
+      "dependencies": [],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/ollama-sdk/blob/main/README.md"
+      ],
+      "confidence": "medium",
+      "notes": "Consumer integration status of ci-agent and agentic-runtime is tracked on those records; packed-tarball consumer tests are pending (plan section F1)."
+    },
+    {
+      "name": "ollama-client",
+      "role": "model-adapter-client-ruby",
+      "capability": "model-adapter-client-ruby",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/ollama-client",
+      "summary": "Ruby Ollama client gem. Separate product from the TypeScript ollama-sdk.",
+      "distributions": [
+        {
+          "type": "gem"
+        }
+      ],
+      "consumers": ["agent-runtime"],
+      "dependencies": [],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/ollama-client/blob/main/README.md"
+      ],
+      "confidence": "medium",
+      "notes": "Ruby/TypeScript client rows are deliberately distinct (plan section A2)."
+    },
+    {
+      "name": "agent-runtime",
+      "role": "agent-runtime-ruby",
+      "capability": "agent-runtime-ruby",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/agent-runtime",
+      "summary": "Ruby agent runtime gem: Planner, Policy, Executor, ToolRegistry, State, Agent and FSM boundaries around an executor that never calls the LLM directly.",
+      "distributions": [
+        {
+          "type": "gem"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [
+        {
+          "name": "ollama-client",
+          "integrationStatus": "verified",
+          "requirement": "Tested gem release and supported Ruby range (plan section F4)."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/agent-runtime/blob/main/README.md"
+      ],
+      "confidence": "high",
+      "notes": "Depends on ollama-client. Distinct from the TypeScript agentic-runtime (plan section A2/ECO-004)."
+    },
+    {
+      "name": "agentic-runtime",
+      "role": "agent-runtime-typescript",
+      "capability": "agent-runtime-typescript",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/agentic-runtime",
+      "summary": "TypeScript agent runtime with native and MCP tools, approval providers, policy enforcement, budgets and session continuity.",
+      "distributions": [
+        {
+          "type": "npm"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [
+        {
+          "name": "ollama-sdk",
+          "integrationStatus": "verified",
+          "requirement": "Tested SDK range and runtime/Node range (plan section F4)."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/agentic-runtime/blob/main/README.md"
+      ],
+      "confidence": "high",
+      "notes": "Distinct from the Ruby agent-runtime (plan section A2/ECO-004)."
+    },
+    {
+      "name": "nexum",
+      "role": "agent-harness",
+      "capability": "agent-harness",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/nexum",
+      "summary": "Agent harness and autonomous engineering orchestration that integrates with Kit-governed missions without duplicating Kit lifecycle authority.",
+      "distributions": [
+        {
+          "type": "npm"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "unverified",
+          "requirement": "Kit protocol/contract range must be pinned and tested (plan sections F2, NEX-001). Verify the actual dependency before release gates."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "unverified",
+      "adoptionStatus": "partially-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "unverified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/nexum"
+      ],
+      "confidence": "low",
+      "notes": "Inventory entry only; the Kit-protocol dependency direction and mission boundary are documented in plan section F2 and must be verified before this record can be treated as more than registry metadata."
+    },
+    {
+      "name": "binance-sdk",
+      "role": "domain-sdk",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/binance-sdk",
+      "summary": "Binance domain SDK (TypeScript). node-typescript-sdk profile consumer.",
+      "distributions": [
+        {
+          "type": "npm"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [],
+      "releaseAuthority": "npm-release-kit",
+      "releaseAuthorityStatus": "planned",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/binance-sdk"
+      ],
+      "confidence": "medium",
+      "notes": "Kit profile adoption and shared release path are planned (plan sections D2, F3, SDK-001/SDK-003), not yet in place."
+    },
+    {
+      "name": "coindcx-sdk",
+      "role": "domain-sdk",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/coindcx-sdk",
+      "summary": "CoinDCX domain SDK (TypeScript). node-typescript-sdk profile consumer.",
+      "distributions": [
+        {
+          "type": "npm"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [],
+      "releaseAuthority": "npm-release-kit",
+      "releaseAuthorityStatus": "planned",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/coindcx-sdk"
+      ],
+      "confidence": "medium",
+      "notes": "Kit profile adoption and shared release path are planned (plan sections D2, F3, SDK-001/SDK-003), not yet in place."
+    },
+    {
+      "name": "dhanhq-sdk",
+      "role": "domain-sdk",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/dhanhq-sdk",
+      "summary": "Dhan HQ domain SDK (TypeScript). node-typescript-sdk profile consumer.",
+      "distributions": [
+        {
+          "type": "npm"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [],
+      "releaseAuthority": "npm-release-kit",
+      "releaseAuthorityStatus": "planned",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/dhanhq-sdk"
+      ],
+      "confidence": "medium",
+      "notes": "Kit profile adoption and shared release path are planned (plan sections D2, F3, SDK-001/SDK-003), not yet in place."
+    },
+    {
+      "name": "contractful-ts",
+      "role": "domain-sdk",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/contractful-ts",
+      "summary": "Contract-domain TypeScript library. node-typescript-sdk profile consumer.",
+      "distributions": [
+        {
+          "type": "npm"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [],
+      "releaseAuthority": "npm-release-kit",
+      "releaseAuthorityStatus": "planned",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/contractful-ts"
+      ],
+      "confidence": "medium",
+      "notes": "Kit profile adoption and shared release path are planned (plan sections D2, F3, SDK-001/SDK-003), not yet in place."
+    },
+    {
+      "name": "pine-ts",
+      "role": "domain-sdk",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/pine-ts",
+      "summary": "Pine Script domain library (TypeScript). node-typescript-sdk profile consumer. Previously missing from the audit list; added here per plan section A2.",
+      "distributions": [
+        {
+          "type": "npm"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [],
+      "releaseAuthority": "npm-release-kit",
+      "releaseAuthorityStatus": "planned",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/pine-ts"
+      ],
+      "confidence": "low",
+      "notes": "Added to the registry per plan section A2. README/manifest level evidence only; not deeply audited."
+    },
+    {
+      "name": "local-workbench",
+      "role": "workbench",
+      "capability": "workbench",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/local-workbench",
+      "summary": "Next.js/React/Bun workbench. nextjs-workbench profile consumer and Bun/Next.js workflow pilot.",
+      "distributions": [],
+      "consumers": [],
+      "dependencies": [],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "not-applicable",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/local-workbench"
+      ],
+      "confidence": "low",
+      "notes": "Previously missing from the audit list; added here per plan section A2. No distribution surface; an internal workbench, not a published package."
+    },
+    {
+      "name": "claude-config",
+      "role": "config-distribution",
+      "capability": "config-distribution",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/claude-config",
+      "summary": "Portable Claude Code configuration distribution: commands, skills, settings fragments, hooks and workspace AGENTS.md with managed-block updates.",
+      "distributions": [
+        {
+          "type": "github-release"
+        }
+      ],
+      "consumers": [],
+      "dependencies": [],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "partially-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/claude-config"
+      ],
+      "confidence": "medium",
+      "notes": "Install/update/uninstall/rollback contract to be completed per plan section E4 (MOD-004)."
+    },
+    {
+      "name": "ruby-agent-skills",
+      "role": "skill-pack",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/ruby-agent-skills",
+      "summary": "Ruby stack skill pack with an open Agent Skills directory and metadata.",
+      "distributions": [
+        {
+          "type": "skill-pack",
+          "path": "skills/"
+        }
+      ],
+      "consumers": ["agentic-sdlc-kit"],
+      "dependencies": [
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "verified",
+          "requirement": "Commit-pinned pack installs recorded in .ai-kit/skills-manifest.json (plan section E3)."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/ruby-agent-skills"
+      ],
+      "confidence": "medium",
+      "notes": "Skill pack manifest standardization is pending (MOD-003)."
+    },
+    {
+      "name": "node-agent-skills",
+      "role": "skill-pack",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/node-agent-skills",
+      "summary": "Node/TypeScript stack skill pack.",
+      "distributions": [
+        {
+          "type": "skill-pack",
+          "path": "skills/"
+        }
+      ],
+      "consumers": ["agentic-sdlc-kit"],
+      "dependencies": [
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "verified",
+          "requirement": "Commit-pinned pack installs recorded in .ai-kit/skills-manifest.json (plan section E3)."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/node-agent-skills"
+      ],
+      "confidence": "medium",
+      "notes": "Skill pack manifest standardization is pending (MOD-003)."
+    },
+    {
+      "name": "react-agent-skills",
+      "role": "skill-pack",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/react-agent-skills",
+      "summary": "React stack skill pack.",
+      "distributions": [
+        {
+          "type": "skill-pack",
+          "path": "skills/"
+        }
+      ],
+      "consumers": ["agentic-sdlc-kit"],
+      "dependencies": [
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "verified",
+          "requirement": "Commit-pinned pack installs recorded in .ai-kit/skills-manifest.json (plan section E3)."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "verified",
+      "adoptionStatus": "adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "verified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/react-agent-skills"
+      ],
+      "confidence": "medium",
+      "notes": "Skill pack manifest standardization is pending (MOD-003)."
+    },
+    {
+      "name": "operator-persona-skills",
+      "role": "skill-pack",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/operator-persona-skills",
+      "summary": "Cross-cutting operator persona skill pack. Previously outside the older Kit plan/audit lists; included here per plan section A2.",
+      "distributions": [
+        {
+          "type": "skill-pack",
+          "path": "skills/"
+        }
+      ],
+      "consumers": ["agentic-sdlc-kit"],
+      "dependencies": [
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "unverified",
+          "requirement": "Verify the actual skill-install integration before treating this as adopted (plan section A2)."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "unverified",
+      "adoptionStatus": "partially-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "unverified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/operator-persona-skills"
+      ],
+      "confidence": "low",
+      "notes": "Included in the registry per plan section A2 even though it sits outside the older Kit plan/audit lists."
+    },
+    {
+      "name": "zai-ci-bridge",
+      "role": "adjacent-bridge",
+      "ownership": "adjacent",
+      "repository": "shubhamtaywade82/zai-ci-bridge",
+      "summary": "Adjacent integration recorded with integrationStatus unverified until a real dependency or workflow reference exists.",
+      "distributions": [],
+      "consumers": [],
+      "dependencies": [],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "not-applicable",
+      "adoptionStatus": "not-applicable",
+      "audit": false,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "unverified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/zai-ci-bridge"
+      ],
+      "confidence": "low",
+      "notes": "Adjacent only: not treated as a dependency of any ecosystem component until evidence exists (plan section A2). Excluded from governance audit scope."
+    }
+  ]
+}

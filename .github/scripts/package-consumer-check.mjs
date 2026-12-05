@@ -1,0 +1,205 @@
+// .github/scripts/package-consumer-check.mjs
+//
+// Packed-consumer verification for the Kit's public npm packages (plan D4 / REL-004).
+// Runs from the repository root against a clean consumer project where the six release
+// tarballs were installed with plain npm. Verifies, fail-closed:
+//
+//   1. every public package's entry point imports from the installed tarballs
+//   2. the installed manifests carry no workspace:/file: protocol leakage
+//   3. inter-package dependency ranges are semver (^X.Y.Z) and are satisfied by the
+//      versions actually installed from the tarballs
+//   4. the MCP server shipped in the cli tarball starts and returns the documented
+//      tool schemas, with the tool count matching AGENT_TOOL_NAMES from the installed
+//      contracts package (the drift test in mcp-server.test.ts holds the same equality)
+//
+// Usage: node .github/scripts/package-consumer-check.mjs <consumerDir>
+// Exit codes: 0 all checks pass, 1 any check fails (reasons on stderr).
+
+import { spawnSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+const PUBLIC_PACKAGES = [
+  "@agentic-sdlc-kit/contracts",
+  "@agentic-sdlc-kit/core",
+  "@agentic-sdlc-kit/cli",
+  "@agentic-sdlc-kit/testing",
+  "@agentic-sdlc-kit/mod-sdk",
+  "@agentic-sdlc-kit/claude-code-adapter",
+];
+
+// Library packages whose entry point is importable in-process. `cli` is excluded:
+// its entry point is the bin runner (printing usage and exiting when imported);
+// the CLI is exercised by executing the binary instead — the MCP handshake below
+// spawns it, and the workflow runs kit --version / doctor / inspect.
+const IMPORTABLE_PACKAGES = PUBLIC_PACKAGES.filter((n) => n !== "@agentic-sdlc-kit/cli");
+
+const consumerDir = path.resolve(process.argv[2] ?? "");
+const errors = [];
+const fail = (msg) => {
+  errors.push(msg);
+  console.error(`::error::${msg}`);
+};
+
+// ---------------------------------------------------------------------------
+// 1. Entry-point imports from the consumer install
+// ---------------------------------------------------------------------------
+// The probe writes its result to a file: importing @agentic-sdlc-kit/cli prints a
+// banner on stdout (the bin entry point), so stdout cannot carry the result.
+// Import specifiers are written as quoted literals, one record per package, so the
+// ADR-0029 boundary scanner can read every dynamic import this file spells out.
+const RESULT_FILE = path.join(consumerDir, "consumer-check-result.json");
+const PROBE = `
+const { writeFileSync } = await import("node:fs");
+const results = {};
+async function record(name, load) {
+  try {
+    const mod = await load();
+    results[name] = { ok: true, exports: Object.keys(mod).length };
+  } catch (err) {
+    results[name] = { ok: false, error: String(err) };
+  }
+}
+await record("@agentic-sdlc-kit/contracts", () => import("@agentic-sdlc-kit/contracts"));
+await record("@agentic-sdlc-kit/core", () => import("@agentic-sdlc-kit/core"));
+await record("@agentic-sdlc-kit/testing", () => import("@agentic-sdlc-kit/testing"));
+await record("@agentic-sdlc-kit/mod-sdk", () => import("@agentic-sdlc-kit/mod-sdk"));
+await record("@agentic-sdlc-kit/claude-code-adapter", () => import("@agentic-sdlc-kit/claude-code-adapter"));
+writeFileSync(process.env.RESULT_FILE, JSON.stringify(results));
+`;
+const probe = spawnSync(process.execPath, ["--input-type=module", "-e", PROBE], {
+  cwd: consumerDir,
+  encoding: "utf8",
+  timeout: 60_000,
+  env: { ...process.env, RESULT_FILE },
+});
+if (probe.status !== 0) {
+  fail(`import probe process failed: ${probe.stderr.slice(0, 400)}`);
+} else {
+  let results;
+  try {
+    results = JSON.parse(readFileSync(RESULT_FILE, "utf8"));
+  } catch (err) {
+    fail(`import probe produced no result file: ${String(err)}`);
+  }
+  if (results) {
+    for (const name of IMPORTABLE_PACKAGES) {
+      const r = results[name];
+      if (!r?.ok) fail(`entry-point import of ${name} failed: ${r?.error ?? "no result"}`);
+      else console.log(`import ok: ${name} (${r.exports} named exports)`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Manifest hygiene + 3. semver inter-package dependencies
+// ---------------------------------------------------------------------------
+const versions = {};
+for (const name of PUBLIC_PACKAGES) {
+  const manifestPath = path.join(consumerDir, "node_modules", name, "package.json");
+  let manifest;
+  try {
+    manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  } catch (err) {
+    fail(`installed manifest missing/unreadable: ${name} (${String(err)})`);
+    continue;
+  }
+  versions[name] = manifest.version;
+  for (const [dep, range] of Object.entries({ ...manifest.dependencies, ...manifest.peerDependencies })) {
+    if (String(range).includes("workspace:") || String(range).startsWith("file:")) {
+      fail(`protocol leakage: ${name} depends on ${dep}@${range} after packing`);
+    }
+  }
+}
+
+/** Minimal ^X.Y.Z / ~X.Y.Z / exact satisfier for the inter-package check. */
+function satisfies(range, version) {
+  const r = String(range);
+  const v = String(version).split(".").map(Number);
+  const caret = /^\^(\d+)\.(\d+)\.(\d+)/.exec(r);
+  if (caret) {
+    const [maj, min] = [Number(caret[1]), Number(caret[2])];
+    return v[0] === maj && (v[0] > maj || v[1] > min || v[1] === min);
+  }
+  const tilde = /^~(\d+)\.(\d+)\.(\d+)/.exec(r);
+  if (tilde) {
+    return v[0] === Number(tilde[1]) && v[1] === Number(tilde[2]);
+  }
+  return r === version;
+}
+
+for (const name of PUBLIC_PACKAGES) {
+  const manifestPath = path.join(consumerDir, "node_modules", name, "package.json");
+  let manifest;
+  try {
+    manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  } catch {
+    continue;
+  }
+  for (const [dep, range] of Object.entries(manifest.dependencies ?? {})) {
+    if (!dep.startsWith("@agentic-sdlc-kit/")) continue;
+    const installed = versions[dep];
+    if (!installed) {
+      fail(`${name} depends on ${dep} but it is not installed`);
+      continue;
+    }
+    if (!satisfies(range, installed)) {
+      fail(`${name} depends on ${dep}@${range} but the installed version is ${installed}`);
+    } else {
+      console.log(`dep ok: ${name} -> ${dep}@${range} (installed ${installed})`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 4. The MCP server from the cli tarball answers tools/list
+// ---------------------------------------------------------------------------
+const HANDSHAKE = [
+  { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "package-consumer-check", version: "1.0.0" } } },
+  { jsonrpc: "2.0", method: "notifications/initialized" },
+  { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
+];
+const kitBin = path.join(consumerDir, "node_modules", ".bin", process.platform === "win32" ? "kit.cmd" : "kit");
+const mcp = spawnSync(kitBin, ["mcp"], {
+  cwd: consumerDir,
+  input: `${HANDSHAKE.map((m) => JSON.stringify(m)).join("\n")}\n`,
+  encoding: "utf8",
+  timeout: 60_000,
+});
+let toolsCount = null;
+for (const line of (mcp.stdout ?? "").split("\n")) {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("{")) continue;
+  try {
+    const msg = JSON.parse(trimmed);
+    if (msg.id === 2 && msg.result?.tools) toolsCount = msg.result.tools.length;
+  } catch {
+    // non-JSON noise on stdout would itself be a protocol violation; ignore frame noise
+  }
+}
+if (toolsCount === null) {
+  fail(`kit mcp did not answer tools/list from the consumer install (exit ${mcp.status}; stderr: ${(mcp.stderr ?? "").slice(0, 200)})`);
+} else {
+  // The documented tool count comes from the installed contracts package itself.
+  const countProbe = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", "const c = await import('@agentic-sdlc-kit/contracts'); console.log(c.AGENT_TOOL_NAMES.length)"],
+    { cwd: consumerDir, encoding: "utf8", timeout: 30_000 },
+  );
+  const documented = Number(countProbe.stdout?.trim());
+  if (!Number.isInteger(documented)) {
+    fail(`cannot read AGENT_TOOL_NAMES from the installed contracts package (${countProbe.stderr?.slice(0, 200)})`);
+  } else if (documented !== toolsCount) {
+    fail(`MCP tools drift: server lists ${toolsCount} tools, contracts documents ${documented}`);
+  } else {
+    console.log(`mcp ok: tools/list returned ${toolsCount} tools, matching AGENT_TOOL_NAMES`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+if (errors.length > 0) {
+  console.error(`package-consumer check FAILED: ${errors.length} error(s)`);
+  process.exit(1);
+}
+console.log(`package-consumer check OK: ${PUBLIC_PACKAGES.length} packages verified from the packed tarballs`);

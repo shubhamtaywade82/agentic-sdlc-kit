@@ -5,7 +5,14 @@
 // Commands are argument arrays, never shell strings. The M6 executor runs
 // them with shell: false. A string command is a contract violation.
 //
-// See docs/contracts/CONTRACTS.md §2 and ADR-0008.
+// Project kind is modelled separately from the stack (ADR-ECO-006): a
+// TypeScript SDK and a Next.js workbench can share `node-typescript` in
+// `stack` while differing in `kind` and therefore in verification and
+// release expectations. Both `kind` and `release` are optional and
+// additive to schemaVersion 1: profiles written before ADR-ECO-006 stay
+// valid and keep their exact previous meaning.
+//
+// See docs/contracts/CONTRACTS.md §2, ADR-0008 and ADR-ECO-006.
 
 import { z } from 'zod';
 import { StrengthSettingsSchema } from '../verification/strength.js';
@@ -35,6 +42,38 @@ export const CommandsMapSchema = z
   .strict();
 
 /**
+ * Project kinds (ADR-ECO-006, plan D1). Independent from the technology
+ * stack: two projects can share a stack and differ in kind.
+ */
+export const PROJECT_KINDS = [
+  'application',
+  'service',
+  'library',
+  'ruby-gem',
+  'agent-runtime',
+  'trading-bot',
+  'workbench',
+  'infrastructure',
+  'monorepo',
+  'generic',
+] as const;
+export type ProjectKind = (typeof PROJECT_KINDS)[number];
+
+/**
+ * Release channels a project can declare (plan D1). A profile without a
+ * `release` section makes no release claim at all.
+ */
+export const RELEASE_CHANNELS = [
+  'npm',
+  'rubygems',
+  'github-release',
+  'marketplace',
+  'internal',
+  'none',
+] as const;
+export type ReleaseChannel = (typeof RELEASE_CHANNELS)[number];
+
+/**
  * Verification settings overlay (ADR-0022). Optional, absent by
  * default: a profile without a `verification` section keeps the exact
  * pre-ADR-0022 behavior — strength evidence is opt-in.
@@ -46,10 +85,21 @@ export const VerificationSettingsSectionSchema = z
   .strict();
 export type VerificationSettingsSection = z.infer<typeof VerificationSettingsSectionSchema>;
 
+/** Release contract section (ADR-ECO-006). */
+export const ReleaseSettingsSectionSchema = z
+  .object({
+    channel: z.enum(RELEASE_CHANNELS),
+  })
+  .strict();
+export type ReleaseSettingsSection = z.infer<typeof ReleaseSettingsSectionSchema>;
+
 export const ProjectProfileSchema = z
   .object({
     schemaVersion: z.literal(PROJECT_PROFILE_SCHEMA_VERSION),
     name: z.string().min(1).max(128, 'name must be 1-128 chars'),
+    // Project kind, separate from stack (ADR-ECO-006). Optional and
+    // additive: absent means the pre-ADR-ECO-006 behaviour.
+    kind: z.enum(PROJECT_KINDS).optional(),
     stack: z
       .array(
         z
@@ -60,6 +110,8 @@ export const ProjectProfileSchema = z
       )
       .min(1, 'stack must contain at least one entry'),
     commands: CommandsMapSchema,
+    // Release contract, optional (ADR-ECO-006).
+    release: ReleaseSettingsSectionSchema.optional(),
     verification: VerificationSettingsSectionSchema.optional(),
     // Engineering constitution policy (ADR-0023). required: true means a failed
     // or unavailable constitution must never be reported as passing.

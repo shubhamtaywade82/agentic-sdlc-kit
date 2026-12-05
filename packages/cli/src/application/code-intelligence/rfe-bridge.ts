@@ -73,26 +73,38 @@ export function createExternalMcpCodeIntelligenceCaller(
   };
 }
 
+/** The provider for a configured project, beside the failure policy its profile declares. */
+export interface CreatedCodeIntelligence {
+  readonly provider: RailsFlowExplorerProvider;
+  /** From the profile: a failed collection degrades instead of throwing when true. */
+  readonly failOpen: boolean;
+}
+
 /** Instantiate the configured CodeIntelligenceProvider for a project, or null if disabled. */
 export function createCodeIntelligenceProvider(options: {
   readonly profile: ProjectProfile;
   readonly projectRoot: string;
   readonly expectedRevision?: string;
   readonly workflowId?: string;
-}): RailsFlowExplorerProvider | null {
+}): CreatedCodeIntelligence | null {
   const cfg = options.profile.codeIntelligence;
   if (!cfg || cfg.provider !== 'rails-flow-explorer') {
     return null;
   }
-  return new RailsFlowExplorerProvider({
-    caller: createExternalMcpCodeIntelligenceCaller(
-      options.projectRoot,
-      cfg.serverId,
-      options.workflowId,
-    ),
-    ...(options.expectedRevision !== undefined
-      ? { expectedRevision: options.expectedRevision }
-      : {}),
-    requireFreshRevision: cfg.requireFreshRevision,
-  });
+  return {
+    provider: new RailsFlowExplorerProvider({
+      caller: createExternalMcpCodeIntelligenceCaller(
+        options.projectRoot,
+        cfg.serverId,
+        options.workflowId,
+      ),
+      ...(options.expectedRevision !== undefined
+        ? { expectedRevision: options.expectedRevision }
+        : {}),
+      requireFreshRevision: cfg.requireFreshRevision,
+    }),
+    // The failure policy travels with the provider, so a caller cannot reach the one
+    // without also holding the other: a profile's failOpen can no longer be dropped.
+    failOpen: cfg.failOpen,
+  };
 }

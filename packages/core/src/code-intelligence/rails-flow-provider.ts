@@ -238,12 +238,23 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
   }
 
   async refreshIndex(repoId: string): Promise<SnapshotProvenance> {
+    // The refresh response names the repository only by id; the provenance field carries the
+    // repository path like every other snapshot, so the path is read from the listing first.
+    // The listing is a read-only repository.read tool, so no approval or side effect is added.
+    const { repos } = await this.caller.call<{ repos: RfeRepoItem[] }>(
+      'rfe_list_repositories',
+      {},
+    );
+    const repo = repos.find((r) => r.id === repoId);
+    if (!repo) {
+      throw new Error(`Repository is not registered in Rails Flow Explorer: ${repoId}`);
+    }
     const refreshed = await this.caller.call<{ repoId: string; branch: string; revision: string }>(
       'rfe_refresh_graph',
       { repoId },
     );
     return buildProvenance(
-      refreshed.repoId,
+      repo.path,
       refreshed.revision,
       this.expectedRevision,
       this.requireFreshRevision,

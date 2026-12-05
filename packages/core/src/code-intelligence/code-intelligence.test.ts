@@ -78,7 +78,7 @@ describe('code-intelligence core', () => {
     await rm(tmpRoot, { recursive: true, force: true });
   });
 
-  it('flags stale revision, formats source slices, and separates invocation vs data impact', async () => {
+  it('flags stale revision, refreshes with the repository path, formats source slices, and separates invocation vs data impact', async () => {
     const provider = new RailsFlowExplorerProvider({
       caller: makeFakeCaller('old111+dirty.deadbeef'),
       expectedRevision: 'new222',
@@ -89,6 +89,12 @@ describe('code-intelligence core', () => {
     expect(discovered.provenance.stale).toBe(true);
     expect(discovered.provenance.dirty).toBe(true);
     expect(discovered.provenance.dirtyHash).toBe('deadbeef');
+
+    // The refreshed snapshot carries the repository path like every other snapshot, not the repo id.
+    const refreshed = await provider.refreshIndex('repo-1');
+    expect(refreshed.repository).toBe('/repos/billing-api');
+    expect(refreshed.revision).toBe('old111+dirty.deadbeef');
+    expect(refreshed.stale).toBe(true);
 
     const src = await provider.getSource('repo-1', 'app/services/charge.rb', {
       startLine: 1,
@@ -135,5 +141,19 @@ describe('code-intelligence core', () => {
       failOpen: true,
     });
     expect(degraded).toEqual({ status: 'degraded', reason: 'rfe-mcp unavailable' });
+
+    // A fail-closed collection surfaces the failure instead of degrading: the caller asked
+    // for a hard stop, and a silent degradation would hide the outage from the run.
+    const blocked = await collectImpactSnapshot({
+      provider: broken,
+      projectRoot: tmpRoot,
+      runId: 'run-003',
+      repoId: 'repo-1',
+      query: 'billing',
+      changedFiles: [],
+      failOpen: false,
+    }).catch((err: unknown) => err);
+    expect(blocked).toBeInstanceOf(Error);
+    expect((blocked as Error).message).toBe('rfe-mcp unavailable');
   });
 });

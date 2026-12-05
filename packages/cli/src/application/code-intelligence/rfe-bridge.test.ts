@@ -65,23 +65,42 @@ describe('cli code-intelligence rfe-bridge', () => {
         requireFreshRevision: true,
       },
     });
-    const provider = createCodeIntelligenceProvider({
+    const created = createCodeIntelligenceProvider({
       profile: enabledProfile,
       projectRoot: '/repos/vault',
       expectedRevision: 'abc1234',
       workflowId: 'FEAT-001',
     });
-    expect(provider).not.toBeNull();
+    expect(created).not.toBeNull();
+    expect(created?.failOpen).toBe(true);
 
-    const discovered = await provider!.discoverProject('/repos/vault');
-    expect(discovered.registeredId).toBe('repo-1');
-    expect(discovered.provenance.stale).toBe(false);
+    const discovered = await created?.provider.discoverProject('/repos/vault');
+    expect(discovered?.registeredId).toBe('repo-1');
+    expect(discovered?.provenance.stale).toBe(false);
     expect(callSpy).toHaveBeenCalledWith('/repos/vault', {
       serverId: 'rails-flow-explorer',
       tool: 'rfe_list_repositories',
       args: {},
       workflowId: 'FEAT-001',
     });
+
+    // A profile may declare a fail-closed policy: the bridge must hand it through, not drop it.
+    const strictProfile = makeProfile({
+      name: 'vault',
+      stack: ['rails'],
+      commands: {},
+      codeIntelligence: {
+        provider: 'rails-flow-explorer',
+        serverId: 'rails-flow-explorer',
+        failOpen: false,
+        requireFreshRevision: true,
+      },
+    });
+    const strict = createCodeIntelligenceProvider({
+      profile: strictProfile,
+      projectRoot: '/repos/vault',
+    });
+    expect(strict?.failOpen).toBe(false);
 
     callSpy.mockRestore();
   });
@@ -104,11 +123,13 @@ describe('cli code-intelligence rfe-bridge', () => {
         requireFreshRevision: true,
       },
     });
-    const provider = createCodeIntelligenceProvider({
+    const created = createCodeIntelligenceProvider({
       profile,
       projectRoot: '/repos/vault',
     });
-    await expect(provider!.searchFeature('repo-1', 'secret')).rejects.toThrow(/unknown_server/);
+    await expect(created?.provider.searchFeature('repo-1', 'secret')).rejects.toThrow(
+      /unknown_server/,
+    );
     callSpy.mockRestore();
   });
 });

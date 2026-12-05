@@ -50,9 +50,17 @@ describe('PROFILE_CATALOG', () => {
     }
   });
 
-  it('marks only `generic` as supported until fixtures/consumers pass (plan D2)', () => {
+  it('marks profiles with verified consumer onboarding as supported (plan D2)', () => {
     const supported = PROFILE_CATALOG.filter((p) => p.status === 'supported').map((p) => p.id);
-    expect(supported).toEqual(['generic']);
+    expect(supported).toEqual([
+      'node-typescript-sdk',
+      'ruby-gem',
+      'nextjs-workbench',
+      'agent-runtime-ts',
+      'agent-runtime-ruby',
+      'monorepo',
+      'generic',
+    ]);
   });
 
   it('keeps every definition consistent with the profile schema kinds', () => {

@@ -118,30 +118,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install the agent (from the default-branch tree only)
+      - name: Run standalone CI Agent advisory review (CI-006)
         if: steps.creds.outputs.has_key == 'true'
-        working-directory: tools/ci-agent
-        run: npm ci
-
-      - name: Run the advisory AI review
-        if: steps.creds.outputs.has_key == 'true'
-        working-directory: tools/ci-agent
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL_REVIEW }}
-          # Optional explicit context window; empty means discover it from the model (/api/show).
-          OLLAMA_NUM_CTX: ${{ vars.OLLAMA_NUM_CTX }}
-          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pr_number }}
-          REVIEW_KIND: ${{ inputs.kind || 'correctness' }}
-          REVIEW_INSTRUCTION: ${{ inputs.instruction }}
-          # Optional size budget (additions + deletions); empty means no limit.
-          REVIEW_MAX_CHANGED_LINES: ${{ vars.AI_REVIEW_MAX_CHANGED_LINES }}
-          # Optional model timeout in seconds (30-600); empty means 300.
-          REVIEW_TIMEOUT_SECONDS: ${{ vars.AI_REVIEW_TIMEOUT_SECONDS }}
-          # Automatic fixes (off unless AI_AUTOFIX_ENABLED is "true"): see tools/ci-agent/src/autofix/policy.ts.
-          AI_AUTOFIX_ENABLED: ${{ vars.AI_AUTOFIX_ENABLED }}
-          AI_AUTOFIX_MAX_COMMITS: ${{ vars.AI_AUTOFIX_MAX_COMMITS }}
-          AI_AUTOFIX_ALLOW_PATHS: ${{ vars.AI_AUTOFIX_ALLOW_PATHS }}
-          AUTOFIX_APP_TOKEN: ${{ steps.app_token.outputs.token }}
-        run: npm run review
+        uses: shubhamtaywade82/ci-agent/action@e6892ef8a0e8d85b72d3606c64b7e3774b5120be
+        with:
+          mode: review
+          config: .nemesis/ci-agent.yml
+          github-token: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+          pr-number: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pr_number }}
+          expected-head-sha: ${{ github.event.workflow_run.head_sha }}
+          review-kind: ${{ inputs.kind || 'correctness' }}
+          review-instruction: ${{ inputs.instruction }}
+          ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
+          model-review: ${{ vars.OLLAMA_MODEL_REVIEW }}
+          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW }}

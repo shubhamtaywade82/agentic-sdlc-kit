@@ -24,15 +24,13 @@ export const newCommand: Command = {
     }
 
     const isJson = ctx.argv.includes('--json');
-    const stackIdx = ctx.argv.indexOf('--stack');
-    const stack = stackIdx !== -1 ? ctx.argv[stackIdx + 1] : 'node-typescript';
-    const dirIdx = ctx.argv.indexOf('--dir');
-    const targetDir =
-      dirIdx !== -1 && ctx.argv[dirIdx + 1]
-        ? path.resolve(ctx.cwd, ctx.argv[dirIdx + 1]!)
-        : ctx.cwd;
+    const stack = flagValue(ctx.argv, '--stack');
+    const profile = flagValue(ctx.argv, '--profile');
+    const kind = flagValue(ctx.argv, '--kind');
+    const dir = flagValue(ctx.argv, '--dir');
+    const targetDir = dir ? path.resolve(ctx.cwd, dir) : ctx.cwd;
 
-    const res = await scaffoldGreenfieldApp({ name, targetDir, stack });
+    const res = await scaffoldGreenfieldApp({ name, targetDir, stack, profile, kind });
     if (!res.ok) {
       ctx.stderr(`kit new: error: ${res.error.message}\n`);
       return { exitCode: 1, message: res.error.message };
@@ -46,6 +44,13 @@ export const newCommand: Command = {
     return { exitCode: 0 };
   },
 };
+
+function flagValue(argv: readonly string[], flag: string): string | undefined {
+  const idx = argv.indexOf(flag);
+  if (idx === -1) return undefined;
+  const val = argv[idx + 1];
+  return val && !val.startsWith('-') ? val : undefined;
+}
 
 function formatSummary(result: GreenfieldAppResult): string {
   const lines: string[] = [
@@ -62,13 +67,15 @@ function formatSummary(result: GreenfieldAppResult): string {
 
 function formatHelp(): string {
   return [
-    'Usage: kit new <name> [--stack <stack>] [--dir <path>] [--json]',
+    'Usage: kit new <name> [--profile <id>] [--kind <kind>] [--stack <stack>] [--dir <path>] [--json]',
     '',
     'Scaffold a new greenfield application repository with baseline architecture ADRs,',
     'project profile (.ai-kit/project.yml), and initial feature specification.',
     '',
     'Options:',
-    '  --stack <stack>   Target stack (default: node-typescript)',
+    '  --profile <id>    Curated profile id (e.g. node-typescript-sdk, ruby-gem, rails-app, nextjs-workbench)',
+    '  --kind <kind>     Project kind (library, ruby-gem, application, service, workbench, trading-bot, agent-runtime, monorepo)',
+    '  --stack <stack>   Target stack (default: derived from profile or node-typescript)',
     '  --dir <path>      Destination directory (default: current working directory)',
     '  --json            Output machine-readable creation result',
     '  --help            Show this message',

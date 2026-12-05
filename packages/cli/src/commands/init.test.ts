@@ -84,4 +84,44 @@ describe('initCommand', () => {
       await fs.rm(tmp, { recursive: true, force: true });
     }
   });
+
+  it('shows diff without overwriting, and preserves custom sections on --force with --profile', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-diff-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: sdk-pkg',
+          'stack:',
+          '  - node-typescript',
+          'commands: {}',
+          'constitution:',
+          '  required: true',
+          '',
+        ].join('\n'),
+      );
+
+      const preview = makeCtx([tmp, '--profile', 'node-typescript-sdk'], tmp);
+      const rPreview = await initCommand.run(preview);
+      expect(rPreview.exitCode).toBe(1);
+      expect(preview.err.join('')).toContain('Proposed diff:');
+      expect(preview.err.join('')).toContain('+ kind: library');
+
+      const apply = makeCtx([tmp, '--profile', 'node-typescript-sdk', '--force'], tmp);
+      const rApply = await initCommand.run(apply);
+      expect(rApply.exitCode).toBe(0);
+      const updated = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      expect(updated).toContain('kind: library');
+      expect(updated).toContain('channel: npm');
+      expect(updated).toContain('required: true');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
 });

@@ -8,7 +8,13 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { decideExecution, parseExecutionProfile, runtimeProbeArgv, type RuntimeProbe } from '@agentic-sdlc-kit/core';
+import {
+  decideExecution,
+  parseExecutionProfile,
+  parseProfileFromYaml,
+  runtimeProbeArgv,
+  type RuntimeProbe,
+} from '@agentic-sdlc-kit/core';
 import type { ExecutionProfile } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../application/version.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
@@ -49,6 +55,7 @@ export const doctorCommand: Command = {
     );
 
     const profile = await checkProfile(ctx.cwd);
+    if (profile.status === 'FAIL') healthy = false;
     lines.push(`  profile        ${profile.msg}  [${profile.status}]`);
 
     // Execution isolation (roadmap Phase 8). Only a declared profile is checked: a project without
@@ -64,7 +71,9 @@ export const doctorCommand: Command = {
   },
 };
 
-async function checkExecution(cwd: string): Promise<{ msg: string; status: 'ok' | 'info' | 'FAIL'; failed: boolean }> {
+async function checkExecution(
+  cwd: string,
+): Promise<{ msg: string; status: 'ok' | 'info' | 'FAIL'; failed: boolean }> {
   let text: string;
   try {
     text = await fs.readFile(path.join(cwd, '.ai-kit', 'execution.yml'), 'utf8');
@@ -72,7 +81,8 @@ async function checkExecution(cwd: string): Promise<{ msg: string; status: 'ok' 
     return { msg: 'no execution profile declared (host execution)', status: 'info', failed: false };
   }
   const parsed = parseExecutionProfile(text);
-  if (!parsed.ok) return { msg: `execution profile invalid: ${parsed.error}`, status: 'FAIL', failed: true };
+  if (!parsed.ok)
+    return { msg: `execution profile invalid: ${parsed.error}`, status: 'FAIL', failed: true };
   const probe = await probeRuntime(parsed.value);
   const decision = decideExecution(parsed.value, probe);
   if (!decision.ok) return { msg: decision.reason, status: 'FAIL', failed: true };
@@ -85,10 +95,19 @@ async function probeRuntime(profile: ExecutionProfile): Promise<RuntimeProbe | n
   const { promisify } = await import('node:util');
   const argv = runtimeProbeArgv(profile.container.runtime);
   try {
-    const { stdout } = await promisify(execFile)(argv[0] as string, argv.slice(1), { timeout: 15_000 });
-    return { reachable: stdout.trim().length > 0, detail: `daemon ${stdout.trim() || 'returned no version'}` };
+    const { stdout } = await promisify(execFile)(argv[0] as string, argv.slice(1), {
+      timeout: 15_000,
+    });
+    return {
+      reachable: stdout.trim().length > 0,
+      detail: `daemon ${stdout.trim() || 'returned no version'}`,
+    };
   } catch (cause) {
-    return { reachable: false, detail: cause instanceof Error ? cause.message.split('\n')[0] ?? 'probe failed' : 'probe failed' };
+    return {
+      reachable: false,
+      detail:
+        cause instanceof Error ? (cause.message.split('\n')[0] ?? 'probe failed') : 'probe failed',
+    };
   }
 }
 
@@ -102,13 +121,19 @@ async function findExecutable(name: string): Promise<string | null> {
   }
 }
 
-async function checkProfile(cwd: string): Promise<{ msg: string; status: 'ok' | 'info' }> {
+async function checkProfile(cwd: string): Promise<{ msg: string; status: 'ok' | 'info' | 'FAIL' }> {
   const configPath = path.join(cwd, '.ai-kit', 'project.yml');
+  let yaml: string;
   try {
-    const stat = await fs.stat(configPath);
-    if (stat.isFile()) return { msg: '.ai-kit/project.yml present', status: 'ok' };
+    yaml = await fs.readFile(configPath, 'utf8');
   } catch {
-    // profile does not exist yet
+    return { msg: "no profile (run 'kit init')", status: 'info' };
   }
-  return { msg: "no profile (run 'kit init')", status: 'info' };
+  const parsed = parseProfileFromYaml(yaml);
+  if (!parsed.ok) {
+    return { msg: `.ai-kit/project.yml invalid: ${parsed.error.message}`, status: 'FAIL' };
+  }
+  const kind = parsed.value.kind ?? 'generic';
+  const release = parsed.value.release?.channel ?? 'none';
+  return { msg: `.ai-kit/project.yml valid (kind=${kind}, release=${release})`, status: 'ok' };
 }

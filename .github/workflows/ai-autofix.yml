@@ -104,41 +104,28 @@ jobs:
           app-id: ${{ secrets.CI_AGENT_APP_ID }}
           private-key: ${{ secrets.CI_AGENT_APP_PRIVATE_KEY }}
 
-      - name: Setup Node 22
-        if: steps.creds.outputs.has_key == 'true'
-        # Pin: actions/setup-node@v4 → SHA at tag v4.1.0.
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: '22'
-
-      - name: Install the agent (from the default-branch tree only)
-        if: steps.creds.outputs.has_key == 'true'
-        working-directory: tools/ci-agent
-        run: npm ci
-
-      - name: Run the bounded autofix agent (failing CI run)
+      - name: Run standalone CI Agent bounded autofix (failing CI run, CI-006)
         if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.run_id != ''))
-        working-directory: tools/ci-agent
-        env:
-          # App token when present; GITHUB_TOKEN still works but cannot
-          # re-trigger CI on the pushed fix branch.
-          CI_AGENT_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL_FIX }}
-          # Optional explicit context window; empty means discover it from the model (/api/show).
-          OLLAMA_NUM_CTX: ${{ vars.OLLAMA_NUM_CTX }}
-          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
-        run: npm run autofix
+        uses: shubhamtaywade82/ci-agent/action@e6892ef8a0e8d85b72d3606c64b7e3774b5120be
+        with:
+          mode: fix
+          config: .nemesis/ci-agent.yml
+          github-token: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+          pr-number: ${{ github.event.workflow_run.pull_requests[0].number }}
+          expected-head-sha: ${{ github.event.workflow_run.head_sha }}
+          workflow-run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
+          model-fix: ${{ vars.OLLAMA_MODEL_FIX }}
+          ollama-model: ${{ vars.OLLAMA_MODEL_FIX }}
 
-      - name: Run the bounded issue autofix agent (highest-priority open issue)
+      - name: Run standalone CI Agent bounded issue autofix (CI-006)
         if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_id == ''))
-        working-directory: tools/ci-agent
-        env:
-          CI_AGENT_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL_FIX }}
-          OLLAMA_NUM_CTX: ${{ vars.OLLAMA_NUM_CTX }}
-          ISSUE_NUMBER: ${{ inputs.issue }}
-        run: npm run autofix:issues
+        uses: shubhamtaywade82/ci-agent/action@e6892ef8a0e8d85b72d3606c64b7e3774b5120be
+        with:
+          mode: fix-issue
+          config: .nemesis/ci-agent.yml
+          github-token: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+          issue-number: ${{ inputs.issue }}
+          ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
+          model-fix: ${{ vars.OLLAMA_MODEL_FIX }}
+          ollama-model: ${{ vars.OLLAMA_MODEL_FIX }}

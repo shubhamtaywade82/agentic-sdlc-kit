@@ -25,8 +25,10 @@ import { validateProfile } from './validator.js';
 const KNOWN_TOP_LEVEL_KEYS = new Set([
   'schemaVersion',
   'name',
+  'kind',
   'stack',
   'commands',
+  'release',
   'verification',
   'constitution',
 ]);
@@ -52,6 +54,11 @@ function quoteYamlSingle(s: string): string {
  * returned before these when `commands` was empty and silently dropped them.
  */
 function appendOptionalSections(lines: string[], profile: ProjectProfile): void {
+  if (profile.release) {
+    lines.push('release:');
+    lines.push(`  channel: ${profile.release.channel}`);
+  }
+
   if (profile.constitution) {
     lines.push('constitution:');
     lines.push(`  required: ${profile.constitution.required}`);
@@ -73,6 +80,9 @@ export function serializeProfileToYaml(profile: ProjectProfile): string {
   const lines: string[] = [];
   lines.push(`schemaVersion: ${profile.schemaVersion}`);
   lines.push(`name: ${profile.name}`);
+  if (profile.kind !== undefined) {
+    lines.push(`kind: ${profile.kind}`);
+  }
   lines.push('stack:');
   for (const s of profile.stack) {
     lines.push(`  - ${s}`);
@@ -321,17 +331,53 @@ function parseVerificationSection(
   return { verification, next: i };
 }
 
+function parseReleaseSection(
+  lines: readonly { readonly raw: string; readonly lineNo: number; readonly indent: number }[],
+): { release: NonNullable<ProjectProfile['release']>; next: number } {
+  let channel: string | undefined;
+  let i = 0;
+  while (i < lines.length) {
+    const { raw, lineNo } = lines[i]!;
+    const line = stripComment(raw).trim();
+    const indent = raw.length - raw.trimStart().length;
+    if (!line) {
+      i++;
+      continue;
+    }
+    if (indent === 0) break;
+    const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+    if (!kv || kv[1] !== 'channel' || indent !== 2) {
+      throw new ProfileParseError(
+        `line ${lineNo}: unsupported key under release: (expected channel)`,
+      );
+    }
+    channel = unquote(kv[2] ?? '');
+    i++;
+  }
+  if (!channel) {
+    throw new ProfileParseError('release: must set channel');
+  }
+  return {
+    release: { channel: channel as NonNullable<ProjectProfile['release']>['channel'] },
+    next: i,
+  };
+}
+
 function parseYamlLines(yaml: string): {
   schemaVersion: number;
   name: string;
+  kind?: ProjectProfile['kind'];
   stack: string[];
   commands: ProjectProfile['commands'];
+  release?: NonNullable<ProjectProfile['release']>;
   verification?: NonNullable<ProjectProfile['verification']>;
 } {
   let schemaVersion = 1;
   let name = 'unnamed';
+  let kind: ProjectProfile['kind'] | undefined;
   const stack: string[] = [];
   const commands: ProjectProfile['commands'] = {};
+  let release: NonNullable<ProjectProfile['release']> | undefined;
   let verification: NonNullable<ProjectProfile['verification']> | undefined;
   let constitution: NonNullable<ProjectProfile['constitution']> | undefined;
 
@@ -375,6 +421,8 @@ function parseYamlLines(yaml: string): {
         // No silent default: an empty name fails schema validation with a
         // clear error (the profile is a placeholder until `kit init` runs).
         name = unquote(rest);
+      } else if (key === 'kind') {
+        kind = unquote(rest) as ProjectProfile['kind'];
       } else if (key === 'stack') {
         if (rest) {
           const flow = parseFlowArray(rest);
@@ -392,6 +440,17 @@ function parseYamlLines(yaml: string): {
             `line ${lineNo}: expected "commands:" or "commands: {}" but got "${rest}"`,
           );
         }
+      } else if (key === 'release') {
+        if (rest && rest !== '{}') {
+          throw new ProfileParseError(
+            `line ${lineNo}: expected "release:" or "release: {}" but got "${rest}"`,
+          );
+        }
+        const parsed = parseReleaseSection(
+          lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+        );
+        release = parsed.release;
+        idx += parsed.next;
       } else if (key === 'verification') {
         if (rest && rest !== '{}') {
           throw new ProfileParseError(
@@ -503,8 +562,10 @@ function parseYamlLines(yaml: string): {
   return {
     schemaVersion,
     name,
+    ...(kind !== undefined ? { kind } : {}),
     stack,
     commands,
+    ...(release !== undefined ? { release } : {}),
     ...(verification !== undefined ? { verification } : {}),
     ...(constitution !== undefined ? { constitution } : {}),
   };

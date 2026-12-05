@@ -4,7 +4,11 @@
 // Read-only inspection of target repository stacks, conventions, and git state.
 
 import path from 'node:path';
-import { FileSystemRepositoryScanner } from '@agentic-sdlc-kit/core';
+import {
+  FileSystemRepositoryScanner,
+  getProfile,
+  proposeProfileForScan,
+} from '@agentic-sdlc-kit/core';
 import type { RepositoryScan } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -40,8 +44,11 @@ export const inspectCommand: Command = {
 };
 
 function formatSummary(scan: RepositoryScan): string {
+  const proposedId = proposeProfileForScan(scan);
+  const proposedDef = getProfile(proposedId);
   const lines: string[] = [
     `Repository:    ${scan.root}`,
+    `Profile:       ${proposedId} (kind=${proposedDef.kind}, release=${proposedDef.release})`,
     `Stacks:        ${scan.detectedStacks.join(', ') || '(none)'}`,
     `Package Mgr:   ${scan.packageManagers.join(', ') || '(none)'}`,
     `Test Tooling:  ${scan.testFrameworks.join(', ') || '(none)'}`,

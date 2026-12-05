@@ -41,4 +41,22 @@ describe('newCommand', () => {
       await fs.rm(tmp, { recursive: true, force: true });
     }
   });
+
+  it('scaffolds with curated --profile and writes matching kind and release channel', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-new-prof-'));
+    try {
+      const ctx = makeCtx(['trading-sdk', '--profile', 'node-typescript-sdk', '--dir', tmp], tmp);
+      const r = await newCommand.run(ctx);
+      expect(r.exitCode).toBe(0);
+      const yml = await fs.readFile(
+        path.join(tmp, 'trading-sdk', '.ai-kit', 'project.yml'),
+        'utf8',
+      );
+      expect(yml).toContain('kind: library');
+      expect(yml).toContain('channel: npm');
+      expect(yml).toContain('- node-typescript');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
 });

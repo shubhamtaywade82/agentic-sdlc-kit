@@ -93,6 +93,18 @@ function checkAcceptanceCriteriaQuality(
   return issues;
 }
 
+/** Fails a spec whose `## Reuse Decisions` section is missing or empty (opt-in per project). */
+export function checkReuseDecisions(spec: FeatureSpecification): Result<FeatureSpecification> {
+  if (spec.reuseDecisions && spec.reuseDecisions.length > 0) return { ok: true, value: spec };
+  return {
+    ok: false,
+    error: Errors.specInvalid(
+      `Specification ${spec.id} must record a Reuse Decisions section (capability | reuse/compose/extend/new | evidence) ` +
+        'because .ai-kit/project.yml sets reuseDecisions.required',
+    ),
+  };
+}
+
 export function validateSpecification(candidate: unknown): Result<FeatureSpecification> {
   const parsed = FeatureSpecificationSchema.safeParse(candidate);
   if (!parsed.success) {

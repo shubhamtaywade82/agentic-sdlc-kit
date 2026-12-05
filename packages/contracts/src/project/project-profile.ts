@@ -117,6 +117,8 @@ export const ProjectProfileSchema = z
     // Engineering constitution policy (ADR-0023). required: true means a failed
     // or unavailable constitution must never be reported as passing.
     constitution: z.object({ required: z.boolean() }).strict().optional(),
+    // required: true makes validate-spec and feature start reject a SPEC without Reuse Decisions.
+    reuseDecisions: z.object({ required: z.boolean() }).strict().optional(),
     // Optional Code Intelligence MCP integration (off/absent by default).
     codeIntelligence: CodeIntelligenceConfigSchema.optional(),
   })

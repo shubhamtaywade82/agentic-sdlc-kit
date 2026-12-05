@@ -42,6 +42,14 @@ describe('generateProfile', () => {
     if (r.ok) expect(r.value.kind).toBe('application');
   });
 
+  it('selects Rails Flow Explorer code intelligence for a Rails scan only', () => {
+    const rails = generateProfile(baseScan({ detectedStacks: ['ruby-rails'] }));
+    expect(rails.ok && rails.value.codeIntelligence?.provider).toBe('rails-flow-explorer');
+    expect(rails.ok && rails.value.codeIntelligence?.failOpen).toBe(true);
+    const plain = generateProfile(baseScan({ detectedStacks: ['ruby'] }));
+    expect(plain.ok && plain.value.codeIntelligence).toBeUndefined();
+  });
+
   it('returns DISCOVERY_FAILED when no stacks are detected', () => {
     const r = generateProfile(baseScan({ detectedStacks: [] }));
     expect(r.ok).toBe(false);

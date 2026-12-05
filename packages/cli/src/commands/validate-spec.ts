@@ -3,8 +3,9 @@
 // `kit validate-spec [path] [--json]`.
 // Validates a feature specification against schema, acceptance criteria, and scope rules.
 
+import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { loadSpecification } from '@agentic-sdlc-kit/core';
+import { checkReuseDecisions, loadSpecification, parseProfileYaml } from '@agentic-sdlc-kit/core';
 import type { FeatureSpecification } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -21,7 +22,9 @@ export const validateSpecCommand: Command = {
     const targetArg = ctx.argv.find((a) => !a.startsWith('-'));
     const targetPath = path.resolve(ctx.cwd, targetArg ?? 'docs/specifications');
 
-    const res = await loadSpecification(targetPath);
+    const loaded = await loadSpecification(targetPath);
+    const res =
+      loaded.ok && (await requiresReuseDecisions(ctx.cwd)) ? checkReuseDecisions(loaded.value) : loaded;
     if (!res.ok) {
       if (isJson) {
         ctx.stdout(JSON.stringify({ valid: false, error: res.error }, null, 2) + '\n');
@@ -39,6 +42,14 @@ export const validateSpecCommand: Command = {
     return { exitCode: 0 };
   },
 };
+
+/** A missing or unparsable profile leaves the check off; `kit doctor` reports profile problems. */
+async function requiresReuseDecisions(cwd: string): Promise<boolean> {
+  const yaml = await fs.readFile(path.join(cwd, '.ai-kit', 'project.yml'), 'utf8').catch(() => null);
+  if (yaml === null) return false;
+  const profile = parseProfileYaml(yaml);
+  return profile.ok && profile.value.reuseDecisions?.required === true;
+}
 
 function formatSuccessSummary(spec: FeatureSpecification): string {
   const lines: string[] = [

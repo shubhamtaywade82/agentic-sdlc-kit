@@ -61,3 +61,23 @@ describe('kit mcp servers', () => {
     expect(c.err.join('')).toContain('kit mcp servers:');
   });
 });
+
+describe('kit mcp init-rfe', () => {
+  it('writes a registry that grants the read-only rfe tools and that kit mcp servers accepts', async () => {
+    const c = ctx(['init-rfe'], root);
+    expect((await mcpCommand.run(c)).exitCode).toBe(0);
+    const listed = ctx(['servers'], root);
+    expect((await mcpCommand.run(listed)).exitCode).toBe(0);
+    expect(listed.out.join('')).toMatch(/rfe_get_changed_impact\s+repository\.read\s+allowed/);
+  });
+
+  it('refuses to overwrite an existing registry', async () => {
+    await fs.mkdir(path.join(root, '.ai-kit'), { recursive: true });
+    const file = path.join(root, '.ai-kit', 'mcp-servers.json');
+    await fs.writeFile(file, '{"schemaVersion":1,"servers":[]}');
+    const c = ctx(['init-rfe'], root);
+    expect((await mcpCommand.run(c)).exitCode).toBe(1);
+    expect(c.err.join('')).toContain('already exists');
+    expect(await fs.readFile(file, 'utf8')).toBe('{"schemaVersion":1,"servers":[]}');
+  });
+});

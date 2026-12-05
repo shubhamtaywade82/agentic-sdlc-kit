@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  checkReuseDecisions,
   loadSpecification,
   parseBddScenarios,
   parseSpecificationMarkdown,
@@ -121,5 +122,57 @@ describe('scaffolder and parser', () => {
     const malformedHeading = '# Untitled spec with no id\n## Overview\nx\n';
     const res2 = parseSpecificationMarkdown(malformedHeading);
     expect(res2.ok).toBe(false);
+  });
+});
+
+describe('reuse decisions', () => {
+  const specWith = (section: string) =>
+    [
+      '# FEAT-101: Report PDF',
+      '## Overview',
+      'Generate report PDFs.',
+      '## Problem',
+      'Users need PDFs.',
+      '## Scope',
+      '### In Scope',
+      '- PDF generation',
+      '### Out of Scope',
+      '- New S3 client',
+      section,
+      '## Acceptance Criteria',
+      '- ACC-001: PDF is stored via the existing uploader',
+    ].join('\n');
+
+  it('parses table rows of the Reuse Decisions section, skipping header and divider', () => {
+    const md = specWith(
+      [
+        '## Reuse Decisions',
+        '| Capability | Decision | Evidence |',
+        '|---|---|---|',
+        '| S3 upload | Reuse | app/services/documents/uploader.rb:12 |',
+        '| PDF generation | New | none found |',
+      ].join('\n'),
+    );
+    const res = parseSpecificationMarkdown(md);
+    expect(res.ok && res.value.reuseDecisions).toEqual([
+      'S3 upload | Reuse | app/services/documents/uploader.rb:12',
+      'PDF generation | New | none found',
+    ]);
+  });
+
+  it('leaves reuseDecisions undefined when the section is absent', () => {
+    const res = parseSpecificationMarkdown(specWith(''));
+    expect(res.ok && res.value.reuseDecisions).toBeUndefined();
+  });
+
+  it('checkReuseDecisions fails a spec without decisions and passes one with them', () => {
+    const missing = parseSpecificationMarkdown(specWith(''));
+    const present = parseSpecificationMarkdown(
+      specWith('## Reuse Decisions\n- S3 upload: Reuse Documents::Uploader'),
+    );
+    if (!missing.ok || !present.ok) throw new Error('fixture specs must parse');
+    const failed = checkReuseDecisions(missing.value);
+    expect(failed.ok ? '' : failed.error.message).toContain('Reuse Decisions');
+    expect(checkReuseDecisions(present.value).ok).toBe(true);
   });
 });

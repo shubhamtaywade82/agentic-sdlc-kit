@@ -8,9 +8,11 @@
 //   3. the arguments are an object within the server's size limit;
 //   4. a `started` record is appended, which spends the approval, and only then is the server
 //      contacted;
-//   5. the tool is confirmed in the server's own list, its arguments fit its schema, and it is
-//      called with a timeout;
-//   6. the result is bounded, and an outcome record is appended.
+//   5. the tool is confirmed in the server's own list — a listing that is not the protocol's
+//      shape ends as `listing_invalid` — its arguments fit its schema, and it is called with a
+//      timeout;
+//   6. the result is bounded — a malformed result ends as `result_malformed`, never as an
+//      empty success — and an outcome record is appended.
 // Every attempt writes at least one record. A record that cannot be written refuses the call.
 
 import { createHash, randomUUID } from 'node:crypto';
@@ -30,7 +32,7 @@ import { ConnectError, withConnectedClient } from './client-manager.js';
 import { classifyFailure } from './failure-classifier.js';
 import { LEDGER_WAIT_MS, LedgerLockedError, withLedgerLock } from './ledger-lock.js';
 import { normalizeResult, type NormalizedResult } from './result-normalizer.js';
-import { argumentsDoNotFit, listOfferedTools } from './tool-discovery.js';
+import { argumentsDoNotFit, ListingInvalidError, listOfferedTools } from './tool-discovery.js';
 import { loadServerConfig } from './server-config.js';
 import { decideToolCall } from './tool-policy.js';
 
@@ -176,6 +178,9 @@ async function invoke(
     );
   } catch (err) {
     if (err instanceof ConnectError) return { status: 'failed', reason: 'start_failed' };
+    // A listing that is not the protocol's shape is the server's behaviour, not a kit fault,
+    // so it is named as one rather than falling to internal_error.
+    if (err instanceof ListingInvalidError) return { status: 'failed', reason: 'listing_invalid' };
     return classifyFailure(err);
   }
 }

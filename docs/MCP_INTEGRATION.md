@@ -73,7 +73,7 @@ A call runs only if all of these hold, in this order:
 - the arguments are within the server's size limit and fit the tool's declared schema;
 - a `started` record is written first. If it cannot be written, the call is refused and the server is never contacted.
 
-A granted tool that the server no longer offers ends as `tool_unavailable`, a failure rather than a refusal. The server's own annotations (`readOnlyHint`, `destructiveHint`) are never used as permission.
+A granted tool that the server no longer offers ends as `tool_unavailable`, a failure rather than a refusal. A listing that does not hold the protocol's shape — a page whose `tools` is not an array of named tools with an object schema, or one that pages forever — ends as `listing_invalid`. A result whose `content` is not an array (or whose `isError` is not a boolean) ends as `result_malformed`. Both are failures, never read as an empty success. The server's own annotations (`readOnlyHint`, `destructiveHint`) are never used as permission.
 
 Each attempt appends records to `.ai-kit/state/external-mcp/executions.jsonl`, which is gitignored. A record holds identifiers, reason codes and digests. It never holds arguments, output or credentials.
 

@@ -10,6 +10,8 @@
 //   4. testing imports only from contracts.
 //   5. claude-code-adapter imports only from contracts.
 //   6. No package imports from a sibling's dist/.
+//   7. Only the external-mcp layer and the kit's MCP server import @modelcontextprotocol/*
+//      (ADR-0029). The rule lives in sdk-boundary.ts and is checked over the whole repo.
 //
 // EXCEPTION (PR3, ADR-0019 §4): `*.test.ts` files may additionally import
 // `@agentic-sdlc-kit/testing`. The runtime surface of every package keeps
@@ -23,6 +25,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { isSdkScannedFile, sdkImportViolations } from './sdk-boundary.js';
 
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
 
@@ -97,15 +100,21 @@ const PACKAGES: ReadonlyArray<Pkg> = [
 
 const SIBLING_PREFIX = '@agentic-sdlc-kit/';
 
-async function listTsFiles(dir: string): Promise<string[]> {
+const isTsFile = (name: string): boolean => name.endsWith('.ts') || name.endsWith('.tsx');
+
+async function listTsFiles(
+  dir: string,
+  accept: (name: string) => boolean = isTsFile,
+  skip: ReadonlySet<string> = new Set(['node_modules', 'dist']),
+): Promise<string[]> {
   const out: string[] = [];
   const entries = await fs.readdir(dir, { withFileTypes: true });
   for (const e of entries) {
-    if (e.name === 'node_modules' || e.name === 'dist') continue;
+    if (skip.has(e.name)) continue;
     const full = path.join(dir, e.name);
     if (e.isDirectory()) {
-      out.push(...(await listTsFiles(full)));
-    } else if (e.isFile() && (e.name.endsWith('.ts') || e.name.endsWith('.tsx'))) {
+      out.push(...(await listTsFiles(full, accept, skip)));
+    } else if (e.isFile() && accept(e.name)) {
       out.push(full);
     }
   }
@@ -156,7 +165,7 @@ async function checkPackage(pkg: Pkg): Promise<Violation[]> {
     const content = await fs.readFile(file, 'utf8');
     // Match import statements. Handles:
     //   import ... from "..."
-    //   import(...) (dynamic)
+    //   a dynamic import with a quoted specifier (dynamic)
     //   export ... from "..."
     const importRegex = /(?:import|export)(?:\s+[^;]*?\s+from|\s*\(\s*)\s*["']([^"']+)["']/g;
     let m: RegExpExecArray | null;
@@ -195,12 +204,38 @@ async function checkPackage(pkg: Pkg): Promise<Violation[]> {
   return violations;
 }
 
+/**
+ * The boundary is walked from the repo root, so a module file anywhere is scanned and a new
+ * top-level directory cannot escape the gate. Build outputs (node_modules, dist) and the git
+ * directory are skipped by name; neither is source. No per-directory list is maintained, so
+ * there is no list to drift out of the tree it claims to cover.
+ */
+const SDK_ROOT_SKIP = new Set(['node_modules', 'dist', '.git']);
+
+async function checkSdkBoundary(): Promise<Violation[]> {
+  const violations: Violation[] = [];
+  for (const file of await listTsFiles(ROOT, isSdkScannedFile, SDK_ROOT_SKIP)) {
+    const rel = path.relative(ROOT, file).split(path.sep).join('/');
+    const source = await fs.readFile(file, 'utf8');
+    for (const finding of sdkImportViolations(rel, source)) {
+      violations.push({
+        pkg: 'mcp-sdk',
+        file: rel,
+        importStatement: finding.specifier,
+        reason: finding.reason,
+      });
+    }
+  }
+  return violations;
+}
+
 async function main(): Promise<void> {
   let allViolations: Violation[] = [];
   for (const pkg of PACKAGES) {
     const v = await checkPackage(pkg);
     allViolations = allViolations.concat(v);
   }
+  allViolations = allViolations.concat(await checkSdkBoundary());
   if (allViolations.length === 0) {
     console.log('check-architecture: OK — all invariants hold');
     return;

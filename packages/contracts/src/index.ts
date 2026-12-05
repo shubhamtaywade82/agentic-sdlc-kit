@@ -70,3 +70,6 @@ export * from './execution/index.js';
 
 // Continuous improvement findings (deterministic scanners; no matched values):
 export * from './improvement/index.js';
+
+// Provider-neutral Code Intelligence contract (rails-flow-explorer and future analyzers):
+export * from './code-intelligence/index.js';

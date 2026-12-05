@@ -33,6 +33,7 @@ export * from './bench/index.js';
 export * from './measured-routing/index.js';
 export * from './execution/index.js';
 export * from './knowledge/export.js';
+export * from './code-intelligence/index.js';
 
 // Continuous improvement, Phase 1 (deterministic findings). Namespaced to avoid name clashes.
 export * as improvement from './improvement/index.js';

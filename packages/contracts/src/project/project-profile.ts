@@ -8,6 +8,7 @@
 // See docs/contracts/CONTRACTS.md §2 and ADR-0008.
 
 import { z } from 'zod';
+import { CodeIntelligenceConfigSchema } from '../code-intelligence/provider.js';
 import { StrengthSettingsSchema } from '../verification/strength.js';
 
 /**
@@ -64,6 +65,8 @@ export const ProjectProfileSchema = z
     // Engineering constitution policy (ADR-0023). required: true means a failed
     // or unavailable constitution must never be reported as passing.
     constitution: z.object({ required: z.boolean() }).strict().optional(),
+    // Optional Code Intelligence MCP integration (off/absent by default).
+    codeIntelligence: CodeIntelligenceConfigSchema.optional(),
   })
   .strict();
 

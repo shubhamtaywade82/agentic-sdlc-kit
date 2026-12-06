@@ -15,6 +15,8 @@ const delta = {
   baselineSuccessRate: 0.5,
   candidateSuccessRate: 0.7,
   successDelta: 0.2,
+  successDeltaLowerBound: 0.05,
+  successDeltaUpperBound: 0.35,
   costDeltaPct: 5,
   holdoutRuns: 10,
   reportDigest: 'a'.repeat(64),
@@ -35,7 +37,13 @@ describe('LearningLifecycleSchema: a validated state needs its evidence', () => 
   });
 
   it('rejects a graduated rule that carries a regressing delta', () => {
-    const regressing = { ...delta, successDelta: -0.1, candidateSuccessRate: 0.4 };
+    const regressing = {
+      ...delta,
+      successDelta: -0.1,
+      successDeltaLowerBound: -0.2,
+      successDeltaUpperBound: -0.02,
+      candidateSuccessRate: 0.4,
+    };
     expect(
       LearningLifecycleSchema.safeParse({
         state: 'graduated',
@@ -65,6 +73,11 @@ describe('LearningLifecycleSchema: a validated state needs its evidence', () => 
 describe('BenchDeltaSchema: the evidence is hold-out, sized, and digested', () => {
   it('rejects a delta measured on the tune split', () => {
     expect(BenchDeltaSchema.safeParse({ ...delta, split: 'tune' }).success).toBe(false);
+  });
+
+  it('rejects a point estimate that lies outside its own interval', () => {
+    expect(BenchDeltaSchema.safeParse({ ...delta, successDeltaLowerBound: 0.25 }).success).toBe(false);
+    expect(BenchDeltaSchema.safeParse({ ...delta, successDeltaUpperBound: 0.1 }).success).toBe(false);
   });
 
   it('rejects a delta with no scored runs or a malformed digest', () => {

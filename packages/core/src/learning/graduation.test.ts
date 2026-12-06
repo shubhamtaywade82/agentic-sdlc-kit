@@ -58,6 +58,14 @@ function improvingPair(): { baseline: BenchReport; candidate: BenchReport } {
   };
 }
 
+/** The same 20-point gain measured on 200 hold-out runs a side, enough for the interval to clear zero. */
+function largePair(): { baseline: BenchReport; candidate: BenchReport } {
+  return {
+    baseline: reportOf(rate(100, 100, 1000)),
+    candidate: reportOf(rate(140, 60, 1050)),
+  };
+}
+
 function deltaOf(baseline: BenchReport, candidate: BenchReport, minHoldoutRuns = 10): BenchDelta {
   const result = benchDeltaFromReports({
     baseline,
@@ -74,6 +82,7 @@ function syntheticDelta(
   successDelta: number,
   costDeltaPct = 0,
   evaluatedAt = EVALUATED_AT,
+  halfWidth = 0.05,
 ): BenchDelta {
   return {
     suiteName: 'fixture-suite',
@@ -82,6 +91,8 @@ function syntheticDelta(
     baselineSuccessRate: 0.5,
     candidateSuccessRate: 0.5 + successDelta,
     successDelta,
+    successDeltaLowerBound: successDelta - halfWidth,
+    successDeltaUpperBound: successDelta + halfWidth,
     costDeltaPct,
     holdoutRuns: 10,
     reportDigest: 'a'.repeat(64),
@@ -138,6 +149,16 @@ describe('benchDeltaFromReports: the evidence a graduation rests on', () => {
     expect(delta.costDeltaPct).toBeCloseTo(5);
     expect(delta.holdoutRuns).toBe(10);
     expect(delta.reportDigest).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('reports a 95% interval, so a gain on few runs reads as noise and a gain on many does not', () => {
+    const small = deltaOf(improvingPair().baseline, improvingPair().candidate);
+    const pair = largePair();
+    const large = deltaOf(pair.baseline, pair.candidate);
+    expect(small.successDeltaLowerBound).toBeLessThan(0);
+    expect(large.successDeltaLowerBound).toBeGreaterThan(0);
+    expect(large.successDeltaLowerBound).toBeLessThanOrEqual(large.successDelta);
+    expect(large.successDelta).toBeLessThanOrEqual(large.successDeltaUpperBound);
   });
 
   it('ignores tune-split runs, which found the candidate and so cannot validate it', () => {
@@ -217,7 +238,7 @@ describe('benchDeltaFromReports: the evidence a graduation rests on', () => {
 
 describe('applyBenchDelta: a candidate graduates only on a delta that clears the policy', () => {
   it('graduates on a clearing delta, records the evidence, and stops the candidate expiry', () => {
-    const { baseline, candidate: cand } = improvingPair();
+    const { baseline, candidate: cand } = largePair();
     const result = expectOk(applyBenchDelta(candidate(), deltaOf(baseline, cand), POLICY));
     expect(result.transition).toEqual({ from: 'candidate', to: 'graduated', reason: 'graduated' });
     expect(result.entry.lifecycle?.state).toBe('graduated');
@@ -226,8 +247,24 @@ describe('applyBenchDelta: a candidate graduates only on a delta that clears the
     expect(result.entry.expiresAt).toBeUndefined();
   });
 
-  it('admits a tie under the default policy: a non-negative delta graduates', () => {
+  it('refuses a tie under the default policy: its interval reaches below zero', () => {
     const result = expectOk(applyBenchDelta(candidate(), syntheticDelta(0), POLICY));
+    expect(result.transition).toEqual({
+      from: 'candidate',
+      to: 'candidate',
+      reason: 'delta_not_significant',
+    });
+  });
+
+  it('keeps a positive delta whose interval reaches below the minimum as a candidate', () => {
+    const noisy = syntheticDelta(0.05, 0, EVALUATED_AT, 0.1);
+    const result = expectOk(applyBenchDelta(candidate(), noisy, POLICY));
+    expect(result.transition.reason).toBe('delta_not_significant');
+    expect(result.entry.lifecycle?.state).toBe('candidate');
+  });
+
+  it('graduates a positive delta whose whole interval clears the minimum', () => {
+    const result = expectOk(applyBenchDelta(candidate(), syntheticDelta(0.2), POLICY));
     expect(result.transition.to).toBe('graduated');
   });
 
@@ -285,6 +322,17 @@ describe('applyBenchDelta: a graduated rule is re-judged, and retired after sust
     const result = expectOk(applyBenchDelta(suspectEntry(1), syntheticDelta(0.1), POLICY));
     expect(result.transition).toEqual({ from: 'suspect', to: 'graduated', reason: 'recovered' });
     expect(result.entry.lifecycle?.consecutiveRegressions).toBe(0);
+  });
+
+  it('keeps a suspect rule suspect when its recovery is not significant, and leaves its count alone', () => {
+    const noisy = syntheticDelta(0.05, 0, EVALUATED_AT, 0.1);
+    const result = expectOk(applyBenchDelta(suspectEntry(1), noisy, POLICY));
+    expect(result.transition).toEqual({
+      from: 'suspect',
+      to: 'suspect',
+      reason: 'recovery_not_significant',
+    });
+    expect(result.entry.lifecycle?.consecutiveRegressions).toBe(1);
   });
 
   it('a graduated rule that still holds stays graduated and takes the newer evidence', () => {

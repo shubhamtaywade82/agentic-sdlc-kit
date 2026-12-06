@@ -26,6 +26,8 @@ const DELTA = BenchDeltaSchema.parse({
   baselineSuccessRate: 0.5,
   candidateSuccessRate: 0.7,
   successDelta: 0.2,
+  successDeltaLowerBound: 0.05,
+  successDeltaUpperBound: 0.35,
   costDeltaPct: 1.5,
   holdoutRuns: 12,
   reportDigest: 'c'.repeat(64),
@@ -67,7 +69,9 @@ describe('kit memory --engineering', () => {
     expect((await memoryCommand.run(c)).exitCode).toBe(0);
     const text = c.out.join('');
     expect(text).toContain('[SEMANTIC] ARCH-G-001 (project) - state: graduated');
-    expect(text).toContain('tooling-suite@1.0.0 hold-out 0.500 -> 0.700 (delta +0.200), 12 runs, cost +1.5%');
+    expect(text).toContain(
+      'tooling-suite@1.0.0 hold-out 0.500 -> 0.700 (delta +0.200, 95% CI [+0.050, +0.350]), 12 runs, cost +1.5%',
+    );
     expect(text).toContain('report sha256:cccccccccccc');
   });
 
@@ -80,12 +84,18 @@ describe('kit memory --engineering', () => {
   });
 
   it('shows a suspect entry with its consecutive regression count', async () => {
-    const regressing = BenchDeltaSchema.parse({ ...DELTA, successDelta: -0.1, candidateSuccessRate: 0.4 });
+    const regressing = BenchDeltaSchema.parse({
+      ...DELTA,
+      successDelta: -0.1,
+      successDeltaLowerBound: -0.2,
+      successDeltaUpperBound: -0.02,
+      candidateSuccessRate: 0.4,
+    });
     const root = await seed([entry('ARCH-S-001', { lifecycle: { state: 'suspect', consecutiveRegressions: 1, delta: regressing } })]);
     const c = makeCtx(['--engineering'], root);
     await memoryCommand.run(c);
     expect(c.out.join('')).toContain('state: suspect, regressions 1');
-    expect(c.out.join('')).toContain('(delta -0.100)');
+    expect(c.out.join('')).toContain('(delta -0.100, 95% CI [-0.200, -0.020])');
   });
 
   it('filters by the query against title and content', async () => {

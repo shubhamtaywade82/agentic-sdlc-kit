@@ -40,7 +40,8 @@ A retired rule re-enters only as a new candidate.
 A `BenchDelta` is the hold-out success rate of a candidate report minus that of a baseline report of
 the same suite name and version. Tune runs never enter it. Infrastructure errors are excluded, as the
 bench already excludes them. The delta also records the percent change of the median run duration, and
-the SHA-256 of the canonical candidate report.
+the 95% interval on the success change (Newcombe's method over two Wilson intervals), and the SHA-256 of
+the canonical candidate report. Graduation reads the interval's lower bound, not the point estimate.
 
 `benchDeltaFromReports` refuses rather than guesses: a suite or version mismatch, a side with no scored
 hold-out run, fewer scored runs than `minHoldoutRuns`, or a baseline with no measurable duration. A
@@ -50,7 +51,7 @@ missing measure is never read as zero.
 
 | Field | Default | Source |
 |---|---|---|
-| `minDelta` | 0 | issue #47: a non-negative delta graduates, so a tie graduates |
+| `minDelta` | 0 | issue #47, applied to the interval's lower bound: a tie whose interval reaches below zero does not graduate |
 | `maxCostDeltaPct` | 10 | issue #47 |
 | `retireAfterRegressions` | 2 | proposed: the first regression is a grace period |
 | `minHoldoutRuns` | 10 | **proposed here, not in the issue; needs review** |
@@ -84,9 +85,12 @@ evidence leaves a rule unvalidated, and it does not leave it validated.
 
 ## Known limits (not solved by this ADR)
 
-- **Noise.** A point delta on about ten runs is noisy, and `minDelta: 0` admits ties. The bench reports
-  Wilson intervals per summary, but the delta does not difference them. Requiring the lower bound of the
-  delta's interval, or a larger hold-out, is the next tightening.
+- **Sample size is the binding constraint.** A 20-point gain on 10 runs per side does not graduate: its
+  interval reaches below zero. The fixtures show that 200 runs per side clear it. `minHoldoutRuns: 10` is
+  too low to graduate a real improvement, and needs review together with the suite size from #46.
+- **Regression is judged on the point estimate.** A noisy dip moves a graduated rule to `suspect`. That errs
+  toward retiring a rule, the safe direction, but it is not symmetric with graduation, which needs the
+  interval. Recovery from `suspect` does need the interval.
 - **Cost is wall-clock.** The bench records no token counts, so `maxCostDeltaPct` is a duration proxy.
 - **Transitions are journaled on one repository-wide chain, `engineering-memory`.** The store is written
   first, then the transition is appended to the hash-chained journal. If the append fails, the command

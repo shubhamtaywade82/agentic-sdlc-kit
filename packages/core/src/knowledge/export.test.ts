@@ -20,6 +20,8 @@ const DELTA = BenchDeltaSchema.parse({
   baselineSuccessRate: 0.5,
   candidateSuccessRate: 0.7,
   successDelta: 0.2,
+  successDeltaLowerBound: 0.15,
+  successDeltaUpperBound: 0.25,
   costDeltaPct: 1,
   holdoutRuns: 12,
   reportDigest: 'a'.repeat(64),
@@ -58,7 +60,13 @@ describe('the export manifest', () => {
   });
 
   it('keeps every non-graduated state local, even one that carries a delta', () => {
-    const regressing = { ...DELTA, successDelta: -0.1, candidateSuccessRate: 0.4 };
+    const regressing = {
+      ...DELTA,
+      successDelta: -0.1,
+      successDeltaLowerBound: -0.15,
+      successDeltaUpperBound: -0.05,
+      candidateSuccessRate: 0.4,
+    };
     const m = buildExportManifest(
       [
         entry('ARCH-CAND-001', { lifecycle: { state: 'candidate', consecutiveRegressions: 0, delta: DELTA } }),

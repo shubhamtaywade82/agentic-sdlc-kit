@@ -85,6 +85,7 @@ function evidencePayload(evidence: BenchDelta | undefined): Record<string, unkno
   if (evidence === undefined) return {};
   return {
     successDelta: evidence.successDelta,
+    successDeltaLowerBound: evidence.successDeltaLowerBound,
     costDeltaPct: evidence.costDeltaPct,
     reportDigest: evidence.reportDigest,
   };

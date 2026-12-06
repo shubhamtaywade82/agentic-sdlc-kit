@@ -59,6 +59,8 @@ function withoutCandidateExpiry(entry: EngineeringMemoryEntry): EngineeringMemor
 /** The first blocker to graduation, or undefined when the delta clears the policy. */
 function graduationBlocker(delta: BenchDelta, policy: GraduationPolicy): string | undefined {
   if (delta.successDelta < policy.minDelta) return 'delta_below_minimum';
+  // A point estimate above the bar is not enough: its interval must not reach below it (ADR-0030).
+  if (delta.successDeltaLowerBound < policy.minDelta) return 'delta_not_significant';
   if (delta.costDeltaPct > policy.maxCostDeltaPct) return 'cost_over_budget';
   return undefined;
 }
@@ -88,6 +90,10 @@ function reconsiderValidated(
   policy: GraduationPolicy,
 ): GateResult {
   if (delta.successDelta >= 0) {
+    if (state === 'suspect' && delta.successDeltaLowerBound < policy.minDelta) {
+      // Recovery is graduation again, so it clears the same significance bar (ADR-0030).
+      return moveTo(entry, { ...lifecycleOf(entry), delta }, 'recovery_not_significant');
+    }
     const reason = state === 'suspect' ? 'recovered' : 'still_validated';
     return moveTo(
       entry,

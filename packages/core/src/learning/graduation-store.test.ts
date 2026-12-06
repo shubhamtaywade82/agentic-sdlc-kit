@@ -23,6 +23,8 @@ const deltaOf = (successDelta: number): BenchDelta =>
     baselineSuccessRate: 0.5,
     candidateSuccessRate: 0.5 + successDelta,
     successDelta,
+    successDeltaLowerBound: successDelta - 0.05,
+    successDeltaUpperBound: successDelta + 0.05,
     costDeltaPct: 1,
     holdoutRuns: 12,
     reportDigest: 'b'.repeat(64),

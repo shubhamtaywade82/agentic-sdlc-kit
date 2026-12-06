@@ -173,8 +173,8 @@ describe('kit learning', () => {
 describe('kit learning graduate', () => {
   it('applies the hold-out delta of two reports to a candidate, and stores the lifecycle', async () => {
     await seedCandidate('ARCH-G-001');
-    const base = await writeReport('baseline', benchReport(4, 6));
-    const cand = await writeReport('candidate', benchReport(8, 2));
+    const base = await writeReport('baseline', benchReport(100, 100));
+    const cand = await writeReport('candidate', benchReport(140, 60));
     const c = ctx(['graduate', '--entry', 'ARCH-G-001', '--baseline', base, '--candidate', cand], root);
     expect((await learningCommand.run(c)).exitCode).toBe(0);
     expect(c.out.join('')).toContain('ARCH-G-001: candidate -> graduated (graduated)');

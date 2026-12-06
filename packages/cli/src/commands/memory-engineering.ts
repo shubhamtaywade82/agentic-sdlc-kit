@@ -16,7 +16,8 @@ function evidenceLine(entry: EngineeringMemoryEntry): string {
   return (
     `    evidence: ${delta.suiteName}@${delta.suiteVersion} hold-out ` +
     `${delta.baselineSuccessRate.toFixed(3)} -> ${delta.candidateSuccessRate.toFixed(3)} ` +
-    `(delta ${signed(delta.successDelta, 3)}), ${delta.holdoutRuns} runs, ` +
+    `(delta ${signed(delta.successDelta, 3)}, 95% CI [${signed(delta.successDeltaLowerBound, 3)}, ` +
+    `${signed(delta.successDeltaUpperBound, 3)}]), ${delta.holdoutRuns} runs, ` +
     `cost ${signed(delta.costDeltaPct, 1)}%, evaluated ${delta.evaluatedAt}, ` +
     `report sha256:${delta.reportDigest.slice(0, 12)}`
   );

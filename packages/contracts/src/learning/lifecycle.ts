@@ -25,6 +25,10 @@ export const BenchDeltaSchema = z
     candidateSuccessRate: z.number().min(0).max(1),
     /** candidateSuccessRate minus baselineSuccessRate. */
     successDelta: z.number().min(-1).max(1),
+    /** Lower bound of the 95% interval on successDelta (Newcombe over two Wilson intervals). Graduation needs it to clear the policy. */
+    successDeltaLowerBound: z.number().min(-1).max(1),
+    /** Upper bound of the same interval. */
+    successDeltaUpperBound: z.number().min(-1).max(1),
     /** Percent change of the median run duration. Wall-clock is the only cost the bench records today. */
     costDeltaPct: z.number(),
     /** Scored hold-out runs behind the candidate's rate (infrastructure errors excluded). */
@@ -33,7 +37,16 @@ export const BenchDeltaSchema = z
     reportDigest: z.string().regex(/^[a-f0-9]{64}$/),
     evaluatedAt: z.string().datetime(),
   })
-  .strict();
+  .strict()
+  .superRefine((d, ctx) => {
+    if (d.successDeltaLowerBound > d.successDelta || d.successDelta > d.successDeltaUpperBound) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'the success delta must lie inside its own interval',
+        path: ['successDelta'],
+      });
+    }
+  });
 export type BenchDelta = z.infer<typeof BenchDeltaSchema>;
 
 export const LearningLifecycleSchema = z
@@ -65,7 +78,10 @@ export type LearningLifecycle = z.infer<typeof LearningLifecycleSchema>;
 /** Thresholds for graduating and retiring a rule (ADR-0030). Each field is validated on construction. */
 export const GraduationPolicySchema = z
   .object({
-    /** Smallest acceptable success-rate delta. Zero admits a tie, so a non-negative delta graduates. */
+    /**
+     * Smallest acceptable lower bound of the success-delta interval. Zero requires the interval to exclude
+     * a regression, so a tie whose interval reaches below zero does not graduate.
+     */
     minDelta: z.number().min(0).max(1),
     /** Largest acceptable percent increase of the median run duration at graduation. */
     maxCostDeltaPct: z.number().min(0),

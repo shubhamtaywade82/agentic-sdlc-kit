@@ -46,6 +46,10 @@ jobs:
 
       - name: Validate .nemesis/ci-agent.yml via standalone Action (CI-006)
         uses: shubhamtaywade82/ci-agent/action@f8ef6030b93623363670782a48f4b05a4c9830dd
+        env:
+          # The pinned action passes this to the core only through its own env object, and the core's
+          # validate short-circuit reads process.env. Setting it here makes validate return before routing.
+          CI_AGENT_VALIDATE_ONLY: "1"
         with:
           mode: validate
           config: .nemesis/ci-agent.yml

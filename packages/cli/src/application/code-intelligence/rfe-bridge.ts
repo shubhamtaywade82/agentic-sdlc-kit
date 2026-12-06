@@ -23,7 +23,9 @@ import { callExternalTool } from '../external-mcp/index.js';
 
 /**
  * The rfe_* tools granted under repository.read. rfe_refresh_graph is absent on purpose: it
- * rewrites the graph index, so a read grant would authorize a mutation. The kit never calls it.
+ * rewrites the graph index, so a read grant would authorize a mutation. Through this broker,
+ * RailsFlowExplorerProvider.refreshIndex therefore fails closed as not_granted. Grant the tool
+ * under a mutating capability, on a deliberately configured server, to make it reachable.
  */
 export const RFE_READ_ONLY_TOOLS = [
   'rfe_list_repositories',

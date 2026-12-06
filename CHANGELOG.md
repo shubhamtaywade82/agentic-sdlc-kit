@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.13.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.12.0...v1.13.0) (2026-12-06)
+
+
+### Features
+
+* **bench:** optional runner setup and grader overlay ([#46](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/46)) ([9047f93](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9047f9308f056aafc987a052b24ad05111d3b364))
+* **cli:** user-level MCP registry, gateway, code-intelligence tools and kit rails ([025da83](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/025da834b65909f29a188bfac26f3cde9f1ede3a))
+* **contracts:** provider-neutral code intelligence and gateway tool contracts ([3b0c27e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3b0c27e0fa521fc94fc027355d702b585eaeafba))
+* **core:** map RFE responses to the provider contract and persist codeIntelligence ([692aaa0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/692aaa07fd232a1a8fc284e37c2c2e6f660e04d6))
+* graduation threshold, measured-routing rules, telemetry observations, local knowledge bundles ([f570efd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f570efdb60397053f33bc32b543df9a4837855fd))
+
+
+### Bug Fixes
+
+* **cli:** report a provider refusal as a refusal, and caveat static caller answers ([2d0e242](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2d0e242785afad732290fbfe129ca127b91d54e1))
+* **core:** analyse changed Rails classes under their own names ([ae09326](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ae0932645effdb1cfaa018bee3c6d1e09b4a2766))
+* **core:** anchor symbol impact to the symbol's own name ([92caf3e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/92caf3e0e46bb94d4d8601204ad50c9e7adcc03f))
+
 ## [1.12.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.11.0...v1.12.0) (2026-12-06)
 
 

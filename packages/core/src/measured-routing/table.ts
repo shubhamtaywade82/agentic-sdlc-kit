@@ -4,9 +4,13 @@
 // refines the static M12 policy's default with it. The rules, in order:
 //   1. An explicitly requested model always wins. Measured evidence never overrides it.
 //   2. A cell with fewer than `minSamples` observations never drives a choice. It is reported only.
-//   3. `suggest-only` (the default) keeps the policy's default model and reports what the table
+//   3. A candidate must fit the cost ceiling. The winner has the highest lower bound on success.
+//   4. `suggest-only` (the default) keeps the policy's default model and reports what the table
 //      would choose. Only `measured` changes the model.
-//   4. A candidate must fit the cost ceiling. The winner has the highest lower bound on success.
+//   5. `measured` never moves off the policy default unless the default's evidence can be compared:
+//      with no evidence for the default, the default is kept (see chooseMeasured).
+//   6. With a cost ceiling and no model that has evidence within it, no model is named (model: null).
+//      Without a ceiling, the policy default stands when there is no evidence at all.
 
 import type { MeasuredRoutingObservation } from '@agentic-sdlc-kit/contracts';
 import { wilson95 } from '../bench/score.js';
@@ -71,7 +75,8 @@ export interface MeasuredRoutingRequest {
 }
 
 export interface MeasuredRoutingChoice {
-  readonly model: string;
+  // null when no model may be named: a cost ceiling is set and no model with evidence fits it.
+  readonly model: string | null;
   readonly reason: string;
   // The cell the table would choose. Shown in suggest-only mode, and whenever it was chosen.
   readonly suggestion: Cell | null;
@@ -85,6 +90,61 @@ function eligibleCells(cells: readonly Cell[], req: MeasuredRoutingRequest): Cel
     .sort((a, b) => b.interval95.low - a.interval95.low || a.model.localeCompare(b.model));
 }
 
+/** No cell has evidence. Without a budget the policy default stands; with one, nothing proves a fit. */
+function noEvidence(req: MeasuredRoutingRequest): MeasuredRoutingChoice {
+  const minSamples = req.minSamples ?? DEFAULT_MIN_SAMPLES;
+  if (req.costCeilingUnits === undefined) {
+    return {
+      model: req.policyDefaultModel,
+      reason: `no cell has ${minSamples}+ observations; keeping the policy default`,
+      suggestion: null,
+    };
+  }
+  return {
+    model: null,
+    reason: `no model has ${minSamples}+ observations within the cost ceiling of ${req.costCeilingUnits}; refusing to name a model`,
+    suggestion: null,
+  };
+}
+
+/**
+ * Measured mode (rule 5). The policy default keeps its place unless the table can compare against it:
+ * - default has evidence within budget: the best cell has the highest lower bound, so it can never
+ *   sit below the default's, and a cheaper model is chosen only when its interval is not worse;
+ * - default has evidence that exceeds the budget: it cannot run, so the best model within budget is chosen;
+ * - default has no evidence: nothing can be compared, so the default is kept.
+ */
+function chooseMeasured(
+  cells: readonly Cell[],
+  req: MeasuredRoutingRequest,
+  eligible: readonly Cell[],
+  best: Cell,
+): MeasuredRoutingChoice {
+  const minSamples = req.minSamples ?? DEFAULT_MIN_SAMPLES;
+  if (eligible.some((c) => c.model === req.policyDefaultModel)) {
+    return {
+      model: best.model,
+      reason: `measured: ${best.model} (${best.effort}) has the highest lower bound on success`,
+      suggestion: best,
+    };
+  }
+  const defaultOverBudget = cells.some(
+    (c) => c.taskType === req.taskType && c.model === req.policyDefaultModel && c.n >= minSamples,
+  );
+  if (defaultOverBudget) {
+    return {
+      model: best.model,
+      reason: `measured: the policy default ${req.policyDefaultModel} exceeds the cost ceiling; ${best.model} (${best.effort}) is the best model within it`,
+      suggestion: best,
+    };
+  }
+  return {
+    model: req.policyDefaultModel,
+    reason: `measured: ${req.policyDefaultModel} has no evidence to compare ${best.model} against; keeping the policy default`,
+    suggestion: best,
+  };
+}
+
 export function chooseModel(cells: readonly Cell[], req: MeasuredRoutingRequest): MeasuredRoutingChoice {
   if (req.requestedModel !== undefined) {
     return {
@@ -93,15 +153,9 @@ export function chooseModel(cells: readonly Cell[], req: MeasuredRoutingRequest)
       suggestion: null,
     };
   }
-  const minSamples = req.minSamples ?? DEFAULT_MIN_SAMPLES;
-  const best = eligibleCells(cells, req)[0] ?? null;
-  if (best === null) {
-    return {
-      model: req.policyDefaultModel,
-      reason: `no cell has ${minSamples}+ observations within budget; keeping the policy default`,
-      suggestion: null,
-    };
-  }
+  const eligible = eligibleCells(cells, req);
+  const best = eligible[0];
+  if (best === undefined) return noEvidence(req);
   if (req.mode === 'suggest-only') {
     return {
       model: req.policyDefaultModel,
@@ -109,9 +163,5 @@ export function chooseModel(cells: readonly Cell[], req: MeasuredRoutingRequest)
       suggestion: best,
     };
   }
-  return {
-    model: best.model,
-    reason: `measured: ${best.model} (${best.effort}) has the highest lower bound on success`,
-    suggestion: best,
-  };
+  return chooseMeasured(cells, req, eligible, best);
 }

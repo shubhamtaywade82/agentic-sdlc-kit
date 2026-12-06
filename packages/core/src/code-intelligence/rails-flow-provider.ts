@@ -28,6 +28,8 @@ import {
   type RfeEvidenceItem,
   type RfeNodeItem,
   type RfeRepoItem,
+  mergeNodeLists,
+  railsClassAnchors,
 } from './rails-flow-mapping.js';
 
 interface RfeHealth {
@@ -71,6 +73,25 @@ export interface RailsFlowProviderOptions {
 /** The class name a node id names, when the node is a class; undefined for files and routes. */
 function anchorQueryFor(symbolId: string): string | undefined {
   return /^(model|service|controller|job):(.+)$/.exec(symbolId)?.[2];
+}
+
+/** One changed-impact answer from several: the first report's snapshot, every relationship from all. */
+function mergeChangedImpact(reports: readonly RfeChangedImpactPayload[]): RfeChangedImpactPayload {
+  const [first] = reports;
+  if (first === undefined) throw new Error('no changed-impact report to merge');
+  const from = (pick: (r: RfeChangedImpactPayload) => RfeNodeItem[]): RfeNodeItem[] =>
+    mergeNodeLists(reports.map(pick));
+  return {
+    repository: first.repository,
+    revision: first.revision,
+    changedFiles: first.changedFiles,
+    matchedSymbols: from((r) => r.matchedSymbols),
+    directCallers: from((r) => r.directCallers),
+    transitiveCallers: from((r) => r.transitiveCallers),
+    dataDependents: from((r) => r.dataDependents ?? []),
+    relatedTests: from((r) => r.relatedTests),
+    unverifiedNotes: [...new Set(reports.flatMap((r) => r.unverifiedNotes))],
+  };
 }
 
 export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
@@ -210,11 +231,20 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
     query: string,
     changedFiles: string[],
   ): Promise<TypedImpactAnalysis> {
-    const raw = await this.caller.call<RfeChangedImpactPayload>('rfe_get_changed_impact', {
-      repoId,
-      query,
-      files: changedFiles,
-    });
+    // Callers depend on the query that scopes the analysis, so each changed class is analysed under its
+    // own name, and the feature query adds its context. The answers are merged, keeping every node once.
+    const queries = [...new Set([...railsClassAnchors(changedFiles), query])];
+    const reports: RfeChangedImpactPayload[] = [];
+    for (const q of queries) {
+      reports.push(
+        await this.caller.call<RfeChangedImpactPayload>('rfe_get_changed_impact', {
+          repoId,
+          query: q,
+          files: changedFiles,
+        }),
+      );
+    }
+    const raw = mergeChangedImpact(reports);
     return TypedImpactAnalysisSchema.parse({
       provenance: this.provenance(raw.repository, raw.revision),
       changedFiles: raw.changedFiles,

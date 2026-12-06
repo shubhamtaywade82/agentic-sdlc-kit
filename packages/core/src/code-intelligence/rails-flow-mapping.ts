@@ -114,3 +114,30 @@ export function toEvidence(item: RfeEvidenceItem): CodeEvidence {
     description: item.description,
   };
 }
+
+const RAILS_CLASS_FILE = /^app\/(models|services|controllers|jobs|policies|mailers)\/(.+)\.rb$/;
+
+/** Rails names a file's class after its path: app/services/billing/invoice_service.rb is Billing::InvoiceService. */
+export function railsClassAnchors(files: readonly string[]): string[] {
+  const names = files.flatMap((file) => {
+    const match = RAILS_CLASS_FILE.exec(file.replace(/\\/g, '/'));
+    if (!match?.[2]) return [];
+    return [match[2].split('/').map(camelSegment).join('::')];
+  });
+  return [...new Set(names)];
+}
+
+function camelSegment(segment: string): string {
+  return segment
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('');
+}
+
+/** The union of several changed-impact answers, one per query, keeping each node once. */
+export function mergeNodeLists(lists: readonly RfeNodeItem[][]): RfeNodeItem[] {
+  const seen = new Map<string, RfeNodeItem>();
+  for (const list of lists)
+    for (const node of list) if (!seen.has(node.id)) seen.set(node.id, node);
+  return [...seen.values()];
+}

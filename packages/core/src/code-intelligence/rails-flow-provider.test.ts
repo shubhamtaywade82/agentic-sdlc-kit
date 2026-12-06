@@ -186,4 +186,64 @@ describe('RailsFlowExplorerProvider mapping of rfe_* payloads', () => {
       { repoId: 'repo-1', query: 'Expense', focusNodeId: 'model:Expense' },
     ]);
   });
+
+  it('analyses each changed Rails class under its own name, and merges the answers', async () => {
+    const answers: Record<string, unknown> = {
+      Expense: {
+        repository,
+        revision,
+        changedFiles: ['app/models/expense.rb'],
+        matchedSymbols: [{ id: 'model:Expense', kind: 'model', label: 'Expense' }],
+        directCallers: [
+          {
+            id: 'service:SettlementPaymentService',
+            kind: 'service',
+            label: 'SettlementPaymentService',
+          },
+        ],
+        transitiveCallers: [],
+        dataDependents: [],
+        relatedTests: [],
+        unverifiedNotes: ['dynamic dispatch'],
+      },
+      expense: {
+        repository,
+        revision,
+        changedFiles: ['app/models/expense.rb'],
+        matchedSymbols: [{ id: 'model:Expense', kind: 'model', label: 'Expense' }],
+        directCallers: [],
+        transitiveCallers: [],
+        dataDependents: [],
+        relatedTests: [
+          {
+            id: 'test:test/services/settlement_payment_service_test.rb',
+            kind: 'test',
+            label: 'settlement',
+            file: 'test/services/settlement_payment_service_test.rb',
+          },
+        ],
+        unverifiedNotes: ['dynamic dispatch'],
+      },
+    };
+    const calls: string[] = [];
+    const caller: CodeIntelligenceToolCaller = {
+      async call<T>(tool: string, args: Record<string, unknown>): Promise<T> {
+        calls.push(String(args.query));
+        return answers[String(args.query)] as T;
+      },
+    };
+    const analysis = await new RailsFlowExplorerProvider({ caller }).analyzeImpact(
+      'repo-1',
+      'expense',
+      ['app/models/expense.rb'],
+    );
+    expect(calls.sort()).toEqual(['Expense', 'expense']);
+    expect(analysis.invocationCallers.direct.map((c) => c.id)).toEqual([
+      'service:SettlementPaymentService',
+    ]);
+    expect(analysis.relatedTests.map((t) => t.file)).toEqual([
+      'test/services/settlement_payment_service_test.rb',
+    ]);
+    expect(analysis.unverifiedRisks.filter((r) => r === 'dynamic dispatch')).toHaveLength(1);
+  });
 });

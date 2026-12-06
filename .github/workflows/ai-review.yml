@@ -114,13 +114,13 @@ jobs:
       - name: Setup Node 22
         if: steps.creds.outputs.has_key == 'true'
         # Pin: actions/setup-node@v4 → SHA at tag v4.1.0.
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
 
       - name: Run standalone CI Agent advisory review (CI-006)
         if: steps.creds.outputs.has_key == 'true'
-        uses: shubhamtaywade82/ci-agent/action@e6892ef8a0e8d85b72d3606c64b7e3774b5120be
+        uses: shubhamtaywade82/ci-agent/action@ee3bb371afce92d594f0992cada6dd7eb092eedc
         with:
           mode: review
           config: .nemesis/ci-agent.yml

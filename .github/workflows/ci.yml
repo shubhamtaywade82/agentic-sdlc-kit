@@ -49,7 +49,7 @@ jobs:
 
       - name: Setup Node ${{ matrix.node }}
         # Pin: actions/setup-node@v4 → SHA at tag v4.1.0.
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
@@ -116,7 +116,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
 
@@ -145,7 +145,7 @@ jobs:
           version: 12.21.0
 
       - name: Setup Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
           cache: pnpm
@@ -178,7 +178,7 @@ jobs:
           version: 12.21.0
 
       - name: Setup Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
           cache: pnpm
@@ -193,7 +193,7 @@ jobs:
 
       - name: Setup Ruby and install gems
         # Pin: ruby/setup-ruby@v1 → SHA at tag v1.222.0.
-        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f
+        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4
         with:
           ruby-version: '3.3'
           bundler-cache: true
@@ -221,7 +221,7 @@ jobs:
           version: 12.21.0
 
       - name: Setup Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
           cache: pnpm
@@ -236,7 +236,7 @@ jobs:
 
       - name: Setup Ruby and install gems
         # Pin: ruby/setup-ruby@v1 → SHA at tag v1.222.0.
-        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f
+        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4
         with:
           ruby-version: '3.3'
           bundler-cache: true
@@ -270,7 +270,7 @@ jobs:
           version: 12.21.0
 
       - name: Setup Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
           cache: pnpm
@@ -316,7 +316,7 @@ jobs:
 
       - name: Setup Node 22
         if: steps.gate.outputs.enabled == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
           cache: pnpm

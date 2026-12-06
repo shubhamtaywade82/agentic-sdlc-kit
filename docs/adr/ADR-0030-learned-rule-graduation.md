@@ -1,0 +1,99 @@
+# ADR-0030: Learned rules graduate only on a hold-out bench delta, and retire on sustained regression
+
+Status: Proposed
+Date: 2026-12-06
+Related ADRs: ADR-0025 (memory candidates), ADR-0027 (cross-repository sharing, consumes graduated rules)
+Related issues: #46 (benchmark suite, the source of deltas), #47 (this decision), #50 (sharing)
+
+## Context
+
+ADR-0025 makes a distilled candidate evidence, not a rule. A candidate expires after 30 days unless
+reviewed, and only a reviewed Git change activates it. Nothing measures whether a candidate helps the
+agents that would apply it, so a rule that merely recurred can become policy with no evidence it works.
+
+Issue #47 asks for three things: a candidate graduates only on measured evidence, a graduated rule that
+starts regressing is retired, and an unmeasured candidate cannot pile up indefinitely. The measurement
+comes from the bench (`kit bench run`), which already keeps hold-out runs apart from tune runs.
+
+## Decision
+
+### Lifecycle
+
+| From | Event | To | Reason |
+|---|---|---|---|
+| candidate | delta clears policy | graduated | `graduated` |
+| candidate | delta below minimum | candidate | `delta_below_minimum` (evaluation recorded) |
+| candidate | delta over cost budget | candidate | `cost_over_budget` (evaluation recorded) |
+| candidate | TTL passed, never evaluated | retired | `expired_unevaluated` |
+| graduated | delta, success change < 0 | suspect | `regressed` |
+| graduated | delta, success change >= 0 | graduated | `still_validated` |
+| suspect | delta, success change < 0, count reaches N | retired | `retired_after_regressions` |
+| suspect | delta, success change < 0, count below N | suspect | `regressed_again` |
+| suspect | delta, success change >= 0 | graduated | `recovered` |
+| retired | any | refused | `retired_is_terminal` |
+
+`N` is `retireAfterRegressions`, at least 2 so that every rule passes through a suspect grace period.
+A retired rule re-enters only as a new candidate.
+
+### Evidence
+
+A `BenchDelta` is the hold-out success rate of a candidate report minus that of a baseline report of
+the same suite name and version. Tune runs never enter it. Infrastructure errors are excluded, as the
+bench already excludes them. The delta also records the percent change of the median run duration, and
+the SHA-256 of the canonical candidate report.
+
+`benchDeltaFromReports` refuses rather than guesses: a suite or version mismatch, a side with no scored
+hold-out run, fewer scored runs than `minHoldoutRuns`, or a baseline with no measurable duration. A
+missing measure is never read as zero.
+
+### Policy defaults
+
+| Field | Default | Source |
+|---|---|---|
+| `minDelta` | 0 | issue #47: a non-negative delta graduates, so a tie graduates |
+| `maxCostDeltaPct` | 10 | issue #47 |
+| `retireAfterRegressions` | 2 | proposed: the first regression is a grace period |
+| `minHoldoutRuns` | 10 | **proposed here, not in the issue; needs review** |
+
+The candidate TTL stays 30 days, set at distillation (ADR-0025). Graduation clears the candidate expiry
+and stamps `lastValidatedAt` with the evaluation time.
+
+### Fail-closed by construction
+
+1. `applyBenchDelta` is the only function that produces `graduated`, and it requires a `BenchDelta`.
+2. `EngineeringMemoryEntrySchema` refuses a persisted `graduated` or `suspect` entry without a delta, and
+   a graduated entry with a regressing delta. A writer that bypasses the gate still cannot persist a
+   rule as validated.
+3. `GraduationPolicySchema` refuses a negative `minDelta`, which would graduate a regressing rule, and a
+   retirement threshold below 2.
+
+### Behaviour when no bench suite exists
+
+Nothing graduates. Every distilled candidate carries `state: candidate` with no delta, and expires after
+30 days into `retired` with reason `expired_unevaluated`. This is the intended default: the absence of
+evidence leaves a rule unvalidated, and it does not leave it validated.
+
+## Consequences
+
+- A candidate that is evaluated and rejected stays `candidate` until a later delta or a person acts. Only
+  never-evaluated candidates expire. This follows issue #47 literally. The downside is that rejected
+  candidates can accumulate; a rejected-and-expired rule is a follow-up decision.
+- The gate is a library surface in `packages/core/src/learning`. No CLI command yet produces a delta or
+  applies a transition.
+
+## Known limits (not solved by this ADR)
+
+- **Noise.** A point delta on about ten runs is noisy, and `minDelta: 0` admits ties. The bench reports
+  Wilson intervals per summary, but the delta does not difference them. Requiring the lower bound of the
+  delta's interval, or a larger hold-out, is the next tightening.
+- **Cost is wall-clock.** The bench records no token counts, so `maxCostDeltaPct` is a duration proxy.
+- **Transitions are returned, not journaled.** The caller must record each transition. Writing them to the
+  hash-chained journal (`packages/core/src/workflows/journal.ts`) for tamper evidence is not done.
+- **`kit memory` does not yet show provenance**, and graduated rules have no scheduled re-validation.
+
+## Alternatives considered
+
+- **Lifecycle as tags** (`status:proposed`, `reviewed`), which is how ADR-0025 marks candidates. Rejected:
+  tags are unchecked strings, so the schema cannot refuse an unvalidated `graduated`.
+- **Judge the candidate on the tune split.** Rejected: the tune split is where the candidate was found, so
+  it cannot validate it.

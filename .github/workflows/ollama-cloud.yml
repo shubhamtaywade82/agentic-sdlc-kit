@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate .nemesis/ci-agent.yml via standalone Action (CI-006)
-        uses: shubhamtaywade82/ci-agent/action@d0ff027449ebc9a82293707c4e1f62d40dbd1afe
+        uses: shubhamtaywade82/ci-agent/action@f8ef6030b93623363670782a48f4b05a4c9830dd
         with:
           mode: validate
           config: .nemesis/ci-agent.yml
@@ -74,7 +74,7 @@ jobs:
 
       - name: Probe Ollama Cloud (shared ci-agent doctor --probe)
         if: steps.creds.outputs.has_key == 'true'
-        uses: shubhamtaywade82/ci-agent/action@d0ff027449ebc9a82293707c4e1f62d40dbd1afe
+        uses: shubhamtaywade82/ci-agent/action@f8ef6030b93623363670782a48f4b05a4c9830dd
         with:
           mode: doctor
           probe: 'true'

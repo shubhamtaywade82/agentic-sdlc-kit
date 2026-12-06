@@ -14,12 +14,15 @@ import {
   type LifecycleState,
 } from '@agentic-sdlc-kit/contracts';
 
-/** Defaults from issue #47. `minHoldoutRuns` is a proposed default pending review in ADR-0030. */
+/**
+ * Defaults from issue #47. `minHoldoutRuns` is 100 per side (ADR-0030): at 10 runs a 20-point gain
+ * never clears its 95% interval, so a smaller default would refuse real improvements as noise.
+ */
 export const DEFAULT_GRADUATION_POLICY: GraduationPolicy = GraduationPolicySchema.parse({
   minDelta: 0,
   maxCostDeltaPct: 10,
   retireAfterRegressions: 2,
-  minHoldoutRuns: 10,
+  minHoldoutRuns: 100,
 });
 
 export interface Transition {

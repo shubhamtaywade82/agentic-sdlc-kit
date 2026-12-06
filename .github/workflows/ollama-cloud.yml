@@ -79,6 +79,10 @@ jobs:
       - name: Probe Ollama Cloud (shared ci-agent doctor --probe)
         if: steps.creds.outputs.has_key == 'true'
         uses: shubhamtaywade82/ci-agent/action@f8ef6030b93623363670782a48f4b05a4c9830dd
+        env:
+          # The pinned doctor reads OLLAMA_MODEL from its env, but the action exports only the per-mode
+          # OLLAMA_MODEL_* variables from its ollama-model input. Export the model here so the probe can run.
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL_REVIEW }}
         with:
           mode: doctor
           probe: 'true'

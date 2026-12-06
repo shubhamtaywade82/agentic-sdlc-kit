@@ -21,7 +21,7 @@ function ctx(argv: string[], cwd: string): CommandContext & { out: string[]; err
 
 let base: string;
 let repo: string;
-let sha: Record<'fix' | 'noop' | 'slow', string>;
+let sha: Record<'base' | 'fix' | 'noop' | 'slow' | 'tamper', string>;
 
 // The fix path reports its own model and usage as runner telemetry (issue #48); the others report nothing.
 const AGENT = `const fs = require('fs');
@@ -31,6 +31,7 @@ if (mode === 'fix') {
   console.log('kit-routing-telemetry: ' + JSON.stringify({ model: 'fixture-model', effort: 'low', taskType: 'fix', tokensIn: 120, tokensOut: 40, costUnits: 2.5 }));
 }
 if (mode === 'slow') setTimeout(() => {}, 60000);
+if (mode === 'tamper') fs.writeFileSync('check.js', 'process.exit(0)');
 `;
 const CHECK = `process.exit(require('fs').existsSync('fixed.txt') ? 0 : 1);\n`;
 
@@ -41,15 +42,35 @@ async function commitWithMode(mode: string): Promise<string> {
   return git(repo, ['rev-parse', 'HEAD']);
 }
 
-async function task(id: string, split: 'tune' | 'holdout', commit: string, timeoutMs = 4000): Promise<void> {
+interface TaskOptions {
+  readonly timeoutMs?: number;
+  // Writes check.js from this commit into the worktree after the runner: the grader's own check (issue #46).
+  readonly overlayFrom?: string;
+}
+
+async function task(id: string, split: 'tune' | 'holdout', commit: string, opts: TaskOptions = {}): Promise<void> {
+  const overlay = opts.overlayFrom === undefined ? [] : ['overlay:', `  - commit: '${opts.overlayFrom}'`, '    path: check.js'];
   await fs.writeFile(
     path.join(base, 'suite', 'tasks', `${id}.yml`),
     [
       'schemaVersion: 1', `id: ${id}`, `title: ${id}`, `split: ${split}`, 'repository: repo',
       `commit: '${commit}'`, 'ticket: fix the check', 'acceptance:', '  - [node, check.js]',
-      `budget:`, `  timeoutMs: ${timeoutMs}`, '',
+      ...overlay,
+      `budget:`, `  timeoutMs: ${opts.timeoutMs ?? 4000}`, '',
     ].join('\n'),
   );
+}
+
+const suiteYaml = (setup = ''): string =>
+  `schemaVersion: 1\nname: fixture\nversion: 0.1.0\nrunner:\n  argv: [node, agent.js]\n  timeoutMs: 4000\n${setup}`;
+const setupBlock = (argv: string): string => `  setup:\n    argv: ${argv}\n    timeoutMs: 4000\n`;
+
+async function writeSuite(setup = ''): Promise<void> {
+  await fs.writeFile(path.join(base, 'suite', 'suite.yml'), suiteYaml(setup));
+}
+
+function runsOf(c: CommandContext & { out: string[] }): { task: string; outcome: string; reason: string }[] {
+  return (JSON.parse(c.out.join('')) as { runs: { task: string; outcome: string; reason: string }[] }).runs;
 }
 
 beforeEach(async () => {
@@ -62,11 +83,15 @@ beforeEach(async () => {
   await fs.writeFile(path.join(repo, 'check.js'), CHECK);
   git(repo, ['add', '-A']);
   git(repo, ['commit', '-q', '-m', 'base']);
-  sha = { fix: await commitWithMode('fix'), noop: await commitWithMode('noop'), slow: await commitWithMode('slow') };
-  await fs.writeFile(
-    path.join(base, 'suite', 'suite.yml'),
-    'schemaVersion: 1\nname: fixture\nversion: 0.1.0\nrunner:\n  argv: [node, agent.js]\n  timeoutMs: 4000\n',
-  );
+  const baseCommit = git(repo, ['rev-parse', 'HEAD']);
+  sha = {
+    base: baseCommit,
+    fix: await commitWithMode('fix'),
+    noop: await commitWithMode('noop'),
+    slow: await commitWithMode('slow'),
+    tamper: await commitWithMode('tamper'),
+  };
+  await writeSuite();
 });
 
 afterEach(async () => {
@@ -78,7 +103,7 @@ describe('kit bench run', () => {
     await task('fixes', 'tune', sha.fix);
     await task('broken-commit', 'tune', '0'.repeat(40));
     await task('does-nothing', 'holdout', sha.noop);
-    await task('hangs', 'holdout', sha.slow, 1000);
+    await task('hangs', 'holdout', sha.slow, { timeoutMs: 1000 });
 
     const out = ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base);
     const code = (await benchCommand.run(out)).exitCode;
@@ -133,6 +158,56 @@ describe('kit bench run', () => {
     expect((await benchCommand.run(res)).exitCode).toBe(0);
     expect(res.out.join('')).toContain('Hold-out split (never used for tuning)');
     expect(BenchReportSchema.safeParse(JSON.parse(await fs.readFile(outFile, 'utf8'))).success).toBe(true);
+  });
+
+  it('a setup command that exits non-zero is an infrastructure error, and the runner never starts', async () => {
+    await writeSuite(setupBlock('[node, -e, "process.exit(3)"]'));
+    await task('fixes', 'tune', sha.fix);
+    const observed = ctx(['run', '--suite', path.join(base, 'suite'), '--json', '--observe'], base);
+    expect((await benchCommand.run(observed)).exitCode).toBe(0);
+    expect(runsOf(observed)[0]).toMatchObject({ outcome: 'infra_error' });
+    expect(runsOf(observed)[0]?.reason).toContain('exited 3');
+    // The fix commit reports telemetry only when the runner ran, so no observation means it never did.
+    const recorded = await fs.readFile(routingObservationsFile(base), 'utf8').catch(() => '');
+    expect(recorded.trim()).toBe('');
+  });
+
+  it('a setup command that is not installed is an infrastructure error', async () => {
+    await writeSuite(setupBlock('[kit-no-such-binary-7f3a]'));
+    await task('fixes', 'tune', sha.fix);
+    const res = ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base);
+    expect((await benchCommand.run(res)).exitCode).toBe(0);
+    expect(runsOf(res)[0]).toMatchObject({ outcome: 'infra_error', reason: 'the setup command is not installed' });
+  });
+
+  it('a setup command that succeeds hands the worktree to the runner', async () => {
+    await writeSuite(setupBlock('[node, --version]'));
+    await task('fixes', 'tune', sha.fix);
+    const res = ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base);
+    expect((await benchCommand.run(res)).exitCode).toBe(0);
+    expect(runsOf(res)[0]).toMatchObject({ outcome: 'success' });
+  });
+
+  it('an overlay is written after the runner, so an agent cannot grade its own work', async () => {
+    await task('tampered', 'holdout', sha.tamper, { overlayFrom: sha.base });
+    const res = ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base);
+    expect((await benchCommand.run(res)).exitCode).toBe(0);
+    expect(runsOf(res)[0]).toMatchObject({ outcome: 'agent_failed' });
+  });
+
+  it('the same tampering passes without an overlay, so the overlay is what decides the outcome', async () => {
+    await task('tampered', 'holdout', sha.tamper);
+    const res = ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base);
+    expect((await benchCommand.run(res)).exitCode).toBe(0);
+    expect(runsOf(res)[0]).toMatchObject({ outcome: 'success' });
+  });
+
+  it('an overlay from a commit that does not exist is an infrastructure error', async () => {
+    await task('tampered', 'holdout', sha.tamper, { overlayFrom: '1'.repeat(40) });
+    const res = ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base);
+    expect((await benchCommand.run(res)).exitCode).toBe(0);
+    expect(runsOf(res)[0]).toMatchObject({ outcome: 'infra_error' });
+    expect(runsOf(res)[0]?.reason).toContain('could not be read');
   });
 
   it('refuses a suite with a duplicate task id', async () => {

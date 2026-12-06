@@ -12,7 +12,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { DEFAULT_GRADUATION_POLICY } from './graduation.js';
 import { readEngineeringMemory, writeEngineeringMemory } from './engineering-store.js';
-import { MEMORY_JOURNAL_CHAIN, applyDeltaToMemory } from './graduation-store.js';
+import { MEMORY_JOURNAL_CHAIN, applyDeltaToMemory, retireExpiredCandidates } from './graduation-store.js';
 import { readJournal, verifyJournal } from '../workflows/journal.js';
 
 const deltaOf = (successDelta: number): BenchDelta =>
@@ -121,5 +121,71 @@ describe('applyDeltaToMemory', () => {
     const res = await applyDeltaToMemory(root, 'ARCH-J-001', deltaOf(0.2), DEFAULT_GRADUATION_POLICY);
     expect(!res.ok && res.error.message).toContain('not journaled');
     expect((await stored('ARCH-J-001'))?.lifecycle?.state).toBe('graduated');
+  });
+});
+
+describe('retireExpiredCandidates', () => {
+  const NOW = new Date('2026-12-06T00:00:00.000Z');
+  const PAST = '2026-12-01T00:00:00.000Z';
+  const FUTURE = '2027-01-01T00:00:00.000Z';
+  let root: string;
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), 'kit-expire-'));
+  });
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const aged = (id: string, expiresAt: string, tags: string[]): EngineeringMemoryEntry =>
+    EngineeringMemoryEntrySchema.parse({
+      schemaVersion: 1,
+      id,
+      level: 'semantic',
+      scope: 'project',
+      scopeId: 'project',
+      title: `${id} title`,
+      content: 'A recurring violation.',
+      source: { episodeIds: [], derivation: 'automatic' },
+      confidence: 0.6,
+      createdAt: '2026-11-01T00:00:00.000Z',
+      expiresAt,
+      tags,
+    });
+
+  const seed = async (entries: EngineeringMemoryEntry[]): Promise<void> => {
+    const written = await writeEngineeringMemory(root, entries);
+    if (!written.ok) throw new Error(written.error.message);
+  };
+  const stored = async (id: string): Promise<EngineeringMemoryEntry | undefined> => {
+    const read = await readEngineeringMemory(root);
+    if (!read.ok) throw new Error(read.error.message);
+    return read.value.find((e) => e.id === id);
+  };
+
+  it('retires an unreviewed candidate past its TTL without a delta, and journals the reason', async () => {
+    await seed([aged('ARCH-E-001', PAST, ['candidate'])]);
+    const res = await retireExpiredCandidates(root, NOW);
+    expect(res.ok && res.value).toEqual(['ARCH-E-001']);
+    expect((await stored('ARCH-E-001'))?.lifecycle?.state).toBe('retired');
+    const journal = await readJournal(root, MEMORY_JOURNAL_CHAIN);
+    expect(journal.ok && journal.value[0]?.payload).toMatchObject({
+      entryId: 'ARCH-E-001',
+      to: 'retired',
+      reason: 'expired_unevaluated',
+    });
+  });
+
+  it('leaves a manually written entry alone even when its staleness horizon has passed', async () => {
+    await seed([aged('ARCH-M-001', PAST, [])]);
+    const res = await retireExpiredCandidates(root, NOW);
+    expect(res.ok && res.value).toEqual([]);
+    expect((await stored('ARCH-M-001'))?.lifecycle).toBeUndefined();
+  });
+
+  it('leaves a reviewed candidate and an unexpired candidate alone', async () => {
+    await seed([aged('ARCH-R-001', PAST, ['candidate', 'reviewed']), aged('ARCH-F-001', FUTURE, ['candidate'])]);
+    const res = await retireExpiredCandidates(root, NOW);
+    expect(res.ok && res.value).toEqual([]);
+    expect((await stored('ARCH-F-001'))?.lifecycle).toBeUndefined();
   });
 });

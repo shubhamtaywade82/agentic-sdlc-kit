@@ -142,6 +142,29 @@ describe('kit learning', () => {
     expect(second.out.join('')).toContain('migrated 0 of 1');
   });
 
+  it('propose retires a candidate past its TTL and reports it', async () => {
+    const stale = EngineeringMemoryEntrySchema.parse({
+      schemaVersion: 1,
+      id: 'ARCH-P-001',
+      level: 'semantic',
+      scope: 'project',
+      scopeId: 'project',
+      title: 'ARCH-P-001 title',
+      content: 'A recurring violation.',
+      source: { episodeIds: [], derivation: 'automatic' },
+      confidence: 0.6,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      expiresAt: '2026-02-01T00:00:00.000Z',
+      tags: ['candidate'],
+    });
+    expect((await writeEngineeringMemory(root, [stale])).ok).toBe(true);
+    const c = ctx(['propose'], root);
+    expect((await learningCommand.run(c)).exitCode).toBe(0);
+    expect(c.out.join('')).toContain('retired after their TTL without evidence: 1');
+    const stored = await readEngineeringMemory(root);
+    expect(stored.ok && stored.value[0]?.lifecycle?.state).toBe('retired');
+  });
+
   it('an unknown subcommand is a usage error', async () => {
     expect((await learningCommand.run(ctx(['frobnicate'], root))).exitCode).toBe(2);
   });

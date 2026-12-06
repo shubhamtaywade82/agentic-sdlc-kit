@@ -20,6 +20,7 @@ import {
   migrateMemoryEntries,
   readEngineeringMemory,
   readLearningEvents,
+  retireExpiredCandidates,
   writeEngineeringMemory,
 } from '@agentic-sdlc-kit/core';
 import {
@@ -74,8 +75,11 @@ async function propose(ctx: CommandContext, root: string): Promise<CommandResult
   const merged: EngineeringMemoryEntry[] = [...existing.value, ...fresh];
   const written = await writeEngineeringMemory(root, merged);
   if (!written.ok) return fail(ctx, written.error.message);
-  const expired = expiredCandidates(merged, new Date());
-  ctx.stdout(`candidates added: ${fresh.length}; expired and unreviewed: ${expired.length} (kept, never deleted)\n`);
+  const retired = await retireExpiredCandidates(root, new Date());
+  if (!retired.ok) return fail(ctx, retired.error.message);
+  ctx.stdout(
+    `candidates added: ${fresh.length}; retired after their TTL without evidence: ${retired.value.length} (kept, never deleted)\n`,
+  );
   return { exitCode: 0 };
 }
 

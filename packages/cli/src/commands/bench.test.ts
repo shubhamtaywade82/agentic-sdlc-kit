@@ -5,7 +5,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadSuite, wilson95 } from '@agentic-sdlc-kit/core';
+import { loadSuite, routingObservationsFile, wilson95 } from '@agentic-sdlc-kit/core';
 import { BenchReportSchema } from '@agentic-sdlc-kit/contracts';
 import { benchCommand } from './bench.js';
 import type { CommandContext } from './types.js';
@@ -23,9 +23,13 @@ let base: string;
 let repo: string;
 let sha: Record<'fix' | 'noop' | 'slow', string>;
 
+// The fix path reports its own model and usage as runner telemetry (issue #48); the others report nothing.
 const AGENT = `const fs = require('fs');
 const mode = fs.readFileSync('mode.txt', 'utf8').trim();
-if (mode === 'fix') fs.writeFileSync('fixed.txt', '1');
+if (mode === 'fix') {
+  fs.writeFileSync('fixed.txt', '1');
+  console.log('kit-routing-telemetry: ' + JSON.stringify({ model: 'fixture-model', effort: 'low', taskType: 'fix', tokensIn: 120, tokensOut: 40, costUnits: 2.5 }));
+}
 if (mode === 'slow') setTimeout(() => {}, 60000);
 `;
 const CHECK = `process.exit(require('fs').existsSync('fixed.txt') ? 0 : 1);\n`;
@@ -94,6 +98,24 @@ describe('kit bench run', () => {
     expect(report.tune.infraErrors).toBe(1);
     expect(report.holdout.successRate).toBe(0);
     expect(report.holdout.runs).toBe(2);
+  });
+
+  it('--observe records one routing observation per run that reported valid telemetry, and nothing else', async () => {
+    await task('fixes', 'tune', sha.fix);
+    await task('does-nothing', 'holdout', sha.noop);
+    await task('broken-commit', 'tune', '0'.repeat(40));
+    const plain = ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base);
+    await benchCommand.run(plain);
+    const file = routingObservationsFile(base);
+    expect(await fs.access(file).then(() => true, () => false), 'nothing is recorded without --observe').toBe(false);
+
+    const observed = ctx(['run', '--suite', path.join(base, 'suite'), '--json', '--observe'], base);
+    expect((await benchCommand.run(observed)).exitCode).toBe(0);
+    const outcomes = (c: typeof plain): unknown => (JSON.parse(c.out.join('')) as { runs: { task: string; outcome: string }[] }).runs.map((r) => [r.task, r.outcome]);
+    expect(outcomes(observed), 'the outcomes are unchanged by --observe').toEqual(outcomes(plain));
+    const lines = (await fs.readFile(file, 'utf8')).trim().split('\n').map((l) => JSON.parse(l) as { verdict: string; model: string; taskType: string });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ verdict: 'passed', model: 'fixture-model', taskType: 'fix' });
   });
 
   it('removes every disposable worktree it created', async () => {

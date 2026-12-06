@@ -13,12 +13,31 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   classifyRun,
+  observationFromRun,
   runToSettlement,
   summarise,
   type LoadedSuite,
   type RunFacts,
 } from '@agentic-sdlc-kit/core';
-import type { BenchReport, BenchRun, BenchTask } from '@agentic-sdlc-kit/contracts';
+import type { BenchReport, BenchRun, BenchTask, MeasuredRoutingObservation } from '@agentic-sdlc-kit/contracts';
+
+/** What a run leaves behind: its bench record, and the routing observation it yields, if any (issue #48). */
+export interface RunResult {
+  readonly run: BenchRun;
+  readonly observation: MeasuredRoutingObservation | null;
+}
+
+export interface SuiteResult {
+  readonly report: BenchReport;
+  readonly observations: readonly MeasuredRoutingObservation[];
+}
+
+interface RunnerStdout {
+  readonly text: string;
+  readonly truncated: boolean;
+}
+
+const NO_OUTPUT: RunnerStdout = { text: '', truncated: false };
 
 const GIT_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT = 4 * 1024 * 1024;
@@ -42,7 +61,7 @@ async function runAcceptance(
   return { spawnError: false, allPassed: true, failedCheck: null };
 }
 
-async function runOne(loaded: LoadedSuite, task: BenchTask): Promise<BenchRun> {
+async function runOne(loaded: LoadedSuite, task: BenchTask): Promise<RunResult> {
   const started = Date.now();
   const repo = path.resolve(loaded.dir, task.repository);
   const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-bench-'));
@@ -55,7 +74,7 @@ async function runOne(loaded: LoadedSuite, task: BenchTask): Promise<BenchRun> {
         runner: { spawnError: false, timedOut: false, exitCode: null },
         acceptance: { spawnError: false, allPassed: false, failedCheck: null },
       };
-      return finish(task, classifyRun(facts), Date.now() - started);
+      return finish(task, classifyRun(facts), started, NO_OUTPUT);
     }
     const budget = Math.min(task.budget.timeoutMs, loaded.suite.runner.timeoutMs);
     const [file = '', ...args] = loaded.suite.runner.argv;
@@ -68,7 +87,7 @@ async function runOne(loaded: LoadedSuite, task: BenchTask): Promise<BenchRun> {
       runner: { spawnError: runner.spawnError !== undefined, timedOut: runner.timedOut, exitCode: runner.exitCode },
       acceptance,
     };
-    return finish(task, classifyRun(facts), Date.now() - started);
+    return finish(task, classifyRun(facts), started, { text: runner.stdout, truncated: runner.truncated });
   } finally {
     await runGit(repo, ['worktree', 'remove', '--force', worktree]);
     await runGit(repo, ['worktree', 'prune']);
@@ -76,15 +95,31 @@ async function runOne(loaded: LoadedSuite, task: BenchTask): Promise<BenchRun> {
   }
 }
 
-function finish(task: BenchTask, verdict: { outcome: BenchRun['outcome']; reason: string }, durationMs: number): BenchRun {
-  return { task: task.id, split: task.split, outcome: verdict.outcome, durationMs, reason: verdict.reason };
+function finish(
+  task: BenchTask,
+  verdict: { outcome: BenchRun['outcome']; reason: string },
+  started: number,
+  stdout: RunnerStdout,
+): RunResult {
+  const durationMs = Date.now() - started;
+  const run: BenchRun = { task: task.id, split: task.split, outcome: verdict.outcome, durationMs, reason: verdict.reason };
+  const observation = observationFromRun({
+    runId: `${task.id}-${started}`,
+    occurredAt: new Date(started).toISOString(),
+    outcome: verdict.outcome,
+    durationMs,
+    stdout: stdout.text,
+    truncated: stdout.truncated,
+  });
+  return { run, observation };
 }
 
 /** Runs every task of a suite, in order. A task's failure never stops the others. */
-export async function runSuite(loaded: LoadedSuite, now: Date): Promise<BenchReport> {
-  const runs: BenchRun[] = [];
-  for (const task of loaded.tasks) runs.push(await runOne(loaded, task));
-  return {
+export async function runSuite(loaded: LoadedSuite, now: Date): Promise<SuiteResult> {
+  const results: RunResult[] = [];
+  for (const task of loaded.tasks) results.push(await runOne(loaded, task));
+  const runs = results.map((r) => r.run);
+  const report: BenchReport = {
     schemaVersion: 1,
     suite: { name: loaded.suite.name, version: loaded.suite.version },
     generatedAt: now.toISOString(),
@@ -92,4 +127,6 @@ export async function runSuite(loaded: LoadedSuite, now: Date): Promise<BenchRep
     tune: summarise(runs.filter((r) => r.split === 'tune')),
     holdout: summarise(runs.filter((r) => r.split === 'holdout')),
   };
+  const observations = results.flatMap((r) => (r.observation === null ? [] : [r.observation]));
+  return { report, observations };
 }

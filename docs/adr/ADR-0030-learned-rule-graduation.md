@@ -92,7 +92,9 @@ evidence leaves a rule unvalidated, and it does not leave it validated.
   first, then the transition is appended to the hash-chained journal. If the append fails, the command
   reports the transition as not journaled instead of succeeding. The chain lives under the existing
   `journal/feature-runs/` directory, which is a naming wart, not a separate namespace.
-- **`kit memory` does not yet show provenance**, and graduated rules have no scheduled re-validation.
+- **Provenance is behind a flag.** `kit memory --engineering` shows each entry's state and bench evidence.
+  The default `kit memory` view reads the legacy store and does not show graduated entries. Graduated rules
+  have no scheduled re-validation.
 
 ## Alternatives considered
 

@@ -1,6 +1,6 @@
 # CI Agent — Ollama Cloud review & autofix for the Agentic SDLC Kit
 
-> **Deprecated migration source (`ADR-ECO-002` / `CI-006`):** Kit workflows now invoke `shubhamtaywade82/ci-agent/action@e6892ef8a0e8d85b72d3606c64b7e3774b5120be` configured by `.nemesis/ci-agent.yml`. `tools/ci-agent/` is retained only for the rollback window before removal (`CI-007`).
+> **Deprecated migration source (`ADR-ECO-002` / `CI-006`):** Kit workflows now invoke `shubhamtaywade82/ci-agent/action@f8ef6030b93623363670782a48f4b05a4c9830dd` configured by `.nemesis/ci-agent.yml`. `tools/ci-agent/` is retained only for the rollback window before removal (`CI-007`).
 
 Advisory AI agents that run in GitHub Actions on [Ollama Cloud](https://ollama.com),
 using [`@nemesis-oss/ollama-sdk`](https://www.npmjs.com/package/@nemesis-oss/ollama-sdk).

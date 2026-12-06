@@ -1,6 +1,6 @@
 {
   "name": "agentic-sdlc-kit",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "private": true,
   "description": "Runtime-independent Agentic SDLC Kit. M0+M1 foundation: contracts, core, cli, testing, and the Claude Code adapter boundary. Also hosts the agentic-mods Claude Code marketplace scaffold (mods/, workflows/, presets, marketplace tooling).",
   "license": "MIT",
@@ -44,7 +44,7 @@
     "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.74.0",
     "esbuild": "^0.28.2",
-    "eslint": "^9.0.0",
+    "eslint": "^10.16.0",
     "prettier": "^3.10.2",
     "tsx": "^4.7.0",
     "typescript": "^6.0.3",

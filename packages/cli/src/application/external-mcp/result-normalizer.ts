@@ -26,8 +26,9 @@ function isTextBlock(block: unknown): block is { type: 'text'; text: string } {
 }
 
 export function normalizeResult(result: unknown, maxOutputBytes: number): NormalizeOutcome {
-  // The server's answer is untrusted: null or a scalar is a malformed result, not a fault in the kit.
-  if (result === null || typeof result !== 'object') return { ok: false, reason: 'result_malformed' };
+  // The server's answer is untrusted: a null or scalar is malformed, not a fault in the kit.
+  if (result === null || typeof result !== 'object')
+    return { ok: false, reason: 'result_malformed' };
   const { content, isError } = result as { content?: unknown; isError?: unknown };
   if (isError === true) return { ok: false, reason: 'tool_error' };
   if (isError !== undefined && typeof isError !== 'boolean') {

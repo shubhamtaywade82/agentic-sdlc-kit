@@ -33,6 +33,21 @@ export function defaultRfeMcpServerConfig(options?: {
   });
 }
 
+/**
+ * The provider answered and refused this call (for example, a secret file). That is an answer, not
+ * an outage, so it is reported as such. The provider's own message is not kept: tool output is
+ * untrusted, and the broker never records it.
+ */
+export class ProviderRefusedError extends Error {
+  readonly tool: string;
+
+  constructor(tool: string) {
+    super(`External code-intelligence tool ${tool} refused the call`);
+    this.name = 'ProviderRefusedError';
+    this.tool = tool;
+  }
+}
+
 /** Wrap the ADR-0029 external MCP broker as a typed JSON CodeIntelligenceToolCaller. */
 export function createExternalMcpCodeIntelligenceCaller(
   projectRoot: string,
@@ -49,6 +64,7 @@ export function createExternalMcpCodeIntelligenceCaller(
       );
       if (outcome.status !== 'success' || !outcome.value) {
         const reason = outcome.reason ?? outcome.status;
+        if (outcome.reason === 'tool_error') throw new ProviderRefusedError(tool);
         throw new Error(`External code-intelligence tool ${tool} failed: ${reason}`);
       }
       const rawText = outcome.value.content.map((block) => block.text).join('\n');

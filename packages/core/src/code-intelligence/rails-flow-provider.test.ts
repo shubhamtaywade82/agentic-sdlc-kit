@@ -162,5 +162,7 @@ describe('RailsFlowExplorerProvider mapping of rfe_* payloads', () => {
       confidence: 'inferred',
     });
     expect(impact.relatedTests[0]?.file).toBe('spec/billing_spec.rb');
+    // An empty caller list is never presented as proof of no callers.
+    expect(impact.unverifiedRisks.join(' ')).toMatch(/static analysis and may be incomplete/);
   });
 });

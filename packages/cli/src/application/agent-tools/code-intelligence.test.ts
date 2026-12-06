@@ -1,10 +1,11 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeProfile, type CodeIntelligenceConfig } from '@agentic-sdlc-kit/contracts';
 import { serializeProfileToYaml } from '@agentic-sdlc-kit/core';
 import { callAgentTool } from './dispatch.js';
+import * as externalMcp from '../external-mcp/index.js';
 import { installServer } from '../external-mcp/index.js';
 
 const SELECTION: CodeIntelligenceConfig = {
@@ -87,6 +88,49 @@ describe('kit_code_* tools', () => {
       await callAgentTool('kit_code_health', {}, { projectRoot: root, registry }),
     );
     expect(value).toMatchObject({ status: 'ok', result: { ok: false } });
+  });
+
+  it('reports a provider refusal as a refusal, even when failOpen allows continuing', async () => {
+    await selectProvider(true);
+    const broker = vi
+      .spyOn(externalMcp, 'callExternalTool')
+      .mockImplementation(async (_root, request) => {
+        if (request.tool === 'rfe_list_repositories') {
+          const repos = [
+            {
+              id: 'r1',
+              name: 'shop',
+              path: root,
+              branch: 'main',
+              revision: 'abc1234',
+              updatedAt: '2026-01-01T00:00:00.000Z',
+            },
+          ];
+          return {
+            executionId: 'e1',
+            status: 'success',
+            recorded: true,
+            value: {
+              omittedBlocks: 0,
+              content: [{ type: 'text', text: JSON.stringify({ repos }) }],
+            },
+          } as never;
+        }
+        return {
+          executionId: 'e2',
+          status: 'failed',
+          reason: 'tool_error',
+          recorded: true,
+        } as never;
+      });
+    try {
+      const value = unwrap(
+        await callAgentTool('kit_code_source', { file: '.env' }, { projectRoot: root, registry }),
+      );
+      expect(value).toMatchObject({ status: 'refused' });
+    } finally {
+      broker.mockRestore();
+    }
   });
 
   it('rejects input outside the contract and refuses unknown tool names', async () => {

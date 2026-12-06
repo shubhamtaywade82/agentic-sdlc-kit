@@ -22,6 +22,7 @@ import {
   toEdgeSummary,
   toEvidence,
   toImpactCaller,
+  STATIC_CALLER_CAVEAT,
   toSymbolSummary,
   type RfeEdgeItem,
   type RfeEvidenceItem,
@@ -223,7 +224,7 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
         confidence: 'inferred',
       })),
       relatedTests: raw.relatedTests.map(toSymbolSummary),
-      unverifiedRisks: raw.unverifiedNotes,
+      unverifiedRisks: [...raw.unverifiedNotes, STATIC_CALLER_CAVEAT],
     });
   }
 
@@ -244,7 +245,7 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
         confidence: 'inferred',
       })),
       relatedTests: raw.relatedTests.map(toSymbolSummary),
-      unverifiedRisks: [],
+      unverifiedRisks: [STATIC_CALLER_CAVEAT],
     };
   }
 

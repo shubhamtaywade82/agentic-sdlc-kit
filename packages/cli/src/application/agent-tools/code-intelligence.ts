@@ -25,6 +25,7 @@ import { parseProfileFromYaml, type RailsFlowExplorerProvider } from '@agentic-s
 import {
   createCodeIntelligenceProvider,
   type CreatedCodeIntelligence,
+  ProviderRefusedError,
 } from '../code-intelligence/rfe-bridge.js';
 import type { RegistryLocation } from '../external-mcp/index.js';
 
@@ -108,6 +109,9 @@ export async function runWithProvider(ctx: CodeContext, call: Call): Promise<Res
   try {
     return { ok: true, value: { status: 'ok', result: await call(created.provider, repoId) } };
   } catch (err) {
+    if (err instanceof ProviderRefusedError) {
+      return { ok: true, value: { status: 'refused', reason: err.message } };
+    }
     return unavailable(created, messageOf(err));
   }
 }

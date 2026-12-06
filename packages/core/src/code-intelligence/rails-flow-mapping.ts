@@ -46,6 +46,13 @@ export interface RfeEvidenceItem {
 
 const TIERS: readonly ConfidenceTier[] = ['explicit', 'inferred', 'observed'];
 
+/**
+ * Caller and impact answers come from static analysis. References the analysis does not resolve are
+ * absent from the answer, so an empty list is never evidence that nothing refers to the symbol.
+ */
+export const STATIC_CALLER_CAVEAT =
+  'Callers are inferred from static analysis and may be incomplete: references the analysis did not resolve are absent, so an empty list is not proof that nothing depends on this symbol.';
+
 /** RFE's own confidence, kept when it is a known tier; anything else is treated as inferred. */
 function tierOf(value: string | undefined): ConfidenceTier {
   return TIERS.find((t) => t === value) ?? 'inferred';

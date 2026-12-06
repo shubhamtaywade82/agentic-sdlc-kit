@@ -140,6 +140,8 @@ describe('capability gating', () => {
       'process.build',
       'process.lint',
       'process.typecheck',
+      // Gated by default, and the agent gateway refuses it: only the kit's own lifecycle may call it.
+      'code_index.refresh',
     ];
     expect([...AGENT_CAPABILITIES].sort()).toEqual([...classified].sort());
   });

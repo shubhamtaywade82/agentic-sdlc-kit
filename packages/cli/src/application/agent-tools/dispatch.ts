@@ -6,6 +6,7 @@
 
 import {
   AGENT_TOOL_NAMES,
+  KitExternalCallInputSchema,
   KitNextInputSchema,
   KitPhaseInputSchema,
   KitProjectContextInputSchema,
@@ -37,6 +38,9 @@ import {
 } from '@agentic-sdlc-kit/core';
 
 import { constitutionAdapters } from '../rule-adapters/index.js';
+import { callCodeIntelligenceTool } from './code-intelligence.js';
+import type { RegistryLocation } from '../external-mcp/index.js';
+import { externalCall, externalList } from './external-gateway.js';
 
 const SEARCH_LIMIT = 25;
 
@@ -52,6 +56,8 @@ export type AgentToolResult =
 
 export interface AgentToolContext {
   readonly projectRoot: string;
+  /** Where the user registry lives. Undefined means the user's own configuration directory. */
+  readonly registry?: RegistryLocation;
 }
 
 // The host calling a tool is an agent. The kit records it as such.
@@ -174,6 +180,12 @@ async function kitPatternsSearch(input: unknown, ctx: AgentToolContext): Promise
   return { ok: true, value: { patterns: hits } };
 }
 
+async function externalCallTool(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitExternalCallInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_external_call: ${parsed.error.message}`);
+  return externalCall(ctx, parsed.data);
+}
+
 async function kitLearningRecord(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
   const parsed = KitLearningRecordInputSchema.safeParse(input);
   if (!parsed.success) return fail(`invalid input for kit_learning_record: ${parsed.error.message}`);
@@ -220,6 +232,12 @@ export async function callAgentTool(
         return await kitVerificationStatus(input, ctx);
       case 'kit_learning_record':
         return await kitLearningRecord(input, ctx);
+      case 'kit_external_list':
+        return await externalList(ctx);
+      case 'kit_external_call':
+        return await externalCallTool(input, ctx);
+      default:
+        return await callCodeIntelligenceTool(name, input, ctx);
     }
   } catch (err) {
     return fail(messageOf(err));

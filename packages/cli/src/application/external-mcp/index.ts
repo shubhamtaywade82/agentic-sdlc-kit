@@ -18,3 +18,21 @@ export {
 } from './server-config.js';
 export { appendExecution, EXECUTION_LOG_PATH } from './execution-recorder.js';
 export { formatServerList } from './listing.js';
+export {
+  loadEffectiveServerConfig,
+  mergeServerConfigs,
+  type ServerOrigin,
+} from './effective-config.js';
+export {
+  loadUserRegistry,
+  saveUserRegistry,
+  userRegistryPath,
+  type RegistryLocation,
+} from './user-registry.js';
+export { CATALOG, catalogIds } from './catalog.js';
+export {
+  installServer,
+  listRegistry,
+  removeServer,
+  type RegistryReport,
+} from './registry-commands.js';

@@ -15,8 +15,15 @@ describe('cli code-intelligence rfe-bridge', () => {
       servers: [server],
     });
     expect(config.servers[0]?.id).toBe('rails-flow-explorer');
-    expect(config.servers[0]?.tools.map((t) => t.name)).toEqual([...RFE_READ_ONLY_TOOLS]);
-    expect(config.servers[0]?.tools.every((t) => t.capability === 'repository.read')).toBe(true);
+    const reads = config.servers[0]?.tools
+      .filter((t) => t.capability === 'repository.read')
+      .map((t) => t.name);
+    expect(reads).toEqual([...RFE_READ_ONLY_TOOLS]);
+    // Index refresh writes RFE's cache, so it is its own capability and never a read grant.
+    expect(config.servers[0]?.tools.find((t) => t.name === 'rfe_refresh_graph')?.capability).toBe(
+      'code_index.refresh',
+    );
+    expect(config.servers[0]?.tools).toHaveLength(RFE_READ_ONLY_TOOLS.length + 1);
   });
 
   it('returns null when codeIntelligence is unset and delegates via callExternalTool when enabled', async () => {
@@ -77,12 +84,17 @@ describe('cli code-intelligence rfe-bridge', () => {
     const discovered = await created?.provider.discoverProject('/repos/vault');
     expect(discovered?.registeredId).toBe('repo-1');
     expect(discovered?.provenance.stale).toBe(false);
-    expect(callSpy).toHaveBeenCalledWith('/repos/vault', {
-      serverId: 'rails-flow-explorer',
-      tool: 'rfe_list_repositories',
-      args: {},
-      workflowId: 'FEAT-001',
-    });
+    // The broker always receives its options; with no registry override they are empty.
+    expect(callSpy).toHaveBeenCalledWith(
+      '/repos/vault',
+      {
+        serverId: 'rails-flow-explorer',
+        tool: 'rfe_list_repositories',
+        args: {},
+        workflowId: 'FEAT-001',
+      },
+      {},
+    );
 
     // A profile may declare a fail-closed policy: the bridge must hand it through, not drop it.
     const strictProfile = makeProfile({

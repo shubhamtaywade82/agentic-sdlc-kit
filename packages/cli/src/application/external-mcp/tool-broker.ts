@@ -33,7 +33,8 @@ import { classifyFailure } from './failure-classifier.js';
 import { LEDGER_WAIT_MS, LedgerLockedError, withLedgerLock } from './ledger-lock.js';
 import { normalizeResult, type NormalizedResult } from './result-normalizer.js';
 import { argumentsDoNotFit, ListingInvalidError, listOfferedTools } from './tool-discovery.js';
-import { loadServerConfig } from './server-config.js';
+import { loadEffectiveServerConfig } from './effective-config.js';
+import type { RegistryLocation } from './user-registry.js';
 import { decideToolCall } from './tool-policy.js';
 
 export interface ExternalCallRequest {
@@ -47,6 +48,8 @@ export interface ExternalCallRequest {
 export interface CallOptions {
   /** How long to wait for the ledger lock before refusing with `ledger_locked`. */
   readonly ledgerWaitMs?: number;
+  /** The user registry location. Defaults to the user's configuration directory. */
+  readonly registry?: RegistryLocation;
 }
 
 export interface ExternalCallResult {
@@ -281,7 +284,7 @@ export async function callExternalTool(
   options: CallOptions = {},
 ): Promise<ExternalCallResult> {
   const executionId = randomUUID();
-  const loaded = await loadServerConfig(projectRoot);
+  const loaded = await loadEffectiveServerConfig(projectRoot, options.registry);
   if (!loaded.ok)
     return { executionId, status: 'denied', reason: 'config_invalid', recorded: false };
   const server = loaded.config.servers.find((s) => s.id === request.serverId);

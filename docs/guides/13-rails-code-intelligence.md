@@ -4,7 +4,7 @@ Install the Rails Flow Explorer server **once per user**. Each Rails project the
 section in `.ai-kit/project.yml`. The assistant reaches it through the kit's MCP server, and every call
 goes through the kit's broker, so grants, approvals and the execution record apply to each one.
 
-Status: each step is implemented and covered by the kit's tests. The end-to-end run against a Rails
+Status: each step is implemented and covered by the kit's tests, and an end-to-end run against a Rails
 application is recorded under "Verification". Items marked **not yet available** are not implemented.
 
 ## 1. Install the server (once per user)
@@ -95,17 +95,59 @@ approval (names only). `kit_external_call` runs one granted tool through the bro
 
 ## Known limits
 
-- **Not yet available:** an approval command for gated external calls. Until one exists, every
-  gated capability is blocked for every caller.
-- **Not yet available:** live discovery. `kit_external_list` reports the registry's grants, not the
-  tools a server currently advertises.
-- **Not yet available:** named profiles (`kit mcp profiles`).
-- **Each kit call starts a fresh process** for the server and for `rails-ai-context`. Measured latency
-  is in the verification notes; a persistent session is not implemented.
-- Analysis of dynamic dispatch (`send`, `public_send`, metaprogramming, runtime-only callbacks) is
-  reported as unverified, not resolved.
+- **Callers are static.** They come from `rails-ai-context`'s static analysis. References it does not
+  resolve are absent, so an empty list is never proof of no callers; the answers say so. Measured on an
+  expense feature of a real application: the two Ruby callers of the model were found, but the path from
+  the controller to the model (through `current_user.expenses`) was not.
+- **Text references are callers of kind `file`.** Documentation and frontend files that mention a class
+  appear as `file` callers. They are text matches, not runtime callers. Read the `kind`.
+- **Search includes weak entrypoints.** An expense search returned sixteen `entrypoint` services and
+  controllers beside nine direct matches. Each result states its `matchedBy`; read it before relying
+  on an entrypoint.
+- **Impact is anchored to class names; search is not.** Symbol and changed-file impact are analysed
+  under the class name, so the feature wording cannot hide callers. Search results still depend on the
+  feature words.
+- **Not yet available:** an approval command for gated external calls. Until one exists, every gated
+  capability is blocked for every caller.
+- **Not yet available:** live tool discovery (`kit_external_list` reports the registry's grants), and
+  named profiles (`kit mcp profiles`).
+- **`kit init` found no test commands** for the measured Rails project (`Commands: (none)`), so the kit's
+  own verification has nothing to run until `commands` are configured in `project.yml`.
+- **Each call starts a fresh process.** Warm calls took about 0.4 to 0.6 s; the first analysis of a
+  project took about 4 s. A persistent session is not implemented.
+- **Static analysis when the app cannot boot.** When `rails-ai-context` cannot load the application's
+  gems, answers carry a notice, and runtime-only data is unavailable.
 
 ## Verification
 
-- Kit: `pnpm run verify` covers architecture, build, lint, typecheck and tests.
-- End to end: pending. The Rails acceptance run is recorded in the pull request when it completes.
+Kit: `pnpm run verify` covers the architecture check, build, lint, typecheck and tests. On the final
+commit the suites report 579 CLI tests and 818 core tests passing.
+
+End-to-end run on a read-only copy of a Rails application (the `expense` feature: routes, controller,
+model, table, tests), each result checked against a grep of the same source:
+
+| Question                             | Answer                                                 | Against grep               |
+| ------------------------------------ | ------------------------------------------------------ | -------------------------- |
+| Feature symbols                      | model, table, controller, five routes, controller test | all present                |
+| Model associations                   | `has_many` / `belongs_to` / `depends_on`, explicit     | correct                    |
+| Direct Ruby callers of the model     | `Ai::Tools::CoreHandler`, `SettlementPaymentService`   | both present               |
+| Transitive caller                    | `Api::V1::SettlementCasesController`                   | present                    |
+| Changed controller: routes and tests | five routes; controller test                           | five routes; test present  |
+| Controller to model path             | none                                                   | not resolved (known limit) |
+| `.env` read                          | refused, reported as `refused`                         | refusal correct            |
+
+Changes to the answer under different wording: before the fix, `expense` gave no callers and `Expense`
+gave eleven. Both now return the same answer.
+
+Assistant run: Claude Code, headless, with the kit's MCP server and only the code-intelligence tools
+allowed. It made eight tool calls, edited nothing, and separated explicit from inferred relationships.
+The source checkout remained clean.
+
+Implementation workspace (a disposable worktree): Red, Green and Refactor for a calendar-month check on
+the expense list. Red: the test failed with `Date::Error: invalid date` at the model. Green: a
+422 response from the controller. Refactor: the check moved into a predicate. The controller and the
+settlement service tests then passed: five runs, twenty-seven assertions. The kit's own TDD recorder was
+not used here, because the project has no configured test command.
+
+Latency measured through the kit's MCP server: warm calls 0.4 to 0.8 s; first search 3.8 to 4.2 s;
+context pack 1.5 s.

@@ -63,7 +63,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 33 commands covering the complete SDLC:
+The kit provides 34 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -223,7 +223,7 @@ kit host install cursor --dir .
 
 ### Agent tools over MCP (`kit mcp`)
 
-Instead of shelling out, a host can call eleven typed tools served over the Model Context Protocol on stdio. The server runs on the official TypeScript SDK v2 (`@modelcontextprotocol/server`).
+Instead of shelling out, a host can call twenty-three typed tools served over the Model Context Protocol on stdio. The server runs on the official TypeScript SDK v2 (`@modelcontextprotocol/server`).
 
 Workflow tools:
 
@@ -268,6 +268,21 @@ Supported host surfaces include:
 See [`docs/HOST_INTEGRATIONS.md`](docs/HOST_INTEGRATIONS.md) for full configuration details and host-driven protocol documentation.
 
 ---
+
+Code intelligence (`kit_code_*`), answered by the project's code-intelligence provider. A project that selects no provider gets `disabled`; a provider that cannot answer gets `unavailable`, and fails the call when the profile sets `failOpen: false`:
+
+- `kit_code_health`: whether the provider can reach its analysis backend, with its version.
+- `kit_code_search`: symbols matching a feature query, each with the reason it matched (`label`, `file` or `entrypoint`).
+- `kit_code_graph`: a bounded feature-flow graph slice, with confidence and evidence on every edge.
+- `kit_code_symbol`: one symbol with its incoming and outgoing relationships.
+- `kit_code_source`: a bounded source range; secret files and paths outside the repository are refused.
+- `kit_code_path`: the shortest relationship path between two symbols; an empty path means none exists.
+- `kit_code_impact`: direct and transitive callers, data dependents and related tests for one symbol.
+- `kit_code_changed_impact`: the blast radius of the files you pass; the kit never reads the working tree.
+- `kit_code_explain`: why two symbols are connected, with the edge's confidence and evidence.
+- `kit_code_context`: a bounded architecture pack for a feature, for planning a change.
+
+External gateway: `kit_external_list` shows the external MCP servers available to the project, with their tools and whether each needs approval; it shows names only. `kit_external_call` runs one granted tool through the broker, which enforces the grant, the approval and the execution record. Capabilities reserved for the kit's lifecycle, such as index refresh, are refused.
 
 ## Claude Code Runtime Plugins (Mods)
 
@@ -375,7 +390,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (33 commands)
+│   ├── cli/                  # `kit` command-line interface (34 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

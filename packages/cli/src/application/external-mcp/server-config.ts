@@ -15,47 +15,54 @@ export type ServerConfigResult =
   { ok: true; config: ExternalMcpConfig } | { ok: false; error: string };
 
 // A fresh object per call: a caller that mutates the config must not change the default for every later load.
-const noServers = (): ExternalMcpConfig => ({ schemaVersion: 1, servers: [] });
+export const noServers = (): ExternalMcpConfig => ({ schemaVersion: 1, servers: [] });
 
-export async function loadServerConfig(projectRoot: string): Promise<ServerConfigResult> {
+/** Reads and validates one registry file. A missing file means no servers; any other problem is an error. */
+export async function loadConfigFile(file: string, label: string): Promise<ServerConfigResult> {
   let text: string;
   try {
-    text = await fs.readFile(path.join(projectRoot, SERVER_CONFIG_PATH), 'utf8');
+    text = await fs.readFile(file, 'utf8');
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { ok: true, config: noServers() };
-    return { ok: false, error: `cannot read ${SERVER_CONFIG_PATH}` };
+    return { ok: false, error: `cannot read ${label}` };
   }
-  return parseServerConfig(text);
+  return parseExternalConfig(text, label);
+}
+
+export function loadServerConfig(projectRoot: string): Promise<ServerConfigResult> {
+  return loadConfigFile(path.join(projectRoot, SERVER_CONFIG_PATH), SERVER_CONFIG_PATH);
 }
 
 function firstDuplicate(values: readonly string[]): string | undefined {
   return values.find((v, i) => values.indexOf(v) !== i);
 }
 
-export function parseServerConfig(text: string): ServerConfigResult {
+/** Parses and validates registry text. `label` names the file in every error message. */
+export function parseExternalConfig(text: string, label: string): ServerConfigResult {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, error: `${SERVER_CONFIG_PATH} is not valid JSON` };
+    return { ok: false, error: `${label} is not valid JSON` };
   }
   const parsed = ExternalMcpConfigSchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const where = issue?.path.length ? issue.path.join('.') : '(root)';
-    return { ok: false, error: `${SERVER_CONFIG_PATH}: ${where}: ${issue?.message ?? 'invalid'}` };
+    return { ok: false, error: `${label}: ${where}: ${issue?.message ?? 'invalid'}` };
   }
   const dupServer = firstDuplicate(parsed.data.servers.map((s) => s.id));
   if (dupServer !== undefined)
-    return { ok: false, error: `${SERVER_CONFIG_PATH}: duplicate server id '${dupServer}'` };
+    return { ok: false, error: `${label}: duplicate server id '${dupServer}'` };
   for (const server of parsed.data.servers) {
     const dupTool = firstDuplicate(server.tools.map((t) => t.name));
     if (dupTool !== undefined) {
-      return {
-        ok: false,
-        error: `${SERVER_CONFIG_PATH}: server '${server.id}' grants tool '${dupTool}' twice`,
-      };
+      return { ok: false, error: `${label}: server '${server.id}' grants tool '${dupTool}' twice` };
     }
   }
   return { ok: true, config: parsed.data };
+}
+
+export function parseServerConfig(text: string): ServerConfigResult {
+  return parseExternalConfig(text, SERVER_CONFIG_PATH);
 }

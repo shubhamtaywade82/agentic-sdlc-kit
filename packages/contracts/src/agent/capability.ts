@@ -24,6 +24,7 @@ export const AgentCapabilitySchema = z.enum([
   'process.typecheck',
   'network.access',
   'external.approval',
+  'code_index.refresh',
 ]);
 
 export type AgentCapability = z.infer<typeof AgentCapabilitySchema>;

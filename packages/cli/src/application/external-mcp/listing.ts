@@ -6,13 +6,17 @@
 import type { ExternalMcpConfig } from '@agentic-sdlc-kit/contracts';
 import { requiresApproval } from './tool-policy.js';
 
-export function formatServerList(config: ExternalMcpConfig): string {
+export function formatServerList(
+  config: ExternalMcpConfig,
+  origins: Readonly<Record<string, string>> = {},
+): string {
   if (config.servers.length === 0) return 'No external MCP servers are configured.\n';
   const lines: string[] = [`External MCP servers: ${config.servers.length}`];
   for (const server of config.servers) {
     const state = server.enabled ? 'enabled' : 'disabled';
     lines.push(
-      `  ${server.id}  ${state}  protocol=${server.protocol}  timeout=${server.timeoutMs}ms`,
+      `  ${server.id}  ${state}  protocol=${server.protocol}  timeout=${server.timeoutMs}ms` +
+        (origins[server.id] ? `  origin=${origins[server.id]}` : ''),
     );
     for (const grant of server.tools) {
       const gate = requiresApproval(grant.capability) ? 'needs approval per call' : 'allowed';

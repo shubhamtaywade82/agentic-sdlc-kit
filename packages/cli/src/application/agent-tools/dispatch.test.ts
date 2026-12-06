@@ -37,6 +37,18 @@ describe('agent tool surface', () => {
       'kit_patterns_search',
       'kit_verification_status',
       'kit_learning_record',
+      'kit_code_health',
+      'kit_code_search',
+      'kit_code_graph',
+      'kit_code_symbol',
+      'kit_code_source',
+      'kit_code_path',
+      'kit_code_impact',
+      'kit_code_changed_impact',
+      'kit_code_explain',
+      'kit_code_context',
+      'kit_external_list',
+      'kit_external_call',
     ]);
   });
 

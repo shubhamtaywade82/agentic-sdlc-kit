@@ -21,6 +21,11 @@ import {
   type StrengthSettings,
 } from '@agentic-sdlc-kit/contracts';
 import { validateProfile } from './validator.js';
+import { stripComment, unquote } from './yaml-scalars.js';
+import {
+  codeIntelligenceLines,
+  parseCodeIntelligenceSection,
+} from './code-intelligence-section.js';
 
 const KNOWN_TOP_LEVEL_KEYS = new Set([
   'schemaVersion',
@@ -31,6 +36,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'release',
   'verification',
   'constitution',
+  'codeIntelligence',
 ]);
 const COMMAND_CATEGORIES = new Set(['test', 'lint', 'typecheck', 'build']);
 const STRENGTH_SETTINGS_KEYS = new Set(['enabled', 'threshold', 'budgetMs', 'scope', 'gateMode']);
@@ -58,6 +64,8 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
     lines.push('release:');
     lines.push(`  channel: ${profile.release.channel}`);
   }
+
+  if (profile.codeIntelligence) lines.push(...codeIntelligenceLines(profile.codeIntelligence));
 
   if (profile.constitution) {
     lines.push('constitution:');
@@ -111,28 +119,6 @@ export function serializeProfileToYaml(profile: ProjectProfile): string {
 export const serializeProfileYaml = serializeProfileToYaml;
 
 /** Strip a trailing YAML comment, respecting single/double quoted strings. */
-function stripComment(line: string): string {
-  let quote: '"' | "'" | null = null;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (quote) {
-      if (quote === "'" && ch === "'" && line[i + 1] === "'") {
-        i++; // escaped single quote
-        continue;
-      }
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch === '#' && (i === 0 || line[i - 1] === ' ' || line[i - 1] === '\t')) {
-      return line.slice(0, i);
-    }
-  }
-  return line;
-}
 
 /**
  * Parse a YAML flow-style array: `['a', 'b']`, `["a", "b"]`, `[a, b]`, `[]`.
@@ -172,17 +158,6 @@ function parseFlowArray(s: string): string[] | null {
     if (cur.trim() !== '') items.push(cur.trim());
   }
   return items;
-}
-
-function unquote(s: string): string {
-  const t = s.trim();
-  if (
-    (t.startsWith('"') && t.endsWith('"') && t.length >= 2) ||
-    (t.startsWith("'") && t.endsWith("'") && t.length >= 2)
-  ) {
-    return t.slice(1, -1).replace(/''/g, "'");
-  }
-  return t;
 }
 
 class ProfileParseError extends Error {}
@@ -371,6 +346,7 @@ function parseYamlLines(yaml: string): {
   commands: ProjectProfile['commands'];
   release?: NonNullable<ProjectProfile['release']>;
   verification?: NonNullable<ProjectProfile['verification']>;
+  codeIntelligence?: NonNullable<ProjectProfile['codeIntelligence']>;
 } {
   let schemaVersion = 1;
   let name = 'unnamed';
@@ -380,6 +356,7 @@ function parseYamlLines(yaml: string): {
   let release: NonNullable<ProjectProfile['release']> | undefined;
   let verification: NonNullable<ProjectProfile['verification']> | undefined;
   let constitution: NonNullable<ProjectProfile['constitution']> | undefined;
+  let codeIntelligence: NonNullable<ProjectProfile['codeIntelligence']> | undefined;
 
   let inCommands = false;
   let currentCategory: keyof ProjectProfile['commands'] | null = null;
@@ -466,6 +443,17 @@ function parseYamlLines(yaml: string): {
           0,
         );
         verification = parsed.verification;
+        idx += parsed.next;
+      } else if (key === 'codeIntelligence') {
+        if (rest && rest !== '{}') {
+          throw new ProfileParseError(
+            `line ${lineNo}: expected "codeIntelligence:" but got "${rest}"`,
+          );
+        }
+        const parsed = parseCodeIntelligenceSection(
+          lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+        );
+        codeIntelligence = parsed.codeIntelligence;
         idx += parsed.next;
       } else if (key === 'constitution') {
         if (rest && rest !== '{}') {
@@ -568,6 +556,7 @@ function parseYamlLines(yaml: string): {
     ...(release !== undefined ? { release } : {}),
     ...(verification !== undefined ? { verification } : {}),
     ...(constitution !== undefined ? { constitution } : {}),
+    ...(codeIntelligence !== undefined ? { codeIntelligence } : {}),
   };
 }
 

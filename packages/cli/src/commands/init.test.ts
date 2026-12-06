@@ -85,6 +85,73 @@ describe('initCommand', () => {
     }
   });
 
+  it('keeps the release channel and kind the file declares on a bare --force re-run', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-keep-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: sdk-pkg',
+          'kind: workbench',
+          'stack:',
+          '  - node-typescript',
+          'commands: {}',
+          'release:',
+          '  channel: rubygems',
+          '',
+        ].join('\n'),
+      );
+
+      const r = await initCommand.run(makeCtx(['--force'], tmp));
+      expect(r.exitCode).toBe(0);
+      const updated = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      expect(updated).toContain('kind: workbench');
+      expect(updated).toContain('channel: rubygems');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps an explicit release opt-out (channel none) rather than re-suggesting a channel', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-none-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: sdk-pkg',
+          'stack:',
+          '  - node-typescript',
+          'commands: {}',
+          'release:',
+          '  channel: none',
+          '',
+        ].join('\n'),
+      );
+
+      expect((await initCommand.run(makeCtx(['--force'], tmp))).exitCode).toBe(0);
+      const once = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      expect(once).toContain('channel: none');
+      expect(once).not.toContain('channel: npm');
+      // A second bare run must reach the same file: the opt-out is stable, not a flip-flop.
+      expect((await initCommand.run(makeCtx(['--force'], tmp))).exitCode).toBe(0);
+      expect(await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8')).toBe(once);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('shows diff without overwriting, and preserves custom sections on --force with --profile', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-diff-'));
     try {

@@ -110,12 +110,20 @@ export const initCommand: Command = {
     const existingParsed = existingText !== null ? parseProfileFromYaml(existingText) : null;
     const preserved = existingParsed?.ok ? existingParsed.value : undefined;
 
-    const releaseChannel = explicitProfile?.release ?? suggestedDef?.release;
+    // Precedence: an explicit flag or profile, then what the file already declares, then the
+    // suggestion. A re-run must not reset the user's own release channel or kind.
+    const releaseChannel =
+      explicitProfile?.release ?? preserved?.release?.channel ?? suggestedDef?.release;
     const profile: ProjectProfile = {
       ...profileRes.value,
       kind:
-        (args.kind as ProjectKind | undefined) ?? explicitProfile?.kind ?? profileRes.value.kind,
-      ...(releaseChannel && releaseChannel !== 'none'
+        (args.kind as ProjectKind | undefined) ??
+        explicitProfile?.kind ??
+        preserved?.kind ??
+        profileRes.value.kind,
+      // A channel the file already declares is kept even as 'none': an explicit opt-out must
+      // not be re-suggested on the next run.
+      ...(releaseChannel && (releaseChannel !== 'none' || preserved?.release !== undefined)
         ? { release: { channel: releaseChannel } }
         : {}),
       ...(preserved?.verification ? { verification: preserved.verification } : {}),

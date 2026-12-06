@@ -9,6 +9,7 @@ import { ExternalMcpServerSchema, type ExternalMcpServer } from '@agentic-sdlc-k
 const RFE_READ_TOOLS = [
   'rfe_list_repositories',
   'rfe_health',
+  'rfe_get_capabilities',
   'rfe_search_feature',
   'rfe_get_feature_graph',
   'rfe_get_symbol',

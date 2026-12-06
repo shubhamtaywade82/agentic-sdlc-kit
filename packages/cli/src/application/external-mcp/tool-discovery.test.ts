@@ -94,6 +94,19 @@ describe('listOfferedTools: pages that do not hold the shape', () => {
     );
   });
 
+  it('rejects a listing whose retained bytes pass the cap, though each page is under it', async () => {
+    // Two entries of ~600 KB each: one page is under the 1 MiB bound, the two together are not.
+    // A count cap alone admits this, because the entries are few but their names are not.
+    const big = (name: string) => ({ name, inputSchema: { type: 'object' } });
+    const pages = [
+      { tools: [big('a'.repeat(600_000))], nextCursor: 'more' },
+      { tools: [big('b'.repeat(600_000))] },
+    ];
+    await expect(listOfferedTools(clientReturning(pages), 1500)).rejects.toThrow(
+      'exceeded 1048576 listed bytes',
+    );
+  });
+
   it('rejects a listing that pages forever, rather than reading it as no tools', async () => {
     const looping = { tools: [READ_NOTE], nextCursor: 'again' };
     await expect(listOfferedTools(clientReturning([looping]), 1500)).rejects.toThrow(

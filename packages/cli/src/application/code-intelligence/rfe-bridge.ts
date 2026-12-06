@@ -10,11 +10,29 @@ import type {
   ProjectProfile,
 } from '@agentic-sdlc-kit/contracts';
 import { ExternalMcpServerSchema } from '@agentic-sdlc-kit/contracts';
-import { RailsFlowExplorerProvider } from '@agentic-sdlc-kit/core';
+import {
+  RailsFlowExplorerProvider,
+  collectImpactSnapshot,
+  loadSpecification,
+  parseProfileYaml,
+  type StageIntelligenceOutcome,
+} from '@agentic-sdlc-kit/core';
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
 import { callExternalTool, type RegistryLocation } from '../external-mcp/index.js';
 import { RFE_SERVER } from '../external-mcp/catalog.js';
 
-/** The read-only rfe_* tools the kit grants: every RFE tool whose capability is repository.read. */
+/**
+ * The rfe_* tools granted under repository.read. rfe_refresh_graph is absent on purpose: it
+ * rewrites the graph index, so a read grant would authorize a mutation. Through this broker,
+ * RailsFlowExplorerProvider.refreshIndex therefore fails closed as not_granted. Grant the tool
+ * under a mutating capability, on a deliberately configured server, to make it reachable.
+ */
+/**
+ * The rfe_* tools granted under repository.read, taken from the catalog. rfe_refresh_graph is absent on
+ * purpose: it rewrites the graph index, so it is granted under its own capability (code_index.refresh),
+ * which the gateway refuses to the assistant.
+ */
 export const RFE_READ_ONLY_TOOLS: readonly string[] = RFE_SERVER.tools
   .filter((t) => t.capability === 'repository.read')
   .map((t) => t.name);
@@ -34,9 +52,9 @@ export function defaultRfeMcpServerConfig(options?: {
 }
 
 /**
- * The provider answered and refused this call (for example, a secret file). That is an answer, not
- * an outage, so it is reported as such. The provider's own message is not kept: tool output is
- * untrusted, and the broker never records it.
+ * The provider answered and refused this call (for example, a secret file). That is an answer, not an
+ * outage, so it is reported as such. The provider's own message is not kept: tool output is untrusted,
+ * and the broker never records it.
  */
 export class ProviderRefusedError extends Error {
   readonly tool: string;
@@ -45,6 +63,47 @@ export class ProviderRefusedError extends Error {
     super(`External code-intelligence tool ${tool} refused the call`);
     this.name = 'ProviderRefusedError';
     this.tool = tool;
+  }
+}
+
+/** rfe-mcp nests payloads under `data`; lift them, keeping provenance fields beside them. */
+function unwrapRfeEnvelope(parsed: unknown): unknown {
+  if (typeof parsed !== 'object' || parsed === null) return parsed;
+  const record = parsed as Record<string, unknown>;
+  if (!('schemaVersion' in record) || typeof record.data !== 'object' || record.data === null) {
+    return parsed;
+  }
+  const data = record.data as Record<string, unknown>;
+  const lifted: Record<string, unknown> = {
+    ...data,
+    repository: record.repository,
+    revision: record.revision,
+  };
+  // The envelope keeps evidence and unverified notes beside the data; the provider reads them from the payload.
+  for (const key of ['evidence', 'unverifiedNotes'] as const) {
+    if (!(key in data) && key in record) lifted[key] = record[key];
+  }
+  if (!('notes' in data) && Array.isArray(record.unverifiedNotes))
+    lifted.notes = record.unverifiedNotes;
+  return lifted;
+}
+
+/**
+ * Parses a tool's text payload. The failure names the tool but carries only the text's length,
+ * not a snippet: the text is repository content (rfe_get_source returns source), and this message
+ * is recorded as the degraded reason of a run.
+ */
+function parseToolJson(tool: string, content: ReadonlyArray<{ readonly text: string }>): unknown {
+  const rawText = content.map((block) => block.text).join('\n');
+  if (rawText.trim() === '') {
+    throw new Error(`External code-intelligence tool ${tool} returned no JSON text`);
+  }
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    throw new Error(
+      `External code-intelligence tool ${tool} returned text that is not JSON (${rawText.length} chars)`,
+    );
   }
 }
 
@@ -57,18 +116,17 @@ export function createExternalMcpCodeIntelligenceCaller(
 ): CodeIntelligenceToolCaller {
   return {
     async call<T = unknown>(tool: string, args: Record<string, unknown>): Promise<T> {
-      const outcome = await callExternalTool(
-        projectRoot,
-        { serverId, tool, args, ...(workflowId ? { workflowId } : {}) },
-        registry ? { registry } : {},
-      );
+      const request = { serverId, tool, args, ...(workflowId ? { workflowId } : {}) };
+      // Without a registry override the broker is called exactly as before, with two arguments.
+      const outcome = registry
+        ? await callExternalTool(projectRoot, request, { registry })
+        : await callExternalTool(projectRoot, request);
       if (outcome.status !== 'success' || !outcome.value) {
         const reason = outcome.reason ?? outcome.status;
         if (outcome.reason === 'tool_error') throw new ProviderRefusedError(tool);
         throw new Error(`External code-intelligence tool ${tool} failed: ${reason}`);
       }
-      const rawText = outcome.value.content.map((block) => block.text).join('\n');
-      return JSON.parse(rawText) as T;
+      return unwrapRfeEnvelope(parseToolJson(tool, outcome.value.content)) as T;
     },
   };
 }
@@ -109,4 +167,51 @@ export function createCodeIntelligenceProvider(options: {
     // without also holding the other: a profile's failOpen can no longer be dropped.
     failOpen: cfg.failOpen,
   };
+}
+
+/**
+ * Save an impact snapshot of the working-tree changes for a feature run, or null when the
+ * profile has no code intelligence. An empty file list lets rfe-mcp derive changes from git.
+ */
+export async function collectFeatureImpact(options: {
+  readonly profile: ProjectProfile;
+  readonly projectRoot: string;
+  readonly featureId: string;
+  readonly query: string;
+}): Promise<StageIntelligenceOutcome | null> {
+  const created = createCodeIntelligenceProvider({ ...options, workflowId: options.featureId });
+  if (!created) return null;
+  try {
+    const { registeredId } = await created.provider.discoverProject(options.projectRoot);
+    return await collectImpactSnapshot({
+      provider: created.provider,
+      projectRoot: options.projectRoot,
+      runId: options.featureId,
+      repoId: registeredId,
+      query: options.query,
+      changedFiles: [],
+      failOpen: created.failOpen,
+    });
+  } catch (err) {
+    if (!created.failOpen) throw err;
+    return { status: 'degraded', reason: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** collectFeatureImpact for a kit feature run: the profile and the spec title (as query) come from disk. */
+export async function collectFeatureImpactForRun(
+  projectRoot: string,
+  featureId: string,
+): Promise<StageIntelligenceOutcome | null> {
+  const yaml = await fs.readFile(path.join(projectRoot, '.ai-kit', 'project.yml'), 'utf8');
+  const profile = parseProfileYaml(yaml);
+  const specDir = path.join(projectRoot, 'docs', 'specifications', 'features', featureId);
+  const spec = await loadSpecification(specDir);
+  if (!profile.ok || !spec.ok) return null;
+  return collectFeatureImpact({
+    profile: profile.value,
+    projectRoot,
+    featureId,
+    query: spec.value.title,
+  });
 }

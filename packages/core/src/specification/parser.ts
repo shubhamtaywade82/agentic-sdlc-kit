@@ -34,6 +34,18 @@ function extractSections(md: string): Map<string, string> {
   return sections;
 }
 
+/** Table body rows (header and divider skipped) or list items; undefined when the section is absent. */
+function parseReuseDecisions(text: string | undefined): string[] | undefined {
+  if (text === undefined) return undefined;
+  const tableRows = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith('|') && !/^\|[\s|:-]+\|$/.test(l))
+    .slice(1)
+    .map((l) => l.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim()).join(' | '));
+  return [...tableRows, ...parseListItems(text)];
+}
+
 function parseListItems(text: string | undefined): string[] {
   if (!text) return [];
   return text
@@ -152,6 +164,8 @@ export function parseSpecificationMarkdown(md: string): Result<FeatureSpecificat
     risks: parseRisks(parseListItems(sections.get('risks'))),
     openQuestions: parseOpenQuestions(parseListItems(sections.get('open questions'))),
   };
+  const reuseDecisions = parseReuseDecisions(sections.get('reuse decisions'));
+  if (reuseDecisions !== undefined) candidate.reuseDecisions = reuseDecisions;
 
   return validateSpecification(candidate);
 }

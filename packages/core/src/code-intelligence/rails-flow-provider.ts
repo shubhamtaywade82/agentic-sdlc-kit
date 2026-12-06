@@ -34,12 +34,7 @@ import {
 
 interface RfeHealth {
   readonly status: string;
-  readonly railsAiContext: {
-    readonly reachable: boolean;
-    readonly version?: string;
-    readonly error?: string;
-  };
-  readonly repositories: number;
+  readonly provider: { readonly status: string; readonly version?: string; readonly error?: string };
 }
 
 interface RfeChangedImpactPayload {
@@ -125,9 +120,9 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
   async health(): Promise<{ ok: boolean; details?: string }> {
     try {
       const res = await this.caller.call<RfeHealth>('rfe_health', {});
-      if (res.railsAiContext.reachable)
-        return { ok: true, details: res.railsAiContext.version ?? 'reachable' };
-      return { ok: false, details: res.railsAiContext.error ?? res.status };
+      if (res.provider.status === 'reachable')
+        return { ok: true, details: res.provider.version ?? 'reachable' };
+      return { ok: false, details: res.provider.error ?? res.status };
     } catch (err) {
       return { ok: false, details: err instanceof Error ? err.message : String(err) };
     }

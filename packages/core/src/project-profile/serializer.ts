@@ -36,6 +36,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'release',
   'verification',
   'constitution',
+  'reuseDecisions',
   'codeIntelligence',
 ]);
 const COMMAND_CATEGORIES = new Set(['test', 'lint', 'typecheck', 'build']);
@@ -70,6 +71,11 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
   if (profile.constitution) {
     lines.push('constitution:');
     lines.push(`  required: ${profile.constitution.required}`);
+  }
+
+  if (profile.reuseDecisions) {
+    lines.push('reuseDecisions:');
+    lines.push(`  required: ${profile.reuseDecisions.required}`);
   }
 
   if (profile.verification?.strength) {
@@ -163,13 +169,14 @@ function parseFlowArray(s: string): string[] | null {
 class ProfileParseError extends Error {}
 
 /**
- * Parse the `constitution:` section (ADR-0023). Only `required` exists. It is
- * a strict boolean, and an unknown key is an error, so a typo cannot silently
+ * Parse a section whose only key is `required` (constitution, ADR-0023; reuseDecisions).
+ * It is a strict boolean, and an unknown key is an error, so a typo cannot silently
  * weaken the policy.
  */
-function parseConstitutionSection(
+function parseRequiredFlagSection(
   lines: readonly { readonly raw: string; readonly lineNo: number; readonly indent: number }[],
-): { constitution: NonNullable<ProjectProfile['constitution']>; next: number } {
+  section: string,
+): { flag: { required: boolean }; next: number } {
   let required: boolean | undefined;
   let i = 0;
   while (i < lines.length) {
@@ -184,17 +191,18 @@ function parseConstitutionSection(
     const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
     if (!kv || kv[1] !== 'required' || indent !== 2) {
       throw new ProfileParseError(
-        `line ${lineNo}: unsupported key under constitution: (expected required)`,
+        `line ${lineNo}: unsupported key under ${section}: (expected required)`,
       );
     }
     required = parseStrictBoolean(kv[2] ?? '', lineNo, 'required');
     i++;
   }
   if (required === undefined) {
-    throw new ProfileParseError('constitution: must set required: true or required: false');
+    throw new ProfileParseError(`${section}: must set required: true or required: false`);
   }
-  return { constitution: { required }, next: i };
+  return { flag: { required }, next: i };
 }
+
 
 /**
  * Parse the `verification:` section (ADR-0022). Strict: every key must be
@@ -356,6 +364,7 @@ function parseYamlLines(yaml: string): {
   let release: NonNullable<ProjectProfile['release']> | undefined;
   let verification: NonNullable<ProjectProfile['verification']> | undefined;
   let constitution: NonNullable<ProjectProfile['constitution']> | undefined;
+  let reuseDecisions: NonNullable<ProjectProfile['reuseDecisions']> | undefined;
   let codeIntelligence: NonNullable<ProjectProfile['codeIntelligence']> | undefined;
 
   let inCommands = false;
@@ -455,16 +464,18 @@ function parseYamlLines(yaml: string): {
         );
         codeIntelligence = parsed.codeIntelligence;
         idx += parsed.next;
-      } else if (key === 'constitution') {
+      } else if (key === 'constitution' || key === 'reuseDecisions') {
         if (rest && rest !== '{}') {
           throw new ProfileParseError(
-            `line ${lineNo}: expected "constitution:" or "constitution: {}" but got "${rest}"`,
+            `line ${lineNo}: expected "${key}:" or "${key}: {}" but got "${rest}"`,
           );
         }
-        const parsed = parseConstitutionSection(
+        const parsed = parseRequiredFlagSection(
           lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+          key,
         );
-        constitution = parsed.constitution;
+        if (key === 'constitution') constitution = parsed.flag;
+        else reuseDecisions = parsed.flag;
         idx += parsed.next;
       }
       continue;
@@ -556,6 +567,7 @@ function parseYamlLines(yaml: string): {
     ...(release !== undefined ? { release } : {}),
     ...(verification !== undefined ? { verification } : {}),
     ...(constitution !== undefined ? { constitution } : {}),
+    ...(reuseDecisions !== undefined ? { reuseDecisions } : {}),
     ...(codeIntelligence !== undefined ? { codeIntelligence } : {}),
   };
 }

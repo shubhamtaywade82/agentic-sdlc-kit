@@ -25,7 +25,7 @@ describe('RailsFlowExplorerProvider mapping of rfe_* payloads', () => {
     const caller = fakeCaller({
       rfe_health: {
         status: 'degraded',
-        railsAiContext: { reachable: false, error: 'ENOENT' },
+        provider: { name: 'rails-ai-context', status: 'unreachable', error: 'ENOENT' },
         repositories: 1,
       },
     });

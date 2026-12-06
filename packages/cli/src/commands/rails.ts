@@ -132,33 +132,18 @@ interface Check {
 }
 
 async function healthCheck(root: string): Promise<Check> {
-  const outcome = await callExternalTool(root, {
-    serverId: SERVER_ID,
-    tool: 'rfe_health',
-    args: {},
-  });
+  const outcome = await callExternalTool(root, { serverId: SERVER_ID, tool: 'rfe_health', args: {} });
   if (outcome.status !== 'success' || outcome.value === undefined) {
-    return {
-      name: 'rfe_health',
-      ok: false,
-      detail: `call ${outcome.status}${outcome.reason ? ` (${outcome.reason})` : ''}`,
-    };
+    return { name: 'rfe_health', ok: false, detail: `call ${outcome.status}${outcome.reason ? ` (${outcome.reason})` : ''}` };
   }
-  const health = JSON.parse(outcome.value.content.map((b) => b.text).join('\n')) as {
-    railsAiContext: { reachable: boolean; version?: string; error?: string };
+  // The answer is RFE's versioned envelope; the health payload is its data.
+  const envelope = JSON.parse(outcome.value.content.map((b) => b.text).join('\n')) as {
+    data: { provider: { status: string; version?: string; error?: string } };
   };
-  const rails = health.railsAiContext;
-  return rails.reachable
-    ? {
-        name: 'rfe_health',
-        ok: true,
-        detail: `rails-ai-context reachable (${rails.version ?? 'version unknown'})`,
-      }
-    : {
-        name: 'rfe_health',
-        ok: false,
-        detail: `rails-ai-context not reachable: ${rails.error ?? 'unknown error'}`,
-      };
+  const provider = envelope.data.provider;
+  return provider.status === 'reachable'
+    ? { name: 'rfe_health', ok: true, detail: `rails-ai-context reachable (${provider.version ?? 'version unknown'})` }
+    : { name: 'rfe_health', ok: false, detail: `rails-ai-context not reachable: ${provider.error ?? 'unknown error'}` };
 }
 
 async function doctorChecks(root: string): Promise<Check[]> {

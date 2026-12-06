@@ -24,6 +24,13 @@ describe('protocolBlock', () => {
     expect(t).toContain('kit journal <ID> --verify');
   });
 
+  it('asks for capability discovery before the spec and a duplication check at review', () => {
+    const t = protocolBlock('codex');
+    expect(t).toContain('## Reuse Decisions');
+    expect(t).toContain('rfe_search_feature');
+    expect(t).toContain('rfe_get_changed_impact');
+  });
+
   it('routes defects through the gated engine and never says kit fix is unsafe', () => {
     const t = protocolBlock('codex');
     expect(t).toContain('`kit fix BUG-NNN <phase>` is the same engine');

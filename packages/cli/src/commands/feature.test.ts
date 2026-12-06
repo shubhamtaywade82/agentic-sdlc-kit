@@ -156,6 +156,31 @@ describe('featureCommand', () => {
     }
   });
 
+  it('reports code intelligence at verify and degrades when rfe-mcp is not registered', async () => {
+    const project = await setupProject();
+    try {
+      const profilePath = path.join(project.root, '.ai-kit', 'project.yml');
+      const profileText = await fs.readFile(profilePath, 'utf8');
+      await fs.writeFile(
+        profilePath,
+        `${profileText.trimEnd()}\ncodeIntelligence:\n  provider: rails-flow-explorer\n`,
+      );
+      const run = (...argv: string[]) => featureCommand.run(makeCtx(['FEATURE-001', ...argv], project.root));
+      await run('start');
+      await run('red', 'TASK-001');
+      await fs.writeFile(project.marker, '');
+      await run('green', 'TASK-001');
+      await run('refactor', 'TASK-001');
+
+      const verifyCtx = makeCtx(['FEATURE-001', 'verify'], project.root);
+      const verify = await featureCommand.run(verifyCtx);
+      expect({ exit: verify.exitCode, err: verifyCtx.err.join('') }).toEqual({ exit: 0, err: '' });
+      expect(verifyCtx.out.join('')).toContain('Code intelligence: degraded');
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
   it('rejects phases invoked out of order', async () => {
     const project = await setupProject();
     try {

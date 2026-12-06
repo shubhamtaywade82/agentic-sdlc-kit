@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.12.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.11.0...v1.12.0) (2026-12-06)
+
+
+### Features
+
+* **contracts:** graduation lifecycle and policy for learned rules ([60816f8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/60816f8240e1eb3749ed11fd25d3639e5e55b01f))
+* **core:** fail-closed graduation gate driven by hold-out bench deltas ([74dd2c3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/74dd2c32e2cd9fd2df369525172daafef92f96d9))
+* **knowledge:** export only graduated memory entries ([df27856](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/df278565e01aa8793969796dabd056a85303932c)), closes [#50](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/50)
+* **learning:** graduate only on a delta whose 95% interval clears the minimum ([10e3a25](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/10e3a25711a9fc9321ba74f50471a7102439e4be)), closes [#47](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/47)
+* **learning:** journal memory graduation and apply bench deltas from the CLI ([14cd7be](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/14cd7beda125d27805f49affa80e391a92d976c1)), closes [#47](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/47)
+* **memory:** show graduation state and bench evidence with kit memory --engineering ([b9b72e0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b9b72e0fb70a548082e1f7acffe9089ba8f38ed7)), closes [#47](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/47)
+
+
+### Bug Fixes
+
+* **code-intelligence:** keep rfe_refresh_graph out of the read grant and name the tool on bad output ([a076103](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a076103aad3e4df9e7dca3026c1b37ba44b4c5bd)), closes [#144](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/144) [#147](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/147) [#151](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/151)
+* **init:** keep a project's own release channel and kind on re-run ([0447737](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/04477375283a255c9a8dca5432a96610bbb164e5)), closes [#154](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/154)
+* **init:** make the proposed-diff preview agree with the write decision ([5cc605b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5cc605b790558b5c98272021892c8e5e03abb186)), closes [#155](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/155)
+* **learning:** retire unevaluated candidates past their TTL, and only candidates ([18001b5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/18001b5e0f3d07733b4dc4e36372e7c07fb06447)), closes [#47](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/47)
+* **mcp:** bound tool-listing bytes retained across pages ([af23517](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/af235177b2d5497480846fe6ef24c331c397c58f))
+* **mcp:** bound tool-listing bytes retained across pages ([9c34b61](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9c34b612e64460454dc402cb9cadb0fb07a95fdb)), closes [#140](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/140)
+* **mcp:** refuse a null or scalar tool result as result_malformed ([4816402](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4816402e175f5b84e58003f2f5ed5e16a1c4a8ed)), closes [#141](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/141)
+* **registry:** reject non-string values in the registry validator ([6b1bd1a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6b1bd1aeb5a936582874fcce8a701edd7e10f2dd)), closes [#148](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/148) [#149](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/149)
+
+## [1.11.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.10.0...v1.11.0) (2026-12-05)
+
+
+### Features
+
+* **code-intelligence:** wire Rails Flow Explorer into feature verify and add reuse decisions ([#158](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/158)) ([b59e27a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b59e27ab056bc8212731d752c523a83bb559a22c))
+
 ## [1.10.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.9.0...v1.10.0) (2026-12-05)
 
 

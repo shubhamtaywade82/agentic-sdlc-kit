@@ -22,6 +22,19 @@ const makeCtx = (
   };
 };
 
+/** A project whose .ai-kit/project.yml is the canonical profile the command itself writes. */
+async function projectWithCanonicalProfile(): Promise<string> {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-order-'));
+  await fs.writeFile(
+    path.join(tmp, 'package.json'),
+    JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+  );
+  expect((await initCommand.run(makeCtx([], tmp))).exitCode).toBe(0);
+  return tmp;
+}
+
+const configPath = (tmp: string): string => path.join(tmp, '.ai-kit', 'project.yml');
+
 describe('initCommand', () => {
   it('shows help when --help is passed', async () => {
     const ctx = makeCtx(['--help'], '/');
@@ -81,6 +94,120 @@ describe('initCommand', () => {
       expect((await fs.readdir(path.join(stateDir, sub!))).sort()).toEqual(['reports', 'state']);
     } finally {
       delete process.env['KIT_STATE_DIR'];
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('previews a reorder-only edit as a change, since the write decision treats it as one', async () => {
+    const tmp = await projectWithCanonicalProfile();
+    try {
+      const lines = (await fs.readFile(configPath(tmp), 'utf8')).split('\n');
+      [lines[0], lines[1]] = [lines[1]!, lines[0]!];
+      await fs.writeFile(configPath(tmp), lines.join('\n'));
+
+      const ctx = makeCtx([], tmp);
+      expect((await initCommand.run(ctx)).exitCode).toBe(1);
+      const err = ctx.err.join('');
+      expect(err).toContain('Proposed diff:');
+      expect(err).not.toContain('matches existing configuration');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('shows a removed duplicate list item as a removal, not as a match', async () => {
+    const tmp = await projectWithCanonicalProfile();
+    try {
+      const lines = (await fs.readFile(configPath(tmp), 'utf8')).split('\n');
+      const idx = lines.findIndex((line) => line.startsWith('  - '));
+      expect(idx).toBeGreaterThanOrEqual(0);
+      lines.splice(idx + 1, 0, lines[idx]!);
+      await fs.writeFile(configPath(tmp), lines.join('\n'));
+
+      const ctx = makeCtx([], tmp);
+      expect((await initCommand.run(ctx)).exitCode).toBe(1);
+      const err = ctx.err.join('');
+      expect(err).toContain(`- ${lines[idx]}`);
+      expect(err).not.toContain('matches existing configuration');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a match only when the file is identical to the proposal', async () => {
+    const tmp = await projectWithCanonicalProfile();
+    try {
+      const ctx = makeCtx([], tmp);
+      expect((await initCommand.run(ctx)).exitCode).toBe(1);
+      expect(ctx.err.join('')).toContain('Proposed profile matches existing configuration.');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the release channel and kind the file declares on a bare --force re-run', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-keep-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: sdk-pkg',
+          'kind: workbench',
+          'stack:',
+          '  - node-typescript',
+          'commands: {}',
+          'release:',
+          '  channel: rubygems',
+          '',
+        ].join('\n'),
+      );
+
+      const r = await initCommand.run(makeCtx(['--force'], tmp));
+      expect(r.exitCode).toBe(0);
+      const updated = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      expect(updated).toContain('kind: workbench');
+      expect(updated).toContain('channel: rubygems');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps an explicit release opt-out (channel none) rather than re-suggesting a channel', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-none-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: sdk-pkg',
+          'stack:',
+          '  - node-typescript',
+          'commands: {}',
+          'release:',
+          '  channel: none',
+          '',
+        ].join('\n'),
+      );
+
+      expect((await initCommand.run(makeCtx(['--force'], tmp))).exitCode).toBe(0);
+      const once = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      expect(once).toContain('channel: none');
+      expect(once).not.toContain('channel: npm');
+      // A second bare run must reach the same file: the opt-out is stable, not a flip-flop.
+      expect((await initCommand.run(makeCtx(['--force'], tmp))).exitCode).toBe(0);
+      expect(await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8')).toBe(once);
+    } finally {
       await fs.rm(tmp, { recursive: true, force: true });
     }
   });

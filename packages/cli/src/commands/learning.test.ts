@@ -1,8 +1,10 @@
-// kit learning: record from a file, propose candidates, status, and a non-destructive migration.
+// kit learning: record from a file, propose candidates, status, a non-destructive migration, and graduation.
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { BENCH_SCHEMA_VERSION, EngineeringMemoryEntrySchema, type BenchReport } from '@agentic-sdlc-kit/contracts';
+import { readEngineeringMemory, writeEngineeringMemory } from '@agentic-sdlc-kit/core';
 import { learningCommand } from './learning.js';
 import type { CommandContext } from './types.js';
 
@@ -38,6 +40,48 @@ async function recordRun(runId: string): Promise<void> {
   const file = path.join(root, `${runId}.json`);
   await fs.writeFile(file, JSON.stringify(event(runId)));
   expect((await learningCommand.run(ctx(['record', '--file', file], root))).exitCode).toBe(0);
+}
+
+const summary = (successes: number, agentFailures: number) => ({
+  runs: successes + agentFailures,
+  successes,
+  agentFailures,
+  infraErrors: 0,
+  successRate: successes / (successes + agentFailures),
+  interval95: null,
+  medianDurationMs: 1000,
+});
+
+const benchReport = (successes: number, agentFailures: number, version = '1.0.0'): BenchReport => ({
+  schemaVersion: BENCH_SCHEMA_VERSION,
+  suite: { name: 'tooling', version },
+  generatedAt: '2026-12-06T00:00:00.000Z',
+  runs: [],
+  tune: { runs: 0, successes: 0, agentFailures: 0, infraErrors: 0, successRate: null, interval95: null, medianDurationMs: null },
+  holdout: summary(successes, agentFailures),
+});
+
+async function writeReport(name: string, report: BenchReport): Promise<string> {
+  const file = path.join(root, `${name}.json`);
+  await fs.writeFile(file, JSON.stringify(report));
+  return file;
+}
+
+async function seedCandidate(id: string): Promise<void> {
+  const entry = EngineeringMemoryEntrySchema.parse({
+    schemaVersion: 1,
+    id,
+    level: 'semantic',
+    scope: 'project',
+    scopeId: 'project',
+    title: `${id} title`,
+    content: 'Services return a result object.',
+    source: { episodeIds: [], derivation: 'automatic' },
+    confidence: 0.8,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    tags: [],
+  });
+  expect((await writeEngineeringMemory(root, [entry])).ok).toBe(true);
 }
 
 describe('kit learning', () => {
@@ -98,7 +142,88 @@ describe('kit learning', () => {
     expect(second.out.join('')).toContain('migrated 0 of 1');
   });
 
+  it('propose retires a candidate past its TTL and reports it', async () => {
+    const stale = EngineeringMemoryEntrySchema.parse({
+      schemaVersion: 1,
+      id: 'ARCH-P-001',
+      level: 'semantic',
+      scope: 'project',
+      scopeId: 'project',
+      title: 'ARCH-P-001 title',
+      content: 'A recurring violation.',
+      source: { episodeIds: [], derivation: 'automatic' },
+      confidence: 0.6,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      expiresAt: '2026-02-01T00:00:00.000Z',
+      tags: ['candidate'],
+    });
+    expect((await writeEngineeringMemory(root, [stale])).ok).toBe(true);
+    const c = ctx(['propose'], root);
+    expect((await learningCommand.run(c)).exitCode).toBe(0);
+    expect(c.out.join('')).toContain('retired after their TTL without evidence: 1');
+    const stored = await readEngineeringMemory(root);
+    expect(stored.ok && stored.value[0]?.lifecycle?.state).toBe('retired');
+  });
+
   it('an unknown subcommand is a usage error', async () => {
     expect((await learningCommand.run(ctx(['frobnicate'], root))).exitCode).toBe(2);
+  });
+});
+
+describe('kit learning graduate', () => {
+  it('applies the hold-out delta of two reports to a candidate, and stores the lifecycle', async () => {
+    await seedCandidate('ARCH-G-001');
+    const base = await writeReport('baseline', benchReport(100, 100));
+    const cand = await writeReport('candidate', benchReport(140, 60));
+    const c = ctx(['graduate', '--entry', 'ARCH-G-001', '--baseline', base, '--candidate', cand], root);
+    expect((await learningCommand.run(c)).exitCode).toBe(0);
+    expect(c.out.join('')).toContain('ARCH-G-001: candidate -> graduated (graduated)');
+    const stored = await readEngineeringMemory(root);
+    expect(stored.ok && stored.value[0]?.lifecycle?.state).toBe('graduated');
+  });
+
+  it('refuses a comparison with too few hold-out runs, and changes nothing', async () => {
+    await seedCandidate('ARCH-G-002');
+    const base = await writeReport('baseline', benchReport(4, 6));
+    const cand = await writeReport('candidate', benchReport(2, 1));
+    const c = ctx(['graduate', '--entry', 'ARCH-G-002', '--baseline', base, '--candidate', cand], root);
+    expect((await learningCommand.run(c)).exitCode).toBe(1);
+    expect(c.err.join('')).toContain('too_few_holdout_runs');
+    const stored = await readEngineeringMemory(root);
+    expect(stored.ok && stored.value[0]?.lifecycle).toBeUndefined();
+  });
+
+  it('refuses 50 hold-out runs per side under the 100-run default, and changes nothing', async () => {
+    await seedCandidate('ARCH-G-005');
+    const base = await writeReport('baseline', benchReport(30, 20));
+    const cand = await writeReport('candidate', benchReport(40, 10));
+    const c = ctx(['graduate', '--entry', 'ARCH-G-005', '--baseline', base, '--candidate', cand], root);
+    expect((await learningCommand.run(c)).exitCode).toBe(1);
+    expect(c.err.join('')).toContain('too_few_holdout_runs');
+    const stored = await readEngineeringMemory(root);
+    expect(stored.ok && stored.value[0]?.lifecycle).toBeUndefined();
+  });
+
+  it('refuses reports of different suite versions', async () => {
+    await seedCandidate('ARCH-G-003');
+    const base = await writeReport('baseline', benchReport(4, 6, '1.0.0'));
+    const cand = await writeReport('candidate', benchReport(8, 2, '2.0.0'));
+    const c = ctx(['graduate', '--entry', 'ARCH-G-003', '--baseline', base, '--candidate', cand], root);
+    expect((await learningCommand.run(c)).exitCode).toBe(1);
+    expect(c.err.join('')).toContain('suite_mismatch');
+  });
+
+  it('rejects a file that is not a bench report', async () => {
+    await seedCandidate('ARCH-G-004');
+    const bogus = path.join(root, 'bogus.json');
+    await fs.writeFile(bogus, '{"hello":1}');
+    const cand = await writeReport('candidate', benchReport(8, 2));
+    const c = ctx(['graduate', '--entry', 'ARCH-G-004', '--baseline', bogus, '--candidate', cand], root);
+    expect((await learningCommand.run(c)).exitCode).toBe(1);
+    expect(c.err.join('')).toContain('is not a bench report');
+  });
+
+  it('needs an entry and both reports', async () => {
+    expect((await learningCommand.run(ctx(['graduate', '--entry', 'X'], root))).exitCode).toBe(2);
   });
 });

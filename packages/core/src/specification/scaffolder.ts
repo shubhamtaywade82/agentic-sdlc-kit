@@ -28,6 +28,10 @@ Describe the user problem, engineering defect, or business need.
 ### Out of Scope
 - Future expansion 1
 
+## Reuse Decisions
+| Capability | Decision (reuse/compose/extend/new) | Evidence (file:line) |
+|---|---|---|
+
 ## Actors
 - EndUser: Regular application user
 - SystemService: Internal service actor

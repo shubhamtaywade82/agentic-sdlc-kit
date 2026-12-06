@@ -76,8 +76,8 @@ kit verify
 ## Privacy
 
 - Learning events carry no free text (`LearningEventSchema` refuses it). Paths are repository-relative.
-- Rules marked `shareable` are scanned for secrets before any export. Nothing leaves a repository by
-  default. Export is dry-run only; no transport exists.
+- Only graduated memory entries (ADR-0030) are exportable, and each is scanned for secrets first. Nothing
+  leaves a repository by default. Export is dry-run only; no transport exists.
 - No telemetry is sent anywhere. Verification and benchmark data stay in the repository's state
   directory.
 

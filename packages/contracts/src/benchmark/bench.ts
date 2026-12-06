@@ -11,6 +11,8 @@ export const BENCH_SCHEMA_VERSION = 1 as const;
 
 const KEBAB = /^[a-z][a-z0-9-]*$/;
 const argv = z.array(z.string().min(1)).min(1);
+const FULL_SHA = /^[0-9a-f]{40}$/;
+const timeoutMs = z.number().int().min(1000).max(3_600_000);
 
 export const BenchSuiteSchema = z
   .object({
@@ -18,7 +20,15 @@ export const BenchSuiteSchema = z
     name: z.string().regex(KEBAB),
     version: z.string().regex(/^\d+\.\d+\.\d+$/),
     // The agent runner, run in each task's disposable worktree. Argv only: no shell.
-    runner: z.object({ argv, timeoutMs: z.number().int().min(1000).max(3_600_000) }).strict(),
+    runner: z
+      .object({
+        argv,
+        timeoutMs,
+        // Optional, run once in each worktree before the runner (issue #46). A failure is an
+        // infrastructure error: a broken environment is not a model result.
+        setup: z.object({ argv, timeoutMs }).strict().optional(),
+      })
+      .strict(),
   })
   .strict();
 export type BenchSuite = z.infer<typeof BenchSuiteSchema>;
@@ -32,10 +42,16 @@ export const BenchTaskSchema = z
     split: z.enum(['tune', 'holdout']),
     // A git repository inside the suite directory: no traversal, so a suite is self-contained.
     repository: z.string().min(1).refine(isRepoRelativePath, 'repository must be a relative path, without traversal'),
-    commit: z.string().regex(/^[0-9a-f]{40}$/, 'commit must be a full sha'),
+    commit: z.string().regex(FULL_SHA, 'commit must be a full sha'),
     ticket: z.string().min(1).max(4000),
     // Deterministic checks, run in the worktree after the runner. Every one must exit 0.
     acceptance: z.array(argv).min(1),
+    // Files from another commit, written into the worktree after the runner and before acceptance: the
+    // fix's own tests, which the agent never sees (issue #46). The path is repo-relative, with no traversal.
+    overlay: z
+      .array(z.object({ commit: z.string().regex(FULL_SHA, 'overlay commit must be a full sha'), path: z.string().min(1).refine(isRepoRelativePath, 'overlay path must be repo-relative, without traversal') }).strict())
+      .max(20)
+      .default([]),
     budget: z.object({ timeoutMs: z.number().int().min(1000).max(3_600_000) }).strict(),
   })
   .strict();

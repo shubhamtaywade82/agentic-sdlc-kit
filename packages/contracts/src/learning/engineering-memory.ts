@@ -11,6 +11,7 @@
 // into a public knowledge base without explicit contribution permissions.
 
 import { z } from 'zod';
+import { LearningLifecycleSchema } from './lifecycle.js';
 
 export const MEMORY_SCOPE_SCHEMA_VERSION = 1 as const;
 
@@ -44,6 +45,8 @@ export const EngineeringMemoryEntrySchema = z.object({
   expiresAt: z.string().optional(),
   // Tags for retrieval.
   tags: z.array(z.string()).default([]),
+  // Graduation lifecycle (ADR-0030). Absent on entries written before the lifecycle existed.
+  lifecycle: LearningLifecycleSchema.optional(),
   // Use counts (ADR-0025): carried over from the legacy MemoryEntry, additive and optional.
   usage: z.object({ appliedCount: z.number().int().nonnegative(), successCount: z.number().int().nonnegative() }).optional(),
 });

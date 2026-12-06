@@ -55,6 +55,7 @@ export function distillCandidates(events: readonly LearningEvent[], now: Date): 
       createdAt,
       expiresAt,
       tags: ['candidate', 'status:proposed', `rule:${ruleId}`],
+      lifecycle: { state: 'candidate', consecutiveRegressions: 0 },
     });
   }
   return out;

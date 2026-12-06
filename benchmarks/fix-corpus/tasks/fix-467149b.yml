@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: fix-467149b
+title: "fix(mcp): keep the transport seam test-only and close boundary bypasses"
+split: tune
+repository: repo
+commit: "6e9fa71bca7bc7bf233f84c8c1ed6cad3f8efbda"
+ticket: "fix(mcp): keep the transport seam test-only and close boundary bypasses"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/in-memory.test.ts"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/commands/version.test.ts"]
+  - ["node","--import","tsx","--test","scripts/sdk-boundary.test.ts"]
+overlay:
+  - {"commit":"467149b504d43d4893a24d5cf8547980c0e07ebd","path":"packages/cli/src/application/external-mcp/in-memory.test.ts"}
+  - {"commit":"467149b504d43d4893a24d5cf8547980c0e07ebd","path":"packages/cli/src/commands/version.test.ts"}
+  - {"commit":"467149b504d43d4893a24d5cf8547980c0e07ebd","path":"scripts/sdk-boundary.test.ts"}
+budget:
+  timeoutMs: 600000

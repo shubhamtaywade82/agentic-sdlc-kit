@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-ff598a2
+title: "fix(routing): measured mode never moves off a default it cannot compare"
+split: tune
+repository: repo
+commit: "4e1d0005318325533419d12a19909ec6ce64ead6"
+ticket: "fix(routing): measured mode never moves off a default it cannot compare"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/core","exec","vitest","run","src/measured-routing/table.test.ts"]
+overlay:
+  - {"commit":"ff598a24ad9603e50322d7d8082ef1c2e16bfe09","path":"packages/core/src/measured-routing/table.test.ts"}
+budget:
+  timeoutMs: 600000

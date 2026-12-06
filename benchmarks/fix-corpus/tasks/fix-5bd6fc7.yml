@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-5bd6fc7
+title: "fix(audit): refuse arguments a subcommand does not take, require a kit marker, bound the status child"
+split: tune
+repository: repo
+commit: "38f8126550438d823075a72cc5db2d934916e846"
+ticket: "fix(audit): refuse arguments a subcommand does not take, require a kit marker, bound the status child"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/commands/audit.test.ts"]
+overlay:
+  - {"commit":"5bd6fc7e0ea3d8fe35a644c7fd9e511b64c56a0a","path":"packages/cli/src/commands/audit.test.ts"}
+budget:
+  timeoutMs: 600000

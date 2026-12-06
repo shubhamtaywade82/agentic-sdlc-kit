@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: fix-18887b7
+title: "fix(mcp): gate network access, make the placeholder hash unreachable, and fault an unrecorded success"
+split: tune
+repository: repo
+commit: "b94007a1a3a8b9e8b2b498c901e318df5b35975f"
+ticket: "fix(mcp): gate network access, make the placeholder hash unreachable, and fault an unrecorded success"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/tool-broker.test.ts"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/tool-policy.test.ts"]
+overlay:
+  - {"commit":"18887b7be372182e2377f9d7c80278e192a6d608","path":"packages/cli/src/application/external-mcp/tool-broker.test.ts"}
+  - {"commit":"18887b7be372182e2377f9d7c80278e192a6d608","path":"packages/cli/src/application/external-mcp/tool-policy.test.ts"}
+budget:
+  timeoutMs: 600000

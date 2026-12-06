@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: fix-18001b5
+title: "fix(learning): retire unevaluated candidates past their TTL, and only candidates"
+split: tune
+repository: repo
+commit: "b9b72e0fb70a548082e1f7acffe9089ba8f38ed7"
+ticket: "fix(learning): retire unevaluated candidates past their TTL, and only candidates"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/commands/learning.test.ts"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/core","exec","vitest","run","src/learning/graduation-store.test.ts"]
+overlay:
+  - {"commit":"18001b5e0f3d07733b4dc4e36372e7c07fb06447","path":"packages/cli/src/commands/learning.test.ts"}
+  - {"commit":"18001b5e0f3d07733b4dc4e36372e7c07fb06447","path":"packages/core/src/learning/graduation-store.test.ts"}
+budget:
+  timeoutMs: 600000

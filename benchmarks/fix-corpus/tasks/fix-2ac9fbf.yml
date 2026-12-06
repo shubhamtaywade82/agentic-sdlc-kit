@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: fix-2ac9fbf
+title: "fix(ci-agent): stop planted text forging a finding's dedupe key, and skip only existing labels"
+split: tune
+repository: repo
+commit: "c93c8721c1e28739717dad1e5856c445d8ea33ba"
+ticket: "fix(ci-agent): stop planted text forging a finding's dedupe key, and skip only existing labels"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"2ac9fbfb33a79407380ef624606a62b6748d78b8","path":"tools/ci-agent/test/github.test.ts"}
+  - {"commit":"2ac9fbfb33a79407380ef624606a62b6748d78b8","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

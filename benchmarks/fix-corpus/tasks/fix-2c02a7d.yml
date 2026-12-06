@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-2c02a7d
+title: "fix(ci-agent): keep keywords inside paths alone, and cover the GH- reference form"
+split: tune
+repository: repo
+commit: "74090b3c3ff88914fd759c3a8c64e5102219f15f"
+ticket: "fix(ci-agent): keep keywords inside paths alone, and cover the GH- reference form"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"2c02a7d7817b7e67bf048360616b40a9051376ff","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

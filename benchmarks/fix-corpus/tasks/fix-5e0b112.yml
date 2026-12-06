@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-5e0b112
+title: "fix(mcp): require a strict ISO expiry, and cover a paged tool listing with a test"
+split: holdout
+repository: repo
+commit: "18887b7be372182e2377f9d7c80278e192a6d608"
+ticket: "fix(mcp): require a strict ISO expiry, and cover a paged tool listing with a test"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/tool-broker.test.ts"]
+overlay:
+  - {"commit":"5e0b112bee044c90ae81d39a3301baf3c8cfffa6","path":"packages/cli/src/application/external-mcp/tool-broker.test.ts"}
+budget:
+  timeoutMs: 600000

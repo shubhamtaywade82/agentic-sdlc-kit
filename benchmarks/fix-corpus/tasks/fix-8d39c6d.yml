@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: fix-8d39c6d
+title: "fix(ci-agent): close four gaps in the autofix path found by the review of a57df95"
+split: tune
+repository: repo
+commit: "a57df95d6deae8830544506c26966bd79157f25b"
+ticket: "fix(ci-agent): close four gaps in the autofix path found by the review of a57df95"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"8d39c6d8593d3ba4728b838d61db60fe16dfdc68","path":"tools/ci-agent/test/autofix-policy.test.ts"}
+  - {"commit":"8d39c6d8593d3ba4728b838d61db60fe16dfdc68","path":"tools/ci-agent/test/autofix-run.test.ts"}
+budget:
+  timeoutMs: 600000

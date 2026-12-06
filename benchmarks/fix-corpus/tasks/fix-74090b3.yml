@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-74090b3
+title: "fix(ci-agent): break a closing keyword only when a reference follows it"
+split: holdout
+repository: repo
+commit: "e7bb92b7a5847503b67d0cfaf84187de68a9b1dc"
+ticket: "fix(ci-agent): break a closing keyword only when a reference follows it"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"74090b3c3ff88914fd759c3a8c64e5102219f15f","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

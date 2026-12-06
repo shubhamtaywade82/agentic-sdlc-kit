@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-8c829e6
+title: "fix(mcp): hold the ledger lock by a claim, and reclaim it only when its holder is gone (#146)"
+split: tune
+repository: repo
+commit: "f708ede2f283072cfa6edc8b16af6f167a0d136b"
+ticket: "fix(mcp): hold the ledger lock by a claim, and reclaim it only when its holder is gone (#146)"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/ledger-lock.test.ts"]
+overlay:
+  - {"commit":"8c829e62dfbc75ff03413bd3274db0de19c2f128","path":"packages/cli/src/application/external-mcp/ledger-lock.test.ts"}
+budget:
+  timeoutMs: 600000

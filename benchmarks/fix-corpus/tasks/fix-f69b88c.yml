@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-f69b88c
+title: "fix(ci-agent): break a closing keyword glued to its reference, and cover scheme-less issue URLs"
+split: holdout
+repository: repo
+commit: "721f634cd42ea6a14fb44cc116863b40ac58e091"
+ticket: "fix(ci-agent): break a closing keyword glued to its reference, and cover scheme-less issue URLs"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"f69b88c158ebd6a96c36a447f88ec697edcab45a","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

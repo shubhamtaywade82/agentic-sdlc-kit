@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-7fbfcdb
+title: "fix(ci-agent): close the gaps in the review of eac467a"
+split: tune
+repository: repo
+commit: "eac467a1e45d2c9f5016c14ca66570c586037512"
+ticket: "fix(ci-agent): close the gaps in the review of eac467a"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"7fbfcdb570135c51308510bf3af7fe53124600f1","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

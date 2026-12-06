@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-ba6b413
+title: "fix(ci-agent): rank go.sum as generated and make unlisted classes rank last"
+split: tune
+repository: repo
+commit: "c6c5f8ab2e217a044ab5992b00b6a5c7d9821f91"
+ticket: "fix(ci-agent): rank go.sum as generated and make unlisted classes rank last"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"ba6b41307fdda2ef8c90daebc969951c96ea61e0","path":"tools/ci-agent/test/review-select.test.ts"}
+budget:
+  timeoutMs: 600000

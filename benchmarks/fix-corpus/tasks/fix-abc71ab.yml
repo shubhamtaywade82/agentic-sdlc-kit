@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-abc71ab
+title: "fix(ci): strip comments, catch space-free statics, and walk the repo root in the SDK boundary"
+split: tune
+repository: repo
+commit: "eaeafc02668d6649b6241db8564c732b15a752ec"
+ticket: "fix(ci): strip comments, catch space-free statics, and walk the repo root in the SDK boundary"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["node","--import","tsx","--test","scripts/sdk-boundary.test.ts"]
+overlay:
+  - {"commit":"abc71ab4cc84b735fc11e04869e58234eddc74e2","path":"scripts/sdk-boundary.test.ts"}
+budget:
+  timeoutMs: 600000

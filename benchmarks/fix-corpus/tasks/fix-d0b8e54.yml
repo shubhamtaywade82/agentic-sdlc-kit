@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-d0b8e54
+title: "fix(ci-agent): give the review model 300s by default, configurable"
+split: tune
+repository: repo
+commit: "1a0dfa663c9261df99d5e5e355fb96506bd29165"
+ticket: "fix(ci-agent): give the review model 300s by default, configurable"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"d0b8e541f7f02bf26dff6fa2c3d6f6928d5417f9","path":"tools/ci-agent/test/review-gate.test.ts"}
+budget:
+  timeoutMs: 600000

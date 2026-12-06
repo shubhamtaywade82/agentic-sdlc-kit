@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-e47134e
+title: "fix(mcp): read a quoted dynamic specifier as a literal only when the whole argument is the string"
+split: tune
+repository: repo
+commit: "467149b504d43d4893a24d5cf8547980c0e07ebd"
+ticket: "fix(mcp): read a quoted dynamic specifier as a literal only when the whole argument is the string"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["node","--import","tsx","--test","scripts/sdk-boundary.test.ts"]
+overlay:
+  - {"commit":"e47134ecdcad85305229a0ad382493f090dacb79","path":"scripts/sdk-boundary.test.ts"}
+budget:
+  timeoutMs: 600000

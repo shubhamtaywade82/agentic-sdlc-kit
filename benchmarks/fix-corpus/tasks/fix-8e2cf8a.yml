@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-8e2cf8a
+title: "fix(ci-agent): refuse a fork head before any commit is read"
+split: tune
+repository: repo
+commit: "4026b0d55d3ab2581b6798dba428614f2c0fcae9"
+ticket: "fix(ci-agent): refuse a fork head before any commit is read"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"8e2cf8a749b127305a883bcff1e255f0861969ad","path":"tools/ci-agent/test/autofix-run.test.ts"}
+budget:
+  timeoutMs: 600000

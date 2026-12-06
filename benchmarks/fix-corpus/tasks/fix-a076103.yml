@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-a076103
+title: "fix(code-intelligence): keep rfe_refresh_graph out of the read grant and name the tool on bad output"
+split: tune
+repository: repo
+commit: "4816402e175f5b84e58003f2f5ed5e16a1c4a8ed"
+ticket: "fix(code-intelligence): keep rfe_refresh_graph out of the read grant and name the tool on bad output"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/code-intelligence/rfe-bridge.test.ts"]
+overlay:
+  - {"commit":"a076103aad3e4df9e7dca3026c1b37ba44b4c5bd","path":"packages/cli/src/application/code-intelligence/rfe-bridge.test.ts"}
+budget:
+  timeoutMs: 600000

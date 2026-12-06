@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-b3307e8
+title: "fix(audit): refuse null report counts and report missing instruction files"
+split: holdout
+repository: repo
+commit: "942ecf871b4a12defc401b1668a19d3c224dfec9"
+ticket: "fix(audit): refuse null report counts and report missing instruction files"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/commands/audit.test.ts"]
+overlay:
+  - {"commit":"b3307e8c92e3519882415f531ad787ec27572788","path":"packages/cli/src/commands/audit.test.ts"}
+budget:
+  timeoutMs: 600000

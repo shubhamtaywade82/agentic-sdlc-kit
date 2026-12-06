@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-5cc605b
+title: "fix(init): make the proposed-diff preview agree with the write decision"
+split: tune
+repository: repo
+commit: "04477375283a255c9a8dca5432a96610bbb164e5"
+ticket: "fix(init): make the proposed-diff preview agree with the write decision"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/commands/init.test.ts"]
+overlay:
+  - {"commit":"5cc605b790558b5c98272021892c8e5e03abb186","path":"packages/cli/src/commands/init.test.ts"}
+budget:
+  timeoutMs: 600000

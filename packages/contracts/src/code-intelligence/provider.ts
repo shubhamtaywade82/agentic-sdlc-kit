@@ -2,7 +2,9 @@
 //
 // Provider-neutral Code Intelligence contracts (RFE <-> Agentic SDLC Kit).
 // Defines snapshot provenance, typed blast-radius impact, provider capability
-// metadata, and the per-project configuration surface.
+// metadata, and the per-project configuration surface. No provider name or
+// provider-internal class appears here: a second provider implements the same
+// interface.
 
 import { z } from 'zod';
 
@@ -43,12 +45,17 @@ export const SnapshotProvenanceSchema = z
   .strict();
 export type SnapshotProvenance = z.infer<typeof SnapshotProvenanceSchema>;
 
+/** Why a symbol was returned for a query: its label, its file, or only because it is an entrypoint. */
+export const MatchReasonSchema = z.enum(['label', 'file', 'entrypoint']);
+export type MatchReason = z.infer<typeof MatchReasonSchema>;
+
 export const CodeSymbolSummarySchema = z
   .object({
     id: z.string().min(1),
     kind: z.string().min(1),
     label: z.string().min(1),
     file: z.string().optional(),
+    matchedBy: MatchReasonSchema.optional(),
   })
   .strict();
 export type CodeSymbolSummary = z.infer<typeof CodeSymbolSummarySchema>;
@@ -63,6 +70,27 @@ export const DataDependencySummarySchema = CodeSymbolSummarySchema.extend({
   confidence: ConfidenceTierSchema,
 }).strict();
 export type DataDependencySummary = z.infer<typeof DataDependencySummarySchema>;
+
+export const CodeEdgeSummarySchema = z
+  .object({
+    id: z.string().min(1),
+    kind: z.string().min(1),
+    source: z.string().min(1),
+    target: z.string().min(1),
+    confidence: ConfidenceTierSchema,
+  })
+  .strict();
+export type CodeEdgeSummary = z.infer<typeof CodeEdgeSummarySchema>;
+
+export const CodeEvidenceSchema = z
+  .object({
+    provider: z.string().min(1),
+    kind: z.string().min(1),
+    file: z.string().optional(),
+    description: z.string(),
+  })
+  .strict();
+export type CodeEvidence = z.infer<typeof CodeEvidenceSchema>;
 
 export const TypedImpactAnalysisSchema = z
   .object({
@@ -81,6 +109,55 @@ export const TypedImpactAnalysisSchema = z
   })
   .strict();
 export type TypedImpactAnalysis = z.infer<typeof TypedImpactAnalysisSchema>;
+
+export const SymbolImpactSchema = z
+  .object({
+    provenance: SnapshotProvenanceSchema,
+    focusSymbolId: z.string().min(1),
+    directCallers: z.array(ImpactCallerSummarySchema),
+    transitiveCallers: z.array(ImpactCallerSummarySchema),
+    dataDependencies: z.array(DataDependencySummarySchema),
+    relatedTests: z.array(CodeSymbolSummarySchema),
+    unverifiedRisks: z.array(z.string()),
+  })
+  .strict();
+export type SymbolImpact = z.infer<typeof SymbolImpactSchema>;
+
+export const SymbolDetailSchema = z
+  .object({
+    provenance: SnapshotProvenanceSchema,
+    symbol: CodeSymbolSummarySchema,
+    incoming: z.array(CodeEdgeSummarySchema),
+    outgoing: z.array(CodeEdgeSummarySchema),
+  })
+  .strict();
+export type SymbolDetail = z.infer<typeof SymbolDetailSchema>;
+
+export const EdgeExplanationSchema = z
+  .object({
+    provenance: SnapshotProvenanceSchema,
+    edge: CodeEdgeSummarySchema,
+    evidence: z.array(CodeEvidenceSchema),
+  })
+  .strict();
+export type EdgeExplanation = z.infer<typeof EdgeExplanationSchema>;
+
+export const SearchFeatureResultSchema = z
+  .object({
+    provenance: SnapshotProvenanceSchema,
+    notes: z.array(z.string()),
+    matches: z.array(CodeSymbolSummarySchema),
+  })
+  .strict();
+export type SearchFeatureResult = z.infer<typeof SearchFeatureResultSchema>;
+
+export const PathResultSchema = z
+  .object({
+    provenance: SnapshotProvenanceSchema,
+    path: z.array(z.string()),
+  })
+  .strict();
+export type PathResult = z.infer<typeof PathResultSchema>;
 
 export const CodeIntelligenceConfigSchema = z
   .object({
@@ -106,25 +183,26 @@ export interface CodeIntelligenceProvider {
     registeredId: string;
     provenance: SnapshotProvenance;
   }>;
-  searchFeature(
-    repoId: string,
-    query: string,
-  ): Promise<{ provenance: SnapshotProvenance; matches: CodeSymbolSummary[] }>;
+  searchFeature(repoId: string, query: string, limit?: number): Promise<SearchFeatureResult>;
   getFeatureGraph(
     repoId: string,
     query: string,
     options?: { mode?: string; focus?: string; maxDepth?: number },
   ): Promise<unknown>;
+  getSymbol(repoId: string, query: string, symbolId: string): Promise<SymbolDetail>;
   getSource(
     repoId: string,
     filePath: string,
     range?: { startLine?: number; endLine?: number },
   ): Promise<{ file: string; startLine: number; endLine: number; content: string }>;
+  findPath(repoId: string, query: string, sourceId: string, targetId: string): Promise<PathResult>;
   analyzeImpact(
     repoId: string,
     query: string,
     changedFiles: string[],
   ): Promise<TypedImpactAnalysis>;
+  symbolImpact(repoId: string, query: string, symbolId: string): Promise<SymbolImpact>;
+  explainEdge(repoId: string, query: string, edgeId: string): Promise<EdgeExplanation>;
   getTestTargets(repoId: string, query: string, changedFiles: string[]): Promise<string[]>;
   refreshIndex(repoId: string): Promise<SnapshotProvenance>;
 }

@@ -20,8 +20,15 @@ describe('cli code-intelligence rfe-bridge', () => {
       servers: [server],
     });
     expect(config.servers[0]?.id).toBe('rails-flow-explorer');
-    expect(config.servers[0]?.tools.map((t) => t.name)).toEqual([...RFE_READ_ONLY_TOOLS]);
-    expect(config.servers[0]?.tools.every((t) => t.capability === 'repository.read')).toBe(true);
+    const reads = config.servers[0]?.tools
+      .filter((t) => t.capability === 'repository.read')
+      .map((t) => t.name);
+    expect(reads).toEqual([...RFE_READ_ONLY_TOOLS]);
+    // Index refresh writes RFE's cache, so it is its own capability and never a read grant.
+    expect(config.servers[0]?.tools.find((t) => t.name === 'rfe_refresh_graph')?.capability).toBe(
+      'code_index.refresh',
+    );
+    expect(config.servers[0]?.tools).toHaveLength(RFE_READ_ONLY_TOOLS.length + 1);
     expect(config.servers[0]?.envAllowlist).toEqual(
       expect.arrayContaining(['GEM_HOME', 'GEM_PATH', 'RFE_DB_PATH']),
     );
@@ -85,6 +92,7 @@ describe('cli code-intelligence rfe-bridge', () => {
     const discovered = await created?.provider.discoverProject('/repos/vault');
     expect(discovered?.registeredId).toBe('repo-1');
     expect(discovered?.provenance.stale).toBe(false);
+    // Without a registry override the broker is called with the request alone.
     expect(callSpy).toHaveBeenCalledWith('/repos/vault', {
       serverId: 'rails-flow-explorer',
       tool: 'rfe_list_repositories',
@@ -164,7 +172,12 @@ describe('cli code-intelligence rfe-bridge', () => {
         content: [
           {
             type: 'text' as const,
-            text: JSON.stringify({ schemaVersion: '1.0', repository: 'repo-1', revision: 'abc1234', data }),
+            text: JSON.stringify({
+              schemaVersion: '1.0',
+              repository: 'repo-1',
+              revision: 'abc1234',
+              data,
+            }),
           },
         ],
       },
@@ -172,7 +185,11 @@ describe('cli code-intelligence rfe-bridge', () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rfe-impact-'));
     const callSpy = vi
       .spyOn(externalMcp, 'callExternalTool')
-      .mockResolvedValueOnce(envelopeOf({ repos: [{ id: 'repo-1', name: 'vault', path: tmp, branch: 'main', revision: 'abc1234' }] }))
+      .mockResolvedValueOnce(
+        envelopeOf({
+          repos: [{ id: 'repo-1', name: 'vault', path: tmp, branch: 'main', revision: 'abc1234' }],
+        }),
+      )
       .mockResolvedValueOnce(
         envelopeOf({
           changedFiles: ['app/services/charge.rb'],
@@ -210,12 +227,16 @@ describe('cli code-intelligence rfe-bridge', () => {
       });
       // Shows the degraded reason on failure instead of a bare status mismatch.
       expect(outcome?.status === 'collected' ? 'collected' : outcome).toBe('collected');
-      const saved = outcome?.status === 'collected' ? await fs.readFile(outcome.impactPath, 'utf8') : '';
+      const saved =
+        outcome?.status === 'collected' ? await fs.readFile(outcome.impactPath, 'utf8') : '';
       expect(saved).toContain('service:Charge');
-      expect(callSpy).toHaveBeenLastCalledWith(tmp, expect.objectContaining({
-        tool: 'rfe_get_changed_impact',
-        args: { repoId: 'repo-1', query: 'charge', files: [] },
-      }));
+      expect(callSpy).toHaveBeenLastCalledWith(
+        tmp,
+        expect.objectContaining({
+          tool: 'rfe_get_changed_impact',
+          args: { repoId: 'repo-1', query: 'charge', files: [] },
+        }),
+      );
     } finally {
       callSpy.mockRestore();
       await fs.rm(tmp, { recursive: true, force: true });
@@ -250,10 +271,10 @@ describe('cli code-intelligence rfe-bridge', () => {
     callSpy.mockRestore();
   });
 
-  it('does not grant rfe_refresh_graph, which rewrites the index, under repository.read', () => {
+  it('grants rfe_refresh_graph, which rewrites the index, only under its own gated capability', () => {
     expect(RFE_READ_ONLY_TOOLS).not.toContain('rfe_refresh_graph');
-    const names = defaultRfeMcpServerConfig().tools.map((t) => t.name);
-    expect(names).not.toContain('rfe_refresh_graph');
+    const refresh = defaultRfeMcpServerConfig().tools.find((t) => t.name === 'rfe_refresh_graph');
+    expect(refresh?.capability).toBe('code_index.refresh');
   });
 
   it('names the tool when a successful call carries no text at all', async () => {

@@ -21,6 +21,11 @@ import {
   type StrengthSettings,
 } from '@agentic-sdlc-kit/contracts';
 import { validateProfile } from './validator.js';
+import { stripComment, unquote } from './yaml-scalars.js';
+import {
+  codeIntelligenceLines,
+  parseCodeIntelligenceSection,
+} from './code-intelligence-section.js';
 
 const KNOWN_TOP_LEVEL_KEYS = new Set([
   'schemaVersion',
@@ -61,6 +66,8 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
     lines.push(`  channel: ${profile.release.channel}`);
   }
 
+  if (profile.codeIntelligence) lines.push(...codeIntelligenceLines(profile.codeIntelligence));
+
   if (profile.constitution) {
     lines.push('constitution:');
     lines.push(`  required: ${profile.constitution.required}`);
@@ -69,13 +76,6 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
   if (profile.reuseDecisions) {
     lines.push('reuseDecisions:');
     lines.push(`  required: ${profile.reuseDecisions.required}`);
-  }
-
-  if (profile.codeIntelligence) {
-    lines.push('codeIntelligence:');
-    for (const [key, value] of Object.entries(profile.codeIntelligence)) {
-      lines.push(`  ${key}: ${value}`);
-    }
   }
 
   if (profile.verification?.strength) {
@@ -125,28 +125,6 @@ export function serializeProfileToYaml(profile: ProjectProfile): string {
 export const serializeProfileYaml = serializeProfileToYaml;
 
 /** Strip a trailing YAML comment, respecting single/double quoted strings. */
-function stripComment(line: string): string {
-  let quote: '"' | "'" | null = null;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (quote) {
-      if (quote === "'" && ch === "'" && line[i + 1] === "'") {
-        i++; // escaped single quote
-        continue;
-      }
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch === '#' && (i === 0 || line[i - 1] === ' ' || line[i - 1] === '\t')) {
-      return line.slice(0, i);
-    }
-  }
-  return line;
-}
 
 /**
  * Parse a YAML flow-style array: `['a', 'b']`, `["a", "b"]`, `[a, b]`, `[]`.
@@ -188,17 +166,6 @@ function parseFlowArray(s: string): string[] | null {
   return items;
 }
 
-function unquote(s: string): string {
-  const t = s.trim();
-  if (
-    (t.startsWith('"') && t.endsWith('"') && t.length >= 2) ||
-    (t.startsWith("'") && t.endsWith("'") && t.length >= 2)
-  ) {
-    return t.slice(1, -1).replace(/''/g, "'");
-  }
-  return t;
-}
-
 class ProfileParseError extends Error {}
 
 /**
@@ -236,31 +203,6 @@ function parseRequiredFlagSection(
   return { flag: { required }, next: i };
 }
 
-/**
- * Parse a flat section of `key: scalar` lines (codeIntelligence). true/false become
- * booleans; key names, value types and defaults are left to the profile schema.
- */
-function parseScalarSection(
-  lines: readonly { readonly raw: string; readonly lineNo: number; readonly indent: number }[],
-  section: string,
-): { values: Record<string, string | boolean>; next: number } {
-  const values: Record<string, string | boolean> = {};
-  let i = 0;
-  for (; i < lines.length; i++) {
-    const { raw, lineNo } = lines[i]!;
-    const line = stripComment(raw).trim();
-    const indent = raw.length - raw.trimStart().length;
-    if (!line) continue;
-    if (indent === 0) break;
-    const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
-    if (!kv || !kv[1] || indent !== 2) {
-      throw new ProfileParseError(`line ${lineNo}: expected "  key: value" under ${section}:`);
-    }
-    const value = unquote((kv[2] ?? '').trim());
-    values[kv[1]] = value === 'true' ? true : value === 'false' ? false : value;
-  }
-  return { values, next: i };
-}
 
 /**
  * Parse the `verification:` section (ADR-0022). Strict: every key must be
@@ -412,6 +354,7 @@ function parseYamlLines(yaml: string): {
   commands: ProjectProfile['commands'];
   release?: NonNullable<ProjectProfile['release']>;
   verification?: NonNullable<ProjectProfile['verification']>;
+  codeIntelligence?: NonNullable<ProjectProfile['codeIntelligence']>;
 } {
   let schemaVersion = 1;
   let name = 'unnamed';
@@ -422,7 +365,7 @@ function parseYamlLines(yaml: string): {
   let verification: NonNullable<ProjectProfile['verification']> | undefined;
   let constitution: NonNullable<ProjectProfile['constitution']> | undefined;
   let reuseDecisions: NonNullable<ProjectProfile['reuseDecisions']> | undefined;
-  let codeIntelligence: Record<string, string | boolean> | undefined;
+  let codeIntelligence: NonNullable<ProjectProfile['codeIntelligence']> | undefined;
 
   let inCommands = false;
   let currentCategory: keyof ProjectProfile['commands'] | null = null;
@@ -510,6 +453,17 @@ function parseYamlLines(yaml: string): {
         );
         verification = parsed.verification;
         idx += parsed.next;
+      } else if (key === 'codeIntelligence') {
+        if (rest && rest !== '{}') {
+          throw new ProfileParseError(
+            `line ${lineNo}: expected "codeIntelligence:" but got "${rest}"`,
+          );
+        }
+        const parsed = parseCodeIntelligenceSection(
+          lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+        );
+        codeIntelligence = parsed.codeIntelligence;
+        idx += parsed.next;
       } else if (key === 'constitution' || key === 'reuseDecisions') {
         if (rest && rest !== '{}') {
           throw new ProfileParseError(
@@ -522,13 +476,6 @@ function parseYamlLines(yaml: string): {
         );
         if (key === 'constitution') constitution = parsed.flag;
         else reuseDecisions = parsed.flag;
-        idx += parsed.next;
-      } else if (key === 'codeIntelligence') {
-        const parsed = parseScalarSection(
-          lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
-          key,
-        );
-        codeIntelligence = parsed.values;
         idx += parsed.next;
       }
       continue;

@@ -19,7 +19,8 @@ import {
 } from '@agentic-sdlc-kit/core';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { callExternalTool } from '../external-mcp/index.js';
+import { callExternalTool, type RegistryLocation } from '../external-mcp/index.js';
+import { RFE_SERVER } from '../external-mcp/catalog.js';
 
 /**
  * The rfe_* tools granted under repository.read. rfe_refresh_graph is absent on purpose: it
@@ -27,41 +28,42 @@ import { callExternalTool } from '../external-mcp/index.js';
  * RailsFlowExplorerProvider.refreshIndex therefore fails closed as not_granted. Grant the tool
  * under a mutating capability, on a deliberately configured server, to make it reachable.
  */
-export const RFE_READ_ONLY_TOOLS = [
-  'rfe_list_repositories',
-  'rfe_search_feature',
-  'rfe_get_feature_graph',
-  'rfe_get_symbol',
-  'rfe_get_source',
-  'rfe_find_path',
-  'rfe_impact_analysis',
-  'rfe_explain_edge',
-  'rfe_get_changed_impact',
-] as const;
+/**
+ * The rfe_* tools granted under repository.read, taken from the catalog. rfe_refresh_graph is absent on
+ * purpose: it rewrites the graph index, so it is granted under its own capability (code_index.refresh),
+ * which the gateway refuses to the assistant.
+ */
+export const RFE_READ_ONLY_TOOLS: readonly string[] = RFE_SERVER.tools
+  .filter((t) => t.capability === 'repository.read')
+  .map((t) => t.name);
 
-/** Build an ExternalMcpServer configuration granting read-only access to the 9 read-only rfe_* tools. */
+/** The ExternalMcpServer entry for RFE, taken from the catalog so the preset and `kit mcp install` agree. */
 export function defaultRfeMcpServerConfig(options?: {
   readonly serverId?: string;
   readonly command?: string;
   readonly args?: readonly string[];
 }): ExternalMcpServer {
   return ExternalMcpServerSchema.parse({
-    id: options?.serverId ?? 'rails-flow-explorer',
-    enabled: true,
-    command: options?.command ?? 'rfe-mcp',
-    args: [...(options?.args ?? ['--transport', 'stdio'])],
-    // rfe-mcp spawns rails-ai-context: without the Ruby gem env (rvm) every tool call fails.
-    // RFE_DB_PATH keeps rfe-mcp's cache out of the Rails app (its default is under cwd).
-    envAllowlist: ['GEM_HOME', 'GEM_PATH', 'MY_RUBY_HOME', 'RUBY_VERSION', 'RFE_DB_PATH'],
-    protocol: 'legacy',
-    timeoutMs: 30_000,
-    maxInputBytes: 16_384,
-    maxOutputBytes: 262_144,
-    tools: RFE_READ_ONLY_TOOLS.map((name) => ({
-      name,
-      capability: 'repository.read',
-    })),
+    ...RFE_SERVER,
+    id: options?.serverId ?? RFE_SERVER.id,
+    command: options?.command ?? RFE_SERVER.command,
+    args: [...(options?.args ?? RFE_SERVER.args)],
   });
+}
+
+/**
+ * The provider answered and refused this call (for example, a secret file). That is an answer, not an
+ * outage, so it is reported as such. The provider's own message is not kept: tool output is untrusted,
+ * and the broker never records it.
+ */
+export class ProviderRefusedError extends Error {
+  readonly tool: string;
+
+  constructor(tool: string) {
+    super(`External code-intelligence tool ${tool} refused the call`);
+    this.name = 'ProviderRefusedError';
+    this.tool = tool;
+  }
 }
 
 /** rfe-mcp nests payloads under `data`; lift them, keeping provenance fields beside them. */
@@ -71,7 +73,19 @@ function unwrapRfeEnvelope(parsed: unknown): unknown {
   if (!('schemaVersion' in record) || typeof record.data !== 'object' || record.data === null) {
     return parsed;
   }
-  return { ...record.data, repository: record.repository, revision: record.revision };
+  const data = record.data as Record<string, unknown>;
+  const lifted: Record<string, unknown> = {
+    ...data,
+    repository: record.repository,
+    revision: record.revision,
+  };
+  // The envelope keeps evidence and unverified notes beside the data; the provider reads them from the payload.
+  for (const key of ['evidence', 'unverifiedNotes'] as const) {
+    if (!(key in data) && key in record) lifted[key] = record[key];
+  }
+  if (!('notes' in data) && Array.isArray(record.unverifiedNotes))
+    lifted.notes = record.unverifiedNotes;
+  return lifted;
 }
 
 /**
@@ -98,17 +112,18 @@ export function createExternalMcpCodeIntelligenceCaller(
   projectRoot: string,
   serverId: string,
   workflowId?: string,
+  registry?: RegistryLocation,
 ): CodeIntelligenceToolCaller {
   return {
     async call<T = unknown>(tool: string, args: Record<string, unknown>): Promise<T> {
-      const outcome = await callExternalTool(projectRoot, {
-        serverId,
-        tool,
-        args,
-        ...(workflowId ? { workflowId } : {}),
-      });
+      const request = { serverId, tool, args, ...(workflowId ? { workflowId } : {}) };
+      // Without a registry override the broker is called exactly as before, with two arguments.
+      const outcome = registry
+        ? await callExternalTool(projectRoot, request, { registry })
+        : await callExternalTool(projectRoot, request);
       if (outcome.status !== 'success' || !outcome.value) {
         const reason = outcome.reason ?? outcome.status;
+        if (outcome.reason === 'tool_error') throw new ProviderRefusedError(tool);
         throw new Error(`External code-intelligence tool ${tool} failed: ${reason}`);
       }
       return unwrapRfeEnvelope(parseToolJson(tool, outcome.value.content)) as T;
@@ -129,6 +144,7 @@ export function createCodeIntelligenceProvider(options: {
   readonly projectRoot: string;
   readonly expectedRevision?: string;
   readonly workflowId?: string;
+  readonly registry?: RegistryLocation;
 }): CreatedCodeIntelligence | null {
   const cfg = options.profile.codeIntelligence;
   if (!cfg || cfg.provider !== 'rails-flow-explorer') {
@@ -140,6 +156,7 @@ export function createCodeIntelligenceProvider(options: {
         options.projectRoot,
         cfg.serverId,
         options.workflowId,
+        options.registry,
       ),
       ...(options.expectedRevision !== undefined
         ? { expectedRevision: options.expectedRevision }

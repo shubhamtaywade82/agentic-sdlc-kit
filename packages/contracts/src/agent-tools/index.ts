@@ -6,6 +6,9 @@
 // command the plan declares for its task.
 
 import { z } from 'zod';
+import { CODE_INTELLIGENCE_TOOL_NAMES } from './code-intelligence.js';
+
+export * from './code-intelligence.js';
 
 export const AGENT_TOOL_NAMES = [
   'kit_next',
@@ -19,6 +22,7 @@ export const AGENT_TOOL_NAMES = [
   'kit_patterns_search',
   'kit_verification_status',
   'kit_learning_record',
+  ...CODE_INTELLIGENCE_TOOL_NAMES,
 ] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 

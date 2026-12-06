@@ -25,16 +25,16 @@ function isTextBlock(block: unknown): block is { type: 'text'; text: string } {
   return b.type === 'text' && typeof b.text === 'string';
 }
 
-export function normalizeResult(
-  result: { content?: unknown; isError?: unknown },
-  maxOutputBytes: number,
-): NormalizeOutcome {
-  if (result.isError === true) return { ok: false, reason: 'tool_error' };
-  if (result.isError !== undefined && typeof result.isError !== 'boolean') {
+export function normalizeResult(result: unknown, maxOutputBytes: number): NormalizeOutcome {
+  // The server's answer is untrusted: null or a scalar is a malformed result, not a fault in the kit.
+  if (result === null || typeof result !== 'object') return { ok: false, reason: 'result_malformed' };
+  const { content, isError } = result as { content?: unknown; isError?: unknown };
+  if (isError === true) return { ok: false, reason: 'tool_error' };
+  if (isError !== undefined && typeof isError !== 'boolean') {
     return { ok: false, reason: 'result_malformed' };
   }
-  if (!Array.isArray(result.content)) return { ok: false, reason: 'result_malformed' };
-  const blocks = result.content;
+  if (!Array.isArray(content)) return { ok: false, reason: 'result_malformed' };
+  const blocks = content;
   let encoded: string;
   try {
     // The bound is measured in UTF-8 bytes of the whole result, not its character count: a

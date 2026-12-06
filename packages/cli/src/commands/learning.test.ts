@@ -193,6 +193,17 @@ describe('kit learning graduate', () => {
     expect(stored.ok && stored.value[0]?.lifecycle).toBeUndefined();
   });
 
+  it('refuses 50 hold-out runs per side under the 100-run default, and changes nothing', async () => {
+    await seedCandidate('ARCH-G-005');
+    const base = await writeReport('baseline', benchReport(30, 20));
+    const cand = await writeReport('candidate', benchReport(40, 10));
+    const c = ctx(['graduate', '--entry', 'ARCH-G-005', '--baseline', base, '--candidate', cand], root);
+    expect((await learningCommand.run(c)).exitCode).toBe(1);
+    expect(c.err.join('')).toContain('too_few_holdout_runs');
+    const stored = await readEngineeringMemory(root);
+    expect(stored.ok && stored.value[0]?.lifecycle).toBeUndefined();
+  });
+
   it('refuses reports of different suite versions', async () => {
     await seedCandidate('ARCH-G-003');
     const base = await writeReport('baseline', benchReport(4, 6, '1.0.0'));

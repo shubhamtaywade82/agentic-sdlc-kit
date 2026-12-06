@@ -25,3 +25,21 @@ export const MeasuredRoutingObservationSchema = z
   })
   .strict();
 export type MeasuredRoutingObservation = z.infer<typeof MeasuredRoutingObservationSchema>;
+
+/** The stdout line prefix a bench runner uses to report its own run: `kit-routing-telemetry: {json}`. */
+export const ROUTING_TELEMETRY_PREFIX = 'kit-routing-telemetry: ';
+
+/**
+ * What a bench runner reports about its run (issue #48): the model it used, the effort, the task type,
+ * and its measured usage. A strict subset of the observation, so it cannot carry free text either.
+ * Absent or malformed telemetry is no observation: an unmeasured usage is never recorded as zero.
+ */
+export const RoutingTelemetrySchema = MeasuredRoutingObservationSchema.pick({
+  model: true,
+  effort: true,
+  taskType: true,
+  tokensIn: true,
+  tokensOut: true,
+  costUnits: true,
+});
+export type RoutingTelemetry = z.infer<typeof RoutingTelemetrySchema>;

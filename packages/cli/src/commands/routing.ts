@@ -7,7 +7,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { aggregateObservations, DEFAULT_MIN_SAMPLES, kitStateRoot } from '@agentic-sdlc-kit/core';
+import { aggregateObservations, appendObservations, DEFAULT_MIN_SAMPLES, routingObservationsFile } from '@agentic-sdlc-kit/core';
 import { MeasuredRoutingObservationSchema, type MeasuredRoutingObservation } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -22,14 +22,10 @@ function flag(argv: readonly string[], name: string): string | undefined {
   return i >= 0 ? argv[i + 1] : undefined;
 }
 
-function storeFile(root: string): string {
-  return path.join(kitStateRoot(root), 'state', 'routing', 'observations.jsonl');
-}
-
 async function readAll(root: string): Promise<{ ok: true; value: MeasuredRoutingObservation[] } | { ok: false; error: string }> {
   let text: string;
   try {
-    text = await fs.readFile(storeFile(root), 'utf8');
+    text = await fs.readFile(routingObservationsFile(root), 'utf8');
   } catch (cause) {
     if ((cause as { code?: string }).code === 'ENOENT') return { ok: true, value: [] };
     return { ok: false, error: `cannot read routing observations: ${cause instanceof Error ? cause.message : String(cause)}` };
@@ -57,8 +53,7 @@ async function observe(ctx: CommandContext, root: string): Promise<CommandResult
   }
   const parsed = MeasuredRoutingObservationSchema.safeParse(input);
   if (!parsed.success) return fail(ctx, 'observation failed validation (no free text is accepted)');
-  await fs.mkdir(path.dirname(storeFile(root)), { recursive: true });
-  await fs.appendFile(storeFile(root), `${JSON.stringify(parsed.data)}\n`, 'utf8');
+  await appendObservations(root, [parsed.data]);
   ctx.stdout(`recorded ${parsed.data.id}\n`);
   return { exitCode: 0 };
 }

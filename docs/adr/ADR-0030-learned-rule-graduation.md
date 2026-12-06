@@ -54,7 +54,7 @@ missing measure is never read as zero.
 | `minDelta` | 0 | issue #47, applied to the interval's lower bound: a tie whose interval reaches below zero does not graduate |
 | `maxCostDeltaPct` | 10 | issue #47 |
 | `retireAfterRegressions` | 2 | proposed: the first regression is a grace period |
-| `minHoldoutRuns` | 10 | **proposed here, not in the issue; needs review** |
+| `minHoldoutRuns` | 100 per side | proposed here, not in the issue. Raised from 10: at 10 runs a 20-point gain never clears its interval (see Known limits) |
 
 The candidate TTL stays 30 days, set at distillation (ADR-0025). Graduation clears the candidate expiry
 and stamps `lastValidatedAt` with the evaluation time.
@@ -86,8 +86,9 @@ evidence leaves a rule unvalidated, and it does not leave it validated.
 ## Known limits (not solved by this ADR)
 
 - **Sample size is the binding constraint.** A 20-point gain on 10 runs per side does not graduate: its
-  interval reaches below zero. The fixtures show that 200 runs per side clear it. `minHoldoutRuns: 10` is
-  too low to graduate a real improvement, and needs review together with the suite size from #46.
+  interval reaches below zero. The fixtures show that 200 runs per side clear it. The default is therefore
+  100 per side. Graduation needs a hold-out suite of at least that size from #46; until #46 supplies one,
+  no rule can graduate through the CLI, and that is the intended fail-closed behaviour.
 - **Regression is judged on the point estimate.** A noisy dip moves a graduated rule to `suspect`. That errs
   toward retiring a rule, the safe direction, but it is not symmetric with graduation, which needs the
   interval. Recovery from `suspect` does need the interval.

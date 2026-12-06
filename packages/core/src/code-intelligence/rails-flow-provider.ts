@@ -68,6 +68,11 @@ export interface RailsFlowProviderOptions {
   readonly requireFreshRevision?: boolean;
 }
 
+/** The class name a node id names, when the node is a class; undefined for files and routes. */
+function anchorQueryFor(symbolId: string): string | undefined {
+  return /^(model|service|controller|job):(.+)$/.exec(symbolId)?.[2];
+}
+
 export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
   private readonly caller: CodeIntelligenceToolCaller;
   private readonly expectedRevision?: string;
@@ -229,9 +234,11 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
   }
 
   async symbolImpact(repoId: string, query: string, symbolId: string): Promise<SymbolImpact> {
+    // The feature query decides which relationships the analysis traces, so a class's callers can
+    // vanish when a lowercase feature word is used. A symbol's impact is anchored to its own name.
     const raw = await this.caller.call<RfeImpactPayload>('rfe_impact_analysis', {
       repoId,
-      query,
+      query: anchorQueryFor(symbolId) ?? query,
       focusNodeId: symbolId,
     });
     return {

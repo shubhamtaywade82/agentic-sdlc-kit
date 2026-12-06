@@ -165,4 +165,25 @@ describe('RailsFlowExplorerProvider mapping of rfe_* payloads', () => {
     // An empty caller list is never presented as proof of no callers.
     expect(impact.unverifiedRisks.join(' ')).toMatch(/static analysis and may be incomplete/);
   });
+  it('anchors a symbol impact to the symbol name, so the feature query cannot hide its callers', async () => {
+    const caller = fakeCaller({
+      rfe_impact_analysis: {
+        repository,
+        revision,
+        focusNodeId: 'model:Expense',
+        directCallers: [],
+        transitiveCallers: [],
+        relatedTests: [],
+      },
+    });
+    await new RailsFlowExplorerProvider({ caller }).symbolImpact(
+      'repo-1',
+      'expense',
+      'model:Expense',
+    );
+    expect(caller.calls[0]).toEqual([
+      'rfe_impact_analysis',
+      { repoId: 'repo-1', query: 'Expense', focusNodeId: 'model:Expense' },
+    ]);
+  });
 });

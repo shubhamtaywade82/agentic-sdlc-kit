@@ -1,6 +1,6 @@
 # ADR-0027: Cross-repository knowledge sharing is opt-in, explicit, and dry-run first
 
-Status: Proposed
+Status: Proposed (amended 2026-12-06: the exportable unit is a graduated memory entry; see items 1, 3 and 4)
 Date: 2026-11-28
 Related ADRs: ADR-0023, ADR-0025, ADR-0026
 Related issues: #50 (shared memory substrate)
@@ -13,15 +13,19 @@ leak, and a rule that is wrong for one repository must not spread silently.
 
 ## Decision
 
-1. **Nothing is shared by default.** A rule is exportable only when it says so: `shareable: true`
-   on the rule. The default is `false`, so every existing rule stays local.
+1. **Nothing is shared by default.** Only a graduated memory entry is exportable: its lifecycle state
+   is `graduated` and it carries the hold-out bench delta that graduated it (ADR-0030, issue #50).
+   A human-authored constitution rule has no delta, so it stays local. *Amended 2026-12-06:* the
+   earlier unit, a `shareable: true` flag on a constitution rule, is removed. It carried no evidence.
 2. **Export is a dry run first.** `kit knowledge export --dry-run` builds the manifest and reports
    what would leave the repository. It writes nothing and contacts nothing.
-3. **Every exported text is scanned.** The secret detector (`core/secret-guard`) runs on each rule's
-   statement and rationale. A finding refuses the export of that rule, and the refusal names the rule,
-   not the secret. Fail closed: a scan error refuses the export.
-4. **Only rules move.** Patterns, decisions, memory, events and baselines do not leave a repository.
-   Those carry client-specific detail. Sharing them is a separate decision.
+3. **Every exported text is scanned.** The secret detector (`core/secret-guard`) runs on each exported
+   entry's title, content and tags. A finding refuses the export of that entry, and the refusal names
+   the entry, not the secret. Fail closed: a scan error refuses that entry, and nothing is thrown past
+   the manifest.
+4. **Only graduated entries move.** Constitution rules, patterns, decisions, events, baselines and
+   non-graduated memory do not leave a repository. Those carry client-specific detail or no evidence.
+   Sharing them is a separate decision.
 5. **Import is read-only and proposed.** An imported rule arrives as `status: proposed`, `mode: off`,
    with provenance naming its source. It is active only through a local, reviewed Git change.
 6. **Namespaces stay separate.** A rule belongs to one namespace. Organization rules can be tightened

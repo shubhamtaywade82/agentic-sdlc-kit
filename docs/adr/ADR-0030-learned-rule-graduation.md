@@ -78,8 +78,9 @@ evidence leaves a rule unvalidated, and it does not leave it validated.
 - A candidate that is evaluated and rejected stays `candidate` until a later delta or a person acts. Only
   never-evaluated candidates expire. This follows issue #47 literally. The downside is that rejected
   candidates can accumulate; a rejected-and-expired rule is a follow-up decision.
-- The gate is a library surface in `packages/core/src/learning`. No CLI command yet produces a delta or
-  applies a transition.
+- The gate is reached through `applyDeltaToMemory` (`packages/core/src/learning/graduation-store.ts`) and
+  `kit learning graduate`, which reads two bench reports, derives the hold-out delta and applies it. A
+  refusal changes nothing.
 
 ## Known limits (not solved by this ADR)
 
@@ -87,8 +88,10 @@ evidence leaves a rule unvalidated, and it does not leave it validated.
   Wilson intervals per summary, but the delta does not difference them. Requiring the lower bound of the
   delta's interval, or a larger hold-out, is the next tightening.
 - **Cost is wall-clock.** The bench records no token counts, so `maxCostDeltaPct` is a duration proxy.
-- **Transitions are returned, not journaled.** The caller must record each transition. Writing them to the
-  hash-chained journal (`packages/core/src/workflows/journal.ts`) for tamper evidence is not done.
+- **Transitions are journaled on one repository-wide chain, `engineering-memory`.** The store is written
+  first, then the transition is appended to the hash-chained journal. If the append fails, the command
+  reports the transition as not journaled instead of succeeding. The chain lives under the existing
+  `journal/feature-runs/` directory, which is a naming wart, not a separate namespace.
 - **`kit memory` does not yet show provenance**, and graduated rules have no scheduled re-validation.
 
 ## Alternatives considered

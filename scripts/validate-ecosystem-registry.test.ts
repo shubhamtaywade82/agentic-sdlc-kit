@@ -148,6 +148,66 @@ describe('validateRegistry — semantics', () => {
   });
 });
 
+function withInventory(patch: Record<string, unknown>): unknown {
+  const reg = registryWith(baseRepo) as { inventoryEvidence: Record<string, unknown> };
+  return { ...reg, inventoryEvidence: { ...reg.inventoryEvidence, ...patch } };
+}
+
+describe('validateRegistry — values must be the declared type', () => {
+  test('rejects inventoryEvidence values of the wrong type', () => {
+    assert.equal(validateRegistry(withInventory({ scanDate: 20261205 })).ok, false);
+    assert.equal(validateRegistry(withInventory({ coverage: null })).ok, false);
+    assert.equal(validateRegistry(withInventory({ evidenceSource: 42 })).ok, false);
+    assert.equal(validateRegistry(withInventory({ confidence: ['high'] })).ok, false);
+  });
+
+  test('names the inventoryEvidence field it rejects', () => {
+    const result = validateRegistry(withInventory({ evidenceSource: 42 }));
+    assert.ok(
+      result.errors.some((e) => e.startsWith('inventoryEvidence.evidenceSource')),
+      JSON.stringify(result.errors),
+    );
+  });
+
+  test('rejects a single-element array that String() would coerce into an enum member', () => {
+    assert.equal(validateRegistry(registryWith({ ...baseRepo, confidence: ['high'] })).ok, false);
+    assert.equal(validateRegistry(registryWith({ ...baseRepo, ownership: ['canonical'] })).ok, false);
+    assert.equal(validateRegistry(registryWith({ ...baseRepo, adoptionStatus: ['adopted'] })).ok, false);
+    assert.equal(
+      validateRegistry(registryWith({ ...baseRepo, integrationStatus: ['verified'] })).ok,
+      false,
+    );
+    assert.equal(
+      validateRegistry(registryWith({ ...baseRepo, releaseAuthority: ['self'] })).ok,
+      false,
+    );
+    assert.equal(
+      validateRegistry(registryWith({ ...baseRepo, distributions: [{ type: ['npm'] }] })).ok,
+      false,
+    );
+  });
+
+  test('rejects a non-string consumer or dependency that String() would match to a registered name', () => {
+    assert.equal(
+      validateRegistry(registryWith({ ...baseRepo, consumers: [['example']] } as typeof baseRepo)).ok,
+      false,
+    );
+    assert.equal(
+      validateRegistry(
+        registryWith({
+          ...baseRepo,
+          dependencies: [{ name: ['example'], integrationStatus: 'verified' }],
+        } as typeof baseRepo),
+      ).ok,
+      false,
+    );
+  });
+
+  test('still accepts a registry whose values are all the declared types', () => {
+    assert.equal(validateRegistry(withInventory({ evidenceSource: 'fixture test' })).ok, true);
+  });
+});
+
 describe('committed registry', () => {
   test('ecosystem/registry.json validates', async () => {
     const registry = await loadRegistry();

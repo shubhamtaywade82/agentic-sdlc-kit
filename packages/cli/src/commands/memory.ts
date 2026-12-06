@@ -8,6 +8,7 @@
 // accumulated yet (rather than seeding fake demo data).
 
 import { MemoryStore } from '@agentic-sdlc-kit/core';
+import { engineeringView } from './memory-engineering.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 export const memoryCommand: Command = {
@@ -20,6 +21,10 @@ export const memoryCommand: Command = {
     }
 
     const isJson = ctx.argv.includes('--json');
+    if (ctx.argv.includes('--engineering')) {
+      const query = ctx.argv.find((a) => !a.startsWith('-')) ?? '';
+      return engineeringView(ctx, query, isJson);
+    }
     const isList = ctx.argv.includes('--list') || ctx.argv.includes('-l');
     const domainIdx = ctx.argv.indexOf('--domain');
     const domain = domainIdx !== -1 ? ctx.argv[domainIdx + 1] : undefined;
@@ -90,6 +95,7 @@ function formatHelp(): string {
     '  --domain <name> Filter by domain (e.g. architecture, tdd, security)',
     '  --list, -l      List all entries (ignores query argument)',
     '  --json          Output machine-readable memory entries',
+    '  --engineering   Show engineering memory with its graduation state and bench evidence (ADR-0030)',
     '  --help          Show this message',
     '',
   ].join('\n');

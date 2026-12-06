@@ -1,8 +1,8 @@
 // packages/cli/src/commands/knowledge.ts
 //
-// `kit knowledge export --dry-run --namespace <name> [--json]` (ADR-0027). Shows which rules this
-// repository would share, after the secret scan. Only --dry-run exists: there is no transport, and
-// nothing is pushed or written.
+// `kit knowledge export --dry-run --namespace <name> [--json]` (ADR-0027, ADR-0030). Shows which
+// graduated memory entries this repository would share, after the secret scan. Only --dry-run exists:
+// there is no transport, and nothing is pushed or written.
 
 import path from 'node:path';
 import { knowledgeExportDryRun } from '@agentic-sdlc-kit/core';
@@ -10,8 +10,9 @@ import type { Command, CommandContext, CommandResult } from './types.js';
 
 const HELP = `Usage: kit knowledge export --dry-run --namespace <name> [--json]
 
-  Shows the rules this repository would share, after a secret scan. Only rules marked
-  shareable: true are considered. Nothing is written and nothing is sent: the transport is not built.
+  Shows the graduated memory entries this repository would share, after a secret scan. Only entries
+  that a hold-out bench delta graduated are considered (ADR-0030). Nothing is written and nothing is
+  sent: the transport is not built.
 `;
 
 function flag(argv: readonly string[], name: string): string | undefined {
@@ -21,7 +22,7 @@ function flag(argv: readonly string[], name: string): string | undefined {
 
 export const knowledgeCommand: Command = {
   name: 'knowledge',
-  summary: 'Show the rules this repository would share, dry run only (ADR-0027).',
+  summary: 'Show the graduated memory this repository would share, dry run only (ADR-0027).',
   async run(ctx: CommandContext): Promise<CommandResult> {
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h') || ctx.argv.length === 0) {
       ctx.stdout(HELP);
@@ -53,7 +54,7 @@ export const knowledgeCommand: Command = {
     const m = res.value;
     const lines = [
       `Dry run for namespace ${m.namespace}: nothing written, nothing sent.`,
-      `Scanned ${m.scanned} rule(s): ${m.shared.length} shareable, ${m.keptLocal} kept local, ${m.refused.length} refused by the secret scan.`,
+      `Scanned ${m.scanned} memory ${m.scanned === 1 ? 'entry' : 'entries'}: ${m.shared.length} exportable, ${m.keptLocal} kept local, ${m.refused.length} refused by the secret scan.`,
       ...m.shared.map((s) => `  share  ${s.id}  ${s.title}`),
       ...m.refused.map((r) => `  refuse ${r.id}  ${r.reason}`),
     ];

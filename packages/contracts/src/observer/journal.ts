@@ -49,6 +49,8 @@ export const JournalEventKindSchema = z.enum([
   'workflow.finalized',
   /** The kit offered the host an action (`kit next`). Recorded when the offer changes. Trace only: never a verdict. */
   'next.offered',
+  /** An engineering-memory entry changed lifecycle state on a hold-out bench delta (ADR-0030, issue #47). */
+  'memory.graduation',
 ]);
 export type JournalEventKind = z.infer<typeof JournalEventKindSchema>;
 

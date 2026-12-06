@@ -77,6 +77,16 @@ describe('normalizeResult: results that do not hold the shape', () => {
     expect(outcome).toMatchObject({ ok: false, reason: 'result_malformed' });
   });
 
+  it('refuses a null, undefined or scalar result instead of throwing past the broker', () => {
+    for (const result of [null, undefined, 'nope', 42]) {
+      expect(() => normalizeResult(result, 4096), `result=${String(result)}`).not.toThrow();
+      expect(normalizeResult(result, 4096)).toMatchObject({
+        ok: false,
+        reason: 'result_malformed',
+      });
+    }
+  });
+
   it('refuses an isError that is not a boolean, rather than reading it as false', () => {
     const outcome = normalizeResult({ isError: 'yes', content: [] }, 4096);
     expect(outcome).toMatchObject({ ok: false, reason: 'result_malformed' });

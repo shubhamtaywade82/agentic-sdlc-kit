@@ -52,16 +52,43 @@ function parseInitArgs(argv: readonly string[]): ParsedInitArgs {
   };
 }
 
+/** lcs[i][j] is the length of the common subsequence of a[i..] and b[j..]. */
+function lcsTable(a: readonly string[], b: readonly string[]): number[][] {
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      lcs[i]![j] =
+        a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+    }
+  }
+  return lcs;
+}
+
+/**
+ * Ordered line diff. Set membership cannot see a reorder or a removed duplicate, yet the write
+ * decision can, so the preview walks the LCS and reports every line outside the common sequence.
+ */
 function computeLineDiff(before: string, after: string): string[] {
-  const oldLines = before.trimEnd().split('\n');
-  const newLines = after.trimEnd().split('\n');
+  const a = before.split('\n');
+  const b = after.split('\n');
+  const lcs = lcsTable(a, b);
   const diff: string[] = [];
-  for (const line of oldLines) {
-    if (!newLines.includes(line)) diff.push(`- ${line}`);
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+    } else if (lcs[i + 1]![j]! >= lcs[i]![j + 1]!) {
+      diff.push(`- ${a[i]}`);
+      i += 1;
+    } else {
+      diff.push(`+ ${b[j]}`);
+      j += 1;
+    }
   }
-  for (const line of newLines) {
-    if (!oldLines.includes(line)) diff.push(`+ ${line}`);
-  }
+  for (; i < a.length; i += 1) diff.push(`- ${a[i]}`);
+  for (; j < b.length; j += 1) diff.push(`+ ${b[j]}`);
   return diff;
 }
 
@@ -110,29 +137,38 @@ export const initCommand: Command = {
     const existingParsed = existingText !== null ? parseProfileFromYaml(existingText) : null;
     const preserved = existingParsed?.ok ? existingParsed.value : undefined;
 
-    const releaseChannel = explicitProfile?.release ?? suggestedDef?.release;
+    // Precedence: an explicit flag or profile, then what the file already declares, then the
+    // suggestion. A re-run must not reset the user's own release channel or kind.
+    const releaseChannel =
+      explicitProfile?.release ?? preserved?.release?.channel ?? suggestedDef?.release;
     const profile: ProjectProfile = {
       ...profileRes.value,
       kind:
-        (args.kind as ProjectKind | undefined) ?? explicitProfile?.kind ?? profileRes.value.kind,
-      ...(releaseChannel && releaseChannel !== 'none'
+        (args.kind as ProjectKind | undefined) ??
+        explicitProfile?.kind ??
+        preserved?.kind ??
+        profileRes.value.kind,
+      // A channel the file already declares is kept even as 'none': an explicit opt-out must
+      // not be re-suggested on the next run.
+      ...(releaseChannel && (releaseChannel !== 'none' || preserved?.release !== undefined)
         ? { release: { channel: releaseChannel } }
         : {}),
       ...(preserved?.verification ? { verification: preserved.verification } : {}),
       ...(preserved?.constitution ? { constitution: preserved.constitution } : {}),
     };
 
+    const proposedText = serializeProfileToYaml(profile);
     if (existingText !== null && !args.isForce) {
-      const diff = computeLineDiff(existingText, serializeProfileToYaml(profile));
+      const diff = computeLineDiff(existingText, proposedText);
       const hint =
-        diff.length > 0
+        proposedText !== existingText
           ? `Proposed diff:\n${diff.join('\n')}\n`
           : 'Proposed profile matches existing configuration.\n';
       ctx.stderr(`kit init: .ai-kit/project.yml already exists (use --force to apply)\n${hint}`);
       return { exitCode: 1, message: 'project profile already exists' };
     }
 
-    if (existingText === null || serializeProfileToYaml(profile) !== existingText) {
+    if (existingText === null || proposedText !== existingText) {
       const writeRes = await writeProfile(targetRoot, profile);
       if (!writeRes.ok) {
         ctx.stderr(`kit init: write failed: ${writeRes.error.message}\n`);

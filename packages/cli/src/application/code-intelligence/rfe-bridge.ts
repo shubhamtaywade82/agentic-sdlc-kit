@@ -21,6 +21,12 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { callExternalTool } from '../external-mcp/index.js';
 
+/**
+ * The rfe_* tools granted under repository.read. rfe_refresh_graph is absent on purpose: it
+ * rewrites the graph index, so a read grant would authorize a mutation. Through this broker,
+ * RailsFlowExplorerProvider.refreshIndex therefore fails closed as not_granted. Grant the tool
+ * under a mutating capability, on a deliberately configured server, to make it reachable.
+ */
 export const RFE_READ_ONLY_TOOLS = [
   'rfe_list_repositories',
   'rfe_search_feature',
@@ -31,10 +37,9 @@ export const RFE_READ_ONLY_TOOLS = [
   'rfe_impact_analysis',
   'rfe_explain_edge',
   'rfe_get_changed_impact',
-  'rfe_refresh_graph',
 ] as const;
 
-/** Build an ExternalMcpServer configuration granting read-only access to all 10 rfe_* tools. */
+/** Build an ExternalMcpServer configuration granting read-only access to the 9 read-only rfe_* tools. */
 export function defaultRfeMcpServerConfig(options?: {
   readonly serverId?: string;
   readonly command?: string;
@@ -69,6 +74,25 @@ function unwrapRfeEnvelope(parsed: unknown): unknown {
   return { ...record.data, repository: record.repository, revision: record.revision };
 }
 
+/**
+ * Parses a tool's text payload. The failure names the tool but carries only the text's length,
+ * not a snippet: the text is repository content (rfe_get_source returns source), and this message
+ * is recorded as the degraded reason of a run.
+ */
+function parseToolJson(tool: string, content: ReadonlyArray<{ readonly text: string }>): unknown {
+  const rawText = content.map((block) => block.text).join('\n');
+  if (rawText.trim() === '') {
+    throw new Error(`External code-intelligence tool ${tool} returned no JSON text`);
+  }
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    throw new Error(
+      `External code-intelligence tool ${tool} returned text that is not JSON (${rawText.length} chars)`,
+    );
+  }
+}
+
 /** Wrap the ADR-0029 external MCP broker as a typed JSON CodeIntelligenceToolCaller. */
 export function createExternalMcpCodeIntelligenceCaller(
   projectRoot: string,
@@ -87,8 +111,7 @@ export function createExternalMcpCodeIntelligenceCaller(
         const reason = outcome.reason ?? outcome.status;
         throw new Error(`External code-intelligence tool ${tool} failed: ${reason}`);
       }
-      const rawText = outcome.value.content.map((block) => block.text).join('\n');
-      return unwrapRfeEnvelope(JSON.parse(rawText)) as T;
+      return unwrapRfeEnvelope(parseToolJson(tool, outcome.value.content)) as T;
     },
   };
 }

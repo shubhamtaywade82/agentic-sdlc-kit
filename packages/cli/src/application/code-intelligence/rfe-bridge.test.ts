@@ -7,6 +7,7 @@ import {
   RFE_READ_ONLY_TOOLS,
   collectFeatureImpact,
   createCodeIntelligenceProvider,
+  createExternalMcpCodeIntelligenceCaller,
   defaultRfeMcpServerConfig,
 } from './rfe-bridge.js';
 import * as externalMcp from '../external-mcp/index.js';
@@ -246,6 +247,44 @@ describe('cli code-intelligence rfe-bridge', () => {
     await expect(created?.provider.searchFeature('repo-1', 'secret')).rejects.toThrow(
       /unknown_server/,
     );
+    callSpy.mockRestore();
+  });
+
+  it('does not grant rfe_refresh_graph, which rewrites the index, under repository.read', () => {
+    expect(RFE_READ_ONLY_TOOLS).not.toContain('rfe_refresh_graph');
+    const names = defaultRfeMcpServerConfig().tools.map((t) => t.name);
+    expect(names).not.toContain('rfe_refresh_graph');
+  });
+
+  it('names the tool when a successful call carries no text at all', async () => {
+    const callSpy = vi.spyOn(externalMcp, 'callExternalTool').mockResolvedValueOnce({
+      executionId: 'exec-3',
+      status: 'success',
+      recorded: true,
+      value: { omittedBlocks: 1, content: [] },
+    });
+    const caller = createExternalMcpCodeIntelligenceCaller('/repos/vault', 'rails-flow-explorer');
+    await expect(caller.call('rfe_search_feature', {})).rejects.toThrow(
+      'External code-intelligence tool rfe_search_feature returned no JSON text',
+    );
+    callSpy.mockRestore();
+  });
+
+  it('reports non-JSON text by tool and length, never by the text itself', async () => {
+    const payload = 'class Vault; API_TOKEN = "s3cr3t"; end';
+    const callSpy = vi.spyOn(externalMcp, 'callExternalTool').mockResolvedValueOnce({
+      executionId: 'exec-4',
+      status: 'success',
+      recorded: true,
+      value: { omittedBlocks: 0, content: [{ type: 'text', text: payload }] },
+    });
+    const caller = createExternalMcpCodeIntelligenceCaller('/repos/vault', 'rails-flow-explorer');
+    const err = await caller.call('rfe_get_source', {}).catch((e: unknown) => e as Error);
+    expect(err).toBeInstanceOf(Error);
+    expect(err.message).toBe(
+      `External code-intelligence tool rfe_get_source returned text that is not JSON (${payload.length} chars)`,
+    );
+    expect(err.message).not.toContain('s3cr3t');
     callSpy.mockRestore();
   });
 });

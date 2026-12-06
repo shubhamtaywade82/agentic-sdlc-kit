@@ -11,3 +11,6 @@ export * from './engineering-store.js';
 export * from './candidates.js';
 export * from './memory-migration.js';
 export * from './from-report.js';
+export * from './bench-delta.js';
+export * from './graduation.js';
+export * from './graduation-store.js';

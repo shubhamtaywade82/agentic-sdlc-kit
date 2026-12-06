@@ -114,6 +114,11 @@ function isString(v: unknown): v is string {
   return typeof v === 'string';
 }
 
+/** Closed-enum membership. A non-string never matches: String() coercion would admit ["high"]. */
+function oneOf(allowed: readonly string[], v: unknown): boolean {
+  return isString(v) && allowed.includes(v);
+}
+
 /**
  * Structural + semantic validation of a parsed registry. Returns every rule
  * violation; an empty error list means the registry is valid.
@@ -144,9 +149,12 @@ export function validateRegistry(input: unknown): ValidationResult {
     for (const key of ['scanDate', 'coverage', 'evidenceSource', 'confidence']) {
       if (!(key in inv)) fail(`inventoryEvidence.${key}: missing`);
     }
-    if (isString(inv.scanDate) && !DATE_RE.test(inv.scanDate)) fail('inventoryEvidence.scanDate: expected an ISO date');
-    if (isString(inv.coverage) && inv.coverage.length === 0) fail('inventoryEvidence.coverage: must not be empty');
-    if (!ALLOWED_CONFIDENCE.includes(String(inv.confidence))) {
+    if (!isString(inv.scanDate) || !DATE_RE.test(inv.scanDate)) fail('inventoryEvidence.scanDate: expected an ISO date');
+    if (!isString(inv.coverage) || inv.coverage.length === 0) fail('inventoryEvidence.coverage: must not be empty');
+    if (!isString(inv.evidenceSource) || inv.evidenceSource.length === 0) {
+      fail('inventoryEvidence.evidenceSource: must not be empty');
+    }
+    if (!oneOf(ALLOWED_CONFIDENCE, inv.confidence)) {
       fail(`inventoryEvidence.confidence: expected one of ${ALLOWED_CONFIDENCE.join('|')}`);
     }
   }
@@ -198,7 +206,7 @@ export function validateRegistry(input: unknown): ValidationResult {
     if (r.capability !== undefined && (!isString(r.capability) || !NAME_RE.test(String(r.capability)))) {
       fail(`${label}: capability must be lowercase kebab-case`);
     }
-    if (!ALLOWED_OWNERSHIP.includes(String(r.ownership))) {
+    if (!oneOf(ALLOWED_OWNERSHIP, r.ownership)) {
       fail(`${label}: ownership must be one of ${ALLOWED_OWNERSHIP.join('|')}`);
     }
     if (!isString(r.repository) || !SLUG_RE.test(String(r.repository))) {
@@ -212,11 +220,10 @@ export function validateRegistry(input: unknown): ValidationResult {
     if (!Array.isArray(r.distributions)) fail(`${label}: distributions must be an array`);
     else
       (r.distributions as Record<string, unknown>[]).forEach((d, j) => {
-        const dtype = String(d?.type);
-        if (!ALLOWED_DISTRIBUTION_TYPES.includes(dtype)) {
+        if (!oneOf(ALLOWED_DISTRIBUTION_TYPES, d?.type)) {
           fail(`${label}.distributions[${j}]: type must be one of ${ALLOWED_DISTRIBUTION_TYPES.join('|')}`);
         }
-        if (dtype === 'github-action' && !isString(d?.path)) {
+        if (d?.type === 'github-action' && !isString(d?.path)) {
           fail(`${label}.distributions[${j}]: github-action requires a path`);
         }
         for (const pkey of ['name', 'path', 'workspace'] as const) {
@@ -241,24 +248,24 @@ export function validateRegistry(input: unknown): ValidationResult {
         if (!isString(d?.name) || !NAME_RE.test(String(d?.name))) {
           fail(`${label}.dependencies[${j}]: name must be lowercase kebab-case`);
         }
-        if (!ALLOWED_INTEGRATION.includes(String(d?.integrationStatus))) {
+        if (!oneOf(ALLOWED_INTEGRATION, d?.integrationStatus)) {
           fail(`${label}.dependencies[${j}]: integrationStatus must be one of ${ALLOWED_INTEGRATION.join('|')}`);
         }
       });
 
-    if (!ALLOWED_RELEASE_AUTHORITY.includes(String(r.releaseAuthority))) {
+    if (!oneOf(ALLOWED_RELEASE_AUTHORITY, r.releaseAuthority)) {
       fail(`${label}: releaseAuthority must be one of ${ALLOWED_RELEASE_AUTHORITY.join('|')}`);
     }
-    if (r.releaseAuthorityStatus !== undefined && !ALLOWED_INTEGRATION.includes(String(r.releaseAuthorityStatus))) {
+    if (r.releaseAuthorityStatus !== undefined && !oneOf(ALLOWED_INTEGRATION, r.releaseAuthorityStatus)) {
       fail(`${label}: releaseAuthorityStatus must be one of ${ALLOWED_INTEGRATION.join('|')}`);
     }
-    if (!ALLOWED_ADOPTION.includes(String(r.adoptionStatus))) {
+    if (!oneOf(ALLOWED_ADOPTION, r.adoptionStatus)) {
       fail(`${label}: adoptionStatus must be one of ${ALLOWED_ADOPTION.join('|')}`);
     }
     if (typeof r.audit !== 'boolean') fail(`${label}: audit must be a boolean`);
     if (r.visibility !== 'public' && r.visibility !== 'private') fail(`${label}: visibility must be public or private`);
     if (typeof r.archived !== 'boolean') fail(`${label}: archived must be a boolean`);
-    if (!ALLOWED_INTEGRATION.includes(String(r.integrationStatus))) {
+    if (!oneOf(ALLOWED_INTEGRATION, r.integrationStatus)) {
       fail(`${label}: integrationStatus must be one of ${ALLOWED_INTEGRATION.join('|')}`);
     }
     if (!Array.isArray(r.evidence)) fail(`${label}: evidence must be an array of https URLs`);
@@ -269,25 +276,25 @@ export function validateRegistry(input: unknown): ValidationResult {
     if (r.audit === true && Array.isArray(r.evidence) && r.evidence.length === 0) {
       fail(`${label}: audited repositories must carry at least one evidence link`);
     }
-    if (!ALLOWED_CONFIDENCE.includes(String(r.confidence))) {
+    if (!oneOf(ALLOWED_CONFIDENCE, r.confidence)) {
       fail(`${label}: confidence must be one of ${ALLOWED_CONFIDENCE.join('|')}`);
     }
 
     // One canonical owner per shared capability (ADR-ECO-001). Per-repository
     // roles (domain SDKs, skill packs) intentionally omit `capability`.
-    if (isString(r.capability) && String(r.ownership) === 'canonical') {
+    if (isString(r.capability) && r.ownership === 'canonical') {
       if (capabilities.has(r.capability)) {
         fail(`${label}: capability "${r.capability}" already has a canonical owner (${capabilities.get(r.capability)}); one capability, one owner`);
       } else {
         capabilities.set(r.capability, label);
       }
     }
-    if (isString(r.capability) && String(r.ownership) !== 'canonical') {
+    if (isString(r.capability) && r.ownership !== 'canonical') {
       fail(`${label}: capability "${r.capability}" is reserved for canonical owners`);
     }
 
     // Adjacent repositories must never claim a verified integration.
-    if (String(r.ownership) === 'adjacent' && String(r.integrationStatus) === 'verified') {
+    if (r.ownership === 'adjacent' && r.integrationStatus === 'verified') {
       fail(`${label}: adjacent repositories must not claim verified integration (plan A2)`);
     }
     if (r.archived === true && !String(r.adoptionStatus).startsWith('archived') && String(r.adoptionStatus) !== 'not-applicable') {
@@ -296,19 +303,21 @@ export function validateRegistry(input: unknown): ValidationResult {
   });
 
   // Pass 2: cross-references ----------------------------------------------
+  const isRegistered = (v: unknown): boolean => isString(v) && names.has(v);
   repos.forEach((entry: unknown) => {
     if (typeof entry !== 'object' || entry === null) return;
     const r = entry as Record<string, unknown>;
     const label = String(r.name);
 
     for (const c of Array.isArray(r.consumers) ? (r.consumers as unknown[]) : []) {
-      if (!names.has(String(c))) fail(`${label}: consumer "${String(c)}" is not registered`);
+      if (!isRegistered(c)) fail(`${label}: consumer "${String(c)}" is not registered`);
     }
     for (const d of Array.isArray(r.dependencies) ? (r.dependencies as Record<string, unknown>[]) : []) {
-      if (!names.has(String(d?.name))) fail(`${label}: dependency "${String(d?.name)}" is not registered`);
+      if (!isRegistered(d?.name)) fail(`${label}: dependency "${String(d?.name)}" is not registered`);
     }
-    const ra = String(r.releaseAuthority);
-    if (ra !== 'self' && !names.has(ra)) fail(`${label}: releaseAuthority "${ra}" is not registered`);
+    if (r.releaseAuthority !== 'self' && !isRegistered(r.releaseAuthority)) {
+      fail(`${label}: releaseAuthority "${String(r.releaseAuthority)}" is not registered`);
+    }
   });
 
   return { ok: errors.length === 0, errors };

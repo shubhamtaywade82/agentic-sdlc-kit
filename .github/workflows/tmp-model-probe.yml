@@ -33,6 +33,7 @@ jobs:
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
           MODELS: gpt-oss:120b,beam
           NUM_PREDICT: auto
+          TIMEOUT_MS: '300000'
         run: node .github/model-probe/review-probe.mjs "$RUNNER_TEMP/pr.diff" "$RUNNER_TEMP/out"
 
       - name: Summarise results

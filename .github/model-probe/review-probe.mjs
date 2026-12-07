@@ -58,6 +58,8 @@ const KEY = process.env.OLLAMA_API_KEY;
 const MODELS = (process.env.MODELS ?? 'gpt-oss:120b,beam').split(',').map((s) => s.trim()).filter(Boolean);
 // Production sends a fixed 2000 (ci-agent review.ts). Here "auto" omits num_predict so the model decides its own length.
 const NUM_PREDICT = process.env.NUM_PREDICT && process.env.NUM_PREDICT !== 'auto' ? Number(process.env.NUM_PREDICT) : undefined;
+// Production uses 90s (ci-agent ollama-cloud timeoutMs). A test run may allow longer to see whether a reply completes.
+const TIMEOUT_MS = Number(process.env.TIMEOUT_MS ?? 90_000);
 const [DIFF_FILE, OUT_DIR] = process.argv.slice(2);
 
 /** Lenient JSON extraction: strips a fence, then falls back to the outermost braces. */
@@ -139,7 +141,7 @@ async function callModel(model, userText) {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${KEY}` },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const latencyMs = Date.now() - started;
   const payload = await res.json().catch(() => null);
@@ -193,6 +195,11 @@ async function main() {
     const file = path.join(OUT_DIR, `${model.replace(/[^a-z0-9._-]+/gi, '_')}.json`);
     await writeFile(file, `${JSON.stringify(result, null, 2)}\n`);
     const grounded = (result.findings ?? []).filter((f) => f.grounded).length;
+    if (result.detail !== undefined) console.log(`  detail: ${JSON.stringify(result.detail).slice(0, 400)}`);
+    if (result.summary !== undefined) console.log(`  summary: ${result.summary.slice(0, 600)}`);
+    for (const f of result.findings ?? []) {
+      console.log(`  [${f.severity}] ${f.path}:${f.line} grounded=${f.grounded} ${f.message.slice(0, 400)}`);
+    }
     console.log(
       `${model}: ${result.verdict} http=${result.httpStatus ?? '-'} latency=${result.latencyMs ?? '-'}ms ` +
         `findings=${result.findings?.length ?? '-'} grounded=${grounded} ` +

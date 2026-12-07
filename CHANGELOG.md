@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.13.0...v1.14.0) (2026-12-07)
+
+
+### Features
+
+* **cli:** add kit code, a JSON entry point to the code-intelligence tools ([#174](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/174)) ([db7c62f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/db7c62f00af5441de8b5c722155be2abe16c9b3d))
+
 ## [1.13.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.12.0...v1.13.0) (2026-12-06)
 
 

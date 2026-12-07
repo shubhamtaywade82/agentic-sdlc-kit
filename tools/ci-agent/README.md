@@ -1,6 +1,6 @@
 # CI Agent — Ollama Cloud review & autofix for the Agentic SDLC Kit
 
-> **Deprecated migration source (`ADR-ECO-002` / `CI-006`):** Kit workflows now invoke `shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9` configured by `.nemesis/ci-agent.yml`. `tools/ci-agent/` is retained only for the rollback window before removal (`CI-007`).
+> **Deprecated migration source (`ADR-ECO-002` / `CI-006`):** Kit workflows now invoke `shubhamtaywade82/ci-agent/action@c13bfc54d13d00403bc89f9a42ef3b7096fe4201` configured by `.nemesis/ci-agent.yml`. `tools/ci-agent/` is retained only for the rollback window before removal (`CI-007`).
 
 Advisory AI agents that run in GitHub Actions on [Ollama Cloud](https://ollama.com),
 using [`@nemesis-oss/ollama-sdk`](https://www.npmjs.com/package/@nemesis-oss/ollama-sdk).
@@ -29,8 +29,8 @@ separate workflows below.
    to an explicit skip (never a failure).
 2. **Variables (optional)** — `OLLAMA_MODEL_REVIEW` and `OLLAMA_MODEL_FIX`
    (Settings → Secrets and variables → Actions → Variables). Review falls back to
-   `gpt-oss:120b` when `OLLAMA_MODEL_REVIEW` is unset; fix has no fallback, so set
-   `OLLAMA_MODEL_FIX` before autofix runs. Verify the tag you pin appears in
+   `gpt-oss:120b` when `OLLAMA_MODEL_REVIEW` is unset, and autofix does the same for
+   `OLLAMA_MODEL_FIX`. Verify the tag you pin appears in
    `GET https://ollama.com/api/tags` for your subscription; the weekly canary
    will catch a retired tag. Use the name exactly as that list shows it: the
    `:cloud` / `-cloud` suffix is for a local daemon, and the canary rejects it.

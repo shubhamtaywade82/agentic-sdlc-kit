@@ -15,7 +15,7 @@ ci-agent doctor     # pre-flight: manifest, model tag, token class, CI coupling
 ## 2. Add the Action to a workflow
 
 ```yaml
-- uses: shubhamtaywade82/ci-agent/action@c13bfc54d13d00403bc89f9a42ef3b7096fe4201
+- uses: shubhamtaywade82/ci-agent/action@24f13b4fa4e3cc55423b6324dbf4336521a1b4e1
   with:
     mode: review
     ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}

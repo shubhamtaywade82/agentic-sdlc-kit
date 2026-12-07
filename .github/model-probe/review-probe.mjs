@@ -56,8 +56,8 @@ const JSON_DIRECTIVE = [
 const HOST = (process.env.OLLAMA_HOST ?? 'https://ollama.com').replace(/\/+$/, '');
 const KEY = process.env.OLLAMA_API_KEY;
 const MODELS = (process.env.MODELS ?? 'gpt-oss:120b,beam').split(',').map((s) => s.trim()).filter(Boolean);
-// Production sends 2000 (ci-agent review.ts). Reasoning models spend that on thinking, so runs may raise it.
-const NUM_PREDICT = Number(process.env.NUM_PREDICT ?? 2000);
+// Production sends a fixed 2000 (ci-agent review.ts). Here "auto" omits num_predict so the model decides its own length.
+const NUM_PREDICT = process.env.NUM_PREDICT && process.env.NUM_PREDICT !== 'auto' ? Number(process.env.NUM_PREDICT) : undefined;
 const [DIFF_FILE, OUT_DIR] = process.argv.slice(2);
 
 /** Lenient JSON extraction: strips a fence, then falls back to the outermost braces. */
@@ -132,7 +132,7 @@ async function callModel(model, userText) {
       { role: 'system', content: `${SYSTEM}\n\n${JSON_DIRECTIVE}` },
       { role: 'user', content: userText },
     ],
-    options: { temperature: 0, seed: 42, num_predict: NUM_PREDICT },
+    options: { temperature: 0, seed: 42, ...(NUM_PREDICT === undefined ? {} : { num_predict: NUM_PREDICT }) },
   };
   const started = Date.now();
   const res = await fetch(`${HOST}/api/chat`, {
@@ -168,6 +168,7 @@ async function runModel(model, diffText, ranges) {
         doneReason: payload?.done_reason,
         messageKeys: Object.keys(message),
         thinkingChars: typeof message.thinking === 'string' ? message.thinking.length : 0,
+        toolCallNames: (message.tool_calls ?? []).map((c) => c.function?.name),
       };
     }
     const parsed = parseLoose(text);
@@ -196,7 +197,8 @@ async function main() {
       `${model}: ${result.verdict} http=${result.httpStatus ?? '-'} latency=${result.latencyMs ?? '-'}ms ` +
         `findings=${result.findings?.length ?? '-'} grounded=${grounded} ` +
         `eval=${result.completionTokens ?? '-'} done_reason=${result.doneReason ?? '-'} ` +
-        `message_keys=${(result.messageKeys ?? []).join('|') || '-'} thinking_chars=${result.thinkingChars ?? '-'} -> ${file}`,
+        `message_keys=${(result.messageKeys ?? []).join('|') || '-'} thinking_chars=${result.thinkingChars ?? '-'} ` +
+        `tool_calls=${(result.toolCallNames ?? []).join('|') || '-'} -> ${file}`,
     );
   }
 }

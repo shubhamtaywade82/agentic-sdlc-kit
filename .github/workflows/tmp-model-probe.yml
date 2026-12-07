@@ -32,7 +32,7 @@ jobs:
         env:
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
           MODELS: gpt-oss:120b,beam
-          NUM_PREDICT: '8000'
+          NUM_PREDICT: auto
         run: node .github/model-probe/review-probe.mjs "$RUNNER_TEMP/pr.diff" "$RUNNER_TEMP/out"
 
       - name: Summarise results

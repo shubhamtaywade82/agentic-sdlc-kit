@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: fix-6817808
+title: "fix(ci-agent): verify autofix edits at the commit's head, and re-check before filing"
+split: tune
+repository: repo
+commit: "541f6fd46e83df4fad1ef6066fac062987c13c3f"
+ticket: "fix(ci-agent): verify autofix edits at the commit's head, and re-check before filing"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"681780840cf0a57d97ae7fcd620ffc8e78ded58d","path":"tools/ci-agent/test/edit-policy.test.ts"}
+  - {"commit":"681780840cf0a57d97ae7fcd620ffc8e78ded58d","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

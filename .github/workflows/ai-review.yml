@@ -120,7 +120,7 @@ jobs:
 
       - name: Run standalone CI Agent advisory review (CI-006)
         if: steps.creds.outputs.has_key == 'true'
-        uses: shubhamtaywade82/ci-agent/action@ee3bb371afce92d594f0992cada6dd7eb092eedc
+        uses: shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9
         with:
           mode: review
           config: .nemesis/ci-agent.yml
@@ -130,5 +130,7 @@ jobs:
           review-kind: ${{ inputs.kind || 'correctness' }}
           review-instruction: ${{ inputs.instruction }}
           ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
-          model-review: ${{ vars.OLLAMA_MODEL_REVIEW }}
-          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW }}
+          # Review tag: the repository variable when set, else the default that completed a live review
+          # (gpt-oss:120b, verified against the cloud tag list). Fix and scan have no fallback.
+          model-review: ${{ vars.OLLAMA_MODEL_REVIEW || 'gpt-oss:120b' }}
+          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW || 'gpt-oss:120b' }}

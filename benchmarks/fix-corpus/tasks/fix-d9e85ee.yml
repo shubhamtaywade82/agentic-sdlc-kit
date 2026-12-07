@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: fix-d9e85ee
+title: "fix(mcp): walk the whole repo for the SDK boundary and read no-whitespace imports"
+split: holdout
+repository: repo
+commit: "8566f5de975221b231af8ffdc01eadcf4958ac62"
+ticket: "fix(mcp): walk the whole repo for the SDK boundary and read no-whitespace imports"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/in-memory.test.ts"]
+  - ["node","--import","tsx","--test","scripts/sdk-boundary.test.ts"]
+overlay:
+  - {"commit":"d9e85ee097749e197cc78d5f90adbd8b0736a557","path":"packages/cli/src/application/external-mcp/in-memory.test.ts"}
+  - {"commit":"d9e85ee097749e197cc78d5f90adbd8b0736a557","path":"scripts/sdk-boundary.test.ts"}
+budget:
+  timeoutMs: 600000

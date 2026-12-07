@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-7c5f8ee
+title: "fix(ci): read regex literals in the boundary stripper, so a regex cannot blank real code"
+split: holdout
+repository: repo
+commit: "4679ca2bee1367b9748b2c915485a4cb1e3bec9a"
+ticket: "fix(ci): read regex literals in the boundary stripper, so a regex cannot blank real code"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["node","--import","tsx","--test","scripts/sdk-boundary.test.ts"]
+overlay:
+  - {"commit":"7c5f8eea9d6e9772db81c341c80d6f68c28d6185","path":"scripts/sdk-boundary.test.ts"}
+budget:
+  timeoutMs: 600000

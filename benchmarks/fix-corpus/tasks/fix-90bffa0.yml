@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-90bffa0
+title: "fix(ci-agent): keep fork branches, model text and personal tokens out of issue repair"
+split: holdout
+repository: repo
+commit: "83e91ba6982ed9ece5bf38eec9b03daab3a1f0af"
+ticket: "fix(ci-agent): keep fork branches, model text and personal tokens out of issue repair"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"90bffa0df346391a17288fac6d1719e390ae4390","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

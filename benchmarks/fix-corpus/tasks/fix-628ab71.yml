@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: fix-628ab71
+title: "fix(ci-agent): anchor each suggestion to a shown line and its current text"
+split: holdout
+repository: repo
+commit: "8d39c6d8593d3ba4728b838d61db60fe16dfdc68"
+ticket: "fix(ci-agent): anchor each suggestion to a shown line and its current text"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"628ab71aca0a39cbc543e25782a997ad85994cd2","path":"tools/ci-agent/test/autofix-policy.test.ts"}
+  - {"commit":"628ab71aca0a39cbc543e25782a997ad85994cd2","path":"tools/ci-agent/test/autofix-run.test.ts"}
+budget:
+  timeoutMs: 600000

@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-721f634
+title: "fix(ci-agent): break a closing keyword after a hyphen or dot when a reference follows"
+split: tune
+repository: repo
+commit: "2c02a7d7817b7e67bf048360616b40a9051376ff"
+ticket: "fix(ci-agent): break a closing keyword after a hyphen or dot when a reference follows"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"721f634cd42ea6a14fb44cc116863b40ac58e091","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

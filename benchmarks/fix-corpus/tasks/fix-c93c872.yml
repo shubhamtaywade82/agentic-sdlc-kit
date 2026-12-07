@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-c93c872
+title: "fix(ci-agent): list every review finding in the review body"
+split: holdout
+repository: repo
+commit: "681780840cf0a57d97ae7fcd620ffc8e78ded58d"
+ticket: "fix(ci-agent): list every review finding in the review body"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"c93c8721c1e28739717dad1e5856c445d8ea33ba","path":"tools/ci-agent/test/comments.test.ts"}
+budget:
+  timeoutMs: 600000

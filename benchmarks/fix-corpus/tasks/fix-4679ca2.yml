@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-4679ca2
+title: "fix(mcp): reject an empty listing cursor up front and cap the listed total"
+split: tune
+repository: repo
+commit: "d1cdea9704454be279d11cc8b44d9e6efd75c150"
+ticket: "fix(mcp): reject an empty listing cursor up front and cap the listed total"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/tool-discovery.test.ts"]
+overlay:
+  - {"commit":"4679ca2bee1367b9748b2c915485a4cb1e3bec9a","path":"packages/cli/src/application/external-mcp/tool-discovery.test.ts"}
+budget:
+  timeoutMs: 600000

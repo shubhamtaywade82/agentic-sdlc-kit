@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-6b1bd1a
+title: "fix(registry): reject non-string values in the registry validator"
+split: tune
+repository: repo
+commit: "a076103aad3e4df9e7dca3026c1b37ba44b4c5bd"
+ticket: "fix(registry): reject non-string values in the registry validator"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["node","--import","tsx","--test","scripts/validate-ecosystem-registry.test.ts"]
+overlay:
+  - {"commit":"6b1bd1aeb5a936582874fcce8a701edd7e10f2dd","path":"scripts/validate-ecosystem-registry.test.ts"}
+budget:
+  timeoutMs: 600000

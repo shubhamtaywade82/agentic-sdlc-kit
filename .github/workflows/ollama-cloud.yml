@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate .nemesis/ci-agent.yml via standalone Action (CI-006)
-        uses: shubhamtaywade82/ci-agent/action@ee3bb371afce92d594f0992cada6dd7eb092eedc
+        uses: shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9
         with:
           mode: validate
           config: .nemesis/ci-agent.yml
@@ -74,11 +74,12 @@ jobs:
 
       - name: Probe Ollama Cloud (shared ci-agent doctor --probe)
         if: steps.creds.outputs.has_key == 'true'
-        uses: shubhamtaywade82/ci-agent/action@ee3bb371afce92d594f0992cada6dd7eb092eedc
+        uses: shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9
         with:
           mode: doctor
           probe: 'true'
           config: .nemesis/ci-agent.yml
           github-token: ${{ secrets.GITHUB_TOKEN }}
           ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
-          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW }}
+          # Same review tag as ai-review.yml: the repository variable, else gpt-oss:120b.
+          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW || 'gpt-oss:120b' }}

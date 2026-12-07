@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-4e1d000
+title: "fix(learning): require 100 hold-out runs per side before graduation"
+split: holdout
+repository: repo
+commit: "fac9c3f8018b129d008c2749291a113480f66cba"
+ticket: "fix(learning): require 100 hold-out runs per side before graduation"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/commands/learning.test.ts"]
+overlay:
+  - {"commit":"4e1d0005318325533419d12a19909ec6ce64ead6","path":"packages/cli/src/commands/learning.test.ts"}
+budget:
+  timeoutMs: 600000

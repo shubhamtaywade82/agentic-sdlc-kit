@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: fix-b8e66e3
+title: "fix(mcp): gate capabilities by default, lock the ledger across processes, and name failures by cause"
+split: holdout
+repository: repo
+commit: "3de5685c29c41733e80e618190d1727194c0f2eb"
+ticket: "fix(mcp): gate capabilities by default, lock the ledger across processes, and name failures by cause"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/failure-classifier.test.ts"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/ledger-lock.test.ts"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/tool-broker.test.ts"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/application/external-mcp/tool-policy.test.ts"]
+overlay:
+  - {"commit":"b8e66e3744ff28170251beedccd008f95860326b","path":"packages/cli/src/application/external-mcp/failure-classifier.test.ts"}
+  - {"commit":"b8e66e3744ff28170251beedccd008f95860326b","path":"packages/cli/src/application/external-mcp/ledger-lock.test.ts"}
+  - {"commit":"b8e66e3744ff28170251beedccd008f95860326b","path":"packages/cli/src/application/external-mcp/tool-broker.test.ts"}
+  - {"commit":"b8e66e3744ff28170251beedccd008f95860326b","path":"packages/cli/src/application/external-mcp/tool-policy.test.ts"}
+budget:
+  timeoutMs: 600000

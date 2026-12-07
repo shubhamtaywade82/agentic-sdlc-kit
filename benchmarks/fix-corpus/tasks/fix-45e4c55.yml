@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-45e4c55
+title: "fix(ci-agent): fail closed on the token probe, scrub cross-repository closing references"
+split: tune
+repository: repo
+commit: "90bffa0df346391a17288fac6d1719e390ae4390"
+ticket: "fix(ci-agent): fail closed on the token probe, scrub cross-repository closing references"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"45e4c552377cc9644b1ee7486b6ec323ba0fc206","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

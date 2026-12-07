@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: fix-7b8c8b5
+title: "fix(ci-agent): count only bot-authored attempt markers, match GitHub error codes, rank by the most urgent label"
+split: tune
+repository: repo
+commit: "2ac9fbfb33a79407380ef624606a62b6748d78b8"
+ticket: "fix(ci-agent): count only bot-authored attempt markers, match GitHub error codes, rank by the most urgent label"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"7b8c8b56834e6f81c9f9868084e7a564bfbf21c7","path":"tools/ci-agent/test/github.test.ts"}
+  - {"commit":"7b8c8b56834e6f81c9f9868084e7a564bfbf21c7","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

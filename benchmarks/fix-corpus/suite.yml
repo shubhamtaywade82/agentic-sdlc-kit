@@ -1,0 +1,12 @@
+schemaVersion: 1
+name: fix-corpus
+version: 1.0.0
+# The runner is the agent under test, run in each task's worktree. This committed suite uses a no-op
+# runner, so its baseline shows how acceptance scores an unchanged worktree. Replace runner.argv to
+# measure an agent. Setup runs once per worktree, before the runner; its failure is an infra error.
+runner:
+  argv: ["node", "-e", "process.exit(0)"]
+  timeoutMs: 60000
+  setup:
+    argv: ["pnpm", "install", "--frozen-lockfile"]
+    timeoutMs: 900000

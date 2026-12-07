@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-942ecf8
+title: "fix(audit): address the review of c9b5141"
+split: tune
+repository: repo
+commit: "c9b51413581f705315bddd7f4348d4cb512b8dc9"
+ticket: "fix(audit): address the review of c9b5141"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/commands/audit.test.ts"]
+overlay:
+  - {"commit":"942ecf871b4a12defc401b1668a19d3c224dfec9","path":"packages/cli/src/commands/audit.test.ts"}
+budget:
+  timeoutMs: 600000

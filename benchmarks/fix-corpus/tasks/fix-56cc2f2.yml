@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: fix-56cc2f2
+title: "fix(audit): refuse unknown options and a --dir with no path"
+split: tune
+repository: repo
+commit: "b3307e8c92e3519882415f531ad787ec27572788"
+ticket: "fix(audit): refuse unknown options and a --dir with no path"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["pnpm","--filter","@agentic-sdlc-kit/cli","exec","vitest","run","src/commands/audit.test.ts"]
+overlay:
+  - {"commit":"56cc2f2794e56afc84d8996ff43f2c10bbd9f505","path":"packages/cli/src/commands/audit.test.ts"}
+budget:
+  timeoutMs: 600000

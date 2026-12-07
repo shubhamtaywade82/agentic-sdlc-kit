@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: fix-541f6fd
+title: "fix(ci-agent): record every issue attempt, and stop near-duplicate findings"
+split: tune
+repository: repo
+commit: "2a9207a1166b19035a1bdcf93ac0c0af8b23b641"
+ticket: "fix(ci-agent): record every issue attempt, and stop near-duplicate findings"
+acceptance:
+  - ["pnpm","-r","--filter","./packages/*","--filter","./plugins/*","--filter","./mods/*","build"]
+  - ["npm","--prefix","tools/ci-agent","ci","--no-audit","--no-fund"]
+  - ["npm","--prefix","tools/ci-agent","test"]
+overlay:
+  - {"commit":"541f6fd46e83df4fad1ef6066fac062987c13c3f","path":"tools/ci-agent/test/issues.test.ts"}
+budget:
+  timeoutMs: 600000

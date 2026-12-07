@@ -36,16 +36,29 @@ function deriveCommands(scan: RepositoryScan): ProjectProfile['commands'] {
     return commands;
   }
   if (primary === undefined) return commands;
+  if (primary === 'ruby-rails') return rubyRailsCommands(scan);
   const fromPack = commandsForStack(primary, { packageManager: pm }) ?? {};
   // The scan can confirm pytest but not ruff or mypy. Writing their commands
   // for a project that does not use them would make every verify run fail, so
   // only the test command is derived for Python. Add lint/typecheck by hand.
-  // Plain Ruby and Rails get the same treatment: the scan confirms RSpec,
-  // not RuboCop (many Rails apps use standardrb or no linter at all), so
-  // deriving `bundle exec rubocop` would fail every verify run.
-  if (primary === 'python' || primary === 'ruby' || primary === 'ruby-rails')
+  // Plain Ruby gets the same treatment: the scan confirms RSpec, not RuboCop,
+  // so deriving `bundle exec rubocop` would fail every verify run.
+  if (primary === 'python' || primary === 'ruby')
     return fromPack.test ? { test: fromPack.test } : commands;
   return fromPack;
+}
+
+/**
+ * Rails commands come from what the repository contains, never from a fixed default. RSpec wins when both
+ * frameworks are present. Minitest runs through `bin/rails test`, which every Rails app has. RuboCop runs only
+ * when its configuration exists. A project with no detected framework gets no test command rather than an invented one.
+ */
+function rubyRailsCommands(scan: RepositoryScan): ProjectProfile['commands'] {
+  const commands: ProjectProfile['commands'] = {};
+  if (scan.testFrameworks.includes('rspec')) commands.test = [['bundle', 'exec', 'rspec']];
+  else if (scan.testFrameworks.includes('minitest')) commands.test = [['bin/rails', 'test']];
+  if (scan.lintTools?.includes('rubocop')) commands.lint = [['bundle', 'exec', 'rubocop']];
+  return commands;
 }
 
 /**

@@ -27,6 +27,14 @@ async function fileExists(filePath: string): Promise<boolean> {
   }
 }
 
+async function dirExists(dirPath: string): Promise<boolean> {
+  try {
+    return (await fs.stat(dirPath)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 async function readJsonSafe<T>(filePath: string): Promise<T | null> {
   try {
     const raw = await fs.readFile(filePath, 'utf8');
@@ -137,9 +145,13 @@ async function checkRails(
   }
 
   if (!managers.includes('bundler')) managers.push('bundler');
+  // `spec` is a directory; checking it as a file never matched and hid RSpec projects behind the default.
   const hasRspec =
-    (await fileExists(path.join(root, '.rspec'))) || (await fileExists(path.join(root, 'spec')));
+    (await fileExists(path.join(root, '.rspec'))) || (await dirExists(path.join(root, 'spec')));
   if (hasRspec && !tests.includes('rspec')) tests.push('rspec');
+  // Rails generates test/test_helper.rb for Minitest; a project using RSpec has no such file by default.
+  const hasMinitest = await fileExists(path.join(root, 'test', 'test_helper.rb'));
+  if (hasMinitest && !tests.includes('minitest')) tests.push('minitest');
 }
 
 async function checkPython(

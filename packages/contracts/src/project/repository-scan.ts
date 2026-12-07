@@ -24,6 +24,8 @@ export const RepositoryScanSchema = z.object({
   packageManagers: z.array(z.string()),
   entryPoints: z.array(z.string()),
   testFrameworks: z.array(z.string()),
+  /** Lint tools whose configuration file sits at the repository root, e.g. `rubocop` for `.rubocop.yml`. */
+  lintTools: z.array(z.string()).optional(),
   hasMigrations: z.boolean(),
   hasCi: z.boolean(),
   agentInstructionFiles: z.array(z.string()),

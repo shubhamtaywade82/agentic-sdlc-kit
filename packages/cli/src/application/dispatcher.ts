@@ -15,6 +15,7 @@ import { verifyCommand } from '../commands/verify.js';
 import { rulesCommand } from '../commands/rules.js';
 import { onboardCommand } from '../commands/onboard.js';
 import { contextCommand } from '../commands/context.js';
+import { codeCommand } from '../commands/code.js';
 import { auditCommand } from '../commands/audit.js';
 import { learningCommand } from '../commands/learning.js';
 import { improveCommand } from '../commands/improve.js';
@@ -82,6 +83,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('refactor')) registry.register(refactorCommand);
   if (!registry.get('optimize')) registry.register(optimizeCommand);
   if (!registry.get('next')) registry.register(nextCommand);
+  if (!registry.get('code')) registry.register(codeCommand);
   if (!registry.get('journal')) registry.register(journalCommand);
   if (!registry.get('mcp')) registry.register(mcpCommand);
   if (!registry.get('rails')) registry.register(railsCommand);

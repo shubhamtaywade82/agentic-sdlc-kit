@@ -74,6 +74,9 @@ jobs:
 
       - name: Probe Ollama Cloud (shared ci-agent doctor --probe)
         if: steps.creds.outputs.has_key == 'true'
+        env:
+          # The verify pipeline's workflow name (ci.yml); the doctor warns while it is unset.
+          CI_WORKFLOW_NAME: CI
         uses: shubhamtaywade82/ci-agent/action@c13bfc54d13d00403bc89f9a42ef3b7096fe4201
         with:
           mode: doctor

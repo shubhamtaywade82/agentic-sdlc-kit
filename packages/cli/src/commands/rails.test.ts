@@ -105,4 +105,44 @@ describe('kit rails setup and doctor', () => {
     expect(after.out.join('')).toMatch(/\[ok\] registry/);
     expect(after.out.join('')).toMatch(/\[FAIL\] executable/);
   });
+
+  it('creates a missing profile with kit init, then selects the provider', async () => {
+    await fs.rm(path.join(project, '.ai-kit'), { recursive: true, force: true });
+    // A real Rails project has a Gemfile; init detects the stack from it, not from routes.rb alone.
+    await fs.writeFile(path.join(project, 'Gemfile'), "source 'https://rubygems.org'\ngem 'rails'\n");
+    await installServer('rails-flow-explorer', false);
+    const run = ctx(project, ['setup']);
+    expect((await railsCommand.run(run.ctx)).exitCode).toBe(0);
+    const yaml = await fs.readFile(path.join(project, '.ai-kit', 'project.yml'), 'utf8');
+    const parsed = parseProfileFromYaml(yaml);
+    expect(parsed.ok && parsed.value.codeIntelligence?.provider).toBe('rails-flow-explorer');
+  });
+
+  it('with --no-init it refuses to create a profile and names kit init', async () => {
+    await fs.rm(path.join(project, '.ai-kit'), { recursive: true, force: true });
+    await installServer('rails-flow-explorer', false);
+    const run = ctx(project, ['setup', '--no-init']);
+    expect((await railsCommand.run(run.ctx)).exitCode).toBe(1);
+    expect(run.err.join('')).toMatch(/Run 'kit init' first/);
+    await expect(fs.access(path.join(project, '.ai-kit', 'project.yml'))).rejects.toThrow();
+  });
+
+  it('doctor names an RFE tool the registry does not grant, with the repair command', async () => {
+    await installServer('rails-flow-explorer', false);
+    const registry = path.join(config, 'agentic-sdlc-kit', 'mcp', 'servers.json');
+    const doc = JSON.parse(await fs.readFile(registry, 'utf8')) as {
+      servers: Array<{ id: string; tools: Array<{ name: string }> }>;
+    };
+    for (const server of doc.servers) {
+      if (server.id === 'rails-flow-explorer') {
+        server.tools = server.tools.filter((t) => t.name !== 'rfe_get_capabilities');
+      }
+    }
+    await fs.writeFile(registry, JSON.stringify(doc, null, 2));
+    const run = ctx(project, ['doctor']);
+    expect((await railsCommand.run(run.ctx)).exitCode).toBe(1);
+    expect(run.out.join('')).toMatch(
+      /\[FAIL\] grants: not granted: rfe_get_capabilities\. Repair: kit mcp install rails-flow-explorer --force/,
+    );
+  });
 });

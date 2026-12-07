@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.14.0...v1.15.0) (2026-12-07)
+
+
+### Features
+
+* **rails:** setup creates a missing profile; doctor checks RFE grants ([#176](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/176)) ([ca0b87a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ca0b87a4197a0417db4d59e714ffea994e25cbe5))
+
 ## [1.14.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.13.0...v1.14.0) (2026-12-07)
 
 

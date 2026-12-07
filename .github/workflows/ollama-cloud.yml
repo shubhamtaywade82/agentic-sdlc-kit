@@ -81,4 +81,5 @@ jobs:
           config: .nemesis/ci-agent.yml
           github-token: ${{ secrets.GITHUB_TOKEN }}
           ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
-          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW }}
+          # Same review tag as ai-review.yml: the repository variable, else gpt-oss:120b.
+          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW || 'gpt-oss:120b' }}

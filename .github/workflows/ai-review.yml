@@ -130,5 +130,7 @@ jobs:
           review-kind: ${{ inputs.kind || 'correctness' }}
           review-instruction: ${{ inputs.instruction }}
           ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
-          model-review: ${{ vars.OLLAMA_MODEL_REVIEW }}
-          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW }}
+          # Review tag: the repository variable when set, else the default that completed a live review
+          # (gpt-oss:120b, verified against the cloud tag list). Fix and scan have no fallback.
+          model-review: ${{ vars.OLLAMA_MODEL_REVIEW || 'gpt-oss:120b' }}
+          ollama-model: ${{ vars.OLLAMA_MODEL_REVIEW || 'gpt-oss:120b' }}

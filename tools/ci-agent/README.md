@@ -28,8 +28,9 @@ separate workflows below.
    and add it as a repository secret. Without it, all three workflows degrade
    to an explicit skip (never a failure).
 2. **Variables (optional)** — `OLLAMA_MODEL_REVIEW` and `OLLAMA_MODEL_FIX`
-   (Settings → Secrets and variables → Actions → Variables). Default:
-   `glm-5.3-flash`. Verify the tag you pin appears in
+   (Settings → Secrets and variables → Actions → Variables). Review falls back to
+   `gpt-oss:120b` when `OLLAMA_MODEL_REVIEW` is unset; fix has no fallback, so set
+   `OLLAMA_MODEL_FIX` before autofix runs. Verify the tag you pin appears in
    `GET https://ollama.com/api/tags` for your subscription; the weekly canary
    will catch a retired tag. Use the name exactly as that list shows it: the
    `:cloud` / `-cloud` suffix is for a local daemon, and the canary rejects it.

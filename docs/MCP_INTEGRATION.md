@@ -17,7 +17,7 @@ The kit uses the Model Context Protocol in two directions. Both are governed by 
 }
 ```
 
-**Cursor** reads `.cursor/mcp.json` at the project root, which is shared with the team when committed. The same server entry applies. Cursor's documentation describes this location, and it also reads `~/.cursor/mcp.json` for all projects. Project-level entries take precedence over global ones with the same name.
+**Cursor** reads `.cursor/mcp.json` at the project root, which is shared with the team when committed. The same server entry applies. Cursor's documentation describes this location, and it also reads `~/.cursor/mcp.json` for all projects. Project-level entries take precedence over global ones with the same name. `kit host install cursor` writes the kit's entry here with this machine's paths, so the file is machine-specific; see `docs/HOST_INTEGRATIONS.md`.
 
 ## 2. Name external servers in the kit's registry
 

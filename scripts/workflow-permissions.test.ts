@@ -77,7 +77,7 @@ describe('CI-006 standalone ci-agent workflow migration', () => {
   }
 });
 
-describe('review model fallback', () => {
+describe('model fallback', () => {
   for (const wf of ['ai-review.yml', 'ollama-cloud.yml']) {
     test(`${wf} reads the review variable, then the default tag, never the bare variable`, () => {
       const yaml = read(`.github/workflows/${wf}`);
@@ -85,4 +85,10 @@ describe('review model fallback', () => {
       assert.match(yaml, /vars\.OLLAMA_MODEL_REVIEW \|\| 'gpt-oss:120b' \}\}/);
     });
   }
+
+  test('ai-autofix.yml reads the fix variable, then the default tag, never the bare variable', () => {
+    const yaml = read('.github/workflows/ai-autofix.yml');
+    assert.doesNotMatch(yaml, /vars\.OLLAMA_MODEL_FIX \}\}/);
+    assert.match(yaml, /vars\.OLLAMA_MODEL_FIX \|\| 'gpt-oss:120b' \}\}/);
+  });
 });

@@ -106,7 +106,7 @@ jobs:
 
       - name: Run standalone CI Agent bounded autofix (failing CI run, CI-006)
         if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.run_id != ''))
-        uses: shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9
+        uses: shubhamtaywade82/ci-agent/action@c13bfc54d13d00403bc89f9a42ef3b7096fe4201
         with:
           mode: fix
           config: .nemesis/ci-agent.yml
@@ -115,17 +115,17 @@ jobs:
           expected-head-sha: ${{ github.event.workflow_run.head_sha }}
           workflow-run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
           ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
-          model-fix: ${{ vars.OLLAMA_MODEL_FIX }}
-          ollama-model: ${{ vars.OLLAMA_MODEL_FIX }}
+          model-fix: ${{ vars.OLLAMA_MODEL_FIX || 'gpt-oss:120b' }}
+          ollama-model: ${{ vars.OLLAMA_MODEL_FIX || 'gpt-oss:120b' }}
 
       - name: Run standalone CI Agent bounded issue autofix (CI-006)
         if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_id == ''))
-        uses: shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9
+        uses: shubhamtaywade82/ci-agent/action@c13bfc54d13d00403bc89f9a42ef3b7096fe4201
         with:
           mode: fix-issue
           config: .nemesis/ci-agent.yml
           github-token: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
           issue-number: ${{ inputs.issue }}
           ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
-          model-fix: ${{ vars.OLLAMA_MODEL_FIX }}
-          ollama-model: ${{ vars.OLLAMA_MODEL_FIX }}
+          model-fix: ${{ vars.OLLAMA_MODEL_FIX || 'gpt-oss:120b' }}
+          ollama-model: ${{ vars.OLLAMA_MODEL_FIX || 'gpt-oss:120b' }}

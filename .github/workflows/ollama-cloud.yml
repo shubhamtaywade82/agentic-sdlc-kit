@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate .nemesis/ci-agent.yml via standalone Action (CI-006)
-        uses: shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9
+        uses: shubhamtaywade82/ci-agent/action@c13bfc54d13d00403bc89f9a42ef3b7096fe4201
         with:
           mode: validate
           config: .nemesis/ci-agent.yml
@@ -74,7 +74,10 @@ jobs:
 
       - name: Probe Ollama Cloud (shared ci-agent doctor --probe)
         if: steps.creds.outputs.has_key == 'true'
-        uses: shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9
+        env:
+          # The verify pipeline's workflow name (ci.yml); the doctor warns while it is unset.
+          CI_WORKFLOW_NAME: CI
+        uses: shubhamtaywade82/ci-agent/action@c13bfc54d13d00403bc89f9a42ef3b7096fe4201
         with:
           mode: doctor
           probe: 'true'

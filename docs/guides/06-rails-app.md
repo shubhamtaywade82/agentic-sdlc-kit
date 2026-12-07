@@ -20,7 +20,12 @@ bundle exec rubocop          # only if configured
 bundle audit check --update
 ```
 
-The Kit scan detects migrations and RSpec; it never invents a linter your app does not use.
+`kit init` derives the Rails commands from the repository, not from a fixed default:
+
+- **Tests:** `bundle exec rspec` when the project has RSpec (`spec/` or `.rspec`). `bin/rails test` when it has Minitest (`test/test_helper.rb`). RSpec wins when both are present. With neither, no test command is written, so add one to `.ai-kit/project.yml` by hand.
+- **Lint:** `bundle exec rubocop` only when `.rubocop.yml` exists.
+
+The Kit never invents a linter your app does not use. `bin/rails db:validate` and `bundle audit` are not derived. Add them to `.ai-kit/project.yml` if your project runs them.
 
 ## 3. Deterministic CI
 

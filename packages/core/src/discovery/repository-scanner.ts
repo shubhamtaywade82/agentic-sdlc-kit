@@ -17,6 +17,7 @@ import {
   detectAgentInstructions,
   detectCi,
   detectEntryPoints,
+  detectLintTools,
   detectMigrations,
 } from './conventions-detector.js';
 
@@ -42,6 +43,7 @@ export class FileSystemRepositoryScanner implements RepositoryScanner {
 
     const { detectedStacks, packageManagers, testFrameworks } = await detectStacks(root);
     const entryPoints = await detectEntryPoints(root);
+    const lintTools = await detectLintTools(root);
     const hasMigrations = await detectMigrations(root);
     const hasCi = await detectCi(root);
     const agentInstructionFiles = await detectAgentInstructions(root);
@@ -53,6 +55,7 @@ export class FileSystemRepositoryScanner implements RepositoryScanner {
       packageManagers,
       entryPoints,
       testFrameworks,
+      lintTools,
       hasMigrations,
       hasCi,
       agentInstructionFiles,

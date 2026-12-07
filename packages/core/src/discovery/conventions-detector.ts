@@ -48,6 +48,20 @@ async function pathExists(p: string): Promise<boolean> {
   }
 }
 
+// A lint tool counts as used only when its configuration exists: generating its command for a project that does not
+// use it would make every verify run fail.
+const CANDIDATE_LINT_CONFIGS: ReadonlyArray<readonly [string, string]> = [
+  ['.rubocop.yml', 'rubocop'],
+];
+
+export async function detectLintTools(root: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const [file, tool] of CANDIDATE_LINT_CONFIGS) {
+    if (await pathExists(path.join(root, file))) found.push(tool);
+  }
+  return found;
+}
+
 export async function detectEntryPoints(root: string): Promise<string[]> {
   const found: string[] = [];
   for (const rel of CANDIDATE_ENTRY_POINTS) {

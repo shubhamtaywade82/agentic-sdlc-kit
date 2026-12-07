@@ -4,16 +4,17 @@
 // directory created with mkdir, which is atomic on one filesystem, so two kit processes on
 // one checkout cannot both hold it.
 //
-// The holder writes a claim into the lock directory: its own process id and a nonce unique
-// to this acquisition. The claim answers two questions the directory alone cannot. A lock is
-// reclaimed only when the process that holds it no longer exists: elapsed time alone never
-// reclaims a lock, because a holder stalled inside its critical section still holds it, and
-// a taker would overlap it — a caller that cannot get the lock is refused instead. A release
-// removes only the claim that names this acquisition: a lock that was reclaimed and taken
-// again is left for its new holder. The claim goes first and the directory only once empty
-// (rmdir, never a recursive rm), so no removal path can take a live holder's lock with it.
-// A claim that cannot be read is reclaimed on the stale-time fallback: a lock whose holder
-// cannot be named cannot be proven held.
+// The holder writes a claim into the lock directory: its own process id, a nonce unique to
+// this acquisition, and, where the platform reports it, the start identity of its process. The
+// claim answers the questions the directory alone cannot. A lock is reclaimed only when the
+// process that holds it no longer exists, or its process id now belongs to a process that
+// started later (the id was reused). Elapsed time alone never reclaims a lock, because a holder
+// stalled inside its critical section still holds it, and a taker would overlap it — a caller
+// that cannot get the lock is refused instead. A release removes only the claim that names this
+// acquisition: a lock that was reclaimed and taken again is left for its new holder. The claim
+// goes first and the directory only once empty (rmdir, never a recursive rm), so no removal path
+// can take a live holder's lock with it. A claim that cannot be read is reclaimed on the
+// stale-time fallback: a lock whose holder cannot be named cannot be proven held.
 //
 // One residual race is accepted and documented: between a reclaimer reading a dead holder's
 // claim and removing it, another reclaimer can finish the same removal while a waiter takes
@@ -25,18 +26,34 @@
 // Waiting is bounded: a caller that cannot get the lock refuses its call rather than run it
 // without the check.
 
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { promisify } from 'node:util';
 
 export const LEDGER_LOCK_PATH = path.join('.ai-kit', 'state', 'external-mcp', 'spend.lock');
 export const LEDGER_WAIT_MS = 5_000;
 const POLL_MS = 25;
 const STALE_MS = 30_000;
+// A waiting caller polls every POLL_MS, and off Linux reading an identity spawns `ps`. The answer
+// is therefore reused for this long; a reused process id is noticed within this window.
+const IDENTITY_TTL_MS = 1_000;
+const IDENTITY_CACHE_LIMIT = 64;
 
-/** The holder's claim inside the lock directory: its process id, a nonce per acquisition, and optionally a start‑time identity. */
+const execFileAsync = promisify(execFile);
+
+/** The holder's claim inside the lock directory: its process id, a nonce per acquisition, and
+ *  the start identity of its process on a third line, when the platform reports one. */
 const HOLDER_FILE = 'holder';
+
+interface Holder {
+  pid: number;
+  nonce: string;
+  identity: string | undefined;
+}
+
+const identityCache = new Map<number, { value: string | undefined; at: number }>();
 
 export class LedgerLockedError extends Error {
   constructor() {
@@ -49,55 +66,57 @@ function holderFile(dir: string): string {
   return path.join(dir, HOLDER_FILE);
 }
 
-/**
- * Returns a string that uniquely identifies the start of a process. On Linux it is the
- * "starttime" field (22) from /proc/<pid>/stat. On other platforms we fall back to the
- * output of `ps -o lstart=`. If the information cannot be obtained, undefined is returned.
- */
-async function getProcessStartIdentity(pid: number): Promise<string | undefined> {
-  // Try Linux /proc method first.
+/** The start identity of process `pid`, or undefined when none can be read. On Linux it is
+ *  field 22 of /proc/<pid>/stat (clock ticks since boot); elsewhere, `ps -o lstart=`. */
+async function readStartIdentity(pid: number): Promise<string | undefined> {
   try {
     const stat = await fs.readFile(`/proc/${pid}/stat`, 'utf8');
-    // The second field is the command name in parentheses and may contain spaces.
-    const afterParen = stat.slice(stat.lastIndexOf(')') + 1).trim();
-    const parts = afterParen.split(/\s+/);
-    // Field 22 becomes index 19 after removing the first two fields (pid, comm).
-    const startTime = parts[19];
+    // The command name is in parentheses and may contain spaces, so count from the last ')'.
+    // After it, field 3 (state) is index 0, which makes field 22 index 19.
+    const startTime = stat
+      .slice(stat.lastIndexOf(')') + 1)
+      .trim()
+      .split(/\s+/)[19];
     if (startTime) return startTime;
   } catch {
-    // Not Linux or /proc unavailable – fall back.
+    // Not Linux, or no such process under /proc: ask ps below.
   }
   try {
-    const out = execSync(`ps -o lstart= -p ${pid}`, { encoding: 'utf8' }).trim();
-    return out.length ? out : undefined;
+    const { stdout } = await execFileAsync('ps', ['-o', 'lstart=', '-p', String(pid)]);
+    return stdout.trim() || undefined;
   } catch {
     return undefined;
   }
 }
 
+/** The start identity of process `pid`, reused for IDENTITY_TTL_MS. */
+export async function processStartIdentity(pid: number): Promise<string | undefined> {
+  const hit = identityCache.get(pid);
+  if (hit !== undefined && Date.now() - hit.at < IDENTITY_TTL_MS) return hit.value;
+  const value = await readStartIdentity(pid);
+  if (identityCache.size >= IDENTITY_CACHE_LIMIT) identityCache.clear();
+  identityCache.set(pid, { value, at: Date.now() });
+  return value;
+}
+
 /** The holder's claim, or undefined when no readable claim is in the directory. */
-async function readHolder(
-  dir: string,
-): Promise<{ pid: number; nonce: string; identity?: string } | undefined> {
+async function readHolder(dir: string): Promise<Holder | undefined> {
   let text: string;
   try {
     text = await fs.readFile(holderFile(dir), 'utf8');
   } catch {
     return undefined;
   }
-  const lines = text.trim().split('\n');
-  const pidText = lines[0];
-  const nonce = lines[1];
-  const identity = lines[2];
+  const [pidText, nonce, identity] = text.trim().split('\n');
   const pid = pidText === undefined ? Number.NaN : Number(pidText);
   if (!Number.isInteger(pid) || pid <= 0 || nonce === undefined || nonce.length === 0) {
     return undefined;
   }
-  return { pid, nonce, identity: identity?.trim() ?? undefined };
+  return { pid, nonce, identity: identity?.trim() || undefined };
 }
 
 /** Whether the process that wrote a claim still exists. A probe the kernel refuses for
- *  another reason (another user's process) reads as alive: a wrongly‑kept lock is waited on
+ *  another reason (another user's process) reads as alive: a wrongly-kept lock is waited on
  *  and refused, never wrongly taken. */
 function processAlive(pid: number): boolean {
   try {
@@ -108,20 +127,22 @@ function processAlive(pid: number): boolean {
   }
 }
 
-/** Whether the lock is abandoned: its holder's process no longer exists, or its start
- *  identity differs from the recorded one, or the claim cannot be read and the directory
- *  is older than the stale limit. A holder that still exists and matches its start identity
- *  keeps the lock however long it has been held. */
+/** Whether the claimed holder is still the process that wrote the claim: its process id is
+ *  alive, and, when the claim recorded a start identity, the process at that id still carries
+ *  it. An identity that cannot be read now keeps the holder, for the same reason as above. */
+async function holderLive(holder: Holder): Promise<boolean> {
+  if (!processAlive(holder.pid)) return false;
+  if (holder.identity === undefined) return true;
+  const current = await processStartIdentity(holder.pid);
+  return current === undefined || current === holder.identity;
+}
+
+/** Whether the lock is abandoned: its holder is no longer live, or the claim cannot be read and
+ *  the directory is older than the stale limit. A live holder keeps the lock however long it has
+ *  been held. */
 async function abandoned(dir: string): Promise<boolean> {
   const holder = await readHolder(dir);
-  if (holder !== undefined) {
-    if (!processAlive(holder.pid)) return true;
-    if (holder.identity !== undefined) {
-      const current = await getProcessStartIdentity(holder.pid);
-      if (current !== undefined && current !== holder.identity) return true;
-    }
-    return false;
-  }
+  if (holder !== undefined) return !(await holderLive(holder));
   try {
     const info = await fs.stat(dir);
     return Date.now() - info.mtimeMs > STALE_MS;
@@ -131,32 +152,34 @@ async function abandoned(dir: string): Promise<boolean> {
   }
 }
 
-/** Removes an abandoned lock. The claim is re‑read first, so a lock taken between the
+/** Removes an abandoned lock. The claim is re-read first, so a lock taken between the
  *  abandoned check and this removal is left for its new holder. The claim goes first and
  *  the directory only once empty, so no other process can take the name meanwhile. */
 async function reclaim(dir: string): Promise<void> {
   const holder = await readHolder(dir);
-  if (holder !== undefined) {
-    const alive = processAlive(holder.pid);
-    let sameIdentity = true;
-    if (holder.identity !== undefined) {
-      const current = await getProcessStartIdentity(holder.pid);
-      sameIdentity = current !== undefined && current === holder.identity;
-    }
-    if (alive && sameIdentity) return; // still valid holder
-  }
+  if (holder !== undefined && (await holderLive(holder))) return;
   try {
     await fs.rm(holderFile(dir), { force: true });
     await fs.rmdir(dir);
   } catch {
-    // Another reclaimer finished first, or a holder took the name: the loop re‑reads either way.
+    // Another reclaimer finished first, or a holder took the name: the loop re-reads either way.
+  }
+}
+
+/** Names this acquisition in the directory it has just created. */
+async function writeClaim(dir: string, nonce: string, identity: string | undefined): Promise<void> {
+  try {
+    await fs.writeFile(holderFile(dir), `${process.pid}\n${nonce}\n${identity ?? ''}\n`, 'utf8');
+  } catch (err) {
+    await fs.rmdir(dir).catch(() => undefined);
+    throw err;
   }
 }
 
 async function acquire(dir: string, waitMs: number): Promise<string> {
   const deadline = Date.now() + waitMs;
   const nonce = randomUUID();
-  const myIdentity = await getProcessStartIdentity(process.pid);
+  const identity = await processStartIdentity(process.pid);
   for (;;) {
     let created = false;
     try {
@@ -168,13 +191,7 @@ async function acquire(dir: string, waitMs: number): Promise<string> {
     if (created) {
       // The directory is ours: name this acquisition in it, so a reclaimer can tell a dead
       // holder from a stalled live one, and a release can tell its own claim from a later one.
-      try {
-        const content = `${process.pid}\n${nonce}\n${myIdentity ?? ''}\n`;
-        await fs.writeFile(holderFile(dir), content, 'utf8');
-      } catch (err) {
-        await fs.rmdir(dir).catch(() => undefined);
-        throw err;
-      }
+      await writeClaim(dir, nonce, identity);
       return nonce;
     }
     if (Date.now() >= deadline) throw new LedgerLockedError();
@@ -187,7 +204,7 @@ async function acquire(dir: string, waitMs: number): Promise<string> {
 }
 
 /** Removes only this acquisition's own claim: the claim goes first and the directory only
- *  once empty. A lock re‑taken under the name is left for its new holder. */
+ *  once empty. A lock re-taken under the name is left for its new holder. */
 async function release(dir: string, nonce: string): Promise<void> {
   const holder = await readHolder(dir);
   if (holder === undefined || holder.nonce !== nonce) return;
@@ -195,7 +212,7 @@ async function release(dir: string, nonce: string): Promise<void> {
     await fs.rm(holderFile(dir), { force: true });
     await fs.rmdir(dir);
   } catch {
-    // Already released, or re‑taken faster than this release could read it: nothing to undo.
+    // Already released, or re-taken faster than this release could read it: nothing to undo.
   }
 }
 

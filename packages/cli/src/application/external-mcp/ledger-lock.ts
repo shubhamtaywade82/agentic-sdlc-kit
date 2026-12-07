@@ -28,13 +28,14 @@
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 
 export const LEDGER_LOCK_PATH = path.join('.ai-kit', 'state', 'external-mcp', 'spend.lock');
 export const LEDGER_WAIT_MS = 5_000;
 const POLL_MS = 25;
 const STALE_MS = 30_000;
 
-/** The holder's claim inside the lock directory: its process id, and a nonce per acquisition. */
+/** The holder's claim inside the lock directory: its process id, a nonce per acquisition, and optionally a start‑time identity. */
 const HOLDER_FILE = 'holder';
 
 export class LedgerLockedError extends Error {
@@ -48,24 +49,55 @@ function holderFile(dir: string): string {
   return path.join(dir, HOLDER_FILE);
 }
 
+/**
+ * Returns a string that uniquely identifies the start of a process. On Linux it is the
+ * "starttime" field (22) from /proc/<pid>/stat. On other platforms we fall back to the
+ * output of `ps -o lstart=`. If the information cannot be obtained, undefined is returned.
+ */
+async function getProcessStartIdentity(pid: number): Promise<string | undefined> {
+  // Try Linux /proc method first.
+  try {
+    const stat = await fs.readFile(`/proc/${pid}/stat`, 'utf8');
+    // The second field is the command name in parentheses and may contain spaces.
+    const afterParen = stat.slice(stat.lastIndexOf(')') + 1).trim();
+    const parts = afterParen.split(/\s+/);
+    // Field 22 becomes index 19 after removing the first two fields (pid, comm).
+    const startTime = parts[19];
+    if (startTime) return startTime;
+  } catch {
+    // Not Linux or /proc unavailable – fall back.
+  }
+  try {
+    const out = execSync(`ps -o lstart= -p ${pid}`, { encoding: 'utf8' }).trim();
+    return out.length ? out : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The holder's claim, or undefined when no readable claim is in the directory. */
-async function readHolder(dir: string): Promise<{ pid: number; nonce: string } | undefined> {
+async function readHolder(
+  dir: string,
+): Promise<{ pid: number; nonce: string; identity?: string } | undefined> {
   let text: string;
   try {
     text = await fs.readFile(holderFile(dir), 'utf8');
   } catch {
     return undefined;
   }
-  const [pidText, nonce] = text.trim().split('\n');
+  const lines = text.trim().split('\n');
+  const pidText = lines[0];
+  const nonce = lines[1];
+  const identity = lines[2];
   const pid = pidText === undefined ? Number.NaN : Number(pidText);
   if (!Number.isInteger(pid) || pid <= 0 || nonce === undefined || nonce.length === 0) {
     return undefined;
   }
-  return { pid, nonce };
+  return { pid, nonce, identity: identity?.trim() ?? undefined };
 }
 
 /** Whether the process that wrote a claim still exists. A probe the kernel refuses for
- *  another reason (another user's process) reads as alive: a wrongly-kept lock is waited on
+ *  another reason (another user's process) reads as alive: a wrongly‑kept lock is waited on
  *  and refused, never wrongly taken. */
 function processAlive(pid: number): boolean {
   try {
@@ -76,12 +108,20 @@ function processAlive(pid: number): boolean {
   }
 }
 
-/** Whether the lock is abandoned: its holder's process no longer exists, or its claim cannot
- *  be read and the directory is older than the stale limit. A holder that still exists keeps
- *  the lock however long it has been held. */
+/** Whether the lock is abandoned: its holder's process no longer exists, or its start
+ *  identity differs from the recorded one, or the claim cannot be read and the directory
+ *  is older than the stale limit. A holder that still exists and matches its start identity
+ *  keeps the lock however long it has been held. */
 async function abandoned(dir: string): Promise<boolean> {
   const holder = await readHolder(dir);
-  if (holder !== undefined) return !processAlive(holder.pid);
+  if (holder !== undefined) {
+    if (!processAlive(holder.pid)) return true;
+    if (holder.identity !== undefined) {
+      const current = await getProcessStartIdentity(holder.pid);
+      if (current !== undefined && current !== holder.identity) return true;
+    }
+    return false;
+  }
   try {
     const info = await fs.stat(dir);
     return Date.now() - info.mtimeMs > STALE_MS;
@@ -91,23 +131,32 @@ async function abandoned(dir: string): Promise<boolean> {
   }
 }
 
-/** Removes an abandoned lock. The claim is re-read first, so a lock taken between the
+/** Removes an abandoned lock. The claim is re‑read first, so a lock taken between the
  *  abandoned check and this removal is left for its new holder. The claim goes first and
  *  the directory only once empty, so no other process can take the name meanwhile. */
 async function reclaim(dir: string): Promise<void> {
   const holder = await readHolder(dir);
-  if (holder !== undefined && processAlive(holder.pid)) return;
+  if (holder !== undefined) {
+    const alive = processAlive(holder.pid);
+    let sameIdentity = true;
+    if (holder.identity !== undefined) {
+      const current = await getProcessStartIdentity(holder.pid);
+      sameIdentity = current !== undefined && current === holder.identity;
+    }
+    if (alive && sameIdentity) return; // still valid holder
+  }
   try {
     await fs.rm(holderFile(dir), { force: true });
     await fs.rmdir(dir);
   } catch {
-    // Another reclaimer finished first, or a holder took the name: the loop re-reads either way.
+    // Another reclaimer finished first, or a holder took the name: the loop re‑reads either way.
   }
 }
 
 async function acquire(dir: string, waitMs: number): Promise<string> {
   const deadline = Date.now() + waitMs;
   const nonce = randomUUID();
+  const myIdentity = await getProcessStartIdentity(process.pid);
   for (;;) {
     let created = false;
     try {
@@ -120,7 +169,8 @@ async function acquire(dir: string, waitMs: number): Promise<string> {
       // The directory is ours: name this acquisition in it, so a reclaimer can tell a dead
       // holder from a stalled live one, and a release can tell its own claim from a later one.
       try {
-        await fs.writeFile(holderFile(dir), `${process.pid}\n${nonce}\n`, 'utf8');
+        const content = `${process.pid}\n${nonce}\n${myIdentity ?? ''}\n`;
+        await fs.writeFile(holderFile(dir), content, 'utf8');
       } catch (err) {
         await fs.rmdir(dir).catch(() => undefined);
         throw err;
@@ -137,7 +187,7 @@ async function acquire(dir: string, waitMs: number): Promise<string> {
 }
 
 /** Removes only this acquisition's own claim: the claim goes first and the directory only
- *  once empty. A lock re-taken under the name is left for its new holder. */
+ *  once empty. A lock re‑taken under the name is left for its new holder. */
 async function release(dir: string, nonce: string): Promise<void> {
   const holder = await readHolder(dir);
   if (holder === undefined || holder.nonce !== nonce) return;
@@ -145,7 +195,7 @@ async function release(dir: string, nonce: string): Promise<void> {
     await fs.rm(holderFile(dir), { force: true });
     await fs.rmdir(dir);
   } catch {
-    // Already released, or re-taken faster than this release could read it: nothing to undo.
+    // Already released, or re‑taken faster than this release could read it: nothing to undo.
   }
 }
 

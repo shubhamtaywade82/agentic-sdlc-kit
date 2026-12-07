@@ -11,7 +11,7 @@ import {
   type Result,
 } from '@agentic-sdlc-kit/contracts';
 import { validateProfile } from './validator.js';
-import { commandsForStack } from '../stacks/stack-commands.js';
+import { commandsForStack, type StackCommands } from '../stacks/stack-commands.js';
 
 // failOpen: an unreachable rfe-mcp must degrade verify to a recorded note, never block a Rails repo
 // that has not registered the server yet (.ai-kit/mcp-servers.json is still a manual step).
@@ -27,6 +27,9 @@ function deriveCommands(scan: RepositoryScan): ProjectProfile['commands'] {
   const primary = scan.detectedStacks[0];
   const pm = scan.packageManagers[0] ?? 'pnpm';
 
+  // Presence, not position: the Node stack is detected first in a repository that also has a package.json.
+  if (scan.detectedStacks.includes('ruby-rails')) return railsCommands(scan);
+
   if (scan.testFrameworks.includes('node:test')) {
     // Use auto-discovery (no path argument): `node --test tests/` with a bare
     // directory argument breaks on Node >= 24 (the test runner treats the
@@ -36,7 +39,6 @@ function deriveCommands(scan: RepositoryScan): ProjectProfile['commands'] {
     return commands;
   }
   if (primary === undefined) return commands;
-  if (primary === 'ruby-rails') return rubyRailsCommands(scan);
   const fromPack = commandsForStack(primary, { packageManager: pm }) ?? {};
   // The scan can confirm pytest but not ruff or mypy. Writing their commands
   // for a project that does not use them would make every verify run fail, so
@@ -58,6 +60,36 @@ function rubyRailsCommands(scan: RepositoryScan): ProjectProfile['commands'] {
   if (scan.testFrameworks.includes('rspec')) commands.test = [['bundle', 'exec', 'rspec']];
   else if (scan.testFrameworks.includes('minitest')) commands.test = [['bin/rails', 'test']];
   if (scan.lintTools?.includes('rubocop')) commands.lint = [['bundle', 'exec', 'rubocop']];
+  return commands;
+}
+
+const NODE_MANAGERS: ReadonlySet<string> = new Set(['npm', 'pnpm', 'yarn', 'bun']);
+
+/** Concatenates command lists in order. Undefined when there is nothing to run, so the key is omitted. */
+function joined(...parts: Array<readonly string[][] | undefined>): string[][] | undefined {
+  const all = parts.flatMap((p) => p ?? []);
+  return all.length > 0 ? all.map((argv) => [...argv]) : undefined;
+}
+
+/**
+ * A repository with Rails verifies the Rails commands first, then runs any Node commands the frontend has. Both
+ * lists run in order, so neither the backend nor the frontend goes unverified.
+ */
+function railsCommands(scan: RepositoryScan): ProjectProfile['commands'] {
+  const rails = rubyRailsCommands(scan);
+  const nodeStack = scan.detectedStacks.find((s) => s !== 'ruby-rails');
+  const manager = scan.packageManagers.find((m) => NODE_MANAGERS.has(m)) ?? 'pnpm';
+  const node: StackCommands =
+    nodeStack === undefined ? {} : (commandsForStack(nodeStack, { packageManager: manager }) ?? {});
+  const commands: ProjectProfile['commands'] = {};
+  const test = joined(rails.test, node.test);
+  const lint = joined(rails.lint, node.lint);
+  const typecheck = joined(node.typecheck);
+  const build = joined(node.build);
+  if (test) commands.test = test;
+  if (lint) commands.lint = lint;
+  if (typecheck) commands.typecheck = typecheck;
+  if (build) commands.build = build;
   return commands;
 }
 
@@ -94,7 +126,9 @@ export function generateProfile(scan: RepositoryScan): Result<ProjectProfile> {
     kind: deriveKind(scan),
     stack: scan.detectedStacks,
     commands: deriveCommands(scan),
-    ...(primary === 'ruby-rails' ? { codeIntelligence: RAILS_CODE_INTELLIGENCE } : {}),
+    ...(scan.detectedStacks.includes('ruby-rails')
+      ? { codeIntelligence: RAILS_CODE_INTELLIGENCE }
+      : {}),
   };
   return validateProfile(candidate);
 }

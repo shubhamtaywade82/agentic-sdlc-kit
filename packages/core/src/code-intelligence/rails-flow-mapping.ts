@@ -6,6 +6,8 @@
 import type {
   CodeEdgeSummary,
   CodeEvidence,
+  CallerVerificationStatus,
+  CallerVerificationSummary,
   CodeSymbolSummary,
   ConfidenceTier,
   ImpactCallerSummary,
@@ -27,6 +29,48 @@ export interface RfeNodeItem {
   readonly label: string;
   readonly file?: string;
   readonly matchedBy?: 'label' | 'file' | 'entrypoint';
+  readonly verification?: string;
+  readonly relation?: string;
+  readonly lines?: number[];
+}
+
+/** RFE's caller verification summary, as RFE reports it. */
+export interface RfeVerificationItem {
+  readonly status: string;
+  readonly reason?: string;
+  readonly confirmed: number;
+  readonly unverified: number;
+  readonly addedFromSource: number;
+  readonly limitations: string[];
+}
+
+/** RFE sent a payload that breaks the contract the kit relies on. Surfaced as this error, never guessed around. */
+export class RfeContractError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RfeContractError';
+  }
+}
+
+const COUNT_FIELDS = ['confirmed', 'unverified', 'addedFromSource'] as const;
+
+/**
+ * Reads RFE's caller verification at the boundary. A missing or null verification is an older RFE build, not an error.
+ * A present one must carry its counts and limitations: a guessed default would show an unknown count as zero,
+ * or drop a caveat the answer must state.
+ */
+export function readRfeVerification(raw: unknown, source: string): RfeVerificationItem | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const v = raw as Partial<Record<keyof RfeVerificationItem, unknown>>;
+  const sound =
+    typeof v.status === 'string' &&
+    COUNT_FIELDS.every((field) => typeof v[field] === 'number') &&
+    Array.isArray(v.limitations) &&
+    v.limitations.every((line) => typeof line === 'string');
+  if (!sound) {
+    throw new RfeContractError(`${source} returned a malformed caller verification; the kit will not guess its counts or caveats`);
+  }
+  return raw as RfeVerificationItem;
 }
 
 export interface RfeEdgeItem {
@@ -102,8 +146,37 @@ export function toEdgeSummary(edge: RfeEdgeItem): CodeEdgeSummary {
   };
 }
 
+/**
+ * A caller RFE confirmed against source is `explicit`: the reference is in the code. One RFE only reported stays
+ * `inferred`, as before. A payload without a verdict, from an older RFE, is mapped exactly as before.
+ */
 export function toImpactCaller(node: RfeNodeItem): ImpactCallerSummary {
-  return { ...toSymbolSummary(node), confidence: 'inferred' };
+  const base = toSymbolSummary(node);
+  if (node.verification !== 'confirmed' && node.verification !== 'unverified') {
+    return { ...base, confidence: 'inferred' };
+  }
+  const confirmed = node.verification === 'confirmed';
+  return {
+    ...base,
+    confidence: confirmed ? 'explicit' : 'inferred',
+    verification: node.verification,
+    ...(node.relation ? { relation: node.relation } : {}),
+    ...(node.lines && node.lines.length > 0 ? { lines: node.lines } : {}),
+  };
+}
+
+const VERIFICATION_STATUSES: readonly CallerVerificationStatus[] = ['ok', 'unavailable', 'failed', 'skipped'];
+
+export function toCallerVerification(item: RfeVerificationItem): CallerVerificationSummary {
+  const known = (VERIFICATION_STATUSES as readonly string[]).includes(item.status);
+  return {
+    status: known ? (item.status as CallerVerificationStatus) : 'failed',
+    ...(item.reason ? { reason: item.reason } : known ? {} : { reason: `unrecognised verification status: ${item.status}` }),
+    confirmed: item.confirmed,
+    unverified: item.unverified,
+    addedFromSource: item.addedFromSource,
+    limitations: [...item.limitations],
+  };
 }
 
 export function toEvidence(item: RfeEvidenceItem): CodeEvidence {

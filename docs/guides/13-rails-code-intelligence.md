@@ -93,6 +93,22 @@ approval (names only). `kit_external_call` runs one granted tool through the bro
 - **Index refresh is lifecycle-only.** `code_index.refresh` is gated by default, and the gateway refuses
   it for the assistant.
 
+## Caller verification
+
+Callers from `kit_code_impact` and `kit_code_changed_impact` carry a verdict:
+
+- `verification: "confirmed"` means the Ruby source resolves a reference to the symbol in code (lexical
+  scope applied). Its confidence is `explicit`, and it carries `relation` (`code`, `test`, `migration` or
+  `association_class_name`) and the source `lines`.
+- `verification: "unverified"` means only the provider reported the caller. It is a possible caller, and
+  its confidence stays `inferred`.
+
+Answers that touch documentation or frontend files list them in `textualReferences`, not in the callers.
+`callerVerification` states the status of the check: the counts, a `reason` when it did not run, and the
+`limitations` that also appear in `unverifiedRisks`. Status `skipped` means no changed symbol is a Ruby
+constant, so no caller was checked. Older RFE builds do not send a verdict; their callers are shown as
+before, with confidence `inferred`.
+
 ## Known limits
 
 - **Callers are static.** They come from `rails-ai-context`'s static analysis. References it does not

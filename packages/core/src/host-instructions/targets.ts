@@ -3,7 +3,14 @@
 // Where each host reads its standing instructions. Pure data + rendering:
 // no filesystem access (the CLI applies targets).
 
-import { auditCommandBody, featurePrompt, fixPrompt, protocolBlock, resumePrompt, skillBody } from './procedure.js';
+import {
+  auditCommandBody,
+  featurePrompt,
+  fixPrompt,
+  protocolBlock,
+  resumePrompt,
+  skillBody,
+} from './procedure.js';
 import { withTrailer } from './managed.js';
 
 export const HOST_IDS = ['claude-code', 'codex', 'cursor', 'agy', 'gemini', 'aider'] as const;
@@ -13,14 +20,30 @@ export type HostScope = 'user' | 'project';
 export interface HostTarget {
   /** Relative to the home directory (user scope) or the project root (project scope). */
   readonly path: string;
-  /** `file`: owned whole file. `block`: managed block inside a shared file. */
-  readonly mode: 'file' | 'block';
+  /**
+   * `file`: owned whole file. `block`: managed block inside a shared file. `mcp-server`: one entry under
+   * `mcpServers` in a JSON file that other servers also use; `content` is that entry as JSON.
+   */
+  readonly mode: 'file' | 'block' | 'mcp-server';
   readonly content: string;
+  /** Key under `mcpServers` for `mcp-server` targets. */
+  readonly serverId?: string;
+}
+
+/** An MCP server launch entry, as hosts read it from their config. */
+export interface McpServerEntry {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly env: Readonly<Record<string, string>>;
 }
 
 export const isHostId = (v: string): v is HostId => (HOST_IDS as readonly string[]).includes(v);
 
-const file = (p: string, body: string): HostTarget => ({ path: p, mode: 'file', content: withTrailer(body) });
+const file = (p: string, body: string): HostTarget => ({
+  path: p,
+  mode: 'file',
+  content: withTrailer(body),
+});
 const block = (p: string, body: string): HostTarget => ({ path: p, mode: 'block', content: body });
 
 export interface PlanOptions {
@@ -29,6 +52,11 @@ export interface PlanOptions {
    * from this repository's docs/audits, so they are useful only inside the kit repository. Opt-in for that reason.
    */
   readonly maintainer?: boolean;
+  /**
+   * The kit's own MCP server entry for Cursor, which depends on this machine (absolute kit path, PATH). The CLI
+   * resolves it and passes it in, so the planner stays free of filesystem and environment access.
+   */
+  readonly kitMcp?: McpServerEntry;
 }
 
 function claudeCode(maintainer: boolean): HostTarget[] {
@@ -47,7 +75,26 @@ function claudeCode(maintainer: boolean): HostTarget[] {
   ];
 }
 
-const CURSOR_FRONTMATTER = ['---', 'description: agentic-sdlc-kit SDLC protocol', 'alwaysApply: true', '---', ''].join('\n');
+const CURSOR_FRONTMATTER = [
+  '---',
+  'description: agentic-sdlc-kit SDLC protocol',
+  'alwaysApply: true',
+  '---',
+  '',
+].join('\n');
+
+/** Cursor reads the rules file for the protocol and `.cursor/mcp.json` for the kit's tools (when the CLI resolved them). */
+function cursorTargets(options: PlanOptions): HostTarget[] {
+  const rules = file('.cursor/rules/sdlc.mdc', CURSOR_FRONTMATTER + protocolBlock('cursor'));
+  if (!options.kitMcp) return [rules];
+  const mcp: HostTarget = {
+    path: '.cursor/mcp.json',
+    mode: 'mcp-server',
+    serverId: 'kit',
+    content: JSON.stringify(options.kitMcp),
+  };
+  return [rules, mcp];
+}
 
 /** Returns null when the host has no instruction surface at that scope. */
 export function planHostTargets(
@@ -67,9 +114,7 @@ export function planHostTargets(
         ? [file('.gemini/skills/agentic-sdlc-kit/SKILL.md', skillBody('agy', 'agentic-sdlc-kit'))]
         : null;
     case 'cursor':
-      return scope === 'project'
-        ? [file('.cursor/rules/sdlc.mdc', CURSOR_FRONTMATTER + protocolBlock('cursor'))]
-        : null;
+      return scope === 'project' ? cursorTargets(options) : null;
     case 'aider':
       return scope === 'project' ? [block('CONVENTIONS.md', protocolBlock('aider'))] : null;
   }

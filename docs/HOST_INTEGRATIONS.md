@@ -282,8 +282,10 @@ Install the standing procedure once per host; per ticket you then type one line.
 kit host list
 kit host install claude-code      # ~/.claude/commands/kit-{feature,fix,resume}.md + user skill
 kit host install all              # every host at its default scope (user where global, else project)
-kit host install cursor --dir .   # .cursor/rules/sdlc.mdc (project scope)
+kit host install cursor --dir .   # .cursor/rules/sdlc.mdc + .cursor/mcp.json (project scope)
 ```
+
+`kit host install cursor` also writes the kit's MCP server into `.cursor/mcp.json`, so Cursor can call the kit's tools. The entry holds this machine's absolute `kit` path and a `PATH` that reaches `rfe-mcp`, `node` and `rails-ai-context`, so it is machine-specific: keep `.cursor/mcp.json` out of version control unless every teammate has the same layout. Other servers in that file are kept. An edited `kit` entry is refused unless you pass `--force`.
 
 Daily usage in Claude Code: `/kit-feature STORY-123 <ticket text and acceptance criteria>`.
 Other hosts: `Implement STORY-123 per the kit protocol: <ticket>`.

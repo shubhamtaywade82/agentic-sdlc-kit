@@ -27,8 +27,8 @@ describe('protocolBlock', () => {
   it('asks for capability discovery before the spec and a duplication check at review', () => {
     const t = protocolBlock('codex');
     expect(t).toContain('## Reuse Decisions');
-    expect(t).toContain('rfe_search_feature');
-    expect(t).toContain('rfe_get_changed_impact');
+    expect(t).toContain('kit_code_context');
+    expect(t).toContain('kit_code_changed_impact');
   });
 
   it('routes defects through the gated engine and never says kit fix is unsafe', () => {

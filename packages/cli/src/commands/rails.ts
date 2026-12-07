@@ -16,10 +16,12 @@ import type { Command, CommandContext, CommandResult } from './types.js';
 
 const SERVER_ID = 'rails-flow-explorer';
 const PROFILE_PATH = path.join('.ai-kit', 'project.yml');
+// Matches the generator's Rails section: code intelligence is advisory context, not a verification gate, so an
+// unreachable server degrades to a recorded note. Strict (false) is a documented opt-in.
 const SELECTION: CodeIntelligenceConfig = {
   provider: 'rails-flow-explorer',
   serverId: SERVER_ID,
-  failOpen: false,
+  failOpen: true,
   requireFreshRevision: true,
 };
 const SELECTION_YAML = `codeIntelligence:
@@ -130,11 +132,22 @@ async function selectProvider(ctx: CommandContext, file: string): Promise<Comman
  * calls it only when there is none, so no profile is ever overwritten. `--no-init` leaves the choice to the user.
  */
 async function ensureProfile(ctx: CommandContext, root: string): Promise<string | undefined> {
-  const exists = await fs.access(path.join(root, PROFILE_PATH)).then(() => true, () => false);
+  const exists = await fs.access(path.join(root, PROFILE_PATH)).then(
+    () => true,
+    () => false,
+  );
   if (exists) return undefined;
-  if (ctx.argv.includes('--no-init')) return "kit rails setup: no .ai-kit/project.yml. Run 'kit init' first.";
-  const init = await initCommand.run({ argv: [root], cwd: root, stdout: ctx.stdout, stderr: ctx.stderr });
-  return init.exitCode === 0 ? undefined : `kit rails setup: 'kit init' did not complete (exit ${init.exitCode})`;
+  if (ctx.argv.includes('--no-init'))
+    return "kit rails setup: no .ai-kit/project.yml. Run 'kit init' first.";
+  const init = await initCommand.run({
+    argv: [root],
+    cwd: root,
+    stdout: ctx.stdout,
+    stderr: ctx.stderr,
+  });
+  return init.exitCode === 0
+    ? undefined
+    : `kit rails setup: 'kit init' did not complete (exit ${init.exitCode})`;
 }
 
 async function setup(ctx: CommandContext): Promise<CommandResult> {
@@ -153,9 +166,17 @@ interface Check {
 }
 
 async function healthCheck(root: string): Promise<Check> {
-  const outcome = await callExternalTool(root, { serverId: SERVER_ID, tool: 'rfe_health', args: {} });
+  const outcome = await callExternalTool(root, {
+    serverId: SERVER_ID,
+    tool: 'rfe_health',
+    args: {},
+  });
   if (outcome.status !== 'success' || outcome.value === undefined) {
-    return { name: 'rfe_health', ok: false, detail: `call ${outcome.status}${outcome.reason ? ` (${outcome.reason})` : ''}` };
+    return {
+      name: 'rfe_health',
+      ok: false,
+      detail: `call ${outcome.status}${outcome.reason ? ` (${outcome.reason})` : ''}`,
+    };
   }
   // The answer is RFE's versioned envelope; the health payload is its data.
   const envelope = JSON.parse(outcome.value.content.map((b) => b.text).join('\n')) as {
@@ -163,8 +184,16 @@ async function healthCheck(root: string): Promise<Check> {
   };
   const provider = envelope.data.provider;
   return provider.status === 'reachable'
-    ? { name: 'rfe_health', ok: true, detail: `rails-ai-context reachable (${provider.version ?? 'version unknown'})` }
-    : { name: 'rfe_health', ok: false, detail: `rails-ai-context not reachable: ${provider.error ?? 'unknown error'}` };
+    ? {
+        name: 'rfe_health',
+        ok: true,
+        detail: `rails-ai-context reachable (${provider.version ?? 'version unknown'})`,
+      }
+    : {
+        name: 'rfe_health',
+        ok: false,
+        detail: `rails-ai-context not reachable: ${provider.error ?? 'unknown error'}`,
+      };
 }
 
 /**
@@ -174,7 +203,11 @@ async function healthCheck(root: string): Promise<Check> {
 function grantCheck(granted: readonly string[]): Check {
   const missing = RFE_READ_ONLY_TOOLS.filter((t) => !granted.includes(t));
   if (missing.length === 0) {
-    return { name: 'grants', ok: true, detail: `${RFE_READ_ONLY_TOOLS.length} read-only RFE tools granted` };
+    return {
+      name: 'grants',
+      ok: true,
+      detail: `${RFE_READ_ONLY_TOOLS.length} read-only RFE tools granted`,
+    };
   }
   return {
     name: 'grants',

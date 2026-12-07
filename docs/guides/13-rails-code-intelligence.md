@@ -46,12 +46,18 @@ kit rails doctor                      # checks every link, ending with a real rf
 codeIntelligence:
   provider: rails-flow-explorer
   serverId: rails-flow-explorer
-  failOpen: false
+  failOpen: true
   requireFreshRevision: true
 ```
 
-With `failOpen: false`, a code-intelligence call that cannot be answered **fails** instead of being
-skipped. Set it to `true` if the workflow should continue without architecture context.
+`kit init` writes the same section for a Rails profile, so a new project gets one default whichever
+command runs first. With `failOpen: true` (the default), a code-intelligence call that cannot be answered
+returns `unavailable`, and the workflow continues without architecture context. The deterministic test,
+lint and typecheck commands remain the blocking gates.
+
+For an unattended or regulated run, set `failOpen: false`. A call that cannot be answered then **fails**
+instead of being skipped, so architecture discovery becomes a hard requirement. `requireFreshRevision:
+true` stays on either way: it refuses answers for a revision the index no longer matches.
 
 ## 4. Connect the assistant to the kit
 

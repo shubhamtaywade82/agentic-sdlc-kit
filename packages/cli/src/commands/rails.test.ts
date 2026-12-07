@@ -72,7 +72,7 @@ describe('kit rails setup and doctor', () => {
     const parsed = parseProfileFromYaml(yaml);
     expect(parsed.ok && parsed.value.codeIntelligence).toMatchObject({
       provider: 'rails-flow-explorer',
-      failOpen: false,
+      failOpen: true,
     });
 
     const again = ctx(project, ['setup']);
@@ -109,7 +109,10 @@ describe('kit rails setup and doctor', () => {
   it('creates a missing profile with kit init, then selects the provider', async () => {
     await fs.rm(path.join(project, '.ai-kit'), { recursive: true, force: true });
     // A real Rails project has a Gemfile; init detects the stack from it, not from routes.rb alone.
-    await fs.writeFile(path.join(project, 'Gemfile'), "source 'https://rubygems.org'\ngem 'rails'\n");
+    await fs.writeFile(
+      path.join(project, 'Gemfile'),
+      "source 'https://rubygems.org'\ngem 'rails'\n",
+    );
     await installServer('rails-flow-explorer', false);
     const run = ctx(project, ['setup']);
     expect((await railsCommand.run(run.ctx)).exitCode).toBe(0);

@@ -3,6 +3,9 @@
 name: TMP fix-mode smoke (remove after run)
 
 on:
+  push:
+    branches: [ccr-1acf3ee7-r200o3]
+    paths: ['.github/workflows/tmp-fix-smoke.yml']
   workflow_dispatch:
 
 permissions:

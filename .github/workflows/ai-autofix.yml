@@ -118,7 +118,15 @@ jobs:
           model-fix: ${{ vars.OLLAMA_MODEL_FIX || 'gpt-oss:120b' }}
           ollama-model: ${{ vars.OLLAMA_MODEL_FIX || 'gpt-oss:120b' }}
 
+      - name: Report whether the autofix token is present (presence only, never the value)
+        if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_id == ''))
+        env:
+          AUTOFIX_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$AUTOFIX_TOKEN" ]; then echo "autofix token: present"; else echo "autofix token: empty"; fi
+
       - name: Run standalone CI Agent bounded issue autofix (CI-006)
+        id: issue_fix
         if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_id == ''))
         uses: shubhamtaywade82/ci-agent/action@8d1ddd15caf2a18311c053ca8d9cc5306e28e774
         with:
@@ -129,3 +137,13 @@ jobs:
           ollama-api-key: ${{ secrets.OLLAMA_API_KEY }}
           model-fix: ${{ vars.OLLAMA_MODEL_FIX || 'gpt-oss:120b' }}
           ollama-model: ${{ vars.OLLAMA_MODEL_FIX || 'gpt-oss:120b' }}
+
+      - name: Fail the run on an autofix configuration error
+        # The action reports a config error through its outputs and a failing exit, but the step can still
+        # conclude as success. This step makes the configuration error visible as a red run.
+        if: ${{ always() && steps.issue_fix.outputs.outcome == 'config-error' }}
+        env:
+          REASON: ${{ steps.issue_fix.outputs.reason }}
+        run: |
+          echo "::error::ci-agent fix-issue configuration error: $REASON"
+          exit 1

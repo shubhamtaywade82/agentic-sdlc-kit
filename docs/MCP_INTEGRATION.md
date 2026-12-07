@@ -7,7 +7,7 @@ The kit uses the Model Context Protocol in two directions. Both are governed by 
 
 ## 1. Register the kit with a host
 
-**Claude Code** reads `.mcp.json` at the project root:
+**Claude Code** reads `.mcp.json` at the project root. `kit host install claude-code --scope project --dir .` writes the entry below with this machine's absolute `kit` path and `PATH`, so that file is machine-specific; see `docs/HOST_INTEGRATIONS.md`. The example shows the minimal hand-written form:
 
 ```json
 {

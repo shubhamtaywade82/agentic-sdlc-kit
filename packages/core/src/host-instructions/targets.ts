@@ -83,17 +83,26 @@ const CURSOR_FRONTMATTER = [
   '',
 ].join('\n');
 
+/** The kit's entry in a project MCP config. Other servers in that file are kept when it is applied. */
+const kitMcpTarget = (p: string, entry: McpServerEntry): HostTarget => ({
+  path: p,
+  mode: 'mcp-server',
+  serverId: 'kit',
+  content: JSON.stringify(entry),
+});
+
 /** Cursor reads the rules file for the protocol and `.cursor/mcp.json` for the kit's tools (when the CLI resolved them). */
 function cursorTargets(options: PlanOptions): HostTarget[] {
   const rules = file('.cursor/rules/sdlc.mdc', CURSOR_FRONTMATTER + protocolBlock('cursor'));
-  if (!options.kitMcp) return [rules];
-  const mcp: HostTarget = {
-    path: '.cursor/mcp.json',
-    mode: 'mcp-server',
-    serverId: 'kit',
-    content: JSON.stringify(options.kitMcp),
-  };
-  return [rules, mcp];
+  return options.kitMcp ? [rules, kitMcpTarget('.cursor/mcp.json', options.kitMcp)] : [rules];
+}
+
+/** `.mcp.json` is project-level, so the kit entry attaches only to the project-scope install. */
+function claudeCodeTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
+  const base = claudeCode(options.maintainer === true);
+  return scope === 'project' && options.kitMcp
+    ? [...base, kitMcpTarget('.mcp.json', options.kitMcp)]
+    : base;
 }
 
 /** Returns null when the host has no instruction surface at that scope. */
@@ -104,7 +113,7 @@ export function planHostTargets(
 ): HostTarget[] | null {
   switch (host) {
     case 'claude-code':
-      return claudeCode(options.maintainer === true);
+      return claudeCodeTargets(scope, options);
     case 'codex':
       return [block(scope === 'user' ? '.codex/AGENTS.md' : 'AGENTS.md', protocolBlock('codex'))];
     case 'gemini':

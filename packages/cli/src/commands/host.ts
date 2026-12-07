@@ -84,7 +84,7 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
   const opts = { force: ctx.argv.includes('--force'), dryRun: ctx.argv.includes('--dry-run') };
   const maintainer = ctx.argv.includes('--maintainer');
   const kit = resolveKitMcp(process.env);
-  if (plans.some((p) => p.host === 'cursor' && p.scope === 'project')) warnKitMcp(ctx, kit);
+  if (plans.some(wantsProjectMcp)) warnKitMcp(ctx, kit);
   const results: Array<ApplyResult & { host: HostId; scope: HostScope }> = [];
   for (const p of plans) {
     for (const t of planHostTargets(p.host, p.scope, {
@@ -99,16 +99,21 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
   return { exitCode: refused ? 1 : 0 };
 }
 
+/** Hosts whose kit MCP entry lives in the project: Cursor's `.cursor/mcp.json` and Claude Code's `.mcp.json`. */
+function wantsProjectMcp(p: Plan): boolean {
+  return p.scope === 'project' && (p.host === 'cursor' || p.host === 'claude-code');
+}
+
 /** The MCP entry is still written when runtime commands are missing, so the user is told what to fix. */
 function warnKitMcp(ctx: CommandContext, kit: KitMcpResolution): void {
   if (kit.entry === null) {
     ctx.stderr(
-      "kit host: 'kit' is not on PATH, so .cursor/mcp.json is not written; install the kit and re-run",
+      "kit host: 'kit' is not on PATH, so the project MCP config (.cursor/mcp.json, .mcp.json) is not written; install the kit and re-run",
     );
   }
   if (kit.missing.length > 0) {
     ctx.stderr(
-      `kit host: not on PATH: ${kit.missing.join(', ')}; the Cursor kit server needs them (kit rails doctor reports them)`,
+      `kit host: not on PATH: ${kit.missing.join(', ')}; the kit's MCP server needs them (kit rails doctor reports them)`,
     );
   }
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.18.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.17.0...v1.18.0) (2026-12-07)
+
+
+### Features
+
+* **profile:** require Reuse Decisions for every Rails feature ([#197](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/197)) ([777e107](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/777e107353f7e2c4cbf91339d035636ce772e3b8))
+
+
+### Bug Fixes
+
+* **profile:** a Rails repository with a Node frontend keeps Rails verification ([#195](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/195)) ([358b790](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/358b790d4395a4d702b1334e6a7d5232210b8f7a))
+
 ## [1.17.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.16.0...v1.17.0) (2026-12-07)
 
 

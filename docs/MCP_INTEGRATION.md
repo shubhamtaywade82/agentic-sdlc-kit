@@ -2,7 +2,7 @@
 
 The kit uses the Model Context Protocol in two directions. Both are governed by ADR-0029.
 
-1. **The kit as a server.** `kit mcp` serves eleven typed tools to a host over stdio: the workflow tools (`kit_next`, `kit_phase`, `kit_status`), the read-only context tools, and `kit_learning_record`. The README's "Agent tools over MCP" section lists them, and a test keeps that list equal to the registry.
+1. **The kit as a server.** `kit mcp` serves the typed tools in `AGENT_TOOL_NAMES` to a host over stdio: the workflow tools (`kit_next`, `kit_phase`, `kit_status`), the read-only context tools, `kit_learning_record`, the `kit_code_*` code-intelligence tools (answered from Rails Flow Explorer when the project has a `codeIntelligence` profile), and the `kit_external_list` / `kit_external_call` gateway to the external MCP servers that section 2 describes. The README's "Agent tools over MCP" section lists them, and a test keeps that list equal to the registry. The list is not repeated here, so this page cannot drift from the registry.
 2. **The kit as a client.** The kit can call tools on external MCP servers, but only those that a project names in `.ai-kit/mcp-servers.json` and grants tool by tool. Nothing is discovered, installed, or started automatically.
 
 ## 1. Register the kit with a host
@@ -17,7 +17,7 @@ The kit uses the Model Context Protocol in two directions. Both are governed by 
 }
 ```
 
-**Cursor** reads `.cursor/mcp.json` at the project root, which is shared with the team when committed. The same server entry applies. Cursor's documentation describes this location, and it also reads `~/.cursor/mcp.json` for all projects. Project-level entries take precedence over global ones with the same name.
+**Cursor** reads `.cursor/mcp.json` at the project root, which is shared with the team when committed. The same server entry applies. Cursor's documentation describes this location, and it also reads `~/.cursor/mcp.json` for all projects. Project-level entries take precedence over global ones with the same name. `kit host install cursor` writes the kit's entry here with this machine's paths, so the file is machine-specific; see `docs/HOST_INTEGRATIONS.md`.
 
 ## 2. Name external servers in the kit's registry
 

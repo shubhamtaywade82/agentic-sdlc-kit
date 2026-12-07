@@ -18,6 +18,7 @@ import {
   type HostScope,
 } from '@agentic-sdlc-kit/core';
 import { applyTarget, type ApplyResult } from './host-apply.js';
+import { resolveKitMcp, type KitMcpResolution } from './host-mcp.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const USAGE = [
@@ -82,9 +83,14 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
   }
   const opts = { force: ctx.argv.includes('--force'), dryRun: ctx.argv.includes('--dry-run') };
   const maintainer = ctx.argv.includes('--maintainer');
+  const kit = resolveKitMcp(process.env);
+  if (plans.some((p) => p.host === 'cursor' && p.scope === 'project')) warnKitMcp(ctx, kit);
   const results: Array<ApplyResult & { host: HostId; scope: HostScope }> = [];
   for (const p of plans) {
-    for (const t of planHostTargets(p.host, p.scope, { maintainer })!) {
+    for (const t of planHostTargets(p.host, p.scope, {
+      maintainer,
+      kitMcp: kit.entry ?? undefined,
+    })!) {
       results.push({ host: p.host, scope: p.scope, ...(await applyTarget(p.root, t, opts)) });
     }
   }
@@ -93,15 +99,39 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
   return { exitCode: refused ? 1 : 0 };
 }
 
-function formatResults(rs: ReadonlyArray<ApplyResult & { host: HostId }>, dry: boolean, json: boolean): string {
+/** The MCP entry is still written when runtime commands are missing, so the user is told what to fix. */
+function warnKitMcp(ctx: CommandContext, kit: KitMcpResolution): void {
+  if (kit.entry === null) {
+    ctx.stderr(
+      "kit host: 'kit' is not on PATH, so .cursor/mcp.json is not written; install the kit and re-run",
+    );
+  }
+  if (kit.missing.length > 0) {
+    ctx.stderr(
+      `kit host: not on PATH: ${kit.missing.join(', ')}; the Cursor kit server needs them (kit rails doctor reports them)`,
+    );
+  }
+}
+
+function formatResults(
+  rs: ReadonlyArray<ApplyResult & { host: HostId }>,
+  dry: boolean,
+  json: boolean,
+): string {
   if (json) return JSON.stringify({ dryRun: dry, results: rs }, null, 2);
-  const lines = rs.map((r) => `  ${r.action.padEnd(9)} ${r.host.padEnd(12)} ${r.path}${r.reason ? `  (${r.reason})` : ''}`);
-  return [dry ? 'kit host install (dry run, nothing written)' : 'kit host install', ...lines].join('\n');
+  const lines = rs.map(
+    (r) =>
+      `  ${r.action.padEnd(9)} ${r.host.padEnd(12)} ${r.path}${r.reason ? `  (${r.reason})` : ''}`,
+  );
+  return [dry ? 'kit host install (dry run, nothing written)' : 'kit host install', ...lines].join(
+    '\n',
+  );
 }
 
 export const hostCommand: Command = {
   name: 'host',
-  summary: 'Install the standing agent procedure into AI hosts (claude-code, codex, cursor, agy, gemini, aider).',
+  summary:
+    'Install the standing agent procedure into AI hosts (claude-code, codex, cursor, agy, gemini, aider).',
   async run(ctx: CommandContext): Promise<CommandResult> {
     const positional = ctx.argv.filter((a, i) => !a.startsWith('-') && !isOptValue(ctx.argv, i));
     const [sub, which] = positional;

@@ -5,6 +5,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { inspectManaged, upsertBlock, type HostTarget } from '@agentic-sdlc-kit/core';
 
 export type ApplyAction = 'created' | 'updated' | 'unchanged' | 'refused';
@@ -44,6 +45,53 @@ function decideFile(existing: string | null, target: HostTarget, force: boolean)
   return { action: 'refused', reason: `${why}; re-run with --force to replace` };
 }
 
+type JsonObject = Record<string, unknown>;
+
+/** Parses a JSON object, or returns null when the text is not one. An absent file is an empty object. */
+function parseJsonObject(text: string | null): JsonObject | null {
+  if (text === null) return {};
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as JsonObject)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Merges one `mcpServers` entry into a JSON config that may hold other servers. Other entries and keys are kept.
+ * An entry the user changed is refused unless --force, the same rule as an edited whole file.
+ */
+function decideMcpServer(existing: string | null, target: HostTarget, force: boolean): Decision {
+  const doc = parseJsonObject(existing);
+  if (doc === null)
+    return { action: 'refused', reason: 'existing file is not a JSON object; fix or remove it' };
+  const servers = doc.mcpServers ?? {};
+  if (typeof servers !== 'object' || servers === null || Array.isArray(servers)) {
+    return { action: 'refused', reason: '"mcpServers" is not an object; fix the file first' };
+  }
+  const id = target.serverId ?? 'kit';
+  const entry: unknown = JSON.parse(target.content);
+  const current = (servers as JsonObject)[id];
+  if (current !== undefined && isDeepStrictEqual(current, entry)) return { action: 'unchanged' };
+  if (current !== undefined && !force) {
+    return {
+      action: 'refused',
+      reason: `mcpServers.${id} differs from the kit entry; re-run with --force to replace`,
+    };
+  }
+  const next = `${JSON.stringify({ ...doc, mcpServers: { ...(servers as JsonObject), [id]: entry } }, null, 2)}\n`;
+  return { action: existing === null ? 'created' : 'updated', next };
+}
+
+function decide(existing: string | null, target: HostTarget, force: boolean): Decision {
+  if (target.mode === 'block') return decideBlock(existing, target);
+  if (target.mode === 'mcp-server') return decideMcpServer(existing, target, force);
+  return decideFile(existing, target, force);
+}
+
 export async function applyTarget(
   root: string,
   target: HostTarget,
@@ -51,8 +99,7 @@ export async function applyTarget(
 ): Promise<ApplyResult> {
   const abs = path.join(root, target.path);
   const existing = await readOrNull(abs);
-  const d =
-    target.mode === 'block' ? decideBlock(existing, target) : decideFile(existing, target, opts.force);
+  const d = decide(existing, target, opts.force);
   if (d.next !== undefined && !opts.dryRun) {
     await fs.mkdir(path.dirname(abs), { recursive: true });
     await fs.writeFile(abs, d.next, 'utf8');

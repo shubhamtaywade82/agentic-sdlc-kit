@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.17.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.16.0...v1.17.0) (2026-12-07)
+
+
+### Features
+
+* **host:** claude-code project install writes the kit MCP server to .mcp.json ([#194](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/194)) ([ae90f99](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ae90f99078a43a278720218e207c2d7e9eebaab6))
+* **host:** kit host install cursor writes the kit MCP server ([#189](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/189)) ([aba35d6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/aba35d6324b3756b4eeaa2275d1514d4baa52317))
+
+
+### Bug Fixes
+
+* **ci-agent:** address issue [#185](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/185) (attempt 1) ([#186](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/186)) ([e59f756](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e59f756ed8676da81175b3911bc5392287988f35))
+* **host:** shared procedure uses the kit_code_* tools, not raw rfe_* tools ([#191](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/191)) ([11b7a83](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/11b7a83136109213a6cf8858312de64ddd8396af))
+* **rails:** derive Rails test and lint commands from the repository ([#193](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/193)) ([3460893](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3460893e0f70dc38057738fdd1e4b83cfd57ac57))
+* **rails:** one failOpen default for every Rails write path, true ([#192](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/192)) ([88fa096](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/88fa096bb7ba315809d882476b612cc3d8f211fb))
+
 ## [1.16.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.15.0...v1.16.0) (2026-12-07)
 
 

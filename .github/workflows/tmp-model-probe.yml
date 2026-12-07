@@ -1,4 +1,5 @@
 # TEMPORARY: runs the review-prompt probe against Ollama Cloud models for this PR, then is removed.
+# run 2: records done_reason and message fields for empty replies
 name: tmp model probe (temporary)
 
 on:

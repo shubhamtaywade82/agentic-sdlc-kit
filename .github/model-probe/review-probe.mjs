@@ -158,7 +158,16 @@ async function runModel(model, diffText, ranges) {
     };
     if (status !== 200) return { ...meta, verdict: 'http_error', detail: JSON.stringify(payload).slice(0, 300) };
     const text = payload?.message?.content ?? '';
-    if (text.trim().length === 0) return { ...meta, verdict: 'empty' };
+    if (text.trim().length === 0) {
+      const message = payload?.message ?? {};
+      return {
+        ...meta,
+        verdict: 'empty',
+        doneReason: payload?.done_reason,
+        messageKeys: Object.keys(message),
+        thinkingChars: typeof message.thinking === 'string' ? message.thinking.length : 0,
+      };
+    }
     const parsed = parseLoose(text);
     if (parsed === undefined) return { ...meta, verdict: 'unparseable', detail: text.slice(0, 300) };
     const errs = check(parsed, SCHEMA);
@@ -183,7 +192,9 @@ async function main() {
     const grounded = (result.findings ?? []).filter((f) => f.grounded).length;
     console.log(
       `${model}: ${result.verdict} http=${result.httpStatus ?? '-'} latency=${result.latencyMs ?? '-'}ms ` +
-        `findings=${result.findings?.length ?? '-'} grounded=${grounded} -> ${file}`,
+        `findings=${result.findings?.length ?? '-'} grounded=${grounded} ` +
+        `eval=${result.completionTokens ?? '-'} done_reason=${result.doneReason ?? '-'} ` +
+        `message_keys=${(result.messageKeys ?? []).join('|') || '-'} thinking_chars=${result.thinkingChars ?? '-'} -> ${file}`,
     );
   }
 }

@@ -106,7 +106,7 @@ jobs:
 
       - name: Run standalone CI Agent bounded autofix (failing CI run, CI-006)
         if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.run_id != ''))
-        uses: shubhamtaywade82/ci-agent/action@41f03bc317520bb1cff097d490c324ac37d21070
+        uses: shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9
         with:
           mode: fix
           config: .nemesis/ci-agent.yml
@@ -120,7 +120,7 @@ jobs:
 
       - name: Run standalone CI Agent bounded issue autofix (CI-006)
         if: steps.creds.outputs.has_key == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_id == ''))
-        uses: shubhamtaywade82/ci-agent/action@41f03bc317520bb1cff097d490c324ac37d21070
+        uses: shubhamtaywade82/ci-agent/action@c65acc1d89127a517d4d9151ade5bd78ff7883c9
         with:
           mode: fix-issue
           config: .nemesis/ci-agent.yml

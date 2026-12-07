@@ -92,3 +92,19 @@ describe('model fallback', () => {
     assert.match(yaml, /vars\.OLLAMA_MODEL_FIX \|\| 'gpt-oss:120b' \}\}/);
   });
 });
+
+describe('ai-autofix.yml scheduled issue repair visibility', () => {
+  const yaml = read('.github/workflows/ai-autofix.yml');
+
+  test('a fix-issue configuration error fails the run, not only the action step', () => {
+    assert.match(yaml, /id: issue_fix/);
+    assert.match(yaml, /if: \$\{\{ always\(\) && steps\.issue_fix\.outputs\.outcome == 'config-error' \}\}/);
+    assert.match(yaml, /configuration error: \$REASON"\n\s+exit 1/);
+  });
+
+  test('the token presence check reports presence only, never the token value', () => {
+    assert.match(yaml, /AUTOFIX_TOKEN: \$\{\{ steps\.app_token\.outputs\.token \|\| secrets\.GITHUB_TOKEN \}\}/);
+    assert.doesNotMatch(yaml, /echo[^\n]*\$AUTOFIX_TOKEN/);
+    assert.match(yaml, /autofix token: present/);
+  });
+});

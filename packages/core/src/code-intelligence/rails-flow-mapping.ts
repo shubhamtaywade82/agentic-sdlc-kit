@@ -44,6 +44,35 @@ export interface RfeVerificationItem {
   readonly limitations: string[];
 }
 
+/** RFE sent a payload that breaks the contract the kit relies on. Surfaced as this error, never guessed around. */
+export class RfeContractError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RfeContractError';
+  }
+}
+
+const COUNT_FIELDS = ['confirmed', 'unverified', 'addedFromSource'] as const;
+
+/**
+ * Reads RFE's caller verification at the boundary. A missing verification is an older RFE build, not an error.
+ * A present one must carry its counts and limitations: a guessed default would show an unknown count as zero,
+ * or drop a caveat the answer must state.
+ */
+export function readRfeVerification(raw: unknown, source: string): RfeVerificationItem | undefined {
+  if (raw === undefined) return undefined;
+  const v = raw as Partial<Record<keyof RfeVerificationItem, unknown>>;
+  const sound =
+    typeof v.status === 'string' &&
+    COUNT_FIELDS.every((field) => typeof v[field] === 'number') &&
+    Array.isArray(v.limitations) &&
+    v.limitations.every((line) => typeof line === 'string');
+  if (!sound) {
+    throw new RfeContractError(`${source} returned a malformed caller verification; the kit will not guess its counts or caveats`);
+  }
+  return raw as RfeVerificationItem;
+}
+
 export interface RfeEdgeItem {
   readonly id: string;
   readonly kind: string;

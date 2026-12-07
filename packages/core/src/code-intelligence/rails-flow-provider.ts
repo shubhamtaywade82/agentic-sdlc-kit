@@ -31,6 +31,7 @@ import {
   type RfeRepoItem,
   mergeNodeLists,
   railsClassAnchors,
+  readRfeVerification,
   toCallerVerification,
   type RfeVerificationItem,
 } from './rails-flow-mapping.js';
@@ -276,6 +277,7 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
         }),
       );
     }
+    for (const report of reports) readRfeVerification(report.verification, 'rfe_get_changed_impact');
     const raw = mergeChangedImpact(reports);
     const callerVerification = changedCallerVerification(raw, reports);
     return TypedImpactAnalysisSchema.parse({
@@ -306,6 +308,7 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
       query: anchorQueryFor(symbolId) ?? query,
       focusNodeId: symbolId,
     });
+    const verification = readRfeVerification(raw.verification, 'rfe_impact_analysis');
     return {
       provenance: this.provenance(raw.repository, raw.revision),
       focusSymbolId: raw.focusNodeId,
@@ -317,9 +320,9 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
         confidence: 'inferred',
       })),
       relatedTests: raw.relatedTests.map(toSymbolSummary),
-      unverifiedRisks: [STATIC_CALLER_CAVEAT, ...(raw.verification?.limitations ?? [])],
+      unverifiedRisks: [STATIC_CALLER_CAVEAT, ...(verification?.limitations ?? [])],
       ...(raw.textualReferences ? { textualReferences: raw.textualReferences.map(toSymbolSummary) } : {}),
-      ...(raw.verification ? { callerVerification: toCallerVerification(raw.verification) } : {}),
+      ...(verification ? { callerVerification: toCallerVerification(verification) } : {}),
     };
   }
 

@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { SymbolImpactSchema, TypedImpactAnalysisSchema } from '@agentic-sdlc-kit/contracts';
 import type { CodeIntelligenceToolCaller } from '@agentic-sdlc-kit/contracts';
 import { RailsFlowExplorerProvider } from './rails-flow-provider.js';
+import { RfeContractError } from './rails-flow-mapping.js';
 
 const repository = '/repos/shop';
 const revision = 'abc1234';
 const LIMITATION = 'This is static source analysis, not a runtime trace.';
 
-/** A caller that answers each rfe_* tool from a fixed table. Repeated tool names take the next answer in order. */
+/** A caller that answers each rfe_* tool in order. A call beyond the answers given is an error, never a reused answer. */
 function fakeCaller(answers: Record<string, unknown[]>): CodeIntelligenceToolCaller {
   const next = new Map<string, number>();
   return {
@@ -15,8 +16,9 @@ function fakeCaller(answers: Record<string, unknown[]>): CodeIntelligenceToolCal
       const list = answers[tool];
       if (!list) throw new Error(`no answer for ${tool}`);
       const index = next.get(tool) ?? 0;
+      if (index >= list.length) throw new Error(`unexpected call ${index + 1} to ${tool}`);
       next.set(tool, index + 1);
-      return list[Math.min(index, list.length - 1)] as T;
+      return list[index] as T;
     },
   };
 }
@@ -118,3 +120,28 @@ describe('RailsFlowExplorerProvider carries caller verification from RFE', () =>
     });
   });
 });
+
+describe('RailsFlowExplorerProvider refuses a malformed RFE verification', () => {
+  const withoutLimitations = { ...verifiedReport, verification: { status: 'ok', confirmed: 1, unverified: 1, addedFromSource: 1 } };
+
+  it('rejects a symbol impact whose verification lacks its limitations, with a named error', async () => {
+    const caller = fakeCaller({ rfe_impact_analysis: [withoutLimitations] });
+    const provider = new RailsFlowExplorerProvider({ caller });
+    await expect(provider.symbolImpact('repo-1', 'q', 'model:User')).rejects.toBeInstanceOf(RfeContractError);
+  });
+
+  it('rejects a changed-file analysis whose verification has non-numeric counts', async () => {
+    const bad = { ...verifiedReport, verification: { ...verifiedReport.verification, confirmed: '1' } };
+    // One call per query: the class anchor and the feature query.
+    const caller = fakeCaller({ rfe_get_changed_impact: [bad, bad] });
+    const provider = new RailsFlowExplorerProvider({ caller });
+    await expect(provider.analyzeImpact('repo-1', 'q', ['app/models/user.rb'])).rejects.toBeInstanceOf(RfeContractError);
+  });
+
+  it('fails visibly on an extra call instead of reusing the last answer', async () => {
+    const caller = fakeCaller({ rfe_impact_analysis: [verifiedReport] });
+    await caller.call('rfe_impact_analysis', {});
+    await expect(caller.call('rfe_impact_analysis', {})).rejects.toThrow(/unexpected call 2/);
+  });
+});
+

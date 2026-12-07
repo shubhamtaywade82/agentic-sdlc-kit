@@ -51,8 +51,16 @@ Running `kit inspect`, `kit init`, `kit rails setup` and `kit host install all` 
 | `docs/specifications/features/<ID>/SPEC.md`                    | Durable specification         | `kit feature`                 | Yes, intended         |
 | `docs/plans/<ID>/plan.json`                                    | Durable plan                  | `kit feature`                 | Yes, intended         |
 
-The Kit writes no `.gitignore` entries, so the ephemeral rows are committed unless the team ignores them itself.
-[verified: no code writes or checks `.gitignore` for `.ai-kit`]
+Ephemeral rows are not ignored by default. Two mechanisms already exist to keep them out of Git, and neither is
+the default:
+
+- `kit attach local` hides the working paths through `.git/info/exclude`, after proving they are invisible to Git.
+- `kit attach global` moves them into a store outside the repository and links them back. The default store is
+  `~/.agentic-sdlc/projects`. [verified in `packages/cli/src/commands/attach.ts`]
+- `KIT_STATE_DIR` relocates the machinery state to `<KIT_STATE_DIR>/<name>-<hash>/`. It is an environment variable,
+  not a setting in any file. [verified in `packages/core/src/workflows/state-root.ts`]
+
+No code writes `.gitignore`. [verified]
 
 Host files written into the repository by default, from a dry run of `kit host install all --dir .`:
 
@@ -97,14 +105,23 @@ Resolution order: global defaults, then project overrides in `.ai-kit/project.ym
   commands first, then the Node commands. [PR #195]
 - Host installs follow the defaults in section 2.
 - The MCP server registry is global. No other global configuration exists.
+- A state-root resolver exists (`kitStateRoot`). It is used by the newer writers: the agent execution store, the
+  orchestrator, the journal, the constitution's last-verify record, the knowledge store, the engineering memory,
+  the learning events, the routing observations and the kit feedback. [verified]
+- Some machinery state still hardcodes `.ai-kit` and ignores `KIT_STATE_DIR`: the learning memory
+  (`memory-store.ts`), the experience collector, the impact snapshot store (`snapshot-store.ts`), the application
+  workflow state (`application/persistence.ts`), the external-MCP execution log and spend lock, and the reader for
+  `last-verify.json` in `project-context.ts`. The reader and writer of `last-verify.json` therefore disagree when
+  `KIT_STATE_DIR` is set. [verified]
 
 **Target [proposed]**
 
 - A global configuration resolver implementing section 4, with `kit doctor` reporting the source of each setting.
 - Durable and ephemeral state separated as in section 3. Ephemeral state moves under the global state directory,
   keyed by a stable project identifier derived from the Git root (D1).
-- `kit host install all` defaults to user scope for every host. `--scope project` remains available. Project
-  writes for Cursor and Aider stop being the default.
+- `kit host install all` defaults to user scope wherever the host has a user-level surface. Cursor's rules and
+  Aider's `CONVENTIONS.md` stay project-scoped and opt-in, because Cursor's user-level rules live in its settings
+  UI rather than a file the Kit can write. [to-verify]
 - Host MCP configuration in committed files uses a portable command name. Machine paths move to user-scope host
   configuration, which is not committed. The user-scope locations for each host must be verified before
   implementation. [to-verify]
@@ -211,15 +228,15 @@ ruby-bundler`, so a Rails application with a frontend is verified as Rails. Deci
 
 ### 5.5 Host integrations (cross-repository)
 
-| Host        | Instructions             | MCP                                     | Current default scope    | Target default scope                       |
-| ----------- | ------------------------ | --------------------------------------- | ------------------------ | ------------------------------------------ |
-| Claude Code | Commands and skill       | `.mcp.json` at project scope [verified] | User                     | User; MCP in user-scope config [to-verify] |
-| Cursor      | `.cursor/rules/sdlc.mdc` | `.cursor/mcp.json` [verified]           | Project                  | User [proposed]                            |
-| Codex       | `AGENTS.md` block        | None                                    | User                     | User                                       |
-| AGY         | Skill                    | None [verified]                         | User                     | User; MCP to verify                        |
-| Gemini CLI  | `GEMINI.md` block        | None                                    | User                     | User; MCP to verify                        |
-| Aider       | `CONVENTIONS.md`         | None                                    | Project                  | Project only when requested                |
-| OpenCode    | None                     | None                                    | Not supported [verified] | Support with conformance tests             |
+| Host        | Instructions             | MCP                                     | Current default scope    | Target default scope                          |
+| ----------- | ------------------------ | --------------------------------------- | ------------------------ | --------------------------------------------- |
+| Claude Code | Commands and skill       | `.mcp.json` at project scope [verified] | User                     | User; MCP in user-scope config [to-verify]    |
+| Cursor      | `.cursor/rules/sdlc.mdc` | `.cursor/mcp.json` [verified]           | Project                  | Rules: project, opt-in; MCP: user [to-verify] |
+| Codex       | `AGENTS.md` block        | None                                    | User                     | User                                          |
+| AGY         | Skill                    | None [verified]                         | User                     | User; MCP to verify                           |
+| Gemini CLI  | `GEMINI.md` block        | None                                    | User                     | User; MCP to verify                           |
+| Aider       | `CONVENTIONS.md`         | None                                    | Project                  | Project only when requested                   |
+| OpenCode    | None                     | None                                    | Not supported [verified] | Support with conformance tests                |
 
 ## 6. Phase plan
 
@@ -248,19 +265,20 @@ One pinned Rails fixture with a frontend, RSpec and Minitest variants, and a `.r
 
 ## 8. Open decisions
 
-- **D1, durable versus ephemeral state.** Option A keeps ephemeral state under `.ai-kit/` and writes a managed
-  `.gitignore` block with consent. Option B moves it to the global state directory. Recommended: Option B, because
-  it keeps the repository clean across all hosts. The journal remains local, and export is explicit.
-- **D2, how the pane obtains snapshots.** Option A reads the global state directory directly. Option B asks the Kit
-  CLI for the snapshot. Recommended: Option A, with the project identifier in the path, so the pane does not need
-  the CLI on `PATH`.
-- **D3, mixed-root precedence in CI Agent.** Option A keeps Node first and requires a manifest override for Rails.
-  Option B makes Rails win when `ruby-bundler` signals are present. Recommended: Option B for Rails applications,
-  with an explicit `toolchain` key that overrides both.
-- **D4, MCP command for committed host files.** Option A uses a bare `kit`, which depends on the host inheriting
-  `PATH`. Option B uses an absolute path in user-scope configuration only. Recommended: Option B, and never write
-  machine paths into committed files.
-- **D5, default scope for Cursor and Aider.** Recommended: user scope for both, with project scope opt-in.
+**Status: decisions D1 to D5 accepted as recommended.** The phase-2 implementation plan is in
+`GLOBAL_ENVIRONMENT-PHASE-2.md`.
+
+- **D1, durable versus ephemeral state. Accepted: Option B.** Ephemeral state lives outside the repository. Most of
+  it is already addressable through `KIT_STATE_DIR` and `kit attach global`. Phase 2 makes that the single path for
+  all writers and makes the global store the default. The journal stays out of the repository, and export is explicit.
+- **D2, how the pane obtains snapshots. Accepted: Option A.** The pane reads the global state directly, keyed by
+  project. The key comes from `kit state-root --json`, so the hash algorithm is not duplicated in Mods.
+- **D3, mixed-root precedence in CI Agent. Accepted: Option B.** Rails wins when `ruby-bundler` signals are present,
+  and an explicit `toolchain` key overrides both.
+- **D4, MCP command for committed host files. Accepted: Option B.** Machine paths go only in user-scope host
+  configuration. Committed files either omit MCP or use a bare `kit`, and the docs state the `PATH` dependency.
+- **D5, default scope for Cursor and Aider. Accepted, with the correction in section 5.1.** User scope wherever the
+  host has a user-level surface. Project scope is opt-in for the rules and conventions files.
 
 ## 9. Known limits
 

@@ -1,0 +1,111 @@
+# TEMPORARY: live smoke test of the uncapped fix and review calls against ci-agent PR #46's head.
+# Removed in the commit that follows the run.
+name: TMP fix-mode smoke (remove after run)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout ci-agent at the PR head (public repository)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: shubhamtaywade82/ci-agent
+          ref: 5ff74064f8b9695832ee9e82e4de3a713ba230ae
+          path: ci-agent
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+
+      - name: Build ci-agent packages
+        working-directory: ci-agent
+        run: |
+          npm ci
+          npm run build
+
+      - name: Live fix and review calls (gpt-oss:120b, no output cap)
+        working-directory: ci-agent
+        env:
+          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+        run: |
+          cat > smoke.mjs <<'EOF'
+          import { OllamaCloudLlm } from "./packages/ollama-cloud/dist/index.js";
+          import { PATCH_PROPOSAL_SCHEMA, REVIEW_RESULT_SCHEMA } from "./packages/core/dist/index.js";
+
+          const llm = new OllamaCloudLlm({ model: "gpt-oss:120b", apiKey: process.env.OLLAMA_API_KEY });
+          const failures = [];
+          const check = (name, ok, detail) => {
+            console.log(`${ok ? "PASS" : "FAIL"} ${name}: ${detail}`);
+            if (!ok) failures.push(name);
+          };
+          const timed = async (input) => {
+            const t0 = Date.now();
+            try {
+              return { raw: await llm.structured(input), ms: Date.now() - t0 };
+            } catch (err) {
+              return { error: String(err), ms: Date.now() - t0 };
+            }
+          };
+
+          const BUGGY = [
+            "export function sumTo(n) {",
+            "  let total = 0;",
+            "  for (let i = 0; i <= n; i++) total += i;",
+            "  return total - 1;",
+            "}",
+            "",
+          ].join("\n");
+
+          const fix = await timed({
+            schema: PATCH_PROPOSAL_SCHEMA,
+            system: "You repair one bug in one file. Respond with a single JSON PatchProposal: diagnosis, confidence, risk, files (each with path and the FULL corrected content), expectedValidation, rationale.",
+            user: "File path: src/sum.js\nThe function returns one less than the sum 0..n. Fix the bug and return the whole corrected file.\n\n" + BUGGY,
+            maxInputTokens: 24000,
+          });
+          if (fix.error) {
+            check("fix completes", false, fix.error);
+          } else {
+            const f = fix.raw?.files?.[0];
+            check("fix completes", Boolean(f), `${fix.ms} ms, diagnosis: ${JSON.stringify(String(fix.raw?.diagnosis ?? "").slice(0, 160))}`);
+            check("fix content corrects the bug", typeof f?.content === "string" && /return total;/.test(f.content) && !/total - 1/.test(f.content), f ? `${f.content.length} chars` : "no files[0]");
+          }
+
+          const DIFF = [
+            "--- a/src/auth.js",
+            "+++ b/src/auth.js",
+            "@@ -1,4 +1,4 @@",
+            " export function isAdmin(user) {",
+            "-  return user.role === \"admin\";",
+            "+  if (user.role = \"admin\") return true;",
+            "+  return false;",
+            " }",
+            "",
+          ].join("\n");
+
+          const review = await timed({
+            schema: REVIEW_RESULT_SCHEMA,
+            system: "You review a unified diff. Report real defects only, with the file path and the line number in the NEW file. Respond with JSON: {findings:[{path,line,severity,message}], summary}.",
+            user: DIFF,
+            maxInputTokens: 24000,
+          });
+          if (review.error) {
+            check("review completes", false, review.error);
+          } else {
+            const findings = review.raw?.findings ?? [];
+            check("review completes", true, `${review.ms} ms, ${findings.length} finding(s)`);
+            check("review flags the assignment in the condition (single planted case, not a rate)", findings.some((x) => x.path === "src/auth.js" && x.line === 2), JSON.stringify(findings.map((x) => [x.path, x.line])));
+          }
+
+          console.log(failures.length === 0 ? "ALL PASS" : `FAILED: ${failures.join(", ")}`);
+          process.exit(failures.length === 0 ? 0 : 1);
+          EOF
+          node smoke.mjs

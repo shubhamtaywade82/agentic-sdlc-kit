@@ -60,10 +60,33 @@ export const CodeSymbolSummarySchema = z
   .strict();
 export type CodeSymbolSummary = z.infer<typeof CodeSymbolSummarySchema>;
 
+/** `confirmed`: the source resolves the caller's reference to the symbol. `unverified`: only the provider reported it. */
+export const CallerVerdictSchema = z.enum(['confirmed', 'unverified']);
+export type CallerVerdict = z.infer<typeof CallerVerdictSchema>;
+
 export const ImpactCallerSummarySchema = CodeSymbolSummarySchema.extend({
   confidence: ConfidenceTierSchema,
+  verification: CallerVerdictSchema.optional(),
+  relation: z.string().min(1).optional(),
+  lines: z.array(z.number().int().positive()).optional(),
 }).strict();
 export type ImpactCallerSummary = z.infer<typeof ImpactCallerSummarySchema>;
+
+export const CallerVerificationStatusSchema = z.enum(['ok', 'unavailable', 'failed', 'skipped']);
+export type CallerVerificationStatus = z.infer<typeof CallerVerificationStatusSchema>;
+
+/** How far the caller list was checked against source, and what the check does not establish. */
+export const CallerVerificationSummarySchema = z
+  .object({
+    status: CallerVerificationStatusSchema,
+    reason: z.string().min(1).optional(),
+    confirmed: z.number().int().nonnegative(),
+    unverified: z.number().int().nonnegative(),
+    addedFromSource: z.number().int().nonnegative(),
+    limitations: z.array(z.string().min(1)),
+  })
+  .strict();
+export type CallerVerificationSummary = z.infer<typeof CallerVerificationSummarySchema>;
 
 export const DataDependencySummarySchema = CodeSymbolSummarySchema.extend({
   relation: z.string().min(1),
@@ -106,6 +129,9 @@ export const TypedImpactAnalysisSchema = z
     dataDependencies: z.array(DataDependencySummarySchema),
     relatedTests: z.array(CodeSymbolSummarySchema),
     unverifiedRisks: z.array(z.string()),
+    /** Non-Ruby matches, such as documentation and frontend files. They are references, not callers. */
+    textualReferences: z.array(CodeSymbolSummarySchema).optional(),
+    callerVerification: CallerVerificationSummarySchema.optional(),
   })
   .strict();
 export type TypedImpactAnalysis = z.infer<typeof TypedImpactAnalysisSchema>;
@@ -119,6 +145,8 @@ export const SymbolImpactSchema = z
     dataDependencies: z.array(DataDependencySummarySchema),
     relatedTests: z.array(CodeSymbolSummarySchema),
     unverifiedRisks: z.array(z.string()),
+    textualReferences: z.array(CodeSymbolSummarySchema).optional(),
+    callerVerification: CallerVerificationSummarySchema.optional(),
   })
   .strict();
 export type SymbolImpact = z.infer<typeof SymbolImpactSchema>;

@@ -13,6 +13,7 @@ import type {
   SearchFeatureResult,
   SnapshotProvenance,
   SymbolDetail,
+  CallerVerificationSummary,
   SymbolImpact,
   TypedImpactAnalysis,
 } from '@agentic-sdlc-kit/contracts';
@@ -30,6 +31,8 @@ import {
   type RfeRepoItem,
   mergeNodeLists,
   railsClassAnchors,
+  toCallerVerification,
+  type RfeVerificationItem,
 } from './rails-flow-mapping.js';
 
 interface RfeHealth {
@@ -47,6 +50,8 @@ interface RfeChangedImpactPayload {
   readonly dataDependents?: RfeNodeItem[];
   readonly relatedTests: RfeNodeItem[];
   readonly unverifiedNotes: string[];
+  readonly textualReferences?: RfeNodeItem[];
+  readonly verification?: RfeVerificationItem;
 }
 
 interface RfeImpactPayload {
@@ -57,6 +62,8 @@ interface RfeImpactPayload {
   readonly transitiveCallers: RfeNodeItem[];
   readonly dataDependents?: RfeNodeItem[];
   readonly relatedTests: RfeNodeItem[];
+  readonly textualReferences?: RfeNodeItem[];
+  readonly verification?: RfeVerificationItem;
 }
 
 export interface RailsFlowProviderOptions {
@@ -70,6 +77,35 @@ function anchorQueryFor(symbolId: string): string | undefined {
   return /^(model|service|controller|job):(.+)$/.exec(symbolId)?.[2];
 }
 
+/** One entry per caller id across the queries. The strongest verdict wins, so a confirmed caller is never shown as unverified. */
+function mergeCallers(reports: readonly RfeChangedImpactPayload[]): RfeNodeItem[] {
+  const byId = new Map<string, RfeNodeItem>();
+  for (const node of reports.flatMap((r) => r.directCallers)) {
+    const prior = byId.get(node.id);
+    if (!prior || (node.verification === 'confirmed' && prior.verification !== 'confirmed')) byId.set(node.id, node);
+  }
+  return [...byId.values()];
+}
+
+/** The changed-file verdict: counts come from the merged callers, and the status from the weakest report. */
+function changedCallerVerification(
+  raw: RfeChangedImpactPayload,
+  reports: readonly RfeChangedImpactPayload[],
+): CallerVerificationSummary | undefined {
+  const summaries = reports.flatMap((r) => (r.verification ? [r.verification] : []));
+  const [first] = summaries;
+  if (!first) return undefined;
+  const weakest = summaries.find((s) => s.status !== 'ok') ?? first;
+  return toCallerVerification({
+    status: weakest.status,
+    ...(weakest.reason ? { reason: weakest.reason } : {}),
+    confirmed: raw.directCallers.filter((c) => c.verification === 'confirmed').length,
+    unverified: raw.directCallers.filter((c) => c.verification === 'unverified').length,
+    addedFromSource: raw.directCallers.filter((c) => c.id.startsWith('source-reference:')).length,
+    limitations: [...new Set(summaries.flatMap((s) => s.limitations))],
+  });
+}
+
 /** One changed-impact answer from several: the first report's snapshot, every relationship from all. */
 function mergeChangedImpact(reports: readonly RfeChangedImpactPayload[]): RfeChangedImpactPayload {
   const [first] = reports;
@@ -81,8 +117,9 @@ function mergeChangedImpact(reports: readonly RfeChangedImpactPayload[]): RfeCha
     revision: first.revision,
     changedFiles: first.changedFiles,
     matchedSymbols: from((r) => r.matchedSymbols),
-    directCallers: from((r) => r.directCallers),
+    directCallers: mergeCallers(reports),
     transitiveCallers: from((r) => r.transitiveCallers),
+    textualReferences: from((r) => r.textualReferences ?? []),
     dataDependents: from((r) => r.dataDependents ?? []),
     relatedTests: from((r) => r.relatedTests),
     unverifiedNotes: [...new Set(reports.flatMap((r) => r.unverifiedNotes))],
@@ -240,6 +277,7 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
       );
     }
     const raw = mergeChangedImpact(reports);
+    const callerVerification = changedCallerVerification(raw, reports);
     return TypedImpactAnalysisSchema.parse({
       provenance: this.provenance(raw.repository, raw.revision),
       changedFiles: raw.changedFiles,
@@ -254,7 +292,9 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
         confidence: 'inferred',
       })),
       relatedTests: raw.relatedTests.map(toSymbolSummary),
-      unverifiedRisks: [...raw.unverifiedNotes, STATIC_CALLER_CAVEAT],
+      unverifiedRisks: [...raw.unverifiedNotes, STATIC_CALLER_CAVEAT, ...(callerVerification?.limitations ?? [])],
+      textualReferences: (raw.textualReferences ?? []).map(toSymbolSummary),
+      ...(callerVerification ? { callerVerification } : {}),
     });
   }
 
@@ -277,7 +317,9 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
         confidence: 'inferred',
       })),
       relatedTests: raw.relatedTests.map(toSymbolSummary),
-      unverifiedRisks: [STATIC_CALLER_CAVEAT],
+      unverifiedRisks: [STATIC_CALLER_CAVEAT, ...(raw.verification?.limitations ?? [])],
+      ...(raw.textualReferences ? { textualReferences: raw.textualReferences.map(toSymbolSummary) } : {}),
+      ...(raw.verification ? { callerVerification: toCallerVerification(raw.verification) } : {}),
     };
   }
 

@@ -55,12 +55,12 @@ export class RfeContractError extends Error {
 const COUNT_FIELDS = ['confirmed', 'unverified', 'addedFromSource'] as const;
 
 /**
- * Reads RFE's caller verification at the boundary. A missing verification is an older RFE build, not an error.
+ * Reads RFE's caller verification at the boundary. A missing or null verification is an older RFE build, not an error.
  * A present one must carry its counts and limitations: a guessed default would show an unknown count as zero,
  * or drop a caveat the answer must state.
  */
 export function readRfeVerification(raw: unknown, source: string): RfeVerificationItem | undefined {
-  if (raw === undefined) return undefined;
+  if (raw === undefined || raw === null) return undefined;
   const v = raw as Partial<Record<keyof RfeVerificationItem, unknown>>;
   const sound =
     typeof v.status === 'string' &&

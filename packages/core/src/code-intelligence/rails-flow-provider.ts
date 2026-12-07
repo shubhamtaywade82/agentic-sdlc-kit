@@ -277,9 +277,13 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
         }),
       );
     }
-    for (const report of reports) readRfeVerification(report.verification, 'rfe_get_changed_impact');
-    const raw = mergeChangedImpact(reports);
-    const callerVerification = changedCallerVerification(raw, reports);
+    // Each report's verification is checked here, and only the checked reports go on to the merge.
+    const checked = reports.map((report) => ({
+      ...report,
+      verification: readRfeVerification(report.verification, 'rfe_get_changed_impact'),
+    }));
+    const raw = mergeChangedImpact(checked);
+    const callerVerification = changedCallerVerification(raw, checked);
     return TypedImpactAnalysisSchema.parse({
       provenance: this.provenance(raw.repository, raw.revision),
       changedFiles: raw.changedFiles,

@@ -145,3 +145,14 @@ describe('RailsFlowExplorerProvider refuses a malformed RFE verification', () =>
   });
 });
 
+describe('RailsFlowExplorerProvider reads a null verification as no verification', () => {
+  it('maps a symbol impact whose verification is null exactly like one without it', async () => {
+    const caller = fakeCaller({
+      rfe_impact_analysis: [{ repository, revision, focusNodeId: 'service:Billing', directCallers: [{ id: 'job:Sync', kind: 'job', label: 'Sync', file: 'app/jobs/sync.rb' }], transitiveCallers: [], relatedTests: [], verification: null }],
+    });
+    const impact = await new RailsFlowExplorerProvider({ caller }).symbolImpact('repo-1', 'q', 'service:Billing');
+    expect(impact.directCallers[0]).toMatchObject({ id: 'job:Sync', confidence: 'inferred' });
+    expect(impact.callerVerification).toBeUndefined();
+  });
+});
+

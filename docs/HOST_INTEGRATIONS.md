@@ -283,9 +283,10 @@ kit host list
 kit host install claude-code      # ~/.claude/commands/kit-{feature,fix,resume}.md + user skill
 kit host install all              # every host at its default scope (user where global, else project)
 kit host install cursor --dir .   # .cursor/rules/sdlc.mdc + .cursor/mcp.json (project scope)
+kit host install claude-code --scope project --dir .   # .claude/ commands + skill + .mcp.json (project scope)
 ```
 
-`kit host install cursor` also writes the kit's MCP server into `.cursor/mcp.json`, so Cursor can call the kit's tools. The entry holds this machine's absolute `kit` path and a `PATH` that reaches `rfe-mcp`, `node` and `rails-ai-context`, so it is machine-specific: keep `.cursor/mcp.json` out of version control unless every teammate has the same layout. Other servers in that file are kept. An edited `kit` entry is refused unless you pass `--force`.
+`kit host install cursor` and `kit host install claude-code --scope project` also write the kit's MCP server into the project's MCP config (`.cursor/mcp.json` or `.mcp.json`), so the assistant can call the kit's tools. Claude Code's default scope is `user`, so the MCP entry needs `--scope project`. The entry holds this machine's absolute `kit` path and a `PATH` that reaches `rfe-mcp`, `node` and `rails-ai-context`, so it is machine-specific. Keep these files out of version control unless every teammate has the same layout. Other servers in those files are kept. An edited `kit` entry is refused unless you pass `--force`.
 
 Daily usage in Claude Code: `/kit-feature STORY-123 <ticket text and acceptance criteria>`.
 Other hosts: `Implement STORY-123 per the kit protocol: <ticket>`.
@@ -299,11 +300,11 @@ requirement are unchanged: they stay with the human by design.
 
 ## Claude Code version baseline
 
-| What | Version | Where |
-| --- | --- | --- |
-| Minimum for Mods | 2.1.287 | Mods docs; `plugins/*/.claude-plugin/plugin.json` |
-| Engine declarations verified against | 2.1.329 | `plugins/*/.claude-plugin/types/claude-code/index.d.ts`, `packages/mod-sdk/src/types/events.ts` |
-| CI validates with (`claude plugin validate`) | 2.1.319 | `.github/workflows/ci.yml` (`mods` and `live-agent` jobs) |
+| What                                         | Version | Where                                                                                           |
+| -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| Minimum for Mods                             | 2.1.287 | Mods docs; `plugins/*/.claude-plugin/plugin.json`                                               |
+| Engine declarations verified against         | 2.1.329 | `plugins/*/.claude-plugin/types/claude-code/index.d.ts`, `packages/mod-sdk/src/types/events.ts` |
+| CI validates with (`claude plugin validate`) | 2.1.319 | `.github/workflows/ci.yml` (`mods` and `live-agent` jobs)                                       |
 
 CI pins the newest release that is at least two weeks old. 2.1.329 was published
 on 2026-11-19 and becomes eligible on 2026-12-03; until then CI validates on an

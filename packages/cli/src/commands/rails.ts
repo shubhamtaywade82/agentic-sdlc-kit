@@ -10,6 +10,8 @@ import path from 'node:path';
 import type { CodeIntelligenceConfig } from '@agentic-sdlc-kit/contracts';
 import { parseProfileFromYaml } from '@agentic-sdlc-kit/core';
 import { callExternalTool, loadEffectiveServerConfig } from '../application/external-mcp/index.js';
+import { RFE_READ_ONLY_TOOLS } from '../application/code-intelligence/rfe-bridge.js';
+import { initCommand } from './init.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const SERVER_ID = 'rails-flow-explorer';
@@ -29,16 +31,19 @@ const SELECTION_YAML = `codeIntelligence:
 
 const USAGE = [
   "Usage: kit rails setup    select rails-flow-explorer as this project's code-intelligence provider",
+  '                         creates .ai-kit/project.yml with kit init when it is missing; --no-init refuses instead',
   '       kit rails doctor   check the whole chain, ending with a real rfe_health call',
   '',
   `Setup needs the server installed first: kit mcp install ${SERVER_ID}`,
   '',
 ].join('\n');
 
-function sameSelection(current: CodeIntelligenceConfig): boolean {
-  return (Object.keys(SELECTION) as Array<keyof CodeIntelligenceConfig>).every(
-    (k) => current[k] === SELECTION[k],
-  );
+/**
+ * A section that already selects this provider is kept as it is, including failOpen and requireFreshRevision. `kit init`
+ * writes its own defaults for those, and the user's choice must not be replaced by setup's.
+ */
+function selectsThisProvider(current: CodeIntelligenceConfig): boolean {
+  return current.provider === SELECTION.provider && current.serverId === SELECTION.serverId;
 }
 
 async function isRailsRoot(root: string): Promise<boolean> {
@@ -98,8 +103,10 @@ async function selectProvider(ctx: CommandContext, file: string): Promise<Comman
     return fail(ctx, `kit rails setup: .ai-kit/project.yml is invalid: ${profile.error.message}`);
   const current = profile.value.codeIntelligence;
   if (current !== undefined) {
-    if (sameSelection(current)) {
-      ctx.stdout('code intelligence is already configured for this project\n');
+    if (selectsThisProvider(current)) {
+      ctx.stdout(
+        `code intelligence is already configured for this project (failOpen: ${current.failOpen}, requireFreshRevision: ${current.requireFreshRevision}); setup keeps these settings\n`,
+      );
       return { exitCode: 0 };
     }
     return fail(
@@ -118,10 +125,24 @@ async function selectProvider(ctx: CommandContext, file: string): Promise<Comman
   return { exitCode: 0 };
 }
 
+/**
+ * Creates .ai-kit/project.yml with `kit init` when it is missing. Init itself refuses an existing profile, and setup
+ * calls it only when there is none, so no profile is ever overwritten. `--no-init` leaves the choice to the user.
+ */
+async function ensureProfile(ctx: CommandContext, root: string): Promise<string | undefined> {
+  const exists = await fs.access(path.join(root, PROFILE_PATH)).then(() => true, () => false);
+  if (exists) return undefined;
+  if (ctx.argv.includes('--no-init')) return "kit rails setup: no .ai-kit/project.yml. Run 'kit init' first.";
+  const init = await initCommand.run({ argv: [root], cwd: root, stdout: ctx.stdout, stderr: ctx.stderr });
+  return init.exitCode === 0 ? undefined : `kit rails setup: 'kit init' did not complete (exit ${init.exitCode})`;
+}
+
 async function setup(ctx: CommandContext): Promise<CommandResult> {
   const root = path.resolve(ctx.cwd);
   const blocker = await setupBlocker(root);
   if (blocker !== undefined) return fail(ctx, blocker);
+  const profile = await ensureProfile(ctx, root);
+  if (profile !== undefined) return fail(ctx, profile);
   return selectProvider(ctx, path.join(root, PROFILE_PATH));
 }
 
@@ -144,6 +165,22 @@ async function healthCheck(root: string): Promise<Check> {
   return provider.status === 'reachable'
     ? { name: 'rfe_health', ok: true, detail: `rails-ai-context reachable (${provider.version ?? 'version unknown'})` }
     : { name: 'rfe_health', ok: false, detail: `rails-ai-context not reachable: ${provider.error ?? 'unknown error'}` };
+}
+
+/**
+ * The read-only RFE tools the kit calls, granted in the registry entry. The list is the built-in definition's, so a
+ * stale entry shows up here as missing names, not later as a refused tool call.
+ */
+function grantCheck(granted: readonly string[]): Check {
+  const missing = RFE_READ_ONLY_TOOLS.filter((t) => !granted.includes(t));
+  if (missing.length === 0) {
+    return { name: 'grants', ok: true, detail: `${RFE_READ_ONLY_TOOLS.length} read-only RFE tools granted` };
+  }
+  return {
+    name: 'grants',
+    ok: false,
+    detail: `not granted: ${missing.join(', ')}. Repair: kit mcp install ${SERVER_ID} --force`,
+  };
 }
 
 async function doctorChecks(root: string): Promise<Check[]> {
@@ -172,6 +209,7 @@ async function doctorChecks(root: string): Promise<Check[]> {
       ? `${SERVER_ID} (${effective.ok ? effective.origins[SERVER_ID] : ''})`
       : `run 'kit mcp install ${SERVER_ID}'`,
   });
+  if (server !== undefined && registered) checks.push(grantCheck(server.tools.map((t) => t.name)));
   const executable = server ? await onPath(server.command) : undefined;
   checks.push({
     name: 'executable',

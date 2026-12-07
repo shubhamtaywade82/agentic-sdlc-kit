@@ -126,8 +126,10 @@ export function generateProfile(scan: RepositoryScan): Result<ProjectProfile> {
     kind: deriveKind(scan),
     stack: scan.detectedStacks,
     commands: deriveCommands(scan),
+    // A Rails feature must record its Reuse Decisions before implementation: without it an agent can add a second
+    // client, job framework or service next to the one the application already has.
     ...(scan.detectedStacks.includes('ruby-rails')
-      ? { codeIntelligence: RAILS_CODE_INTELLIGENCE }
+      ? { codeIntelligence: RAILS_CODE_INTELLIGENCE, reuseDecisions: { required: true } }
       : {}),
   };
   return validateProfile(candidate);

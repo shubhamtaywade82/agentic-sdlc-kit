@@ -56,6 +56,8 @@ const JSON_DIRECTIVE = [
 const HOST = (process.env.OLLAMA_HOST ?? 'https://ollama.com').replace(/\/+$/, '');
 const KEY = process.env.OLLAMA_API_KEY;
 const MODELS = (process.env.MODELS ?? 'gpt-oss:120b,beam').split(',').map((s) => s.trim()).filter(Boolean);
+// Production sends 2000 (ci-agent review.ts). Reasoning models spend that on thinking, so runs may raise it.
+const NUM_PREDICT = Number(process.env.NUM_PREDICT ?? 2000);
 const [DIFF_FILE, OUT_DIR] = process.argv.slice(2);
 
 /** Lenient JSON extraction: strips a fence, then falls back to the outermost braces. */
@@ -130,7 +132,7 @@ async function callModel(model, userText) {
       { role: 'system', content: `${SYSTEM}\n\n${JSON_DIRECTIVE}` },
       { role: 'user', content: userText },
     ],
-    options: { temperature: 0, seed: 42, num_predict: 2000 },
+    options: { temperature: 0, seed: 42, num_predict: NUM_PREDICT },
   };
   const started = Date.now();
   const res = await fetch(`${HOST}/api/chat`, {

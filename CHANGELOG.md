@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.15.0...v1.16.0) (2026-12-07)
+
+
+### Features
+
+* **rails:** show RFE caller verification in code-intelligence answers ([#184](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/184)) ([6198c7c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6198c7cb8f06d75e15048709ebea717fbd04bdcb))
+
 ## [1.15.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.14.0...v1.15.0) (2026-12-07)
 
 

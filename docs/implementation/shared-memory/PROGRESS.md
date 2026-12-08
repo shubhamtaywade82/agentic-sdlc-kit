@@ -1,29 +1,29 @@
 # Shared Memory Platform — implementation ledger
 
 **Baseline commit:** `77db5617d89bf6b1748738be92661166a5c77812` (branch `ccr-2f2daef6-ydd4g8`, identical to `main`)
-**Current milestone:** M0 — architecture freeze (SMP-001–005). **Gate not met.** Blocked on maintainer decisions DR-1 to DR-5 (see `SMP-001-baseline-audit.md` §9). D1 and D2 are fixed locally (`b2fa410`, `f74dd7e`) and not pushed.
+**Current milestone:** M0 — architecture freeze (SMP-001–005). **Gate not met.** DR-1 to DR-5 were approved on 2026-12-08 and recorded in ADR-0031. Still open for M0: the SMP-004 driver spike, the SMP-005 disposition, D3 and D4. D1 and D2 are fixed and pushed (`b2fa410`, `f74dd7e`).
 **Last updated:** 2026-12-08
 
 `tasks.json` is the bundle's original and is unchanged. This ledger is the authoritative status record.
 
 ## Task status
 
-| Task              | Status      | Summary                                                                                                                                                                                                 | Evidence                    |
-| ----------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| SMP-001           | done        | Baseline audit at `77db561`. `pnpm run verify` exit 0. 41 surfaces tagged. Defects D1–D5 reproduced; functional gap D6 (no product producer for the fast loop); conflicts C1–C7; plan corrections P1–P6 | `SMP-001-baseline-audit.md` |
-| SMP-002           | done        | Parity inventory from fetched upstream `claude-mem` 17.2.6. 45 rows; 52 of 75 SMP tasks linked. Validated: unique IDs, every task reference resolves                                                    | `parity-matrix.json`        |
-| SMP-003           | blocked     | ADR reconciliation needs maintainer acceptance (ADR status is a maintainer action). Decisions needed: DR-2 (embeddings amendment), DR-4 (canonical identity), DR-5 (package boundary)                   | audit §9                    |
-| SMP-004           | blocked     | Depends on SMP-003. Needs DR-1 (driver and Node floor) and DR-5                                                                                                                                         | audit §9                    |
-| SMP-005           | blocked     | Depends on SMP-004. Prototype disposition inputs gathered (audit §8): source is in the upload zip; repo checkout is README only                                                                         | audit §8                    |
-| SMP-006 – SMP-075 | not-started | Not begun. M1 must not start until M0 gate passes                                                                                                                                                       | —                           |
+| Task              | Status      | Summary                                                                                                                                                                                                                                   | Evidence                                  |
+| ----------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| SMP-001           | done        | Baseline audit at `77db561`. `pnpm run verify` exit 0. 41 surfaces tagged. Defects D1–D5 reproduced; functional gap D6 (no product producer for the fast loop); conflicts C1–C7; plan corrections P1–P6                                   | `SMP-001-baseline-audit.md`               |
+| SMP-002           | done        | Parity inventory from fetched upstream `claude-mem` 17.2.6. 45 rows; 52 of 75 SMP tasks linked. Validated: unique IDs, every task reference resolves                                                                                      | `parity-matrix.json`                      |
+| SMP-003           | partial     | ADR-0031 accepted; ADR-0025 accepted and amended (items 3, 5). ADR-0026, ADR-0029 and ADR-0030 are still Proposed while implemented. Their status needs a maintainer decision (the status half of the criterion)                          | `SMP-003-adr-reconciliation.md`, ADR-0031 |
+| SMP-004           | partial     | Boundary, allowed imports, Node floor and vector port decided in ADR-0031. Open: driver spike on Node 22 and 24 across ubuntu, macOS and Windows; build target matrix; checker change (lands with `packages/memory`); dependency approval | ADR-0031 §4, §5, §10                      |
+| SMP-005           | blocked     | Depends on SMP-004. Prototype disposition inputs gathered (audit §8): source is in the upload zip; repo checkout is README only                                                                                                           | audit §8                                  |
+| SMP-006 – SMP-075 | not-started | Not begun. M1 must not start until M0 gate passes                                                                                                                                                                                         | —                                         |
 
 ## Milestone gate M0
 
-| Gate condition                                            | Met?                                                                                           |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| No duplicate memory authority                             | Not yet decided. Plan selects `EngineeringMemoryEntry`; D4 and ADR-0025 status need acceptance |
-| Package import direction approved                         | No. DR-5 open                                                                                  |
-| Existing CLSE and knowledge sharing constraints preserved | Yes, at baseline. Verified by tests (`core` 940, `cli` 650) and graduation-gate evidence       |
+| Gate condition                                            | Met?                                                                                                        |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| No duplicate memory authority                             | Met by decision: ADR-0031 §1–2 and ADR-0025 (accepted). Code still diverges (D3, D4) until those fixes land |
+| Package import direction approved                         | Met by decision: DR-5, ADR-0031 §4. The checker change lands with `packages/memory`                         |
+| Existing CLSE and knowledge sharing constraints preserved | Yes, at baseline. Verified by tests (`core` 940, `cli` 650) and graduation-gate evidence                    |
 
 ## Changed files (this ledger's commit)
 
@@ -101,8 +101,10 @@ Open risks exposed by D1 and D2:
 
 ## Next task IDs and blockers
 
-- **Next:** SMP-003 once the maintainer confirms DR-2, DR-4 and DR-5. Then SMP-004 (needs DR-1, DR-5). Then SMP-005.
-- **Blocker for M0 gate:** acceptance of ADRs. The plan requires accepted ADRs, and status is a maintainer action. I have not changed any ADR status.
-- **Pending your approval:** push of `b2fa410` and `f74dd7e` to `ccr-2f2daef6-ydd4g8`. AGENTS.md §4 requires explicit approval for any push. No PR, merge or release.
-- **Pending your confirmation:** DR-1 to DR-5 as recommended in the maintainer review. Those recommendations are not treated as approved until you confirm them.
-- **Not started:** D3 (DR-3), D4 (DR-4), D6 (DR-10), M0 gate close, then M1.
+- **Done:** `b2fa410`, `f74dd7e` and `21d1f7b` pushed to `ccr-2f2daef6-ydd4g8` on your approval.
+- **Changed in this step (local, not pushed):** ADR-0031 added; ADR-0025 status set to Accepted and amended; SMP-003 reconciliation record added.
+- **Next:** SMP-004 driver spike. It needs a Node 22 and 24 matrix on ubuntu, macOS and Windows, which this container cannot provide. Add the Node floor, `engines` and `AGENTS.md` §1 changes with it. Then the `packages/memory` package and its checker entry, once the dependency is approved.
+- **Then:** SMP-005 disposition, D3 (DR-3) and D4 (DR-4, with the `schemaVersion` 2 migration). Then M0 gate close.
+- **Pending your decision:** status of ADR-0026, ADR-0029 and ADR-0030, which are implemented but still Proposed. Not covered by your DR-1 to DR-5 approval.
+- **Pending your approval:** pushing this step's commits. AGENTS.md §4 requires explicit approval for any push. No PR, merge or release.
+- **Still open, not approved:** DR-6 to DR-10. D6 (DR-10) is a product decision.

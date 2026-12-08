@@ -143,4 +143,18 @@ describe('kit memory', () => {
     expect(entries[0]?.id).toBe('MEM-001');
     expect(entries[0]?.domain).toBe('architecture');
   });
+
+  it('fails loudly on a corrupt memory file instead of reporting it as empty', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-memory-corrupt-'));
+    const file = path.join(root, '.ai-kit', 'state', 'memory.json');
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    const corrupt = '{ "schemaVersion": 1, "entries": [';
+    await fs.writeFile(file, corrupt, 'utf8');
+    const ctx = makeCtx([], root);
+    const result = await memoryCommand.run(ctx);
+    expect(result.exitCode).toBe(1);
+    expect(ctx.err.join('')).toContain(file);
+    expect(ctx.out.join('')).not.toContain('no memory entries found');
+    expect(await fs.readFile(file, 'utf8')).toBe(corrupt);
+  });
 });

@@ -17,6 +17,7 @@ import path from 'node:path';
 import type { ExperienceRecord } from '@agentic-sdlc-kit/contracts';
 import { describe, expect, it } from 'vitest';
 import { evolveCommand } from './evolve.js';
+import { memoryCommand } from './memory.js';
 import type { CommandContext } from './types.js';
 
 const makeCtx = (
@@ -141,6 +142,51 @@ describe('kit evolve', () => {
     expect(ctx.out.join('')).toContain('Distilled Lessons:  1');
     expect(await snapshotTree(root)).toEqual(before);
     await expect(fs.access(path.join(root, '.ai-kit', 'state', 'memory.json'))).rejects.toThrow();
+  });
+
+  it.each([
+    { name: 'a real run', argv: [] as string[] },
+    { name: 'a dry run', argv: ['--dry-run'] },
+  ])('refuses to overwrite a corrupt memory.json on $name', async ({ argv }) => {
+    const root = await tmpRoot();
+    await seedExperiences(root, [
+      failureRecord('EXP-001'),
+      failureRecord('EXP-002'),
+      failureRecord('EXP-003'),
+    ]);
+    const file = path.join(root, '.ai-kit', 'state', 'memory.json');
+    const corrupt = '{"schemaVersion": 1, "entries": [';
+    await fs.writeFile(file, corrupt, 'utf8');
+    const ctx = makeCtx(argv, root);
+    const result = await evolveCommand.run(ctx);
+    expect(result.exitCode).toBe(1);
+    expect(ctx.err.join('')).toContain(file);
+    expect(await fs.readFile(file, 'utf8')).toBe(corrupt);
+  });
+
+  it('reports a corrupt experiences.json as an error naming the file, not as "no experiences"', async () => {
+    const root = await tmpRoot();
+    const file = path.join(root, '.ai-kit', 'state', 'experiences.json');
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, '{ broken', 'utf8');
+    const ctx = makeCtx([], root);
+    const result = await evolveCommand.run(ctx);
+    expect(result.exitCode).toBe(1);
+    expect(ctx.err.join('')).toContain(file);
+    expect(ctx.out.join('')).not.toContain('no experience records found');
+  });
+
+  it('writes a memory.json that kit memory reads back (producer and consumer share one schema)', async () => {
+    const root = await tmpRoot();
+    await seedExperiences(root, [
+      failureRecord('EXP-001'),
+      failureRecord('EXP-002'),
+      failureRecord('EXP-003'),
+    ]);
+    expect((await evolveCommand.run(makeCtx([], root))).exitCode).toBe(0);
+    const listing = makeCtx(['--list'], root);
+    expect((await memoryCommand.run(listing)).exitCode).toBe(0);
+    expect(listing.out.join('')).toContain('Found 1 memory entries');
   });
 
   it('emits the machine-readable report with --json', async () => {

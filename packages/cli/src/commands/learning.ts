@@ -21,6 +21,7 @@ import {
   migrateMemoryEntries,
   readEngineeringMemory,
   readLearningEvents,
+  readMemoryFile,
   retireExpiredCandidates,
   writeEngineeringMemory,
 } from '@agentic-sdlc-kit/core';
@@ -31,7 +32,6 @@ import {
   ok,
   type BenchReport,
   type EngineeringMemoryEntry,
-  type MemoryEntry,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
@@ -99,19 +99,13 @@ async function status(ctx: CommandContext, root: string): Promise<CommandResult>
 }
 
 async function migrateMemory(ctx: CommandContext, root: string, dryRun: boolean): Promise<CommandResult> {
-  // The legacy store has always been written under <root>/.ai-kit, independent of KIT_STATE_DIR.
-  const legacyFile = path.join(root, '.ai-kit', 'state', 'memory.json');
-  let legacy: MemoryEntry[];
-  try {
-    const data = JSON.parse(await fs.readFile(legacyFile, 'utf8')) as { entries?: MemoryEntry[] };
-    legacy = Array.isArray(data.entries) ? data.entries : [];
-  } catch (cause) {
-    if ((cause as { code?: string }).code === 'ENOENT') {
-      ctx.stdout('no legacy memory to migrate\n');
-      return { exitCode: 0 };
-    }
-    return fail(ctx, `cannot read the legacy memory file: ${cause instanceof Error ? cause.message : String(cause)}`);
+  const read = await readMemoryFile(root);
+  if (!read.ok) return fail(ctx, read.error.message);
+  if (read.value === null) {
+    ctx.stdout('no legacy memory to migrate\n');
+    return { exitCode: 0 };
   }
+  const legacy = read.value;
   const existing = await readEngineeringMemory(root);
   if (!existing.ok) return fail(ctx, existing.error.message);
   const known = new Set(existing.value.map((e) => e.id));

@@ -184,6 +184,31 @@ describe('kit learning', () => {
     expect(text).toContain('lossy:');
   });
 
+  it('migrate-memory refuses a corrupt legacy file, names it, and writes nothing', async () => {
+    const legacyDir = path.join(root, '.ai-kit', 'state');
+    await fs.mkdir(legacyDir, { recursive: true });
+    const legacy = path.join(legacyDir, 'memory.json');
+    await fs.writeFile(legacy, '{"schemaVersion":1,"entries":[', 'utf8');
+    const before = await snapshotTree(root);
+    const run = ctx(['migrate-memory'], root);
+    expect((await learningCommand.run(run)).exitCode).toBe(1);
+    expect(run.err.join('')).toContain(legacy);
+    expect(await snapshotTree(root)).toEqual(before);
+  });
+
+  it('migrate-memory rejects a legacy file whose entries are not an array, naming the file', async () => {
+    const legacyDir = path.join(root, '.ai-kit', 'state');
+    await fs.mkdir(legacyDir, { recursive: true });
+    const legacy = path.join(legacyDir, 'memory.json');
+    await fs.writeFile(legacy, JSON.stringify({ schemaVersion: 1, entries: 'not-an-array' }), 'utf8');
+    const before = await snapshotTree(root);
+    const run = ctx(['migrate-memory'], root);
+    expect((await learningCommand.run(run)).exitCode).toBe(1);
+    expect(run.err.join('')).toContain(legacy);
+    expect(run.out.join('')).not.toContain('migrated');
+    expect(await snapshotTree(root)).toEqual(before);
+  });
+
   it('propose retires a candidate past its TTL and reports it', async () => {
     const stale = EngineeringMemoryEntrySchema.parse({
       schemaVersion: 1,

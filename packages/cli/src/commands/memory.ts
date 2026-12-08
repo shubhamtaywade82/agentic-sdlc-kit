@@ -36,8 +36,12 @@ export const memoryCommand: Command = {
     // This file is written by `kit evolve` and by workflow runs that
     // produce distilled lessons.
     const loaded = await store.loadFromDisk(ctx.cwd);
+    if (!loaded.ok) {
+      ctx.stderr(`kit memory: ${loaded.error.message}\n`);
+      return { exitCode: 1, message: loaded.error.message };
+    }
 
-    if (loaded === 0) {
+    if (loaded.value === 0) {
       const msg =
         'kit memory: no memory entries found at .ai-kit/state/memory.json.\n' +
         'Run `kit evolve` to distill lessons from accumulated experiences, or\n' +

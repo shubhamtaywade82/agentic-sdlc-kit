@@ -8,9 +8,34 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { MemoryEntry, MemoryType } from '@agentic-sdlc-kit/contracts';
+import {
+  LegacyMemoryFileSchema,
+  ok,
+  type MemoryEntry,
+  type MemoryType,
+  type Result,
+} from '@agentic-sdlc-kit/contracts';
+import { describeFirstIssue, readStoreFile } from './store-file.js';
 
 const MEMORY_FILE = 'state/memory.json';
+
+/**
+ * The legacy memory file. It is always under <projectRoot>/.ai-kit, independent of KIT_STATE_DIR;
+ * relocating it is a separate migration decision (SMP-001 D3).
+ */
+export function legacyMemoryPath(projectRoot: string): string {
+  return path.resolve(projectRoot, '.ai-kit', MEMORY_FILE);
+}
+
+/** Null when the file is missing. An error, never an empty list, when it exists but is not valid. */
+export function readMemoryFile(projectRoot: string): Promise<Result<MemoryEntry[] | null>> {
+  return readStoreFile<MemoryEntry[]>(legacyMemoryPath(projectRoot), (json) => {
+    const parsed = LegacyMemoryFileSchema.safeParse(json);
+    return parsed.success
+      ? { ok: true, value: parsed.data.entries }
+      : { ok: false, reason: describeFirstIssue(parsed.error) };
+  });
+}
 
 /**
  * Wilson score interval lower bound (default z = 1.96, i.e. 95%).
@@ -79,7 +104,7 @@ export class MemoryStore {
    * Writes atomically (tmp file + rename).
    */
   async saveToDisk(projectRoot: string): Promise<void> {
-    const target = path.resolve(projectRoot, '.ai-kit', MEMORY_FILE);
+    const target = legacyMemoryPath(projectRoot);
     await fs.mkdir(path.dirname(target), { recursive: true });
     const data = {
       schemaVersion: 1,
@@ -93,21 +118,14 @@ export class MemoryStore {
   /**
    * Load memory entries from .ai-kit/state/memory.json.
    * Merges into the in-memory store (does not clear existing entries).
-   * Returns the number of entries loaded.
+   * A missing file loads zero entries. An unreadable or invalid file is an error, and nothing is merged.
    */
-  async loadFromDisk(projectRoot: string): Promise<number> {
-    const target = path.resolve(projectRoot, '.ai-kit', MEMORY_FILE);
-    try {
-      const raw = await fs.readFile(target, 'utf8');
-      const data = JSON.parse(raw) as { entries: MemoryEntry[] };
-      if (!data.entries || !Array.isArray(data.entries)) return 0;
-      for (const entry of data.entries) {
-        this.entries.set(entry.id, entry);
-      }
-      return data.entries.length;
-    } catch {
-      return 0; // file doesn't exist or is malformed; start empty
-    }
+  async loadFromDisk(projectRoot: string): Promise<Result<number>> {
+    const read = await readMemoryFile(projectRoot);
+    if (!read.ok) return read;
+    const entries = read.value ?? [];
+    for (const entry of entries) this.entries.set(entry.id, entry);
+    return ok(entries.length);
   }
 
   /**

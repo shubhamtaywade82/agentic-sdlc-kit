@@ -16,6 +16,7 @@ import {
   planHostTargets,
   type HostId,
   type HostScope,
+  type McpServerEntry,
 } from '@agentic-sdlc-kit/core';
 import { applyTarget, type ApplyResult } from './host-apply.js';
 import { resolveKitMcp, type KitMcpResolution } from './host-mcp.js';
@@ -84,7 +85,8 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
   const opts = { force: ctx.argv.includes('--force'), dryRun: ctx.argv.includes('--dry-run') };
   const maintainer = ctx.argv.includes('--maintainer');
   const kit = resolveKitMcp(process.env);
-  if (plans.some(wantsProjectMcp)) warnKitMcp(ctx, kit);
+  const mcpPaths = plannedMcpPaths(plans, maintainer);
+  if (mcpPaths.length > 0) warnKitMcp(ctx, kit, mcpPaths);
   const results: Array<ApplyResult & { host: HostId; scope: HostScope }> = [];
   for (const p of plans) {
     for (const t of planHostTargets(p.host, p.scope, {
@@ -99,16 +101,23 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
   return { exitCode: refused ? 1 : 0 };
 }
 
-/** Hosts whose kit MCP entry lives in the project: Cursor's `.cursor/mcp.json` and Claude Code's `.mcp.json`. */
-function wantsProjectMcp(p: Plan): boolean {
-  return p.scope === 'project' && (p.host === 'cursor' || p.host === 'claude-code');
+const DUMMY_MCP: McpServerEntry = { command: 'kit', args: ['mcp'], env: {} };
+
+/** MCP config paths planned across the selected host targets. */
+function plannedMcpPaths(plans: readonly Plan[], maintainer: boolean): string[] {
+  return plans.flatMap((p) =>
+    (planHostTargets(p.host, p.scope, { maintainer, kitMcp: DUMMY_MCP }) ?? [])
+      .filter((t) => t.mode === 'mcp-server')
+      .map((t) => t.path),
+  );
 }
 
 /** The MCP entry is still written when runtime commands are missing, so the user is told what to fix. */
-function warnKitMcp(ctx: CommandContext, kit: KitMcpResolution): void {
+function warnKitMcp(ctx: CommandContext, kit: KitMcpResolution, paths: readonly string[]): void {
   if (kit.entry === null) {
+    const list = [...new Set(paths)].join(', ');
     ctx.stderr(
-      "kit host: 'kit' is not on PATH, so the project MCP config (.cursor/mcp.json, .mcp.json) is not written; install the kit and re-run",
+      `kit host: 'kit' is not on PATH, so the MCP config (${list}) is not written; install the kit and re-run`,
     );
   }
   if (kit.missing.length > 0) {
@@ -135,8 +144,7 @@ function formatResults(
 
 export const hostCommand: Command = {
   name: 'host',
-  summary:
-    'Install the standing agent procedure into AI hosts (claude-code, codex, cursor, agy, gemini, aider).',
+  summary: `Install the standing agent procedure into AI hosts (${HOST_IDS.join(', ')}).`,
   async run(ctx: CommandContext): Promise<CommandResult> {
     const positional = ctx.argv.filter((a, i) => !a.startsWith('-') && !isOptValue(ctx.argv, i));
     const [sub, which] = positional;

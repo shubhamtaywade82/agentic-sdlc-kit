@@ -1,0 +1,624 @@
+{
+  "schemaVersion": 1,
+  "task": "SMP-002",
+  "description": "Machine-readable parity inventory: each Claude-Mem capability linked to a Kit task and to evidence. Kit status is measured against the Kit baseline commit, not against the plan.",
+  "kitBaseline": "77db5617d89bf6b1748738be92661166a5c77812",
+  "upstream": {
+    "project": "thedotmack/claude-mem",
+    "version": "17.2.6",
+    "fetchedAt": "2026-12-08",
+    "fetchMethod": "HTTPS GET of raw.githubusercontent.com, branch main",
+    "sources": {
+      "package.json": "https://raw.githubusercontent.com/thedotmack/claude-mem/main/package.json",
+      "README.md": "https://raw.githubusercontent.com/thedotmack/claude-mem/main/README.md",
+      "docs/api.md": "https://raw.githubusercontent.com/thedotmack/claude-mem/main/docs/api.md",
+      "docs/native-harness-integrations.md": "https://raw.githubusercontent.com/thedotmack/claude-mem/main/docs/native-harness-integrations.md"
+    },
+    "declaredEngines": { "node": "^20.19.0 || >=22.12.0", "bun": ">=1.2.16" }
+  },
+  "statusVocabulary": {
+    "implemented": "Working in the Kit at the baseline, verified by a test, probe or direct file evidence.",
+    "partial": "Some of the capability exists; the evidence names what is missing.",
+    "missing": "No Kit implementation at the baseline.",
+    "conflicting": "A Kit implementation exists but contradicts an ADR, the plan, or its own documented contract.",
+    "out-of-scope": "Hosted or vendor-service feature the plan excludes. The self-hosted analogue, if any, is named in notes."
+  },
+  "upstreamScopeVocabulary": {
+    "local-oss": "Documented as a local, self-hosted capability.",
+    "mixed": "Documented partly as local and partly as hosted or cloud.",
+    "hosted-saas": "Documented as a cmem.ai hosted or account-bound service.",
+    "kit-specific": "Kit capability with no upstream equivalent; listed to protect it during implementation.",
+    "plan-requirement": "Requirement from the plan; not claimed by upstream in the fetched sources."
+  },
+  "rows": [
+    {
+      "id": "PAR-001",
+      "feature": "Lifecycle hook capture for Claude Code: Setup, SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Stop, SubagentStop, SessionEnd",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, 'How it fits together' (hooks bullet)"
+      ],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "plugins/run-observer/.claude-plugin/capabilities.json: hooks session.start, turn.start, turn.step, tool.call, turn.complete",
+        "plugins/run-observer/hooks/register.ts:124-210: handlers for those five events"
+      ],
+      "notes": "Five of nine events. No user-prompt metadata, tool-failure, subagent, or session-end capture. No durable sink (see PAR-007).",
+      "planTasks": ["SMP-020"]
+    },
+    {
+      "id": "PAR-002",
+      "feature": "Tool-failure events kept distinct from successful tool execution",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, 'How it fits together' (PostToolUseFailure)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": ["No PostToolUseFailure handler in packages/ or plugins/"],
+      "notes": "kit verify failures become LearningEvent outcomes (packages/cli/src/commands/verify.ts:94-96), which is a different record type.",
+      "planTasks": ["SMP-024"]
+    },
+    {
+      "id": "PAR-003",
+      "feature": "Subagent start/stop capture and parent/child correlation",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, 'How it fits together' (SubagentStop)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": ["run-observer capabilities.json does not declare any subagent event"],
+      "planTasks": ["SMP-020", "SMP-024"]
+    },
+    {
+      "id": "PAR-004",
+      "feature": "Memory sessions with start/end, status, and parent/child references",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream docs/api.md § Server API: POST /v1/sessions/start, POST /v1/sessions/:id/end"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "No memory session entity in packages/contracts or packages/core",
+        "Feature-run records exist: packages/core/src/workflows/tdd-run-store.ts (workflow authority)"
+      ],
+      "notes": "Memory sessions must correlate with workflow runs, not replace them. Host session IDs are not Kit run IDs (plan SMP-024).",
+      "planTasks": ["SMP-013", "SMP-024"]
+    },
+    {
+      "id": "PAR-005",
+      "feature": "Typed, compressed observation per captured tool event",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, step 2 (observer turns activity into observations)",
+        "upstream docs/api.md § Server API: POST /v1/memories"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "No Observation schema in packages/contracts/src/learning or packages/contracts/src/observer"
+      ],
+      "notes": "Closest existing record is EngineeringMemoryEntry, which is a CLSE knowledge record and must not carry raw observations.",
+      "planTasks": ["SMP-008", "SMP-030"]
+    },
+    {
+      "id": "PAR-006",
+      "feature": "End-of-session summaries and human handoff notes",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, step 2 (summary written when the session ends)",
+        "upstream README.md § What You Get (My Work: human handoffs)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "packages/contracts/src/learning/learning-event.ts: strict schema with no free-text fields"
+      ],
+      "notes": "ADR-0026 forbids free text in the learning ledger. Summaries need their own privacy-reviewed contract.",
+      "planTasks": ["SMP-045", "SMP-046"]
+    },
+    {
+      "id": "PAR-007",
+      "feature": "Local background worker that receives hook events and runs the observer",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, 'How it fits together' (worker: local HTTP service managed by Bun)",
+        "upstream README.md § System Requirements (Bun)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "plugins/run-observer/policies/trace-store.ts:20-52: in-memory Map bounded to maxRuns=100",
+        "plugins/run-observer/README.md:33-34 and :52: 'not durable retention'; 'nothing survives the session'"
+      ],
+      "notes": "Kit plan uses a Node-managed worker without Bun (see PAR-045; decision DR-6).",
+      "planTasks": ["SMP-019", "SMP-025", "SMP-026"]
+    },
+    {
+      "id": "PAR-008",
+      "feature": "LLM observer/compressor that converts tool activity into observations and summaries",
+      "upstreamScope": "mixed",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, 'How it fits together' (observer providers, e.g. ClaudeProvider, OpenRouterProvider)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "No observer/compressor module. packages/contracts/src/observer holds run-event schema, journal, retention and run-summary only."
+      ],
+      "planTasks": ["SMP-030", "SMP-032", "SMP-033", "SMP-034"]
+    },
+    {
+      "id": "PAR-009",
+      "feature": "Deterministic no-LLM compression fallback",
+      "upstreamScope": "plan-requirement",
+      "upstreamEvidence": [],
+      "kitStatus": "missing",
+      "kitEvidence": ["No compressor of any kind exists for memory capture"],
+      "notes": "Origin is plan SMP-031, not an upstream claim. Required so local-only installs produce observations.",
+      "planTasks": ["SMP-031"]
+    },
+    {
+      "id": "PAR-010",
+      "feature": "Persistent SQLite store for sessions, observations and summaries",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § Documentation, Architecture (SQLite schema & FTS5 search, line 267)",
+        "upstream README.md § How It Works, 'How it fits together' (Storage: SQLite)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "No SQLite dependency in any package.json in the workspace",
+        "Kit persists JSON or JSONL only: .ai-kit/state/memory.json, .ai-kit/state/engineering-memory.json, .ai-kit/state/learning/events.jsonl"
+      ],
+      "planTasks": ["SMP-012", "SMP-013"]
+    },
+    {
+      "id": "PAR-011",
+      "feature": "FTS5 keyword search with BM25 ranking",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § Documentation, Architecture (FTS5 search, line 267)"
+      ],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "packages/core/src/learning/memory-store.ts:49-57: case-insensitive substring match on summary and content, sorted by confidence (no index, no BM25)",
+        "packages/cli/src/commands/memory-engineering.ts:38-46: matchEngineering, substring only"
+      ],
+      "notes": "A naive search path exists for the legacy and canonical stores. No FTS5 index.",
+      "planTasks": ["SMP-014", "SMP-036"]
+    },
+    {
+      "id": "PAR-012",
+      "feature": "Optional semantic vector search (Chroma) over observations",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, 'How it fits together' (Chroma adds semantic search)",
+        "upstream README.md § System Requirements (uv for vector search)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "ADR-0025 (docs/adr/ADR-0025-engineering-memory-consolidation.md:42-43): 'Retrieval stays deterministic ... Embeddings are out of scope.'"
+      ],
+      "adrConstraint": "ADR-0025 excludes embeddings. Adding them needs a recorded amendment (decision DR-2).",
+      "planTasks": ["SMP-039", "SMP-040"]
+    },
+    {
+      "id": "PAR-013",
+      "feature": "Hybrid keyword and vector ranking with reciprocal-rank fusion",
+      "upstreamScope": "plan-requirement",
+      "upstreamEvidence": [],
+      "kitStatus": "missing",
+      "kitEvidence": ["No fusion code in packages/ or plugins/"],
+      "notes": "Listed in plan §4. The fetched upstream README does not name RRF, so no upstream claim is recorded. The standalone prototype does implement RRF (agent-memory-kit zip, README).",
+      "planTasks": ["SMP-040"]
+    },
+    {
+      "id": "PAR-014",
+      "feature": "Three-step retrieval as MCP tools: search (index), timeline, get_observations (details)",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § MCP Search Tools (search, timeline, get_observations)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "packages/contracts/src/agent-tools/index.ts:13-25: AGENT_TOOL_NAMES holds 23 entries, none memory-related",
+        "Live tools/list over stdio returned 23 tools, 0 memory-named"
+      ],
+      "planTasks": ["SMP-036", "SMP-037", "SMP-038", "SMP-049"]
+    },
+    {
+      "id": "PAR-015",
+      "feature": "Compact context index injected at session start, layered by detail",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § What You Get (next session starts where the last one left off)",
+        "upstream README.md § How It Works, step 3"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "plugins/run-observer/hooks/register.ts:124: the session.start handler records an event and injects nothing"
+      ],
+      "planTasks": ["SMP-043", "SMP-048"]
+    },
+    {
+      "id": "PAR-016",
+      "feature": "Manual save_memory tool for an explicit note, decision, or handoff",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": ["upstream README.md § MCP Search Tools (save_memory)"],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "kit_learning_record accepts structured fields only (packages/contracts/src/learning/learning-event.ts, strict)"
+      ],
+      "notes": "Must go through a separate contract and cannot create a CLSE candidate or rule (plan SMP-046).",
+      "planTasks": ["SMP-046", "SMP-049"]
+    },
+    {
+      "id": "PAR-017",
+      "feature": "smart_search, smart_outline, smart_unfold code navigation",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § MCP Search Tools (smart_search, smart_outline, smart_unfold)"
+      ],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "AGENT_TOOL_NAMES includes kit_code_search, kit_code_symbol, kit_code_source, kit_code_graph, kit_code_context, and others"
+      ],
+      "notes": "The provider exists. The three smart_* wrappers do not. Wrappers must call the existing provider (plan SMP-041).",
+      "planTasks": ["SMP-041"]
+    },
+    {
+      "id": "PAR-018",
+      "feature": "mem-search skill that teaches index → timeline → details",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": ["upstream README.md § What You Get (mem-search skill)"],
+      "kitStatus": "missing",
+      "kitEvidence": ["packages/core/src/host-instructions/*.ts contains no memory procedure"],
+      "planTasks": ["SMP-047"]
+    },
+    {
+      "id": "PAR-019",
+      "feature": "Work-in-progress state: active request, progress, changed files, handoffs",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § What You Get (My Work: live requests, progress, human handoffs)"
+      ],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "packages/core/src/workflows/journal.ts: hash-chained feature journal",
+        "kit status and kit next commands exist (packages/cli/src/commands)"
+      ],
+      "notes": "The workflow engine holds the state. No memory-side work-state record exists. Plan SMP-056 requires the Kit workflow state to stay authoritative.",
+      "planTasks": ["SMP-045", "SMP-056"]
+    },
+    {
+      "id": "PAR-020",
+      "feature": "Local browser viewer for memory, sessions and settings",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § What You Get ('Memory, sessions and settings remain at /viewer')"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "packages/cockpit/src and packages/workflow-ui/src headers: 'Implementation status: scaffold'"
+      ],
+      "planTasks": ["SMP-054"]
+    },
+    {
+      "id": "PAR-021",
+      "feature": "My Work dashboard: live requests, progress, handoffs, review queue",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": ["upstream README.md § What You Get (My Work)"],
+      "kitStatus": "missing",
+      "kitEvidence": ["packages/workflow-ui is a scaffold; no dashboard route exists"],
+      "notes": "Backend state partly exists (PAR-019).",
+      "planTasks": ["SMP-056"]
+    },
+    {
+      "id": "PAR-022",
+      "feature": "Settings UI: provider, mode, capture, injection budgets, retention",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § What You Get ('Choose what gets injected'; Settings)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": ["No settings surface for memory in packages/cli/src/commands"],
+      "planTasks": ["SMP-055"]
+    },
+    {
+      "id": "PAR-023",
+      "feature": "Review and curation queue for observations that need a human decision",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": ["upstream README.md § What You Get (My Work review queue)"],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "CLSE candidate lifecycle: kit learning propose, status, graduate (packages/cli/src/commands/learning.ts:179-187)",
+        "Candidate TTL expiry: packages/core/src/learning/candidates.ts:39 and :67"
+      ],
+      "notes": "Review logic exists for CLSE candidates. No curation UI and no observation-level queue.",
+      "planTasks": ["SMP-057"]
+    },
+    {
+      "id": "PAR-024",
+      "feature": "Modes (code, code--chill, investigation) and output languages",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § Mode & Language Configuration, 'Available Modes' table (code, code--chill, code--[lang]); 29 built-in language codes"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": ["No mode or language setting for observation generation exists"],
+      "planTasks": ["SMP-035"]
+    },
+    {
+      "id": "PAR-025",
+      "feature": "<private>...</private> blocks stripped before storage",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § What You Get ('Keep secrets out': wrap in <private> tags)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": ["No '<private>' handling in packages/ or plugins/"],
+      "planTasks": ["SMP-058"]
+    },
+    {
+      "id": "PAR-026",
+      "feature": "Secret redaction before persistence and export",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": ["upstream README.md § What You Get ('Keep secrets out')"],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "packages/core/src/secret-guard/detector.ts, scanner.ts, redactor.ts (detectSecrets, scanText, redactSecrets)",
+        "packages/core/src/knowledge/gate.ts: scanEntry is applied on knowledge export"
+      ],
+      "notes": "Detector exists and gates export. No capture path exists yet to apply it to.",
+      "planTasks": ["SMP-058"]
+    },
+    {
+      "id": "PAR-027",
+      "feature": "Tool screenshots kept as converted local media and shown in My Work",
+      "upstreamScope": "mixed",
+      "upstreamEvidence": [
+        "upstream README.md § What You Get (screenshots kept by default under ~/.claude-mem/media-v1/; cloud upload only with Cloud Sync; inference only when enabled)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": ["No media store in packages/ or plugins/"],
+      "notes": "Upstream default is keep-on. Plan §4 requires opt-in. This difference needs decision DR-7.",
+      "planTasks": ["SMP-063"]
+    },
+    {
+      "id": "PAR-028",
+      "feature": "Context token budgets and per-layer token estimates in the session header",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § What You Get ('the header can show what each layer costs in tokens')"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": ["No context compiler exists"],
+      "planTasks": ["SMP-044", "SMP-048"]
+    },
+    {
+      "id": "PAR-029",
+      "feature": "Observer token and cost accounting",
+      "upstreamScope": "mixed",
+      "upstreamEvidence": [
+        "upstream docs/api.md § Rate limiting, quota, and usage metering; GET /v1/usage"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "packages/core/src/measured-routing/store.ts records model-routing observations, a different domain; no memory token accounting"
+      ],
+      "notes": "Local per-request accounting is in scope. Hosted metering and quota are out of scope.",
+      "planTasks": ["SMP-034", "SMP-064"]
+    },
+    {
+      "id": "PAR-030",
+      "feature": "Installer with install, repair and uninstall per host",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, 'How it fits together' (installer; claude-mem command: install, repair, doctor)"
+      ],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "kit host list and kit host install for claude-code, codex, cursor, agy, gemini, aider (packages/core/src/host-instructions/targets.ts:16; packages/cli/src/commands/host.ts:147-151)",
+        "kit uninstall exists (packages/cli/src/commands/uninstall.ts)"
+      ],
+      "notes": "Installs standing instructions and MCP entries. No memory hook configuration and no memory repair or doctor path. kit doctor has no memory checks.",
+      "planTasks": ["SMP-052"]
+    },
+    {
+      "id": "PAR-031",
+      "feature": "Claude Code host: capture and recall",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § How It Works, 'How it fits together' (Claude Code hook list)"
+      ],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "run-observer captures five events (PAR-001)",
+        "kit host install claude-code writes the MCP server entry (commit ae90f99)"
+      ],
+      "notes": "Recall tools are not memory tools yet (PAR-014).",
+      "planTasks": ["SMP-020", "SMP-049"]
+    },
+    {
+      "id": "PAR-032",
+      "feature": "Other hosts: OpenCode, T3 Code, Antigravity CLI, OMP, Pi, DeepSeek Harness, OpenClaw Gateway, Grok Bot",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § Quick Start, 'Other agents'",
+        "upstream docs/native-harness-integrations.md (Pi, DeepSeek Harness)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "HOST_IDS = claude-code, codex, cursor, agy, gemini, aider (packages/core/src/host-instructions/targets.ts:16)",
+        "agy installs into .gemini/skills/ (targets.ts:121-123); the Kit source does not say that agy is Antigravity, so no overlap is claimed"
+      ],
+      "notes": "Kit host IDs have install-only integration and no capture adapter. OpenCode, Pi and DeepSeek Harness are plan SMP-023. OpenClaw Gateway and Grok Bot have no plan task (decision DR-8).",
+      "planTasks": ["SMP-021", "SMP-022", "SMP-023"]
+    },
+    {
+      "id": "PAR-033",
+      "feature": "Remote read-only MCP recall endpoint (Streamable HTTP, API-key bound)",
+      "upstreamScope": "hosted-saas",
+      "upstreamEvidence": [
+        "upstream docs/api.md § Remote MCP endpoint (/v1/mcp; authenticated by API key; team-bound)"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": ["ADR-0029 status line: 'Not implemented: ... Streamable HTTP, OAuth'"],
+      "notes": "The hosted form is out of scope. A self-hosted read-only endpoint is plan SMP-053.",
+      "planTasks": ["SMP-053"]
+    },
+    {
+      "id": "PAR-034",
+      "feature": "Versioned REST API for projects, sessions, events, memories, search and context",
+      "upstreamScope": "mixed",
+      "upstreamEvidence": ["upstream docs/api.md § Server API, 'Available beta endpoints'"],
+      "kitStatus": "missing",
+      "kitEvidence": ["No HTTP server in packages/cli or plugins"],
+      "notes": "Plan §7 specifies a loopback-only local worker API, which is separate from any remote API (SMP-068).",
+      "planTasks": ["SMP-010", "SMP-025", "SMP-068"]
+    },
+    {
+      "id": "PAR-035",
+      "feature": "Forget one memory, or purge a project's memory, with receipts",
+      "upstreamScope": "mixed",
+      "upstreamEvidence": [
+        "upstream docs/api.md § Data deletion (forget); DELETE /v1/memories/:id; DELETE /v1/projects/:projectId/memory"
+      ],
+      "kitStatus": "missing",
+      "kitEvidence": [
+        "No memory delete path. ADR-0030 retirement is a terminal CLSE state, not deletion (packages/core/src/learning/graduation.ts)."
+      ],
+      "planTasks": ["SMP-060"]
+    },
+    {
+      "id": "PAR-036",
+      "feature": "Audit log and mutation receipts for memory writes",
+      "upstreamScope": "mixed",
+      "upstreamEvidence": ["upstream docs/api.md § Capture mutation receipts; GET /v1/audit"],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "Hash-chained journal chain 'engineering-memory' (packages/core/src/learning/graduation-store.ts:22)"
+      ],
+      "notes": "Covers CLSE graduation transitions only. No receipts exist for save, forget, import, or export.",
+      "planTasks": ["SMP-061"]
+    },
+    {
+      "id": "PAR-037",
+      "feature": "Cloud Sync of memory to cmem.ai",
+      "upstreamScope": "hosted-saas",
+      "upstreamEvidence": [
+        "upstream README.md § What You Get (upload to cmem.ai only when Cloud Sync is on)"
+      ],
+      "kitStatus": "out-of-scope",
+      "kitEvidence": [],
+      "notes": "Plan §4 maps this only to a self-hosted option (SMP-068, SMP-069). The hosted service is excluded.",
+      "planTasks": ["SMP-068", "SMP-069"]
+    },
+    {
+      "id": "PAR-038",
+      "feature": "TeamBrain shared workspace: team work lists, member attribution, linked findings",
+      "upstreamScope": "hosted-saas",
+      "upstreamEvidence": [
+        "upstream README.md § What You Get (TeamBrain, cmem.ai/teambrain/start)"
+      ],
+      "kitStatus": "out-of-scope",
+      "kitEvidence": [],
+      "notes": "Plan §4 maps this only to a self-hosted team workspace (SMP-070).",
+      "planTasks": ["SMP-070"]
+    },
+    {
+      "id": "PAR-039",
+      "feature": "CLSE graduation gate: hold-out bench delta, minimum 100 runs per side, cost ceiling 10%, terminal retirement",
+      "upstreamScope": "kit-specific",
+      "upstreamEvidence": [],
+      "kitStatus": "implemented",
+      "kitEvidence": [
+        "packages/core/src/learning/graduation.ts:21-25: DEFAULT_GRADUATION_POLICY (minHoldoutRuns 100, maxCostDeltaPct 10)",
+        "packages/core/src/learning/graduation.ts:125: applyBenchDelta",
+        "packages/cli/src/commands/memory-engineering.ts:13-24: evidence line per entry"
+      ],
+      "notes": "Must not be bypassed by any memory save or import path (SMP-046, SMP-066).",
+      "planTasks": ["SMP-016", "SMP-061"]
+    },
+    {
+      "id": "PAR-040",
+      "feature": "Dry-run-first export of eligible graduated knowledge to a local bundle, and import into a namespace",
+      "upstreamScope": "kit-specific",
+      "upstreamEvidence": [],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "Probe: kit knowledge export --dry-run --namespace tooling printed 'Scanned 1 memory entry: 0 exportable, 1 kept local'",
+        "packages/core/src/knowledge/{export,bundle,gate,namespace-store}.ts; packages/cli/src/commands/knowledge.ts:3-6"
+      ],
+      "notes": "Subscriptions, remote transport and sync are missing, as ADR-0027 states (knowledge.ts:102: 'there is no transport'). The CLI has no subscriptions or sync subcommands.",
+      "planTasks": ["SMP-066", "SMP-067"]
+    },
+    {
+      "id": "PAR-041",
+      "feature": "Explicit scopes: session, project, user, organization, global",
+      "upstreamScope": "plan-requirement",
+      "upstreamEvidence": [],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "MemoryScopeSchema = project | organization | global (packages/contracts/src/learning/engineering-memory.ts:19)"
+      ],
+      "notes": "session and user scopes are missing. Migration writes a literal scopeId 'project' (packages/core/src/learning/memory-migration.ts:29), so no project identity is recorded.",
+      "planTasks": ["SMP-007"]
+    },
+    {
+      "id": "PAR-042",
+      "feature": "Retention policies for raw events, observations, media and embeddings",
+      "upstreamScope": "plan-requirement",
+      "upstreamEvidence": [],
+      "kitStatus": "partial",
+      "kitEvidence": [
+        "Candidate TTL: packages/core/src/learning/candidates.ts:39, :67",
+        "Unevaluated expiry: packages/core/src/learning/graduation.ts:140 (expireUnevaluated)",
+        "EngineeringMemoryEntry.expiresAt is optional (engineering-memory.ts:45)"
+      ],
+      "notes": "Covers CLSE candidates only. No retention for raw events, observations, media or embeddings.",
+      "planTasks": ["SMP-060"]
+    },
+    {
+      "id": "PAR-043",
+      "feature": "Legacy MemoryEntry → EngineeringMemoryEntry migration with dry-run and a lossy report",
+      "upstreamScope": "kit-specific",
+      "upstreamEvidence": [],
+      "kitStatus": "conflicting",
+      "kitEvidence": [
+        "packages/cli/src/commands/learning.ts migrateMemory: no dry-run handling",
+        "Probe T2: 'kit learning migrate-memory --dry-run' wrote .ai-kit/state/engineering-memory.json",
+        "Probe T4: a corrupt legacy memory.json is reported as 'no memory entries found', exit 0 (packages/core/src/learning/memory-store.ts:108-110)",
+        "packages/core/src/learning/memory-migration.ts:29: scopeId 'project' literal"
+      ],
+      "notes": "Contradicts SMP-016 acceptance (dry-run capable; no silent loss). Defects D1, D2 and D4 in SMP-001-baseline-audit.md.",
+      "planTasks": ["SMP-016"]
+    },
+    {
+      "id": "PAR-044",
+      "feature": "Memory data under kitStateRoot honoring KIT_STATE_DIR, with ignore rules",
+      "upstreamScope": "kit-specific",
+      "upstreamEvidence": [],
+      "kitStatus": "conflicting",
+      "kitEvidence": [
+        "packages/core/src/learning/engineering-store.ts:18-20: uses kitStateRoot (honors KIT_STATE_DIR)",
+        "packages/core/src/learning/memory-store.ts:82 and packages/core/src/learning/experience-collector.ts:99: write under a hard-coded .ai-kit",
+        "Probe T5: legacy and canonical stores resolve to different roots when KIT_STATE_DIR is set",
+        "Root .gitignore: .ai-kit/state/, .ai-kit/journal/, .ai-kit/reports/ (not .ai-kit/ as a whole)"
+      ],
+      "notes": "Defect D3. Target repositories receive no managed .gitignore entries; install.ts:74 writes only .ai-kit/state/.gitkeep.",
+      "planTasks": ["SMP-017"]
+    },
+    {
+      "id": "PAR-045",
+      "feature": "Bun runtime and process manager",
+      "upstreamScope": "local-oss",
+      "upstreamEvidence": [
+        "upstream README.md § System Requirements (Bun, auto-installed)",
+        "upstream package.json engines.bun >=1.2.16"
+      ],
+      "kitStatus": "out-of-scope",
+      "kitEvidence": [
+        "Root package.json engines.node >=22; no Bun requirement anywhere in the workspace"
+      ],
+      "notes": "Plan §1.1 declines Bun as a Kit requirement. Decision DR-6 must confirm this.",
+      "planTasks": ["SMP-004", "SMP-025"]
+    }
+  ]
+}

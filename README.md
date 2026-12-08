@@ -42,8 +42,8 @@ kit inspect .
 # 2. Initialize the project profile (.ai-kit/project.yml)
 kit init .
 
-# 3. Configure your AI coding assistant (Cursor, Claude Code, Gemini/AGY, Codex, Aider)
-kit host install cursor       # or: claude-code, gemini, agy, codex, aider, all
+# 3. Configure your AI coding assistant (Cursor, Claude Code, Gemini/AGY, Codex, OpenCode, Aider)
+kit host install cursor       # or: claude-code, gemini, agy, codex, opencode, aider, all
 ```
 
 ### 3. Claude Code Marketplace (Optional)
@@ -195,13 +195,13 @@ While deterministic CLI commands (`kit inspect`, `kit verify`, `kit doctor`, etc
 
 After a one-time setup (`kit host install claude-code`), interact with your assistant using high-level slash commands:
 
-| Slash Command | Arguments | Purpose & Workflow |
-| :--- | :--- | :--- |
+| Slash Command      | Arguments                                        | Purpose & Workflow                                                                                                                                                                                        |
+| :----------------- | :----------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **`/kit-feature`** | `<TICKET-ID> <story text / acceptance criteria>` | Initiates and drives the vertical-slice feature workflow: guides specification and DAG task planning, validates schemas, and drives the Red $\to$ Green $\to$ Refactor TDD cycle per task until verified. |
-| **`/kit-fix`** | `<BUG-ID> <expected vs actual behavior>` | Executes disciplined defect fixing: captures a failing regression test as an assertion first before applying the minimal fix and verifying behavior preservation. |
-| **`/kit-resume`** | `<TICKET-ID>` | Inspects the recorded run state and resumes an existing workflow from its current phase without restarting or discarding prior evidence. |
+| **`/kit-fix`**     | `<BUG-ID> <expected vs actual behavior>`         | Executes disciplined defect fixing: captures a failing regression test as an assertion first before applying the minimal fix and verifying behavior preservation.                                         |
+| **`/kit-resume`**  | `<TICKET-ID>`                                    | Inspects the recorded run state and resumes an existing workflow from its current phase without restarting or discarding prior evidence.                                                                  |
 
-*(Note: Informational CLI commands like `kit refactor` and `kit optimize` provide guidance for corresponding AI assistant workflows `/kit:refactor` and `/kit:optimize`.)*
+_(Note: Informational CLI commands like `kit refactor` and `kit optimize` provide guidance for corresponding AI assistant workflows `/kit:refactor` and `/kit:optimize`.)_
 
 ### One-Time Host Setup (`kit host`)
 
@@ -258,11 +258,13 @@ Register the server with an MCP-capable host, for example in a project's `.mcp.j
 ```
 
 Supported host surfaces include:
-- **Claude Code**: Slash commands (`/kit-feature`, `/kit-fix`, `/kit-resume`) and standing skill in `~/.claude/`
-- **Cursor / Cursor CLI**: Always-on SDLC rules in `.cursor/rules/sdlc.mdc`
-- **Antigravity (AGY)**: Standing skill in `~/.gemini/skills/agentic-sdlc-kit/SKILL.md`
-- **Gemini CLI**: Managed instruction block in `~/.gemini/GEMINI.md` or `GEMINI.md`
+
+- **Claude Code**: Slash commands (`/kit-feature`, `/kit-fix`, `/kit-resume`) and standing skill in `~/.claude/` (plus project `.mcp.json` via `--scope project`)
+- **Cursor / Cursor CLI**: Always-on SDLC rules in `.cursor/rules/sdlc.mdc` and `.cursor/mcp.json`
+- **Antigravity (AGY)**: Standing skill in `~/.gemini/skills/agentic-sdlc-kit/SKILL.md` (or `.agents/skills/` at project scope) and MCP config in `~/.gemini/{antigravity-cli,config}/mcp_config.json`
+- **Gemini CLI**: Managed instruction block in `~/.gemini/GEMINI.md` or `GEMINI.md` and `mcpServers.kit` in `.gemini/settings.json`
 - **Codex**: Managed instruction block in `.codex/AGENTS.md` or `AGENTS.md`
+- **OpenCode**: Managed instruction block in `~/.config/opencode/AGENTS.md` or `AGENTS.md`
 - **Aider**: Managed convention block in `CONVENTIONS.md`
 
 See [`docs/HOST_INTEGRATIONS.md`](docs/HOST_INTEGRATIONS.md) for full configuration details and host-driven protocol documentation.
@@ -288,12 +290,12 @@ External gateway: `kit_external_list` shows the external MCP servers available t
 
 The kit includes 4 installable plugins in [`plugins/`](plugins/):
 
-| Plugin             | Capability                | Function                                                                                               |
-| :----------------- | :------------------------ | :----------------------------------------------------------------------------------------------------- |
-| **`sdlc-guard`**   | `tool.call`, `tool.check` | Token-level classifier: asks before destructive commands (`rm -r`, force-push, `reset --hard`, DB drops, deploys, `curl \| sh`) via `$.ui.ask`; denies when non-interactive; fails closed via `.catch`. |
-| **`secret-guard`** | `tool.call`               | Redacts secrets in tool output, refuses secret-bearing writes/commits, and scans local commit history before a narrow push; ambiguous push scopes are denied. |
-| **`model-router`** | `turn.step`, `agent.spawn` | Routes model and effort per request and per subagent; suggest-only by default, preserves explicit model choices. |
-| **`run-observer`** | Lifecycle events          | Records telemetry with per-run event caps and a bounded retained-run window. Telemetry and state-publication failures never block the chain. |
+| Plugin             | Capability                 | Function                                                                                                                                                                                                |
+| :----------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`sdlc-guard`**   | `tool.call`, `tool.check`  | Token-level classifier: asks before destructive commands (`rm -r`, force-push, `reset --hard`, DB drops, deploys, `curl \| sh`) via `$.ui.ask`; denies when non-interactive; fails closed via `.catch`. |
+| **`secret-guard`** | `tool.call`                | Redacts secrets in tool output, refuses secret-bearing writes/commits, and scans local commit history before a narrow push; ambiguous push scopes are denied.                                           |
+| **`model-router`** | `turn.step`, `agent.spawn` | Routes model and effort per request and per subagent; suggest-only by default, preserves explicit model choices.                                                                                        |
+| **`run-observer`** | Lifecycle events           | Records telemetry with per-run event caps and a bounded retained-run window. Telemetry and state-publication failures never block the chain.                                                            |
 
 Install plugins into your runtime environment. Each plugin is a Claude Code
 Mod (v2.1.287 or later): it ships its hooks as TypeScript source
@@ -331,12 +333,12 @@ install time and maps the kit's SDLC workflow stages (requirements, spec,
 plan, tdd, verify, review, fix, refactor, release) to concrete skills per
 stack:
 
-| Pack | Repository | Skills | Kit stacks served |
-| :------------------- | :----------------------------------------------------------- | -----: | :------------------ |
-| **`ruby-agent-skills`** | [shubhamtaywade82/ruby-agent-skills](https://github.com/shubhamtaywade82/ruby-agent-skills) | 104 | `ruby-rails`, `ruby` |
-| **`node-agent-skills`** | [shubhamtaywade82/node-agent-skills](https://github.com/shubhamtaywade82/node-agent-skills) | 322 | `node-typescript` |
-| **`react-agent-skills`** | [shubhamtaywade82/react-agent-skills](https://github.com/shubhamtaywade82/react-agent-skills) | 129 | `react-typescript` |
-| **`operator-persona-skills`** | [shubhamtaywade82/operator-persona-skills](https://github.com/shubhamtaywade82/operator-persona-skills) | 2 | all (cross-cutting) |
+| Pack                          | Repository                                                                                              | Skills | Kit stacks served    |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------ | -----: | :------------------- |
+| **`ruby-agent-skills`**       | [shubhamtaywade82/ruby-agent-skills](https://github.com/shubhamtaywade82/ruby-agent-skills)             |    104 | `ruby-rails`, `ruby` |
+| **`node-agent-skills`**       | [shubhamtaywade82/node-agent-skills](https://github.com/shubhamtaywade82/node-agent-skills)             |    322 | `node-typescript`    |
+| **`react-agent-skills`**      | [shubhamtaywade82/react-agent-skills](https://github.com/shubhamtaywade82/react-agent-skills)           |    129 | `react-typescript`   |
+| **`operator-persona-skills`** | [shubhamtaywade82/operator-persona-skills](https://github.com/shubhamtaywade82/operator-persona-skills) |      2 | all (cross-cutting)  |
 
 `operator-persona-skills` adds two advisory working personas — an
 execution-first operator and an evidence-driven stoic scientist — that apply

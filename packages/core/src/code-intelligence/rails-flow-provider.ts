@@ -29,6 +29,7 @@ import {
   type RfeEvidenceItem,
   type RfeNodeItem,
   type RfeRepoItem,
+  dedupeCallers,
   mergeNodeLists,
   railsClassAnchors,
   readRfeVerification,
@@ -38,7 +39,11 @@ import {
 
 interface RfeHealth {
   readonly status: string;
-  readonly provider: { readonly status: string; readonly version?: string; readonly error?: string };
+  readonly provider: {
+    readonly status: string;
+    readonly version?: string;
+    readonly error?: string;
+  };
 }
 
 interface RfeChangedImpactPayload {
@@ -83,7 +88,8 @@ function mergeCallers(reports: readonly RfeChangedImpactPayload[]): RfeNodeItem[
   const byId = new Map<string, RfeNodeItem>();
   for (const node of reports.flatMap((r) => r.directCallers)) {
     const prior = byId.get(node.id);
-    if (!prior || (node.verification === 'confirmed' && prior.verification !== 'confirmed')) byId.set(node.id, node);
+    if (!prior || (node.verification === 'confirmed' && prior.verification !== 'confirmed'))
+      byId.set(node.id, node);
   }
   return [...byId.values()];
 }
@@ -284,13 +290,14 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
     }));
     const raw = mergeChangedImpact(checked);
     const callerVerification = changedCallerVerification(raw, checked);
+    const callers = dedupeCallers(raw.directCallers, raw.transitiveCallers);
     return TypedImpactAnalysisSchema.parse({
       provenance: this.provenance(raw.repository, raw.revision),
       changedFiles: raw.changedFiles,
       matchedSymbols: raw.matchedSymbols.map(toSymbolSummary),
       invocationCallers: {
-        direct: raw.directCallers.map(toImpactCaller),
-        transitive: raw.transitiveCallers.map(toImpactCaller),
+        direct: callers.direct.map(toImpactCaller),
+        transitive: callers.transitive.map(toImpactCaller),
       },
       dataDependencies: (raw.dataDependents ?? []).map((n) => ({
         ...toSymbolSummary(n),
@@ -298,7 +305,11 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
         confidence: 'inferred',
       })),
       relatedTests: raw.relatedTests.map(toSymbolSummary),
-      unverifiedRisks: [...raw.unverifiedNotes, STATIC_CALLER_CAVEAT, ...(callerVerification?.limitations ?? [])],
+      unverifiedRisks: [
+        ...raw.unverifiedNotes,
+        STATIC_CALLER_CAVEAT,
+        ...(callerVerification?.limitations ?? []),
+      ],
       textualReferences: (raw.textualReferences ?? []).map(toSymbolSummary),
       ...(callerVerification ? { callerVerification } : {}),
     });
@@ -325,7 +336,9 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
       })),
       relatedTests: raw.relatedTests.map(toSymbolSummary),
       unverifiedRisks: [STATIC_CALLER_CAVEAT, ...(verification?.limitations ?? [])],
-      ...(raw.textualReferences ? { textualReferences: raw.textualReferences.map(toSymbolSummary) } : {}),
+      ...(raw.textualReferences
+        ? { textualReferences: raw.textualReferences.map(toSymbolSummary) }
+        : {}),
       ...(verification ? { callerVerification: toCallerVerification(verification) } : {}),
     };
   }

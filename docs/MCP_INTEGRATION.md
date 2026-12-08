@@ -19,6 +19,8 @@ The kit uses the Model Context Protocol in two directions. Both are governed by 
 
 **Cursor** reads `.cursor/mcp.json` at the project root, which is shared with the team when committed. The same server entry applies. Cursor's documentation describes this location, and it also reads `~/.cursor/mcp.json` for all projects. Project-level entries take precedence over global ones with the same name. `kit host install cursor` writes the kit's entry here with this machine's paths, so the file is machine-specific; see `docs/HOST_INTEGRATIONS.md`.
 
+**Antigravity (AGY) & Gemini CLI** also receive the `mcpServers.kit` entry at user scope: `kit host install agy` updates `~/.gemini/antigravity-cli/mcp_config.json` and `~/.gemini/config/mcp_config.json`, while `kit host install gemini` updates `.gemini/settings.json`, preserving all existing servers and settings.
+
 ## 2. Name external servers in the kit's registry
 
 `.ai-kit/mcp-servers.json` is the project's registry. Each server is spawned directly, without a shell. Its environment is the SDK's default set (`HOME`, `PATH`, `SHELL`, `TERM`) plus the variables named in `envAllowlist`. Its stderr is discarded. `timeoutMs` bounds each step separately (connecting, listing tools, calling the tool), so a call's worst case is about three times that value.

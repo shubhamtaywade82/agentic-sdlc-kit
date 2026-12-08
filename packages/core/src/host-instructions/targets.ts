@@ -13,7 +13,15 @@ import {
 } from './procedure.js';
 import { withTrailer } from './managed.js';
 
-export const HOST_IDS = ['claude-code', 'codex', 'cursor', 'agy', 'gemini', 'aider'] as const;
+export const HOST_IDS = [
+  'claude-code',
+  'codex',
+  'cursor',
+  'agy',
+  'gemini',
+  'opencode',
+  'aider',
+] as const;
 export type HostId = (typeof HOST_IDS)[number];
 export type HostScope = 'user' | 'project';
 
@@ -105,6 +113,30 @@ function claudeCodeTargets(scope: HostScope, options: PlanOptions): HostTarget[]
     : base;
 }
 
+function agyTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
+  if (scope === 'project') {
+    return [file('.agents/skills/agentic-sdlc-kit/SKILL.md', skillBody('agy', 'agentic-sdlc-kit'))];
+  }
+  const skill = file(
+    '.gemini/skills/agentic-sdlc-kit/SKILL.md',
+    skillBody('agy', 'agentic-sdlc-kit'),
+  );
+  if (!options.kitMcp) return [skill];
+  return [
+    skill,
+    kitMcpTarget('.gemini/antigravity-cli/mcp_config.json', options.kitMcp),
+    kitMcpTarget('.gemini/config/mcp_config.json', options.kitMcp),
+  ];
+}
+
+function geminiTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
+  const rules = block(
+    scope === 'user' ? '.gemini/GEMINI.md' : 'GEMINI.md',
+    protocolBlock('gemini'),
+  );
+  return options.kitMcp ? [rules, kitMcpTarget('.gemini/settings.json', options.kitMcp)] : [rules];
+}
+
 /** Returns null when the host has no instruction surface at that scope. */
 export function planHostTargets(
   host: HostId,
@@ -117,11 +149,16 @@ export function planHostTargets(
     case 'codex':
       return [block(scope === 'user' ? '.codex/AGENTS.md' : 'AGENTS.md', protocolBlock('codex'))];
     case 'gemini':
-      return [block(scope === 'user' ? '.gemini/GEMINI.md' : 'GEMINI.md', protocolBlock('gemini'))];
+      return geminiTargets(scope, options);
+    case 'opencode':
+      return [
+        block(
+          scope === 'user' ? '.config/opencode/AGENTS.md' : 'AGENTS.md',
+          protocolBlock('opencode'),
+        ),
+      ];
     case 'agy':
-      return scope === 'user'
-        ? [file('.gemini/skills/agentic-sdlc-kit/SKILL.md', skillBody('agy', 'agentic-sdlc-kit'))]
-        : null;
+      return agyTargets(scope, options);
     case 'cursor':
       return scope === 'project' ? cursorTargets(options) : null;
     case 'aider':
@@ -134,6 +171,7 @@ export const DEFAULT_SCOPE: Record<HostId, HostScope> = {
   'claude-code': 'user',
   codex: 'user',
   gemini: 'user',
+  opencode: 'user',
   agy: 'user',
   cursor: 'project',
   aider: 'project',

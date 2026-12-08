@@ -61,14 +61,24 @@ export interface PluginLinkResult {
  */
 export function resolveKitPluginsDir(overrideRoot?: string): string | null {
   if (overrideRoot) {
-    const dir = path.join(overrideRoot, 'plugins');
-    return existsSync(dir) ? dir : null;
+    for (const candidate of [
+      path.join(overrideRoot, 'plugins'),
+      path.join(overrideRoot, 'dist', 'plugins'),
+    ]) {
+      if (existsSync(candidate)) return candidate;
+    }
+    return null;
   }
-  // this file: <repo>/packages/cli/dist/commands/plugin-linker.js
+  // 1. Live monorepo checkout: <repo>/packages/cli/dist/commands -> <repo>/plugins
+  // 2. Installed npm package:   <pkg>/dist/commands             -> <pkg>/dist/plugins
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const repoRoot = path.resolve(here, '..', '..', '..', '..');
-  const pluginsDir = path.join(repoRoot, 'plugins');
-  return existsSync(pluginsDir) ? pluginsDir : null;
+  for (const candidate of [
+    path.join(path.resolve(here, '..', '..', '..', '..'), 'plugins'),
+    path.join(path.resolve(here, '..'), 'plugins'),
+  ]) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
 }
 
 /**
@@ -133,7 +143,10 @@ async function classifyOccupant(linkPath: string, pluginDir: string): Promise<Oc
 
 /** A symlinked .claude or .claude/plugins would redirect every write elsewhere. */
 async function symlinkedParent(projectRoot: string): Promise<string | null> {
-  for (const dir of [path.join(projectRoot, '.claude'), path.join(projectRoot, '.claude', 'plugins')]) {
+  for (const dir of [
+    path.join(projectRoot, '.claude'),
+    path.join(projectRoot, '.claude', 'plugins'),
+  ]) {
     if ((await fs.lstat(dir).catch(() => null))?.isSymbolicLink()) return dir;
   }
   return null;
@@ -216,7 +229,12 @@ export async function linkRuntimePlugins(
     // anything else at the path is a conflict and is never adopted.
     const occupant = await classifyOccupant(linkPath, pluginDir);
     if (occupant === 'ours') {
-      results.push({ name, linkPath, status: 'already-linked', target: await linkTarget(linkPath) });
+      results.push({
+        name,
+        linkPath,
+        status: 'already-linked',
+        target: await linkTarget(linkPath),
+      });
       continue;
     }
     if (occupant === 'foreign') {
@@ -224,7 +242,8 @@ export async function linkRuntimePlugins(
         name,
         linkPath,
         status: 'conflict',
-        detail: 'path exists and is not a link to this kit plugin; left untouched and not recorded as kit-owned',
+        detail:
+          'path exists and is not a link to this kit plugin; left untouched and not recorded as kit-owned',
       });
       continue;
     }

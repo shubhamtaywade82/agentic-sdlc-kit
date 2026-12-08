@@ -16,6 +16,7 @@ import {
   appendLearningEvent,
   benchDeltaFromReports,
   distillCandidates,
+  engineeringMemoryPath,
   expiredCandidates,
   migrateMemoryEntries,
   readEngineeringMemory,
@@ -97,7 +98,7 @@ async function status(ctx: CommandContext, root: string): Promise<CommandResult>
   return { exitCode: 0 };
 }
 
-async function migrateMemory(ctx: CommandContext, root: string): Promise<CommandResult> {
+async function migrateMemory(ctx: CommandContext, root: string, dryRun: boolean): Promise<CommandResult> {
   // The legacy store has always been written under <root>/.ai-kit, independent of KIT_STATE_DIR.
   const legacyFile = path.join(root, '.ai-kit', 'state', 'memory.json');
   let legacy: MemoryEntry[];
@@ -116,9 +117,25 @@ async function migrateMemory(ctx: CommandContext, root: string): Promise<Command
   const known = new Set(existing.value.map((e) => e.id));
   const { entries, lossy } = migrateMemoryEntries(legacy);
   const added = entries.filter((e) => !known.has(e.id));
+  const summary = `${added.length} of ${legacy.length} legacy entr${legacy.length === 1 ? 'y' : 'ies'}`;
+  if (dryRun) return previewMigration(ctx, engineeringMemoryPath(root), summary, added, lossy);
   const written = await writeEngineeringMemory(root, [...existing.value, ...added]);
   if (!written.ok) return fail(ctx, written.error.message);
-  ctx.stdout(`migrated ${added.length} of ${legacy.length} legacy entr${legacy.length === 1 ? 'y' : 'ies'}; the original is kept\n`);
+  ctx.stdout(`migrated ${summary}; the original is kept\n`);
+  for (const line of lossy) ctx.stdout(`  lossy: ${line}\n`);
+  return { exitCode: 0 };
+}
+
+/** Preview only: names the destination and every lossy field, and touches no file. */
+function previewMigration(
+  ctx: CommandContext,
+  destination: string,
+  summary: string,
+  added: readonly EngineeringMemoryEntry[],
+  lossy: readonly string[],
+): CommandResult {
+  ctx.stdout(`dry run: would migrate ${summary} to ${destination}; no files were written\n`);
+  for (const e of added) ctx.stdout(`  + ${e.id}  level=${e.level} scope=${e.scope}/${e.scopeId}\n`);
   for (const line of lossy) ctx.stdout(`  lossy: ${line}\n`);
   return { exitCode: 0 };
 }
@@ -183,7 +200,7 @@ export const learningCommand: Command = {
       case 'status':
         return status(ctx, root);
       case 'migrate-memory':
-        return migrateMemory(ctx, root);
+        return migrateMemory(ctx, root, ctx.argv.includes('--dry-run'));
       case 'graduate':
         return graduate(ctx, root);
       default:

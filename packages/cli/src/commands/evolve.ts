@@ -60,9 +60,9 @@ export const evolveCommand: Command = {
     // Distill lessons from real persisted experiences.
     const distilled = distiller.distillFromExperiences(experiences);
 
-    // Persist distilled lessons to memory store.
+    // Persist distilled lessons to memory store. A dry run previews them and writes nothing.
     for (const mem of distilled) store.put(mem);
-    await store.saveToDisk(ctx.cwd);
+    if (!isDryRun) await store.saveToDisk(ctx.cwd);
 
     // Generate hypotheses from distilled memories.
     const hypotheses = engine.generateFromMemories(distilled);

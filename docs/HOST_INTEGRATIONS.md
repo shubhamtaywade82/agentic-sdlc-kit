@@ -279,7 +279,8 @@ repository, under `<parent>/<repo>-<hash>/`. The parent is chosen in this order:
 A missing config file changes nothing. A relative `KIT_STATE_DIR`, or an invalid
 config file, fails every state write closed; `kit doctor` reports it as `FAIL`.
 `kit doctor` prints the resolved root and its source (`env`, `global-config` or
-`default`). `project.yml`, specs and plans are not relocated (they are
+`default`). `kit state-root --json` prints `{ projectRoot, stateRoot, projectId,
+source }` for hosts and the Mods pane to read instead of re-deriving the location. `project.yml`, specs and plans are not relocated (they are
 project-rooted evidence). Mode 1 (`kit feature <id> run`) still requires committed
 spec, plan and profile.
 

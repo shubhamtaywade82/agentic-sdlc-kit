@@ -49,12 +49,18 @@ export function kitStateRoot(projectRoot: string, env: NodeJS.ProcessEnv = proce
   return resolveStateRoot(projectRoot, env).root;
 }
 
+/** `<name>-<hash8>` for a repository root. It names a relocated state directory, and it is the project id
+ *  that hosts receive from `kit state-root`, so neither side derives it separately. */
+export function projectKey(projectRoot: string): string {
+  const root = path.resolve(projectRoot);
+  const hash = createHash('sha256').update(root).digest('hex').slice(0, 8);
+  return `${path.basename(root)}-${hash}`;
+}
+
 /** Fail closed on a relative parent: resolving it against cwd would scatter state. */
 function relocated(parent: string, projectRoot: string, label: string): string {
   if (!path.isAbsolute(parent)) {
     throw new Error(`${label} must be an absolute path (got '${parent}')`);
   }
-  const root = path.resolve(projectRoot);
-  const hash = createHash('sha256').update(root).digest('hex').slice(0, 8);
-  return path.join(parent, `${path.basename(root)}-${hash}`);
+  return path.join(parent, projectKey(projectRoot));
 }

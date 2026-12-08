@@ -73,3 +73,6 @@ export * from './improvement/index.js';
 
 // Provider-neutral Code Intelligence contract (rails-flow-explorer and future analyzers):
 export * from './code-intelligence/index.js';
+
+// P2.2 global configuration surface ($XDG_CONFIG_HOME/agentic-sdlc-kit/config.yml):
+export * from './config/index.js';

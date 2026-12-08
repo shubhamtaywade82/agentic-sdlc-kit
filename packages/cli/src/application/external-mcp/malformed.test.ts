@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Client } from '@modelcontextprotocol/client';
-import { callExternalTool, EXECUTION_LOG_PATH, SERVER_CONFIG_PATH } from './index.js';
+import { callExternalTool, executionLogPath, SERVER_CONFIG_PATH } from './index.js';
 import type * as ClientManager from './client-manager.js';
 
 const seam = vi.hoisted(() => ({ client: undefined as unknown as Client }));
@@ -69,7 +69,7 @@ afterEach(async () => {
 const READ = { serverId: 'mem', tool: 'read_note', args: { path: 'a.md' } };
 
 async function records(): Promise<Array<Record<string, unknown>>> {
-  const text = await fs.readFile(path.join(root, EXECUTION_LOG_PATH), 'utf8').catch(() => '');
+  const text = await fs.readFile(executionLogPath(root), 'utf8').catch(() => '');
   return text.trim() === ''
     ? []
     : text

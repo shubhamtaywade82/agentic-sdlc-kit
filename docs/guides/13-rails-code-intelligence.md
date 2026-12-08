@@ -40,6 +40,11 @@ kit rails setup                       # adds a codeIntelligence section; never o
 kit rails doctor                      # checks every link, ending with a real rfe_health call
 ```
 
+`rfe_health` also checks the RFE contract version. The kit is tested against RFE schema `1.0`, and any other
+answer fails the doctor. To run the cross-repo acceptance check against a real `rfe-mcp` (Rails Flow Explorer on Node 24,
+on `PATH`), run `KIT_RFE_ACCEPTANCE=1 pnpm --filter @agentic-sdlc-kit/cli exec vitest run src/commands/rails-acceptance.test.ts`. Without the variable
+the test is skipped.
+
 `kit rails setup` writes:
 
 ```yaml

@@ -16,7 +16,7 @@ export {
   SERVER_CONFIG_PATH,
   type ServerConfigResult,
 } from './server-config.js';
-export { appendExecution, EXECUTION_LOG_PATH } from './execution-recorder.js';
+export { appendExecution, executionLogPath } from './execution-recorder.js';
 export { formatServerList } from './listing.js';
 export {
   loadEffectiveServerConfig,

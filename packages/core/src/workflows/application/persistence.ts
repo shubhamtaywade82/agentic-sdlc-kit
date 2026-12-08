@@ -18,6 +18,7 @@ import {
   type ApplicationPersistence,
   type ApplicationChangeLogEntry,
 } from '@agentic-sdlc-kit/contracts';
+import { kitStateRoot } from '../state-root.js';
 
 const STATE_FILE = 'state/application-workflow.json';
 
@@ -26,13 +27,13 @@ export async function saveApplicationWorkflow(
   persistence: ApplicationPersistence,
   newEntry: ApplicationChangeLogEntry,
 ): Promise<Result<string>> {
-  const target = path.resolve(projectRoot, '.ai-kit', STATE_FILE);
-  const base = path.resolve(projectRoot, '.ai-kit');
+  const base = kitStateRoot(projectRoot);
+  const target = path.resolve(base, STATE_FILE);
   const rel = path.relative(base, target);
   if (rel.startsWith('..') || path.isAbsolute(rel)) {
     return {
       ok: false,
-      error: Errors.artifactWriteDenied('application workflow path escapes .ai-kit/', {
+      error: Errors.artifactWriteDenied('application workflow path escapes the state root', {
         target,
       }),
     };
@@ -61,7 +62,7 @@ export async function saveApplicationWorkflow(
 export async function loadApplicationWorkflow(
   projectRoot: string,
 ): Promise<Result<ApplicationPersistence>> {
-  const target = path.resolve(projectRoot, '.ai-kit', STATE_FILE);
+  const target = path.resolve(kitStateRoot(projectRoot), STATE_FILE);
   try {
     const content = await fs.readFile(target, 'utf8');
     const data = JSON.parse(content) as ApplicationPersistence;

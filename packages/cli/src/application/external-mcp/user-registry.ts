@@ -8,6 +8,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { ExternalMcpConfig } from '@agentic-sdlc-kit/contracts';
+import { kitUserConfigDir } from '@agentic-sdlc-kit/core';
 import { loadConfigFile, parseExternalConfig, type ServerConfigResult } from './server-config.js';
 
 export interface RegistryLocation {
@@ -19,10 +20,8 @@ export const USER_REGISTRY_LABEL = 'user MCP registry';
 
 /** $XDG_CONFIG_HOME/agentic-sdlc-kit/mcp/servers.json, or the same under ~/.config. */
 export function userRegistryPath(location: RegistryLocation = {}): string {
-  const env = location.env ?? process.env;
-  const xdg = env.XDG_CONFIG_HOME?.trim();
-  const base = xdg ? xdg : path.join(location.home ?? os.homedir(), '.config');
-  return path.join(base, 'agentic-sdlc-kit', 'mcp', 'servers.json');
+  const dir = kitUserConfigDir(location.env ?? process.env, location.home ?? os.homedir());
+  return path.join(dir, 'mcp', 'servers.json');
 }
 
 export function loadUserRegistry(location: RegistryLocation = {}): Promise<ServerConfigResult> {

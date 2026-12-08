@@ -31,8 +31,12 @@ import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { kitStateRoot } from '@agentic-sdlc-kit/core';
 
-export const LEDGER_LOCK_PATH = path.join('.ai-kit', 'state', 'external-mcp', 'spend.lock');
+/** Under the kit's state root, beside the execution log it guards. */
+export function ledgerLockPath(projectRoot: string): string {
+  return path.join(kitStateRoot(projectRoot), 'state', 'external-mcp', 'spend.lock');
+}
 export const LEDGER_WAIT_MS = 5_000;
 const POLL_MS = 25;
 const STALE_MS = 30_000;
@@ -221,7 +225,7 @@ export async function withLedgerLock<T>(
   work: () => Promise<T>,
   waitMs: number,
 ): Promise<T> {
-  const dir = path.join(projectRoot, LEDGER_LOCK_PATH);
+  const dir = ledgerLockPath(projectRoot);
   await fs.mkdir(path.dirname(dir), { recursive: true });
   const nonce = await acquire(dir, waitMs);
   try {

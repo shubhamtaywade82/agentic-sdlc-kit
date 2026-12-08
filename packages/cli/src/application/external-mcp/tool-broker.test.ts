@@ -7,8 +7,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { callExternalTool, EXECUTION_LOG_PATH, SERVER_CONFIG_PATH } from './index.js';
-import { LEDGER_LOCK_PATH } from './ledger-lock.js';
+import { kitStateRoot } from '@agentic-sdlc-kit/core';
+import { callExternalTool, executionLogPath, SERVER_CONFIG_PATH } from './index.js';
+import { ledgerLockPath } from './ledger-lock.js';
 import { digestOf } from './canonical.js';
 
 const FAKE_SERVER = fileURLToPath(new URL('./testing/fake-server.mjs', import.meta.url));
@@ -57,7 +58,7 @@ async function registry(servers: unknown[] = [fake]): Promise<void> {
 }
 
 async function records(): Promise<Array<Record<string, unknown>>> {
-  const text = await fs.readFile(path.join(root, EXECUTION_LOG_PATH), 'utf8').catch(() => '');
+  const text = await fs.readFile(executionLogPath(root), 'utf8').catch(() => '');
   return text.trim() === ''
     ? []
     : text
@@ -195,7 +196,7 @@ describe('callExternalTool: approvals', () => {
 
   it('refuses a call while another holder keeps the ledger lock, rather than spending without the check', async () => {
     await registry();
-    await fs.mkdir(path.join(root, LEDGER_LOCK_PATH), { recursive: true });
+    await fs.mkdir(ledgerLockPath(root), { recursive: true });
     const result = await callExternalTool(
       root,
       note('write_note', WRITE, { approval: approvalFor('write_note', WRITE) }),
@@ -209,7 +210,7 @@ describe('callExternalTool: approvals', () => {
 
   it('reclaims a ledger lock left behind by a dead holder', async () => {
     await registry();
-    const dir = path.join(root, LEDGER_LOCK_PATH);
+    const dir = ledgerLockPath(root);
     await fs.mkdir(dir, { recursive: true });
     const old = new Date(Date.now() - 60 * 60 * 1000);
     await fs.utimes(dir, old, old);
@@ -278,7 +279,8 @@ describe('callExternalTool: the calls that are refused before any server is cont
 
   it('refuses the call, and does not contact the server, when the start record cannot be written', async () => {
     await registry();
-    await fs.writeFile(path.join(root, '.ai-kit', 'state'), 'not a directory');
+    await fs.mkdir(kitStateRoot(root), { recursive: true });
+    await fs.writeFile(path.join(kitStateRoot(root), 'state'), 'not a directory');
     const result = await callExternalTool(root, note('read_note', { path: 'a' }));
     expect(result).toMatchObject({ status: 'denied', reason: 'record_failed', recorded: false });
     expect(result.value).toBeUndefined();
@@ -286,7 +288,8 @@ describe('callExternalTool: the calls that are refused before any server is cont
 
   it('keeps the intended outcome when a refusal cannot be recorded, so the cause is not lost', async () => {
     await registry();
-    await fs.writeFile(path.join(root, '.ai-kit', 'state'), 'not a directory');
+    await fs.mkdir(kitStateRoot(root), { recursive: true });
+    await fs.writeFile(path.join(kitStateRoot(root), 'state'), 'not a directory');
     const result = await callExternalTool(root, note('unlisted', {}));
     expect(result).toMatchObject({
       status: 'denied',
@@ -298,7 +301,7 @@ describe('callExternalTool: the calls that are refused before any server is cont
 
   it('refuses a state-changing call when the spend ledger cannot be read, so approvals cannot be checked', async () => {
     await registry();
-    await fs.mkdir(path.join(root, EXECUTION_LOG_PATH), { recursive: true });
+    await fs.mkdir(executionLogPath(root), { recursive: true });
     const result = await callExternalTool(
       root,
       note('write_note', WRITE, { approval: approvalFor('write_note', WRITE) }),

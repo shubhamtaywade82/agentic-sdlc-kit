@@ -9,6 +9,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { MemoryEntry, MemoryType } from '@agentic-sdlc-kit/contracts';
+import { kitStateRoot } from '../workflows/state-root.js';
 
 const MEMORY_FILE = 'state/memory.json';
 
@@ -79,7 +80,7 @@ export class MemoryStore {
    * Writes atomically (tmp file + rename).
    */
   async saveToDisk(projectRoot: string): Promise<void> {
-    const target = path.resolve(projectRoot, '.ai-kit', MEMORY_FILE);
+    const target = path.resolve(kitStateRoot(projectRoot), MEMORY_FILE);
     await fs.mkdir(path.dirname(target), { recursive: true });
     const data = {
       schemaVersion: 1,
@@ -96,7 +97,7 @@ export class MemoryStore {
    * Returns the number of entries loaded.
    */
   async loadFromDisk(projectRoot: string): Promise<number> {
-    const target = path.resolve(projectRoot, '.ai-kit', MEMORY_FILE);
+    const target = path.resolve(kitStateRoot(projectRoot), MEMORY_FILE);
     try {
       const raw = await fs.readFile(target, 'utf8');
       const data = JSON.parse(raw) as { entries: MemoryEntry[] };

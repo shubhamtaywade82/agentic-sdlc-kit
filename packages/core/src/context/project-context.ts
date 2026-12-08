@@ -15,7 +15,7 @@ import type { ProjectProfile } from '@agentic-sdlc-kit/contracts';
 import { evaluateConstitution } from '../constitution/evaluate.js';
 import type { AdapterRegistry } from '../constitution/adapters.js';
 import { loadPatterns } from '../constitution/pattern-loader.js';
-import { readLastVerify } from '../constitution/last-verify.js';
+import { lastVerifyPath, readLastVerify } from '../constitution/last-verify.js';
 import { loadRules } from '../constitution/rule-loader.js';
 import { resolveRules } from '../constitution/rule-resolver.js';
 import { listDecisionRecords } from '../onboard/decisions.js';
@@ -54,7 +54,7 @@ async function verificationSummary(
   const last = await readLastVerify(projectRoot);
   if (!last.ok) return last;
   if (last.value === null) return ok(null);
-  const file = path.join(projectRoot, '.ai-kit', 'state', 'last-verify.json');
+  const file = lastVerifyPath(projectRoot);
   const stat = await fs.stat(file).catch(() => null);
   return ok({
     runId: last.value.runId,

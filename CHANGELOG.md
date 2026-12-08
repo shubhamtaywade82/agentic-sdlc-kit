@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.19.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.18.0...v1.19.0) (2026-12-08)
+
+
+### Features
+
+* **code-intelligence:** enhance feature impact collection by tracking working-tree changes ([b7782c9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b7782c9106e645dc5fc814b83f1c3858c13c3b9a))
+* **code-intelligence:** improve feature impact analysis with committed file tracking ([75ea90c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/75ea90c1ad36bea76ee84ed1fb00bbb79ea471e7))
+* **hosts:** bundle runtime plugins in CLI and expand multi-host setup ([add57cd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/add57cdd10b295e72d1cbf35549b40eed902816c))
+* **kit:** global state root, narrowed attach, state-root command, RFE contract pin ([#201](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/201)) ([025b836](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/025b83626ccec0221c0e7da4017a638130b34306))
+
+
+### Bug Fixes
+
+* **marketplace:** declare the audit-visualizer capabilities and list it ([5da957c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5da957c338d914e2da6c57a1d9a95fdeec734722))
+
 ## [1.18.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.17.0...v1.18.0) (2026-12-07)
 
 

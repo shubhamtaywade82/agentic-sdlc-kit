@@ -1,7 +1,7 @@
 # Shared Memory Platform — implementation ledger
 
 **Baseline commit:** `77db5617d89bf6b1748738be92661166a5c77812` (branch `ccr-2f2daef6-ydd4g8`, identical to `main`)
-**Current milestone:** M0 — architecture freeze (SMP-001–005). **Gate not met.** DR-1 to DR-5 were approved on 2026-12-08 and recorded in ADR-0031. Still open for M0: the SMP-004 driver spike, the SMP-005 disposition, D3 and D4. D1 and D2 are fixed and pushed (`b2fa410`, `f74dd7e`).
+**Current milestone:** M0 — architecture freeze (SMP-001–005). **Gate not met.** DR-1 to DR-5 were approved on 2026-12-08 and recorded in ADR-0031. Still open for M0: the SMP-004 driver spike, completion of SMP-005 (publication and disposition done), D3 and D4. D1 and D2 are fixed and pushed (`b2fa410`, `f74dd7e`).
 **Last updated:** 2026-12-08
 
 `tasks.json` is the bundle's original and is unchanged. This ledger is the authoritative status record.
@@ -14,7 +14,7 @@
 | SMP-002           | done        | Parity inventory from fetched upstream `claude-mem` 17.2.6. 45 rows; 52 of 75 SMP tasks linked. Validated: unique IDs, every task reference resolves                                                                                                                                                                                            | `parity-matrix.json`                            |
 | SMP-003           | done        | ADR-0031 accepted; ADR-0025 accepted and amended (items 3, 5). ADR-0026, ADR-0029 and ADR-0030 accepted by the maintainer on 2026-12-08. ADR-0027 unchanged                                                                                                                                                                                     | `SMP-003-adr-reconciliation.md`, ADR-0031       |
 | SMP-004           | partial     | Boundary, imports, Node floor and vector port decided in ADR-0031. Driver spike on Linux only: `better-sqlite3` 13.2.0 and `node:sqlite` both pass FTS5 on Node 22 and 24. `better-sqlite3` is the candidate, not pinned. Open: macOS and Windows runs, dependency approval, build target matrix, checker change (lands with `packages/memory`) | `SMP-004-driver-spike.md`, ADR-0031 §4, §5, §10 |
-| SMP-005           | blocked     | Depends on SMP-004. Prototype disposition inputs gathered (audit §8): source is in the upload zip; repo checkout is README only                                                                                                                                                                                                                 | audit §8                                        |
+| SMP-005           | partial     | Standalone repo published: `ccr-2f2daef6-ydd4g8` at `eea98c5`, CI green on Node 22.16 and 24. Disposition written. Completion waits on SMP-004 and the mechanism decision (A or B)                                                                                                                                                              | `SMP-005-prototype-disposition.md`              |
 | SMP-006 – SMP-075 | not-started | Not begun. M1 must not start until M0 gate passes                                                                                                                                                                                                                                                                                               | —                                               |
 
 ## Milestone gate M0
@@ -104,7 +104,8 @@ Open risks exposed by D1 and D2:
 - **Done:** `b2fa410`, `f74dd7e` and `21d1f7b` pushed to `ccr-2f2daef6-ydd4g8` on your approval.
 - **Done and pushed:** `b2fa410`, `f74dd7e`, `21d1f7b`, `80f21e3` (ADR-0031, ADR-0025 amendment, SMP-003 record).
 - **Changed in this step (local, not pushed):** ADR-0026, ADR-0029 and ADR-0030 status set to Accepted by your decision. `AGENTS.md` §1 Node floor set to `>= 22`, matching `package.json`. SMP-003 record updated. SMP-004 driver spike added (`SMP-004-driver-spike.md`, `spike/fts5-driver-bench.mjs`).
+- **Standalone repository (SMP-005):** published to `shubhamtaywade82/agent-memory-kit` on `ccr-2f2daef6-ydd4g8` at `eea98c50aa48600cbdfeeec3949889f322b35390`. Three commits on top of `ff997b3`, non-force, on your approval. CI on the published head passed on Node 22.16 and 24. Disposition in `SMP-005-prototype-disposition.md`. This ledger change is local and not pushed.
 - **Next:** SMP-004 on macOS and Windows. The CI job is `.github/workflows/driver-spike.yml`: manual dispatch only, Ubuntu, macOS and Windows, Node 22 and 24. It is committed locally and not yet pushed or dispatched. Then ask for dependency approval to pin the driver. This container runs Linux only.
-- **Then:** the `packages/memory` package and its checker entry, once the driver is approved. SMP-005 disposition. D3 (DR-3). D4 (DR-4, with the `schemaVersion` 2 migration). Then M0 gate close.
-- **Pending your approval:** pushing this step's commits, and dispatching `driver-spike.yml`. AGENTS.md §4 requires explicit approval for any push. No PR, merge or release.
+- **Then:** the `packages/memory` package and its checker entry, once the driver is approved. SMP-005 completion (after SMP-004 and the mechanism decision). D3 (DR-3). D4 (DR-4, with the `schemaVersion` 2 migration). Then M0 gate close.
+- **Pending your approval:** pushing this repository's local commits (`365c387`, the workflow comment fix, and the SMP-005 record), and dispatching `driver-spike.yml`. AGENTS.md §4 requires explicit approval for any push. No PR, merge or release.
 - **Still open, not approved:** DR-6 to DR-10. D6 (DR-10) is a product decision.

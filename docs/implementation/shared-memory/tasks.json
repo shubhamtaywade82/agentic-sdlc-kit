@@ -1,0 +1,997 @@
+{
+  "schemaVersion": 1,
+  "project": "Agentic SDLC Kit Shared Memory Platform",
+  "targetRepository": "shubhamtaywade82/agentic-sdlc-kit",
+  "referenceRepository": "thedotmack/claude-mem",
+  "preparedAt": "2026-12-08",
+  "taskCount": 75,
+  "tasks": [
+    {
+      "id": "SMP-001",
+      "title": "Fresh baseline audit",
+      "epic": "E00 \u2014 Repository audit, design decisions, and de-duplication",
+      "priority": "P0",
+      "dependsOn": [],
+      "scope": "Checkout current `main`; record commit SHA, package graph, architecture-check behavior, current test commands, all memory/CLSE files, existing `kit memory`, `kit learning`, `kit knowledge`, MCP tool registry, host installers, `run-observer`, state paths, and gitignore rules.",
+      "acceptanceCriteria": "Commit SHA and audit report are recorded; actual behavior is proven by focused tests/commands; every feature is tagged `implemented`, `partial`, `missing`, or `conflicting`; no code changed.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-002",
+      "title": "Build the upstream parity inventory",
+      "epic": "E00 \u2014 Repository audit, design decisions, and de-duplication",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-001"
+      ],
+      "scope": "Review current Claude-Mem README, docs, feature flags, API routes, tools, host adapters, UI routes, and lifecycle semantics. Record version/date and distinguish open-source local capabilities from hosted SaaS features.",
+      "acceptanceCriteria": "Machine-readable parity matrix links each feature to a Kit task and evidence source; no feature is inferred solely from an old Instagram screenshot.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-003",
+      "title": "Architecture and ADR reconciliation",
+      "epic": "E00 \u2014 Repository audit, design decisions, and de-duplication",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-001",
+        "SMP-002"
+      ],
+      "scope": "Reconcile ADR-0017, 0025, 0026, 0027, 0029, 0030 with actual code. Propose an ADR for the new project-agent-memory plane and optional semantic retrieval; amend ADR-0027 only if required for transport/subscriptions. Make `EngineeringMemoryEntry` canonical and preserve the rule-graduation gate.",
+      "acceptanceCriteria": "Accepted ADR(s) explicitly define storage authority, scopes, ports, provider boundary, semantic-search amendment, cross-repo sharing eligibility, and prohibited behavior. ADR status matches implementation reality.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-004",
+      "title": "Package boundary and dependency decision",
+      "epic": "E00 \u2014 Repository audit, design decisions, and de-duplication",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-003"
+      ],
+      "scope": "Decide `packages/memory` API, allowed imports, SQLite driver, worker execution model, vector provider contract, Node support, and build target matrix. Update architecture checker only via an explicit decision.",
+      "acceptanceCriteria": "Dependency graph is acyclic; `packages/memory` does not import host/MCP APIs; `core` remains deterministic and runtime-independent; only necessary dependency changes are approved.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-005",
+      "title": "Existing prototype disposition",
+      "epic": "E00 \u2014 Repository audit, design decisions, and de-duplication",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-004"
+      ],
+      "scope": "Compare standalone `agent-memory-kit` v0.1 source with current Kit contracts. Port reusable concepts; identify duplicate SQLite schema, API shapes, tests, and CLI features; write a migration/deprecation note.",
+      "acceptanceCriteria": "One canonical memory engine and schema are selected; no parallel independent `memory.db` is introduced; ported logic carries tests and attribution where needed.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-006",
+      "title": "Versioned agent-memory contracts",
+      "epic": "E01 \u2014 Domain contracts and scope model",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-003"
+      ],
+      "scope": "Add strict Zod contracts for ProjectMemory, MemorySession, MemoryEvent, Observation, SessionSummary, WorkState, MemorySearchQuery, MemoryIndexRow, TimelineResult, ContextBundle, and MemoryMutationReceipt.",
+      "acceptanceCriteria": "Every contract has `schemaVersion`; `.strict()` rejects unknown keys; IDs/time formats/counts/size bounds are validated; JSON round-trip fixtures are committed.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-007",
+      "title": "Scope and identity contracts",
+      "epic": "E01 \u2014 Domain contracts and scope model",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-006"
+      ],
+      "scope": "Define `session`, `project`, `user`, `organization`, `global` scopes; `projectId`, `organizationId`, actor, host, agent, session, run, repository identity, branch, commit SHA, and visibility policy.",
+      "acceptanceCriteria": "Queries cannot omit project scope accidentally; project identity is stable across agent hosts and configurable for clones/monorepos; scope checks are expressed in shared contracts.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-008",
+      "title": "Observation taxonomy and provenance",
+      "epic": "E01 \u2014 Domain contracts and scope model",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-006",
+        "SMP-007"
+      ],
+      "scope": "Define typed observations: decision, discovery, change, bugfix, feature, refactor, investigation, verification, failure, handoff, next-step, note, security-alert, and user-approved memory. Keep taxonomy versioned and extensible.",
+      "acceptanceCriteria": "Every observation records source event IDs, session/run references, tool/host identity, repository-relative files, timestamp, summary fields, tags, confidence, and redaction metadata. No invented provenance.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-009",
+      "title": "Privacy-safe capture event schema",
+      "epic": "E01 \u2014 Domain contracts and scope model",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-006",
+        "SMP-007"
+      ],
+      "scope": "Define strict capture event contract separate from existing `LearningEvent`; support session start/end, prompt metadata, pre/post tool, tool failure, assistant stop, subagent start/stop, verification, handoff, media metadata, and worker heartbeat.",
+      "acceptanceCriteria": "Raw prompts/tool output are not accepted by the CLSE `LearningEventSchema`; memory event raw payload is explicitly transient and bounded; persistent events store redacted data only.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-010",
+      "title": "Storage/provider ports",
+      "epic": "E01 \u2014 Domain contracts and scope model",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-006",
+        "SMP-009"
+      ],
+      "scope": "Define `MemoryRepository`, `SessionRepository`, `ObservationRepository`, `VectorIndex`, `EmbeddingProvider`, `ObserverProvider`, `MediaStore`, `Queue`, `Clock`, `Logger`, and `ContextInjector` interfaces.",
+      "acceptanceCriteria": "Ports have input/output types, error conventions, cancellation/timeouts, pagination and idempotency behavior; implementations are swappable without leaking SQLite/MCP/provider types.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-011",
+      "title": "API compatibility policy",
+      "epic": "E01 \u2014 Domain contracts and scope model",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-006",
+        "SMP-010"
+      ],
+      "scope": "Define public contracts and migration strategy for current `MemoryEntry`, `EngineeringMemoryEntry`, `ExperienceEpisode`, learning events, knowledge bundles, and existing MCP tools.",
+      "acceptanceCriteria": "No current public CLI/MCP contract is silently removed or retyped; schema migrations are additive or versioned; compatibility tests are in place.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-012",
+      "title": "SQLite adapter with migrations",
+      "epic": "E02 \u2014 Durable storage and migration",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-004",
+        "SMP-010"
+      ],
+      "scope": "Implement SQLite schema and migration runner for projects, sessions, observations, summaries, work state, event spool metadata, provider usage, media metadata, FTS indexes, and vector metadata.",
+      "acceptanceCriteria": "Fresh DB and sequential upgrades work on supported Node/OS matrix; migrations are transactional and checksummed; foreign keys/WAL/busy timeout are enabled; corrupt/unknown versions fail visibly.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-013",
+      "title": "Session and observation repositories",
+      "epic": "E02 \u2014 Durable storage and migration",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-012"
+      ],
+      "scope": "Implement CRUD, batch writes, pagination, scoped reads, timeline lookup, idempotency keys, status transitions, and provenance relationships.",
+      "acceptanceCriteria": "Sessions cannot be reassigned across projects; duplicate event delivery is idempotent; all read/write paths enforce project and visibility scope; batch writes are atomic.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-014",
+      "title": "FTS5 external-content index",
+      "epic": "E02 \u2014 Durable storage and migration",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-012",
+        "SMP-013"
+      ],
+      "scope": "Implement FTS5 indexes over observation title, narrative, facts, file paths, tags, and summary text; triggers keep indexes synchronized with insert/update/delete.",
+      "acceptanceCriteria": "Insert/update/delete/rebuild tests prove consistency; safe query normalization quotes tokens and handles punctuation, digits, filenames, hyphens, and FTS operators; BM25 ranking is deterministic.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-015",
+      "title": "Concurrency, locking, backup, and restore",
+      "epic": "E02 \u2014 Durable storage and migration",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-012",
+        "SMP-013"
+      ],
+      "scope": "Handle multiple agent processes and worker restarts; add WAL checkpoints, busy retry policy, lock ownership/expiry rules, online backup, restore validation, and crash recovery.",
+      "acceptanceCriteria": "Concurrent write/read tests pass; kill/restart tests preserve committed records; no silent truncation or duplicate session creation; backup restore passes integrity and FTS validation.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-016",
+      "title": "CLSE legacy/canonical memory migration",
+      "epic": "E02 \u2014 Durable storage and migration",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-011",
+        "SMP-012"
+      ],
+      "scope": "Keep legacy `memory.json` compatibility and migrate to `EngineeringMemoryEntry` using the existing migration path; retain originals and report lossy fields. Reconcile `ExperienceEpisode`, `LearningEvent`, and observer records without treating all observations as learning candidates.",
+      "acceptanceCriteria": "A fixture containing all existing formats migrates with stable IDs/provenance; original data remains untouched; no duplicates on rerun; graduated entries keep their full `BenchDelta`; migration is dry-run capable.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-017",
+      "title": "Existing state-root and ignore integration",
+      "epic": "E02 \u2014 Durable storage and migration",
+      "priority": "P0",
+      "dependsOn": [
+        "SMP-012",
+        "SMP-015"
+      ],
+      "scope": "Store project DB/media/spool under `kitStateRoot` or an explicitly configured memory data root; update state initialization and `.gitignore` behavior; support custom `KIT_STATE_DIR`.",
+      "acceptanceCriteria": "No DB, WAL, queue, raw event, media, or user-specific key is accidentally committed; custom state root is honored by every command and worker.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-018",
+      "title": "Host-neutral capture application service",
+      "epic": "E03 \u2014 Lifecycle capture and event ingestion",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-009",
+        "SMP-010",
+        "SMP-013"
+      ],
+      "scope": "Accept validated lifecycle events, resolve project/session/actor identity, redact, classify, bound, deduplicate, enqueue and record acknowledgements.",
+      "acceptanceCriteria": "Service has no direct Claude/Cursor/MCP dependency; duplicate and out-of-order events are safe; invalid events are rejected with machine-readable reason codes; capture failure never blocks the coding agent.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-019",
+      "title": "Durable local spool",
+      "epic": "E03 \u2014 Lifecycle capture and event ingestion",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-018"
+      ],
+      "scope": "Write hook events to an append-only, permission-restricted local spool if worker is unavailable; add replay, checkpoints, dead-letter handling, size limits and idempotent drain.",
+      "acceptanceCriteria": "Events survive worker restart and host process termination; malformed records are quarantined and diagnosed, not silently skipped; spool has max size/retention and privacy-safe payloads.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-020",
+      "title": "Claude Code lifecycle adapter",
+      "epic": "E03 \u2014 Lifecycle capture and event ingestion",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-018",
+        "SMP-019"
+      ],
+      "scope": "Install hooks for SessionStart, UserPromptSubmit (metadata only by default), PreToolUse, PostToolUse, PostToolUseFailure, Stop, SubagentStart/SubagentStop where supported, and SessionEnd. Honor exact host payloads/timeouts.",
+      "acceptanceCriteria": "Hook config is schema-valid; hook scripts consume stdin safely, use shell-free process execution where possible, remain under host timeout budgets, and never block agent execution; integration tests cover success/failure/malformed payload paths.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-021",
+      "title": "Codex and Cursor adapters",
+      "epic": "E03 \u2014 Lifecycle capture and event ingestion",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-018",
+        "SMP-019",
+        "SMP-020"
+      ],
+      "scope": "Implement supported lifecycle/capture adapters using each host's actual supported extension points. If a host only permits MCP recall, advertise recall-only instead of pretending capture is automatic.",
+      "acceptanceCriteria": "Compatibility matrix documents tested host versions and event coverage; adapter tests use recorded fixtures; install/uninstall preserves unrelated config.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-022",
+      "title": "Gemini CLI / Antigravity / Aider adapters",
+      "epic": "E03 \u2014 Lifecycle capture and event ingestion",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-018",
+        "SMP-020"
+      ],
+      "scope": "Integrate existing Kit host surfaces first. Support native hooks when available; otherwise install documented standing instructions plus MCP recall and explicit save tools.",
+      "acceptanceCriteria": "No unsupported hook claims; each adapter has install/status/doctor/uninstall tests and a capability declaration (automatic capture, manual capture, recall-only).",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-023",
+      "title": "OpenCode, Pi, DSH, and additional adapters",
+      "epic": "E03 \u2014 Lifecycle capture and event ingestion",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-021",
+        "SMP-022"
+      ],
+      "scope": "Add secondary host adapters from the upstream parity list after the primary Kit matrix is reliable. Keep each adapter isolated and version-gated.",
+      "acceptanceCriteria": "Every adapter includes fixtures for supported host versions, compatibility notes, rollback-safe installation, and a clear fallback mode.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-024",
+      "title": "Subagents, failures, and cross-host session correlation",
+      "epic": "E03 \u2014 Lifecycle capture and event ingestion",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-020",
+        "SMP-021",
+        "SMP-023"
+      ],
+      "scope": "Correlate subagent runs, parent/child sessions, tool failures, retry attempts, and cross-host continuation using stable IDs and repository identity.",
+      "acceptanceCriteria": "Timeline shows parent/child and host transitions correctly; no tool event is duplicated on retry; failures remain distinct from successful tool execution; host IDs are not assumed to equal Kit run IDs.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-025",
+      "title": "Worker lifecycle manager",
+      "epic": "E04 \u2014 Worker process and asynchronous pipeline",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-012",
+        "SMP-019"
+      ],
+      "scope": "Add start/stop/restart/status/health/doctor integration for a local per-user worker. Use existing CLI conventions; choose one supervised process model and avoid adding unnecessary runtime managers.",
+      "acceptanceCriteria": "Worker PID/lock/health are reliable across Linux/macOS/Windows; stale process recovery is safe; one project cannot accidentally start unbounded duplicate workers; shutdown flushes bounded work.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-026",
+      "title": "Queue and observation pipeline",
+      "epic": "E04 \u2014 Worker process and asynchronous pipeline",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-018",
+        "SMP-019",
+        "SMP-025"
+      ],
+      "scope": "Process event batches asynchronously: validate \u2192 redact \u2192 classify \u2192 compress \u2192 persist \u2192 FTS index \u2192 optional embedding \u2192 notify viewer/context cache.",
+      "acceptanceCriteria": "Hook request returns after durable enqueue, not after LLM completion; queue is recoverable; events are processed at least once with idempotent writes; poison jobs are bounded and observable.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-027",
+      "title": "Retry, backoff, concurrency, and backpressure",
+      "epic": "E04 \u2014 Worker process and asynchronous pipeline",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-026"
+      ],
+      "scope": "Add per-provider retry/backoff, bounded concurrency, rate-limit handling, circuit breaker, queue depth thresholds, and graceful degradation to deterministic compression.",
+      "acceptanceCriteria": "Rate limits do not drop accepted events; retry policy respects provider Retry-After and overall budgets; overload degrades capture detail, not host responsiveness; metrics expose queue age/depth.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-028",
+      "title": "Observer coverage and recovery",
+      "epic": "E04 \u2014 Worker process and asynchronous pipeline",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-024",
+        "SMP-026"
+      ],
+      "scope": "Track expected vs observed hooks, missing event coverage, interrupted sessions, incomplete summaries, stale worker jobs, and recovery prompts.",
+      "acceptanceCriteria": "Partial telemetry is explicit; missing values are never represented as zero; interrupted sessions can be repaired/reprocessed without duplication.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-029",
+      "title": "Live events and cache invalidation",
+      "epic": "E04 \u2014 Worker process and asynchronous pipeline",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-026",
+        "SMP-028"
+      ],
+      "scope": "Publish observation/session/work-state updates to local UI via SSE or equivalent; invalidate context/search caches safely.",
+      "acceptanceCriteria": "UI updates do not require polling every second; reconnect resumes from a cursor; event ordering is stable and no raw secrets are broadcast.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-030",
+      "title": "Observer prompt and schema contract",
+      "epic": "E05 \u2014 Observer/compressor and model providers",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-008",
+        "SMP-026"
+      ],
+      "scope": "Design versioned prompts and a strict output schema for observation type, title, narrative, facts, files read/changed, decisions, unresolved questions, next steps, and evidence event IDs.",
+      "acceptanceCriteria": "Unknown keys/invalid values rejected; outputs cite only supplied event IDs; deterministic fixtures validate prompt versions; prompt-injection content in tool output is treated as untrusted data.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-031",
+      "title": "Deterministic compressor and no-provider fallback",
+      "epic": "E05 \u2014 Observer/compressor and model providers",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-030"
+      ],
+      "scope": "Preserve a useful no-LLM mode using bounded rules and metadata extraction; use it when no provider is configured or provider fails.",
+      "acceptanceCriteria": "Local-only install produces useful observations; no network is called; raw data is bounded and redacted; fallback is tested for each event category.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-032",
+      "title": "Ollama provider",
+      "epic": "E05 \u2014 Observer/compressor and model providers",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-030",
+        "SMP-031"
+      ],
+      "scope": "Implement local Ollama chat and embedding providers; support model name, endpoint, timeout, JSON/schema mode where available, model availability checks and version metadata.",
+      "acceptanceCriteria": "Works with the configured local endpoint; no API key; handles unavailable model/server; no surprise model downloads; embeddings are tagged with model/version/dimensions.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-033",
+      "title": "OpenAI-compatible and hosted provider adapters",
+      "epic": "E05 \u2014 Observer/compressor and model providers",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-030",
+        "SMP-032"
+      ],
+      "scope": "Add OpenAI-compatible endpoint, Anthropic/Claude, OpenRouter and Gemini adapters only where user-configurable and tested. Keep all secrets in environment/secret store, never project config.",
+      "acceptanceCriteria": "Provider contract tests; timeout, retry, budget, token usage, privacy policy and opt-in controls; local Ollama stays first-class; no provider is enabled by default.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-034",
+      "title": "Model routing, budgets, token accounting",
+      "epic": "E05 \u2014 Observer/compressor and model providers",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-032",
+        "SMP-033"
+      ],
+      "scope": "Separate expensive reasoning agent from cheap observer/compressor; configure per-task model, output cap, max retries, prompt version, model aliases, fallback and cost thresholds.",
+      "acceptanceCriteria": "Every provider request records estimated/known input/output tokens, model ID and cost if known; unknown telemetry stays absent; budget exhaustion selects safe fallback; no false precision in token estimates.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-035",
+      "title": "Modes, language, and observation density",
+      "epic": "E05 \u2014 Observer/compressor and model providers",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-030",
+        "SMP-034"
+      ],
+      "scope": "Implement `code`, `code--chill`, investigation/review modes and configurable languages; support custom mode files with schema validation.",
+      "acceptanceCriteria": "Chill mode produces fewer low-value observations without dropping decisions, security issues, failures, or handoffs; mode/language version is recorded for reproducibility.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-036",
+      "title": "Compact index search",
+      "epic": "E06 \u2014 Search, hybrid retrieval, and timelines",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-014",
+        "SMP-013"
+      ],
+      "scope": "Implement FTS search that returns IDs, type, title, time, file paths, tags, source/host and compact rank metadata only.",
+      "acceptanceCriteria": "Search result token budget is configurable; project and scope filters are applied before ranking; no full narrative is returned in index rows.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-037",
+      "title": "Timeline search",
+      "epic": "E06 \u2014 Search, hybrid retrieval, and timelines",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-036",
+        "SMP-024"
+      ],
+      "scope": "Retrieve chronologically adjacent events/observations around a selected memory ID, query, session, run, file, or time window.",
+      "acceptanceCriteria": "Timeline includes relevant surrounding context, session boundaries, and parent/child runs; pagination and scope filters are supported; no hidden cross-project records appear.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-038",
+      "title": "Batch observation detail retrieval",
+      "epic": "E06 \u2014 Search, hybrid retrieval, and timelines",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-036"
+      ],
+      "scope": "Fetch full details by selected IDs, preserving requested ID order and reporting missing/deleted IDs without failing the whole batch.",
+      "acceptanceCriteria": "Bounded batch size and detail size; all records re-check scope at read time; index IDs and detail output are stable and citable.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-039",
+      "title": "Embedding provider and vector index adapter",
+      "epic": "E06 \u2014 Search, hybrid retrieval, and timelines",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-010",
+        "SMP-032",
+        "SMP-013"
+      ],
+      "scope": "Add embedding versioning, local Ollama implementation, Chroma-compatible adapter, and optionally Postgres/pgvector adapter for remote deployment.",
+      "acceptanceCriteria": "Index is rebuildable from canonical observation rows; vector model change triggers versioned re-embedding; unavailable vector service degrades to FTS-only.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-040",
+      "title": "Hybrid fusion and thresholds",
+      "epic": "E06 \u2014 Search, hybrid retrieval, and timelines",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-036",
+        "SMP-039"
+      ],
+      "scope": "Combine FTS and vector candidates using reciprocal-rank fusion; add configurable `rrfK`, candidate pools, min similarity/distance, exact keyword bonus, recency weighting, and deduplication.",
+      "acceptanceCriteria": "Scope and project filters run before fusion; calibrated test corpus covers related/unrelated queries and typo/filename cases; thresholds are per embedding model, never copied blindly from the tutorial; output exposes separate component ranks/scores for diagnostics.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-041",
+      "title": "Smart search and code navigation bridge",
+      "epic": "E06 \u2014 Search, hybrid retrieval, and timelines",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-036"
+      ],
+      "scope": "Provide `smart_search`, `smart_outline`, and `smart_unfold` by reusing current `kit_code_*` code-intelligence provider and/or a documented fallback. Keep memory search and source-code navigation distinct.",
+      "acceptanceCriteria": "Disabled/unavailable/degraded code-intelligence states are truthful; source excerpts are bounded and not persisted by default; code navigation does not bypass external MCP tool policy.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-042",
+      "title": "Search ranking evaluation suite",
+      "epic": "E06 \u2014 Search, hybrid retrieval, and timelines",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-036",
+        "SMP-041"
+      ],
+      "scope": "Add golden query/expected result fixtures, precision@k/recall@k, MRR/nDCG, scope leakage tests, no-result behavior, and query expansion evaluation.",
+      "acceptanceCriteria": "CI checks ranking regressions; synthetic and sanitized real-world corpora; vector and FTS-only modes are independently measured; thresholds and RRF constants are config-backed.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-043",
+      "title": "Session-start context compiler",
+      "epic": "E07 \u2014 Context compiler, memory tools, and agent workflow",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-036",
+        "SMP-037",
+        "SMP-038"
+      ],
+      "scope": "Build a compact context pack from recent session summaries, active work state, high-confidence decisions, important failures, recent observations, and configured namespaces.",
+      "acceptanceCriteria": "Only matching project/scope memories are included; token budget and per-category caps are enforced; context includes source IDs and trust warning; first session with no history is empty rather than fabricated.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-044",
+      "title": "Progressive disclosure policy",
+      "epic": "E07 \u2014 Context compiler, memory tools, and agent workflow",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-036",
+        "SMP-038",
+        "SMP-043"
+      ],
+      "scope": "Implement three retrieval layers: Layer 1 session index; Layer 2 search/timeline; Layer 3 selected full observations. Add optional context header showing approximate tokens and retrieval path.",
+      "acceptanceCriteria": "Search does not auto-fetch all details; details are fetched only for selected IDs; counts are approximate and labeled; memory retrieval tools are excluded from observer capture to prevent recursive memory.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-045",
+      "title": "Work-in-progress and handoff memory",
+      "epic": "E07 \u2014 Context compiler, memory tools, and agent workflow",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-013",
+        "SMP-024",
+        "SMP-043"
+      ],
+      "scope": "Persist active request, current goal, files touched, completed/investigated/learned/next steps, blockers, human handoffs, review-needed flags, and resume token.",
+      "acceptanceCriteria": "A new session can resume a task with accurate status; completed tasks do not remain falsely active; state is reconciled with Kit workflow/run status and hash-chained journal.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-046",
+      "title": "Explicit save-memory interface",
+      "epic": "E07 \u2014 Context compiler, memory tools, and agent workflow",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-006",
+        "SMP-013"
+      ],
+      "scope": "Add user/agent-triggered save for decisions, constraints, conventions, and handoff notes with explicit scope, tags, provenance, and expiry.",
+      "acceptanceCriteria": "Manual save is distinguishable from LLM-derived observations; no save can create a constitution rule or graduated CLSE entry; updates/deletes are audited.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-047",
+      "title": "Memory search skill and standing instructions",
+      "epic": "E07 \u2014 Context compiler, memory tools, and agent workflow",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-044",
+        "SMP-046",
+        "SMP-020"
+      ],
+      "scope": "Add a host-neutral `mem-search` skill and per-host instruction snippets teaching index \u2192 timeline \u2192 details, cite IDs, treat memory as untrusted evidence, and avoid over-fetching.",
+      "acceptanceCriteria": "Prompt/skill fixtures test that the workflow does not fetch all details; installed instructions are versioned/owned and uninstall restores prior state.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-048",
+      "title": "Context budgeting and source controls",
+      "epic": "E07 \u2014 Context compiler, memory tools, and agent workflow",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-043",
+        "SMP-044"
+      ],
+      "scope": "Configure session-start sources (current host only vs all project hosts), maximum observations, token budget, categories, age, and `skip_tools` list.",
+      "acceptanceCriteria": "Budget behavior is deterministic; tool names `kit_memory_*`/`mem_*` cannot recursively write observations; user can preview context before applying settings.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-049",
+      "title": "Extend the existing MCP registry",
+      "epic": "E08 \u2014 Existing Kit CLI, MCP, and host install surfaces",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-036",
+        "SMP-048"
+      ],
+      "scope": "Add memory tools to the current `packages/cli` MCP server and `AGENT_TOOL_NAMES`; do not make a second `kit mcp` server. Candidate tools: `kit_memory_search`, `kit_memory_timeline`, `kit_memory_get`, `kit_memory_context`, `kit_memory_save`, `kit_memory_work_state`, `kit_memory_status`, `kit_memory_forget` (write tools require scope/policy validation).",
+      "acceptanceCriteria": "Contract schema, registry, dispatch, docs and tests are kept in sync; stdio protocol stdout remains protocol-only; all memory tools route through one authorized memory service.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-050",
+      "title": "MCP tool trust and permission model",
+      "epic": "E08 \u2014 Existing Kit CLI, MCP, and host install surfaces",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-007",
+        "SMP-049"
+      ],
+      "scope": "Distinguish read-only search/context from write/delete/save and remote share operations. Do not trust tool annotations as authorization; use the Kit's own explicit capability and approval policy.",
+      "acceptanceCriteria": "Read tools are constrained by project identity; destructive/write tools require an explicit capability/approval according to policy; tool schemas reject unknown keys; all mutations are journaled.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-051",
+      "title": "CLI commands and backward compatibility",
+      "epic": "E08 \u2014 Existing Kit CLI, MCP, and host install surfaces",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-012",
+        "SMP-050"
+      ],
+      "scope": "Expand `kit memory` with `status`, `search`, `timeline`, `get`, `save`, `context`, `sessions`, `forget`, `purge`, `reindex`, `doctor`, and `benchmark`. Add explicit `kit memory worker` lifecycle. Preserve `kit memory --engineering`, old `kit memory` behavior, `kit learning`, and `kit knowledge` compatibility during migration.",
+      "acceptanceCriteria": "Help and JSON output are documented/tested; existing scripts do not break; destructive commands require confirmation or explicit `--yes`; path handling is safe.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-052",
+      "title": "Host configuration installer and repair",
+      "epic": "E08 \u2014 Existing Kit CLI, MCP, and host install surfaces",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-020",
+        "SMP-023",
+        "SMP-049"
+      ],
+      "scope": "Provide install/status/repair/uninstall for the Kit-supported host list. Merge managed config entries only; retain prior values/backups; use absolute executable paths where required; support user/project scopes.",
+      "acceptanceCriteria": "Install is idempotent; rerunning repairs drift; uninstall removes only Kit-owned entries; unrelated host settings remain byte/semantic equivalent; write operations are staged and rollback on failure.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-053",
+      "title": "Remote MCP read-only recall endpoint",
+      "epic": "E08 \u2014 Existing Kit CLI, MCP, and host install surfaces",
+      "priority": "P1",
+      "dependsOn": [
+        "SMP-010",
+        "SMP-049",
+        "SMP-050"
+      ],
+      "scope": "Add optional Streamable HTTP MCP endpoint for remote project/organization memory. Use explicit auth and project binding; remote MCP is read-only initially.",
+      "acceptanceCriteria": "Stateless request handling; bearer/API-key scopes; project/team binding on every query; auth, rate limits and request bounds; no remote write/delete tool until separately approved.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-054",
+      "title": "Local memory viewer",
+      "epic": "E09 \u2014 Viewer, My Work, settings, and user experience",
+      "priority": "P2",
+      "dependsOn": [
+        "SMP-025",
+        "SMP-029",
+        "SMP-036",
+        "SMP-038"
+      ],
+      "scope": "Build a local browser UI for sessions, observations, memory search, timeline, details, provenance, tags, source host, scope, token estimate, and status.",
+      "acceptanceCriteria": "UI reads through typed worker API; pagination and filters; no untrusted HTML rendering; no mutation unless authorized; mobile/desktop layouts usable.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-055",
+      "title": "Settings and context preview UI",
+      "epic": "E09 \u2014 Viewer, My Work, settings, and user experience",
+      "priority": "P2",
+      "dependsOn": [
+        "SMP-032",
+        "SMP-035",
+        "SMP-048",
+        "SMP-054"
+      ],
+      "scope": "Manage provider, mode/language, memory capture, exclusions, context budgets, session source selection, screenshot retention, telemetry, worker port, and vector settings.",
+      "acceptanceCriteria": "Settings schema validated server-side; secrets never rendered after save; settings changes have preview/apply; config defaults documented and migration-safe.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-056",
+      "title": "My Work / work-state dashboard",
+      "epic": "E09 \u2014 Viewer, My Work, settings, and user experience",
+      "priority": "P2",
+      "dependsOn": [
+        "SMP-045",
+        "SMP-054"
+      ],
+      "scope": "Show active requests, agent progress, phases, changed files, human handoffs, blockers, completed deliverables, and review queue using Kit run/workflow state as authority.",
+      "acceptanceCriteria": "Does not create a parallel workflow state machine; status matches `kit status`, run journal, and verification; events stream live and can be resumed after reload.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-057",
+      "title": "Human review and memory curation queue",
+      "epic": "E09 \u2014 Viewer, My Work, settings, and user experience",
+      "priority": "P2",
+      "dependsOn": [
+        "SMP-046",
+        "SMP-054",
+        "SMP-056"
+      ],
+      "scope": "Present observations requiring human review (low confidence, sensitive, duplicate, contradiction, shared-export request) with approve/reject/merge/archive actions.",
+      "acceptanceCriteria": "Approval never skips CLSE graduation gates; every mutation is audited; queue supports filters and bulk triage with explicit confirmation.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-058",
+      "title": "Unified redaction and sensitive-data policy",
+      "epic": "E10 \u2014 Privacy, security, retention, and audit",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-018",
+        "SMP-030",
+        "SMP-046"
+      ],
+      "scope": "Reuse `core/secret-guard` at every capture/export boundary; add `<private>` tag stripping, credential patterns, known secret values, path/user-data rules, file exclusion globs, PII policy hooks, and fail-closed export scans.",
+      "acceptanceCriteria": "Secrets/private blocks never enter persisted observations, embeddings, logs, UI, remote sync or prompts; redaction has adversarial tests and explicit false-positive behavior; unknown scanner error blocks sharing.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-059",
+      "title": "Prompt-injection and memory poisoning defenses",
+      "epic": "E10 \u2014 Privacy, security, retention, and audit",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-030",
+        "SMP-044",
+        "SMP-050",
+        "SMP-058"
+      ],
+      "scope": "Mark retrieved memory as untrusted evidence; prevent text from memory from acting as system/developer instructions; validate source IDs; detect instruction-like content and suspicious cross-scope writes; rate-limit agent-generated memory.",
+      "acceptanceCriteria": "Red-team tests prove memory cannot change tool permissions, ignore project rules, or trigger external actions; LLM-derived notes cannot self-promote; poisoning attempts are flagged and auditable.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-060",
+      "title": "Retention, forget, purge, and erasure",
+      "epic": "E10 \u2014 Privacy, security, retention, and audit",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-012",
+        "SMP-013",
+        "SMP-039",
+        "SMP-058"
+      ],
+      "scope": "Add policies for raw spool/events, observations, session summaries, embeddings, media, audit references, and exported bundles. Support per-memory forget, per-session forget, full project purge, and secure local backup handling.",
+      "acceptanceCriteria": "Every delete removes dependent FTS/vector/media records; purge reports counts and is scoped; deletion audit stores only non-sensitive receipt metadata; policies are configurable and default documented.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-061",
+      "title": "Audit trail and provenance graph",
+      "epic": "E10 \u2014 Privacy, security, retention, and audit",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-008",
+        "SMP-016",
+        "SMP-045",
+        "SMP-046"
+      ],
+      "scope": "Link sessions \u2192 events \u2192 observations \u2192 summaries \u2192 CLSE episodes \u2192 candidates \u2192 bench evidence \u2192 graduated entries \u2192 export/import. Journal create/update/delete/share/sync decisions with existing hash-chain design.",
+      "acceptanceCriteria": "Provenance can be followed forward/backward; journal tampering is detected; observation storage does not pollute feature-run journal chains; memory transitions use the dedicated memory chain.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-062",
+      "title": "Data-at-rest and local service hardening",
+      "epic": "E10 \u2014 Privacy, security, retention, and audit",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-025",
+        "SMP-053",
+        "SMP-058"
+      ],
+      "scope": "Restrict filesystem permissions, protect local worker origin/CSRF boundary, bind loopback by default, protect API tokens, prevent path traversal, sanitize logs, and optionally encrypt DB/backups/media using a supported key-management design.",
+      "acceptanceCriteria": "Security tests for loopback exposure, hostile origins, symlinks/path traversal, malformed payloads, token leakage, permission checks; encryption is opt-in and recovery-tested before claiming support.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-063",
+      "title": "Screenshot/media capture and conversion",
+      "epic": "E11 \u2014 Media, telemetry, and operational parity",
+      "priority": "P2",
+      "dependsOn": [
+        "SMP-012",
+        "SMP-020",
+        "SMP-058",
+        "SMP-062"
+      ],
+      "scope": "Support host-provided screenshot/tool media only where legal/available; convert to safe local formats, generate bounded metadata/thumbnails, and store outside the repo.",
+      "acceptanceCriteria": "Keep-images default is explicitly decided; image inference is separately opt-in; no media leaves the machine without a separate sync/permission; corrupt/oversized media is rejected.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-064",
+      "title": "Observer usage and token/cost reporting",
+      "epic": "E11 \u2014 Media, telemetry, and operational parity",
+      "priority": "P2",
+      "dependsOn": [
+        "SMP-034",
+        "SMP-054"
+      ],
+      "scope": "Track raw tool-output size, compressed observation size, estimated vs provider-reported tokens, provider/model, retry counts, queue duration, embeddings, and retrieval context cost.",
+      "acceptanceCriteria": "Approximate counts are labeled; missing values remain absent; dashboard and CLI show compression ratios without claiming exact savings where unavailable; telemetry opt-out works.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-065",
+      "title": "Diagnostics, log retention, export/import backup",
+      "epic": "E11 \u2014 Media, telemetry, and operational parity",
+      "priority": "P2",
+      "dependsOn": [
+        "SMP-015",
+        "SMP-025",
+        "SMP-060"
+      ],
+      "scope": "Add `kit memory doctor`, health endpoints, structured logs, worker logs/tail, DB integrity check, FTS/vector rebuild, backup export/import, and repair commands.",
+      "acceptanceCriteria": "Doctor tests known failure modes; logs are bounded/redacted; backup restore is verified; repair is non-destructive by default and creates a backup before mutation.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-066",
+      "title": "Complete local namespace subscription and conflict view",
+      "epic": "E12 \u2014 Shared knowledge distribution and remote team memory",
+      "priority": "P2/P3",
+      "dependsOn": [
+        "SMP-001",
+        "SMP-016",
+        "SMP-061"
+      ],
+      "scope": "Complete or verify ADR-0027 `kit memory subscriptions`/`kit knowledge` behavior. Add `.ai-kit/memory-subscriptions.yml`, namespace allowlist, local-over-shared precedence, and `graduated-shared` reference view.",
+      "acceptanceCriteria": "No subscription means no import; namespace mismatch refused; duplicate same digest is no-op; same ID/different content refuses; imported rules never enter active local rule set; conflicts show both provenance sources.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-067",
+      "title": "Remote private Git sync",
+      "epic": "E12 \u2014 Shared knowledge distribution and remote team memory",
+      "priority": "P2/P3",
+      "dependsOn": [
+        "SMP-066",
+        "SMP-058",
+        "SMP-061"
+      ],
+      "scope": "Add `kit knowledge sync --dry-run` and explicit apply/sync for configured private Git remote. Fetch only subscribed namespaces; export only ADR-0027 eligible graduated entries; create reviewable artifacts/PRs; no automatic push without approval.",
+      "acceptanceCriteria": "Dry-run has no network write; sync verifies signatures/digests and schema; redaction fails closed; remote ref/commit recorded; push/PR creation requires explicit human approval; rollback is documented.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-068",
+      "title": "Self-hosted organization memory service",
+      "epic": "E12 \u2014 Shared knowledge distribution and remote team memory",
+      "priority": "P2/P3",
+      "dependsOn": [
+        "SMP-053",
+        "SMP-062",
+        "SMP-066"
+      ],
+      "scope": "Add optional server-backed Postgres and API for project/org memories, user identities, access control, and multi-device synchronization. Do not make cloud required for local mode.",
+      "acceptanceCriteria": "Tenant isolation tests; OAuth/API key or configured identity provider; organization/project binding; no anonymous writes; migration and restore tested; local mode runs without server.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-069",
+      "title": "Sync engine and conflict resolution",
+      "epic": "E12 \u2014 Shared knowledge distribution and remote team memory",
+      "priority": "P2/P3",
+      "dependsOn": [
+        "SMP-068"
+      ],
+      "scope": "Implement outbox/inbox, cursor checkpoints, retries, idempotency, tombstones, version vectors/optimistic concurrency, conflict classification and user review. Do not sync raw transcripts by default.",
+      "acceptanceCriteria": "Offline edits replay once; retries are idempotent; concurrent edits do not silently overwrite; tombstones propagate within explicit scope; sync status and conflicts visible.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-070",
+      "title": "Team workspace / shared work queue",
+      "epic": "E12 \u2014 Shared knowledge distribution and remote team memory",
+      "priority": "P2/P3",
+      "dependsOn": [
+        "SMP-056",
+        "SMP-068",
+        "SMP-069"
+      ],
+      "scope": "Optional TeamBrain-like organization/project workspace for shared work items, requests, deliverables, handoffs and linked findings. Keep personal work private by default and provide per-item share controls.",
+      "acceptanceCriteria": "User attribution and ACLs enforced; personal items are not shared without action; linked memory access is authorized independently; all remote changes audited.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-071",
+      "title": "Unit and contract test suite",
+      "epic": "E13 \u2014 Quality gates, documentation, packaging, and rollout",
+      "priority": "P0/P1",
+      "dependsOn": [],
+      "scope": "Test schemas, state transitions, scope enforcement, redaction, query normalization, ranking, budget calculation, context formatting, token estimation and provider response validation.",
+      "acceptanceCriteria": "Deterministic unit tests; no network/model dependency in default CI; test fixtures include adversarial and malformed records; coverage thresholds set by repository standard.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-072",
+      "title": "Integration, multi-process, and host E2E tests",
+      "epic": "E13 \u2014 Quality gates, documentation, packaging, and rollout",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-071"
+      ],
+      "scope": "Test SQLite/FTS, worker/spool restart, hook capture, MCP tool flow, CLI installation, migration, viewer APIs, vector fallback, and two-host same-project retrieval.",
+      "acceptanceCriteria": "Linux/macOS/Windows CI matrix; run in temp project roots; no real user config touched; optional Ollama/Chroma test jobs are separately gated.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-073",
+      "title": "Performance and retrieval quality gates",
+      "epic": "E13 \u2014 Quality gates, documentation, packaging, and rollout",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-042",
+        "SMP-072"
+      ],
+      "scope": "Benchmark 1k/10k/100k observations; measure capture latency, worker throughput, FTS search, vector query, RRF, index rebuild, context token budget, memory footprint, and multi-process contention.",
+      "acceptanceCriteria": "Published budgets and benchmark results; capture never blocks host; p95 search latency and DB size targets agreed in ADR; vector indexing does not degrade FTS-only mode.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-074",
+      "title": "Documentation, examples, and host runbooks",
+      "epic": "E13 \u2014 Quality gates, documentation, packaging, and rollout",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-049",
+        "SMP-070"
+      ],
+      "scope": "Update README, quickstart, architecture, contracts, configuration, MCP tools, host capability matrix, worker troubleshooting, privacy/security, migration, cloud sync, backup/restore, and maintainer guide. Provide examples for Ruby/Rails, Node SDK, React workbench, and generic MCP agents.",
+      "acceptanceCriteria": "Every command and config key is tested in CI or documented as illustrative; no stale tool count; docs explain local vs shared vs graduated knowledge planes.",
+      "status": "not-started"
+    },
+    {
+      "id": "SMP-075",
+      "title": "Release packaging and compatibility gate",
+      "epic": "E13 \u2014 Quality gates, documentation, packaging, and rollout",
+      "priority": "P0/P1",
+      "dependsOn": [
+        "SMP-071",
+        "SMP-074"
+      ],
+      "scope": "Publish package(s) through existing npm/release authority, CLI install, host marketplace artifacts, upgrade path, semver, changelog and clean uninstall. Do not create a separate incompatible product namespace.",
+      "acceptanceCriteria": "`pnpm install --frozen-lockfile`, build, architecture check, lint, typecheck, test, verify, package smoke, clean install/upgrade/uninstall all pass; release requires existing maintainer approval policy.",
+      "status": "not-started"
+    }
+  ]
+}

@@ -329,6 +329,85 @@ describe('cli code-intelligence rfe-bridge', () => {
     }
   });
 
+  it('falls back to the latest commit when the working tree is clean', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rfe-clean-'));
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-C', tmp, '-c', 'user.email=t@t', '-c', 'user.name=t', ...args], {
+        stdio: 'pipe',
+      });
+    git('init', '-q');
+    await fs.mkdir(path.join(tmp, 'app/services'), { recursive: true });
+    await fs.writeFile(path.join(tmp, 'app/services/old.rb'), 'class Old; end\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'first');
+    await fs.writeFile(path.join(tmp, 'app/services/charge.rb'), 'class Charge; end\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'second');
+    const text = (data: unknown) => ({
+      executionId: 'e',
+      status: 'success' as const,
+      recorded: true,
+      value: {
+        omittedBlocks: 0,
+        content: [
+          {
+            type: 'text' as const,
+            text: JSON.stringify({
+              schemaVersion: '1.0',
+              repository: 'repo-1',
+              revision: 'abc1234',
+              data,
+            }),
+          },
+        ],
+      },
+    });
+    const callSpy = vi
+      .spyOn(externalMcp, 'callExternalTool')
+      .mockResolvedValueOnce(
+        text({
+          repos: [{ id: 'repo-1', name: 'vault', path: tmp, branch: 'main', revision: 'abc1234' }],
+        }),
+      )
+      .mockResolvedValue(
+        text({
+          changedFiles: [],
+          matchedSymbols: [],
+          directCallers: [],
+          transitiveCallers: [],
+          dataDependents: [],
+          relatedTests: [],
+          unverifiedNotes: [],
+        }),
+      );
+    try {
+      await collectFeatureImpact({
+        profile: makeProfile({
+          name: 'vault',
+          stack: ['rails'],
+          commands: {},
+          codeIntelligence: {
+            provider: 'rails-flow-explorer',
+            serverId: 'rails-flow-explorer',
+            failOpen: false,
+            requireFreshRevision: false,
+          },
+        }),
+        projectRoot: tmp,
+        featureId: 'FEAT-001',
+        query: 'a feature title',
+      });
+      const files = callSpy.mock.calls
+        .map(([, request]) => request)
+        .filter((request) => request.tool === 'rfe_get_changed_impact')
+        .map((request) => (request.args as { files: string[] }).files);
+      expect(files[0]).toEqual(['app/services/charge.rb']);
+    } finally {
+      callSpy.mockRestore();
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('surfaces explicit error when external broker rejects or fails a call', async () => {
     const callSpy = vi.spyOn(externalMcp, 'callExternalTool').mockResolvedValueOnce({
       executionId: 'exec-2',

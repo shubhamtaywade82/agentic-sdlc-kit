@@ -13,10 +13,15 @@ function ctx(argv: string[], cwd: string): CommandContext & { out: string[]; err
 }
 
 let root: string;
+const realXdgConfigHome = process.env.XDG_CONFIG_HOME;
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-mcp-cmd-'));
+  // The user registry lives under XDG_CONFIG_HOME; a developer's real one must not leak into these tests.
+  process.env.XDG_CONFIG_HOME = path.join(root, 'xdg');
 });
 afterEach(async () => {
+  if (realXdgConfigHome === undefined) delete process.env.XDG_CONFIG_HOME;
+  else process.env.XDG_CONFIG_HOME = realXdgConfigHome;
   await fs.rm(root, { recursive: true, force: true });
 });
 

@@ -104,7 +104,7 @@ Open risks exposed by D1 and D2:
 - **Done:** `b2fa410`, `f74dd7e` and `21d1f7b` pushed to `ccr-2f2daef6-ydd4g8` on your approval.
 - **Done and pushed:** `b2fa410`, `f74dd7e`, `21d1f7b`, `80f21e3` (ADR-0031, ADR-0025 amendment, SMP-003 record).
 - **Changed in this step (local, not pushed):** ADR-0026, ADR-0029 and ADR-0030 status set to Accepted by your decision. `AGENTS.md` §1 Node floor set to `>= 22`, matching `package.json`. SMP-003 record updated. SMP-004 driver spike added (`SMP-004-driver-spike.md`, `spike/fts5-driver-bench.mjs`).
-- **Next:** SMP-004 on macOS and Windows: run `fts5-driver-bench.mjs` for Node 22 and 24, then ask for dependency approval to pin the driver. A CI job for that matrix changes CI, so it needs your approval too. This container runs Linux only.
+- **Next:** SMP-004 on macOS and Windows. The CI job is `.github/workflows/driver-spike.yml`: manual dispatch only, Ubuntu, macOS and Windows, Node 22 and 24. It is committed locally and not yet pushed or dispatched. Then ask for dependency approval to pin the driver. This container runs Linux only.
 - **Then:** the `packages/memory` package and its checker entry, once the driver is approved. SMP-005 disposition. D3 (DR-3). D4 (DR-4, with the `schemaVersion` 2 migration). Then M0 gate close.
-- **Pending your approval:** pushing this step's commits. AGENTS.md §4 requires explicit approval for any push. No PR, merge or release.
+- **Pending your approval:** pushing this step's commits, and dispatching `driver-spike.yml`. AGENTS.md §4 requires explicit approval for any push. No PR, merge or release.
 - **Still open, not approved:** DR-6 to DR-10. D6 (DR-10) is a product decision.

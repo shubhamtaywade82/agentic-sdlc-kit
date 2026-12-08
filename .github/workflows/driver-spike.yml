@@ -1,0 +1,62 @@
+# Driver spike for SMP-004 (DR-1). Manual only, so it never gates CI.
+#
+# Runs docs/implementation/shared-memory/spike/fts5-driver-bench.mjs on Node 22 and 24, across
+# Ubuntu, macOS and Windows. It covers better-sqlite3 (pinned 13.2.0, the candidate) and node:sqlite.
+# The driver is installed in a scratch directory, outside the checkout. This workflow changes no
+# package.json and pins nothing. The result is the job log: one JSON line per driver.
+#
+# Actions are pinned to full SHAs, as in ci.yml (SECURITY.md §6).
+
+name: Driver spike (SMP-004)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    name: spike (node ${{ matrix.node }} on ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['22', '24']
+    steps:
+      - name: Checkout
+        # Pin: actions/checkout@v4 → SHA at tag v4.2.2 (same pin as ci.yml).
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node ${{ matrix.node }}
+        # Pin: actions/setup-node@v4 → SHA at tag v4.1.0 (same pin as ci.yml).
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Install the candidate driver in a scratch directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Windows runners report backslash paths. Convert them for bash.
+          SPIKE="${RUNNER_TEMP//\\//}/fts5-spike"
+          WS="${GITHUB_WORKSPACE//\\//}"
+          rm -rf "$SPIKE" && mkdir -p "$SPIKE" && cd "$SPIKE"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund better-sqlite3@13.2.0
+          cp "$WS/docs/implementation/shared-memory/spike/fts5-driver-bench.mjs" "$SPIKE/"
+          node -v
+
+      - name: Run the benchmark for both drivers
+        shell: bash
+        run: |
+          set -euo pipefail
+          SPIKE="${RUNNER_TEMP//\\//}/fts5-spike"
+          cd "$SPIKE"
+          for driver in better-sqlite3 node:sqlite; do
+            line=$(node fts5-driver-bench.mjs "$driver" 10000 "$SPIKE/work-${driver/:/-}" 2>/dev/null | tail -n 1)
+            echo "$line"
+            echo "$line" | grep -q '"countOk":true'
+          done

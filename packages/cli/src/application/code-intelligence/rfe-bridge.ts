@@ -39,6 +39,12 @@ export const RFE_READ_ONLY_TOOLS: readonly string[] = RFE_SERVER.tools
   .filter((t) => t.capability === 'repository.read')
   .map((t) => t.name);
 
+/**
+ * The RFE envelope contract this kit was tested against (RFE's MCP_SCHEMA_VERSION). The doctor compares against it:
+ * a different schema can change the payload shape the kit reads, so a mismatch fails closed rather than misreads.
+ */
+export const RFE_TESTED_SCHEMA_VERSION = '1.0';
+
 /** The ExternalMcpServer entry for RFE, taken from the catalog so the preset and `kit mcp install` agree. */
 export function defaultRfeMcpServerConfig(options?: {
   readonly serverId?: string;

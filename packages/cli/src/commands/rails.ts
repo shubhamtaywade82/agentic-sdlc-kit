@@ -10,7 +10,10 @@ import path from 'node:path';
 import type { CodeIntelligenceConfig } from '@agentic-sdlc-kit/contracts';
 import { parseProfileFromYaml } from '@agentic-sdlc-kit/core';
 import { callExternalTool, loadEffectiveServerConfig } from '../application/external-mcp/index.js';
-import { RFE_READ_ONLY_TOOLS } from '../application/code-intelligence/rfe-bridge.js';
+import {
+  RFE_READ_ONLY_TOOLS,
+  RFE_TESTED_SCHEMA_VERSION,
+} from '../application/code-intelligence/rfe-bridge.js';
 import { initCommand } from './init.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -178,22 +181,46 @@ async function healthCheck(root: string): Promise<Check> {
       detail: `call ${outcome.status}${outcome.reason ? ` (${outcome.reason})` : ''}`,
     };
   }
-  // The answer is RFE's versioned envelope; the health payload is its data.
-  const envelope = JSON.parse(outcome.value.content.map((b) => b.text).join('\n')) as {
-    data: { provider: { status: string; version?: string; error?: string } };
+  return healthFromEnvelope(outcome.value.content.map((b) => b.text).join('\n'));
+}
+
+interface HealthEnvelope {
+  readonly schemaVersion?: string;
+  readonly data?: { readonly provider?: { status?: string; version?: string; error?: string } };
+}
+
+/**
+ * Judges RFE's answer to rfe_health. The contract version is checked before the payload is read, so a schema the
+ * kit was not tested against fails here rather than being misread.
+ */
+export function healthFromEnvelope(text: string): Check {
+  let envelope: HealthEnvelope;
+  try {
+    envelope = JSON.parse(text) as HealthEnvelope;
+  } catch {
+    return {
+      name: 'rfe_health',
+      ok: false,
+      detail: 'RFE answered something other than its JSON envelope',
+    };
+  }
+  if (envelope.schemaVersion !== RFE_TESTED_SCHEMA_VERSION) {
+    return {
+      name: 'rfe_health',
+      ok: false,
+      detail: `RFE answered contract ${envelope.schemaVersion ?? 'none'}; this kit was tested against ${RFE_TESTED_SCHEMA_VERSION}`,
+    };
+  }
+  const provider = envelope.data?.provider;
+  if (provider?.status === 'reachable') {
+    const version = provider.version ?? 'version unknown';
+    return { name: 'rfe_health', ok: true, detail: `rails-ai-context reachable (${version})` };
+  }
+  return {
+    name: 'rfe_health',
+    ok: false,
+    detail: `rails-ai-context not reachable: ${provider?.error ?? 'unknown error'}`,
   };
-  const provider = envelope.data.provider;
-  return provider.status === 'reachable'
-    ? {
-        name: 'rfe_health',
-        ok: true,
-        detail: `rails-ai-context reachable (${provider.version ?? 'version unknown'})`,
-      }
-    : {
-        name: 'rfe_health',
-        ok: false,
-        detail: `rails-ai-context not reachable: ${provider.error ?? 'unknown error'}`,
-      };
 }
 
 /**

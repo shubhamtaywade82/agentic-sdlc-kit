@@ -266,11 +266,22 @@ provisions `.ai-kit`, `.claude`, `docs/specifications`, `docs/plans` hidden via
 `.git/info/exclude` and refuses to succeed unless git cannot see them.
 `global` symlinks them into `$KIT_ATTACH_HOME` (default `~/.agentic-sdlc/projects`).
 
-**Machinery elsewhere.** Set `KIT_STATE_DIR=/abs/path` to relocate run state,
-the journal, and agent execution/orchestration records to
-`$KIT_STATE_DIR/<repo>-<hash>/` (including the `state/` and `reports/` directories `kit init` creates). A relative value is rejected. `project.yml`,
-specs and plans are not relocated (they are project-rooted evidence). Mode 1
-(`kit feature <id> run`) still requires committed spec, plan and profile.
+**Machinery elsewhere.** Run state, the journal, agent execution/orchestration
+records, and the `state/` and `reports/` directories can live outside the
+repository, under `<parent>/<repo>-<hash>/`. The parent is chosen in this order:
+
+1. `KIT_STATE_DIR=/abs/path` in the environment.
+2. `stateDir: /abs/path` in `$XDG_CONFIG_HOME/agentic-sdlc-kit/config.yml`
+   (default `~/.config/agentic-sdlc-kit/config.yml`). The file is strict: an
+   unknown key or a relative path fails closed.
+3. The repository's own `.ai-kit/`.
+
+A missing config file changes nothing. A relative `KIT_STATE_DIR`, or an invalid
+config file, fails every state write closed; `kit doctor` reports it as `FAIL`.
+`kit doctor` prints the resolved root and its source (`env`, `global-config` or
+`default`). `project.yml`, specs and plans are not relocated (they are
+project-rooted evidence). Mode 1 (`kit feature <id> run`) still requires committed
+spec, plan and profile.
 
 ---
 

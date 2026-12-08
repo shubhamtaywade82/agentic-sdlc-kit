@@ -5,6 +5,7 @@
 //   - pnpm is available.
 //   - git is available.
 //   - Project profile (.ai-kit/project.yml) status.
+//   - State root: where machinery state lives, and which setting chose it.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -12,6 +13,7 @@ import {
   decideExecution,
   parseExecutionProfile,
   parseProfileFromYaml,
+  resolveStateRoot,
   runtimeProbeArgv,
   type RuntimeProbe,
 } from '@agentic-sdlc-kit/core';
@@ -58,6 +60,11 @@ export const doctorCommand: Command = {
     if (profile.status === 'FAIL') healthy = false;
     lines.push(`  profile        ${profile.msg}  [${profile.status}]`);
 
+    // An invalid global config or relative KIT_STATE_DIR makes every write fail closed, so it fails the doctor.
+    const stateRoot = checkStateRoot(ctx.cwd);
+    if (stateRoot.failed) healthy = false;
+    lines.push(`  state root     ${stateRoot.msg}  [${stateRoot.status}]`);
+
     // Execution isolation (roadmap Phase 8). Only a declared profile is checked: a project without
     // one is unaffected. A profile that requires isolation and cannot get it fails the doctor.
     const execution = await checkExecution(ctx.cwd);
@@ -70,6 +77,17 @@ export const doctorCommand: Command = {
     return { exitCode: healthy ? 0 : 2 };
   },
 };
+
+/** The resolved state root and its source (env, global-config or default), or why it cannot resolve. */
+function checkStateRoot(cwd: string): { msg: string; status: 'ok' | 'FAIL'; failed: boolean } {
+  try {
+    const { root, source } = resolveStateRoot(cwd);
+    return { msg: `${root} (source: ${source})`, status: 'ok', failed: false };
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    return { msg: `unresolved: ${reason}`, status: 'FAIL', failed: true };
+  }
+}
 
 async function checkExecution(
   cwd: string,

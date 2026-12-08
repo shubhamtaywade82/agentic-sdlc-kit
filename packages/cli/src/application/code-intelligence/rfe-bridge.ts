@@ -17,8 +17,10 @@ import {
   parseProfileYaml,
   type StageIntelligenceOutcome,
 } from '@agentic-sdlc-kit/core';
+import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { callExternalTool, type RegistryLocation } from '../external-mcp/index.js';
 import { RFE_SERVER } from '../external-mcp/catalog.js';
 
@@ -169,10 +171,50 @@ export function createCodeIntelligenceProvider(options: {
   };
 }
 
+const execFileAsync = promisify(execFile);
+
+async function gitLines(projectRoot: string, ...args: string[]): Promise<string[]> {
+  const { stdout } = await execFileAsync('git', ['-C', projectRoot, ...args], { timeout: 10_000 });
+  return stdout
+    .split('\n')
+    .map((f) => f.trim())
+    .filter(Boolean);
+}
+
+/** Files committed on this branch since it left the default branch; on the default branch, the latest commit. */
+async function committedChangedFiles(projectRoot: string): Promise<string[]> {
+  for (const upstream of ['origin/HEAD', 'origin/main', 'origin/master']) {
+    try {
+      const [base] = await gitLines(projectRoot, 'merge-base', upstream, 'HEAD');
+      const files = base ? await gitLines(projectRoot, 'diff', '--name-only', base, 'HEAD') : [];
+      if (files.length > 0) return files;
+    } catch {
+      // no such remote ref here; try the next default-branch name
+    }
+  }
+  return gitLines(projectRoot, 'diff', '--name-only', 'HEAD~1', 'HEAD');
+}
+
 /**
- * Save an impact snapshot of the working-tree changes for a feature run, or null when the
- * profile has no code intelligence. An empty file list lets rfe-mcp derive changes from git.
+ * The files a feature run changed: working-tree changes, or once those are committed, the branch's commits.
+ * The provider turns them into class-name queries, which a spec title can never do: with an empty list the graph
+ * is built from the title alone and often matches nothing. Outside a git work tree this is [], and rfe-mcp
+ * derives the changes itself.
  */
+async function featureChangedFiles(projectRoot: string): Promise<string[]> {
+  try {
+    const [tracked, untracked] = await Promise.all([
+      gitLines(projectRoot, 'diff', '--name-only', 'HEAD'),
+      gitLines(projectRoot, 'ls-files', '--others', '--exclude-standard'),
+    ]);
+    const uncommitted = [...new Set([...tracked, ...untracked])];
+    return uncommitted.length > 0 ? uncommitted : await committedChangedFiles(projectRoot);
+  } catch {
+    return [];
+  }
+}
+
+/** Save an impact snapshot of the working-tree changes for a feature run, or null when the profile has no code intelligence. */
 export async function collectFeatureImpact(options: {
   readonly profile: ProjectProfile;
   readonly projectRoot: string;
@@ -189,7 +231,7 @@ export async function collectFeatureImpact(options: {
       runId: options.featureId,
       repoId: registeredId,
       query: options.query,
-      changedFiles: [],
+      changedFiles: await featureChangedFiles(options.projectRoot),
       failOpen: created.failOpen,
     });
   } catch (err) {

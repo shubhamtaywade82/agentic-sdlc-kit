@@ -50,7 +50,13 @@ describe('planHostTargets', () => {
   it('refuses scopes a host has no surface for', () => {
     expect(planHostTargets('cursor', 'user')).toBeNull();
     expect(planHostTargets('aider', 'user')).toBeNull();
-    expect(planHostTargets('agy', 'project')).toBeNull();
+  });
+
+  it('agy supports project-scoped workspace skills and opencode uses managed instruction blocks', () => {
+    const agyProj = planHostTargets('agy', 'project')!;
+    expect(agyProj.map((t) => t.path)).toEqual(['.agents/skills/agentic-sdlc-kit/SKILL.md']);
+    expect(planHostTargets('opencode', 'user')![0]!.path).toBe('.config/opencode/AGENTS.md');
+    expect(planHostTargets('opencode', 'project')![0]!.path).toBe('AGENTS.md');
   });
 
   it('claude-code ships three slash commands and one skill, relative paths only', () => {
@@ -68,7 +74,7 @@ describe('planHostTargets', () => {
     const cursor = planHostTargets('cursor', 'project')![0]!;
     expect(cursor.content.startsWith('---\ndescription:')).toBe(true);
     expect(cursor.content).toContain('alwaysApply: true');
-    for (const h of ['codex', 'gemini', 'aider'] as const) {
+    for (const h of ['codex', 'gemini', 'opencode', 'aider'] as const) {
       const scope: HostScope = DEFAULT_SCOPE[h];
       expect(planHostTargets(h, scope)![0]!.mode).toBe('block');
     }

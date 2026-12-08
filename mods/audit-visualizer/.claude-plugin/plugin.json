@@ -7,5 +7,15 @@
   },
   "network": {
     "hosts": []
+  },
+  "agenticMods": {
+    "apiVersion": 1,
+    "claudeCode": ">=2.1.287",
+    "hooks": ["session.start", "command.run"],
+    "capabilities": {
+      "networkAccess": false,
+      "processExecution": true,
+      "modifiesToolCalls": false
+    }
   }
 }

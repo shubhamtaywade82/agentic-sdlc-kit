@@ -32,13 +32,17 @@ const run = async (...argv: string[]) => {
   return { ...r, out: out.join('\n'), err: err.join('\n') };
 };
 const read = (p: string) => fs.readFile(p, 'utf8');
-const exists = (p: string) => fs.stat(p).then(() => true, () => false);
+const exists = (p: string) =>
+  fs.stat(p).then(
+    () => true,
+    () => false,
+  );
 
 describe('kit host', () => {
   it('list shows every host with its default scope', async () => {
     const r = await run('list');
     expect(r.exitCode).toBe(0);
-    for (const h of ['claude-code', 'codex', 'cursor', 'agy', 'gemini', 'aider']) {
+    for (const h of ['claude-code', 'codex', 'cursor', 'agy', 'gemini', 'opencode', 'aider']) {
       expect(r.out).toContain(h);
     }
   });
@@ -124,6 +128,7 @@ describe('kit host', () => {
     expect(r.exitCode).toBe(0);
     expect(await exists(path.join(home, '.codex/AGENTS.md'))).toBe(true);
     expect(await exists(path.join(home, '.gemini/GEMINI.md'))).toBe(true);
+    expect(await exists(path.join(home, '.config/opencode/AGENTS.md'))).toBe(true);
     expect(await exists(path.join(proj, '.cursor/rules/sdlc.mdc'))).toBe(true);
     expect(await exists(path.join(proj, 'CONVENTIONS.md'))).toBe(true);
   });

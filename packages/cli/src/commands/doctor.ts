@@ -6,6 +6,7 @@
 //   - git is available.
 //   - Project profile (.ai-kit/project.yml) status.
 //   - State root: where machinery state lives, and which setting chose it.
+//   - Hygiene: machinery state that git would see. Reported, and it never fails the doctor.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -19,6 +20,7 @@ import {
 } from '@agentic-sdlc-kit/core';
 import type { ExecutionProfile } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../application/version.js';
+import { checkHygiene } from './doctor-hygiene.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const MIN_NODE_MAJOR = 20;
@@ -64,6 +66,10 @@ export const doctorCommand: Command = {
     const stateRoot = checkStateRoot(ctx.cwd);
     if (stateRoot.failed) healthy = false;
     lines.push(`  state root     ${stateRoot.msg}  [${stateRoot.status}]`);
+
+    // Reports only. Machinery visible to git is a decision for the user, so it does not fail the doctor.
+    const hygiene = await checkHygiene(ctx.cwd);
+    lines.push(`  hygiene        ${hygiene.msg}  [${hygiene.status}]`);
 
     // Execution isolation (roadmap Phase 8). Only a declared profile is checked: a project without
     // one is unaffected. A profile that requires isolation and cannot get it fails the doctor.

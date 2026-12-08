@@ -5,7 +5,12 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LEDGER_LOCK_PATH, LedgerLockedError, withLedgerLock } from './ledger-lock.js';
+import {
+  LEDGER_LOCK_PATH,
+  LedgerLockedError,
+  processStartIdentity,
+  withLedgerLock,
+} from './ledger-lock.js';
 
 let root: string;
 beforeEach(async () => {
@@ -106,5 +111,55 @@ describe('withLedgerLock', () => {
       );
     await Promise.all([holder(80), holder(10), holder(10)]);
     expect(peak).toBe(1);
+  });
+});
+
+describe('start identity of a holder', () => {
+  it('reclaims a lock whose recorded identity no longer matches the live process at its id', async () => {
+    // The process id is alive, but the claim names a process that started at another time: the id was reused.
+    expect(await processStartIdentity(process.pid)).toBeDefined();
+    await fs.mkdir(lockDir(), { recursive: true });
+    await fs.writeFile(
+      path.join(lockDir(), 'holder'),
+      `${process.pid}\nthe-reused-pid\nnot-this-process\n`,
+      'utf8',
+    );
+    await expect(withLedgerLock(root, async () => 'ran', 100)).resolves.toBe('ran');
+  });
+
+  it('keeps a lock whose recorded identity matches the live holder, however long it has been held', async () => {
+    const identity = await processStartIdentity(process.pid);
+    expect(identity).toBeDefined();
+    const claim = `${process.pid}\nanother-holder\n${identity}\n`;
+    await fs.mkdir(lockDir(), { recursive: true });
+    await fs.writeFile(path.join(lockDir(), 'holder'), claim, 'utf8');
+    const old = new Date(Date.now() - 60 * 60 * 1000);
+    await fs.utimes(lockDir(), old, old);
+    await expect(withLedgerLock(root, async () => 'never', 60)).rejects.toBeInstanceOf(
+      LedgerLockedError,
+    );
+    await expect(fs.readFile(path.join(lockDir(), 'holder'), 'utf8')).resolves.toBe(claim);
+  });
+
+  it('judges a claim with no recorded identity by its process id alone', async () => {
+    await fs.mkdir(lockDir(), { recursive: true });
+    await fs.writeFile(
+      path.join(lockDir(), 'holder'),
+      `${process.pid}\nanother-holder\n\n`,
+      'utf8',
+    );
+    await expect(withLedgerLock(root, async () => 'never', 60)).rejects.toBeInstanceOf(
+      LedgerLockedError,
+    );
+  });
+
+  it('reads a stable identity for a live process, and none for one that has exited', async () => {
+    const first = await processStartIdentity(process.pid);
+    expect(first).toBeDefined();
+    expect(await processStartIdentity(process.pid)).toBe(first);
+    const child = spawn(process.execPath, ['-e', 'process.exit(0)']);
+    const pid = child.pid as number;
+    await new Promise((resolve) => child.on('exit', resolve));
+    expect(await processStartIdentity(pid)).toBeUndefined();
   });
 });

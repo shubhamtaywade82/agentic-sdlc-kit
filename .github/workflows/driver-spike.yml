@@ -27,11 +27,11 @@ jobs:
         node: ['22', '24']
     steps:
       - name: Checkout
-        # Pin: actions/checkout@v4 → SHA at tag v4.2.2 (same pin as ci.yml).
+        # Pin: actions/checkout 3d3c42e5 = tag v7.0.1 (checked with git ls-remote; same pin as ci.yml).
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Node ${{ matrix.node }}
-        # Pin: actions/setup-node@v4 → SHA at tag v4.1.0 (same pin as ci.yml).
+        # Pin: actions/setup-node 8fccf151 = tag v7.2.0 (checked with git ls-remote; same pin as ci.yml).
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ matrix.node }}

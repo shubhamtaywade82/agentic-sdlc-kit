@@ -137,6 +137,16 @@ describe('plugin-linker', () => {
     }
   });
 
+  it('resolveKitPluginsDir finds dist/plugins for npm-installed CLI layouts', async () => {
+    const pkgRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-pkgroot-'));
+    try {
+      await makeFakeKit(path.join(pkgRoot, 'dist'), true);
+      expect(resolveKitPluginsDir(pkgRoot)).toBe(path.join(pkgRoot, 'dist', 'plugins'));
+    } finally {
+      await fs.rm(pkgRoot, { recursive: true, force: true });
+    }
+  });
+
   describe('ownership: never adopt or replace something the kit did not create', () => {
     const withKit = async (
       fn: (kitRoot: string, project: string, linkPath: (n: string) => string) => Promise<void>,
@@ -170,7 +180,9 @@ describe('plugin-linker', () => {
       await withKit(async (kitRoot, project, link) => {
         await fs.mkdir(path.dirname(link('sdlc-guard')), { recursive: true });
         await fs.symlink('/nonexistent/kit-target', link('sdlc-guard'), 'dir');
-        expect(only(await linkRuntimePlugins(project, kitRoot), 'sdlc-guard').status).toBe('conflict');
+        expect(only(await linkRuntimePlugins(project, kitRoot), 'sdlc-guard').status).toBe(
+          'conflict',
+        );
       });
     });
 
@@ -180,7 +192,9 @@ describe('plugin-linker', () => {
         await fs.writeFile(path.join(link('sdlc-guard'), 'mine.txt'), 'user data');
         const r = only(await linkRuntimePlugins(project, kitRoot), 'sdlc-guard');
         expect(r.status).toBe('conflict');
-        expect(await fs.readFile(path.join(link('sdlc-guard'), 'mine.txt'), 'utf8')).toBe('user data');
+        expect(await fs.readFile(path.join(link('sdlc-guard'), 'mine.txt'), 'utf8')).toBe(
+          'user data',
+        );
       });
     });
 
@@ -212,7 +226,9 @@ describe('plugin-linker', () => {
           path.join(kitRoot, 'plugins', 'sdlc-guard', 'hooks', 'hooks.json'),
           JSON.stringify({ modules: [] }),
         );
-        expect(only(await linkRuntimePlugins(project, kitRoot), 'sdlc-guard').status).toBe('incomplete');
+        expect(only(await linkRuntimePlugins(project, kitRoot), 'sdlc-guard').status).toBe(
+          'incomplete',
+        );
       });
     });
   });

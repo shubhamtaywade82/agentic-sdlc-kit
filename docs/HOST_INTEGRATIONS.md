@@ -1,6 +1,6 @@
 # Host Tool Integration Guide
 
-This guide details how to install, configure, and use the **Agentic SDLC Kit** across AI coding assistants and environments: **Claude Code**, **Cursor / Cursor CLI**, **Antigravity (AGY)**, and **CI/CD pipelines**.
+This guide details how to install, configure, and use the **Agentic SDLC Kit** across AI coding assistants and environments: **Claude Code**, **Cursor / Cursor CLI**, **Antigravity (AGY)**, **Gemini CLI**, **Codex**, **OpenCode**, **Aider**, and **CI/CD pipelines**.
 
 ---
 
@@ -286,7 +286,7 @@ kit host install cursor --dir .   # .cursor/rules/sdlc.mdc + .cursor/mcp.json (p
 kit host install claude-code --scope project --dir .   # .claude/ commands + skill + .mcp.json (project scope)
 ```
 
-`kit host install cursor` and `kit host install claude-code --scope project` also write the kit's MCP server into the project's MCP config (`.cursor/mcp.json` or `.mcp.json`), so the assistant can call the kit's tools. Claude Code's default scope is `user`, so the MCP entry needs `--scope project`. The entry holds this machine's absolute `kit` path and a `PATH` that reaches `rfe-mcp`, `node` and `rails-ai-context`, so it is machine-specific. Keep these files out of version control unless every teammate has the same layout. Other servers in those files are kept. An edited `kit` entry is refused unless you pass `--force`.
+`kit host install cursor`, `kit host install claude-code --scope project`, `kit host install agy`, and `kit host install gemini` also write the kit's MCP server into the host's MCP config (`.cursor/mcp.json`, `.mcp.json`, `~/.gemini/{antigravity-cli,config}/mcp_config.json`, or `.gemini/settings.json`), so the assistant can call the kit's tools. Claude Code's default scope is `user`, so its `.mcp.json` entry needs `--scope project`; `kit host install agy --scope project --dir .` installs the workspace skill into `.agents/skills/agentic-sdlc-kit/SKILL.md`. `kit host install opencode` writes the managed block to `~/.config/opencode/AGENTS.md` (user) or `AGENTS.md` (project). The MCP entries hold this machine's absolute `kit` path and a `PATH` that reaches `rfe-mcp`, `node` and `rails-ai-context`, so project MCP files should stay out of version control unless every teammate has the same layout. Other servers in those files are kept. An edited `kit` entry is refused unless you pass `--force`.
 
 Daily usage in Claude Code: `/kit-feature STORY-123 <ticket text and acceptance criteria>`.
 Other hosts: `Implement STORY-123 per the kit protocol: <ticket>`.

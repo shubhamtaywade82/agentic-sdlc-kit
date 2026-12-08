@@ -17,8 +17,10 @@ import {
   parseProfileYaml,
   type StageIntelligenceOutcome,
 } from '@agentic-sdlc-kit/core';
+import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { callExternalTool, type RegistryLocation } from '../external-mcp/index.js';
 import { RFE_SERVER } from '../external-mcp/catalog.js';
 
@@ -169,10 +171,35 @@ export function createCodeIntelligenceProvider(options: {
   };
 }
 
+const execFileAsync = promisify(execFile);
+
 /**
- * Save an impact snapshot of the working-tree changes for a feature run, or null when the
- * profile has no code intelligence. An empty file list lets rfe-mcp derive changes from git.
+ * Tracked changes against HEAD plus untracked files. The provider turns these into class-name queries, which a
+ * spec title can never do: with an empty list the graph is built from the title alone and often matches nothing.
+ * Outside a git work tree this is [], and rfe-mcp derives the changes itself.
  */
+async function workingTreeChangedFiles(projectRoot: string): Promise<string[]> {
+  try {
+    const run = async (...args: string[]) =>
+      (await execFileAsync('git', ['-C', projectRoot, ...args], { timeout: 10_000 })).stdout;
+    const [tracked, untracked] = await Promise.all([
+      run('diff', '--name-only', 'HEAD'),
+      run('ls-files', '--others', '--exclude-standard'),
+    ]);
+    return [
+      ...new Set(
+        `${tracked}\n${untracked}`
+          .split('\n')
+          .map((f) => f.trim())
+          .filter(Boolean),
+      ),
+    ];
+  } catch {
+    return [];
+  }
+}
+
+/** Save an impact snapshot of the working-tree changes for a feature run, or null when the profile has no code intelligence. */
 export async function collectFeatureImpact(options: {
   readonly profile: ProjectProfile;
   readonly projectRoot: string;
@@ -189,7 +216,7 @@ export async function collectFeatureImpact(options: {
       runId: options.featureId,
       repoId: registeredId,
       query: options.query,
-      changedFiles: [],
+      changedFiles: await workingTreeChangedFiles(options.projectRoot),
       failOpen: created.failOpen,
     });
   } catch (err) {

@@ -1,6 +1,6 @@
 # ADR-0026: Learning events are privacy-safe; memory candidates expire unless reviewed
 
-Status: Proposed
+Status: Accepted (2026-12-08, by the maintainer). Implemented in `packages/core/src/learning/learning-events.ts` and `candidates.ts`.
 Date: 2026-11-28
 Related ADRs: ADR-0016, ADR-0017, ADR-0023, ADR-0025
 Related issues: #47 (CLSE graduation), mods #9 (learning-ledger lifecycle)

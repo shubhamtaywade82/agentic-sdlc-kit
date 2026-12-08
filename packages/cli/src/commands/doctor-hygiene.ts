@@ -11,16 +11,17 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { hasTrackedFiles, isIgnored, resolveRepo } from './attach-git.js';
+import { MANAGED_PATHS } from './attach-store.js';
 
 /**
- * Machinery that lives in the repository by default. state, runs and journal move with the state root. The
- * skills manifest has not moved yet, so it is still checked where it is written.
+ * Machinery that lives in the repository by default: the paths attach hides, plus install records and audit
+ * output that attach does not hide. Those records are files, and attach links directories only.
  */
 export const MACHINERY_PATHS: readonly string[] = [
-  '.ai-kit/state',
-  '.ai-kit/runs',
-  '.ai-kit/journal',
+  ...MANAGED_PATHS,
+  '.ai-kit/reports',
   '.ai-kit/skills-manifest.json',
+  '.ai-kit/ownership-manifest.json',
 ];
 
 export interface HygieneResult {
@@ -57,7 +58,7 @@ export async function checkHygiene(cwd: string): Promise<HygieneResult> {
   }
   const listed = exposed.map((rel) => labelOf(repo.root, rel)).join(', ');
   return {
-    msg: `visible to git: ${listed}; run 'kit attach global' to hide them`,
+    msg: `visible to git: ${listed}; run 'kit attach global' to hide the managed ones`,
     status: 'WARN',
     exposed,
   };

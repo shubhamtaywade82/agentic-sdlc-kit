@@ -97,11 +97,15 @@ Current conflict. `kit attach` manages `docs/specifications` and `docs/plans` [v
 requires those to stay committed when the team shares them. `kit feature <id> run` (Mode 1) needs committed artifacts,
 and it refuses to run while attached.
 
-Decision for review:
+Decided and implemented:
 
-- Narrow `MANAGED_PATHS` to the machinery paths: `.ai-kit/state`, `.ai-kit/runs` and `.ai-kit/journal`.
-- Leave `docs/specifications`, `docs/plans` and `.ai-kit/project.yml` tracked.
-- Mode 1 then works while attached, unless a specification or plan is itself ephemeral.
+- `MANAGED_PATHS` is the machinery paths: `.ai-kit/state`, `.ai-kit/runs` and `.ai-kit/journal`, plus two additions.
+  `.ai-kit/worktrees` holds the Mode 1 checkouts, and AK-3 needs git status clean after a run. `.ai-kit/keys` holds the
+  agent session key, which must never be committed. Both were missing from the draft list.
+- `docs/specifications`, `docs/plans` and `.ai-kit/project.yml` stay tracked. Attach also no longer refuses when those
+  are tracked, which the old list did for `.ai-kit`.
+- The install records and audit output that attach does not hide are reported by the doctor hygiene row (P2.4), not
+  hidden. Those are files, and attach links directories only.
 
 Migration: an existing attached repository keeps working. `kit attach status` reports the old managed paths that are
 still linked, and `kit attach detach` removes them.

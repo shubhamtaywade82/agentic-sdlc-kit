@@ -48,3 +48,12 @@ export async function removeBlock(file: string): Promise<void> {
 export async function hasBlock(file: string): Promise<boolean> {
   return (await readOrEmpty(file)).includes(BLOCK_BEGIN);
 }
+
+/** The patterns inside the managed block, so status can tell a previous layout's entries from the current ones. */
+export async function blockPaths(file: string): Promise<string[]> {
+  const lines = (await readOrEmpty(file)).split('\n');
+  const start = lines.indexOf(BLOCK_BEGIN);
+  if (start < 0) return [];
+  const end = lines.indexOf(BLOCK_END, start + 1);
+  return lines.slice(start + 1, end < 0 ? undefined : end);
+}

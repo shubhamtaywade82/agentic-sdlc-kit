@@ -261,10 +261,15 @@ claude plugin marketplace add <path-to-kit-clone>
 claude plugin install sdlc-guard@agentic-sdlc-kit --scope user   # likewise secret-guard, model-router, run-observer
 ```
 
-**Working paths without tracking.** `kit attach local|global|status|detach`
-provisions `.ai-kit`, `.claude`, `docs/specifications`, `docs/plans` hidden via
-`.git/info/exclude` and refuses to succeed unless git cannot see them.
-`global` symlinks them into `$KIT_ATTACH_HOME` (default `~/.agentic-sdlc/projects`).
+**Generated machinery without tracking.** `kit attach local|global|status|detach`
+hides `.ai-kit/state`, `.ai-kit/runs`, `.ai-kit/journal`, `.ai-kit/worktrees` and
+`.ai-kit/keys` through `.git/info/exclude`, and refuses to succeed unless git cannot
+see them. `global` symlinks them into `$KIT_ATTACH_HOME` (default
+`~/.agentic-sdlc/projects`). Project-owned files stay tracked: `.ai-kit/project.yml`,
+the constitution, `docs/specifications` and `docs/plans`. Mode 1 runs from a commit
+while attached. A repository attached under the previous layout keeps working:
+`kit attach status` lists its legacy links, and `kit attach detach` unlinks them and
+restores their content into the repository.
 
 **Machinery elsewhere.** Run state, the journal, agent execution/orchestration
 records, and the `state/` and `reports/` directories can live outside the

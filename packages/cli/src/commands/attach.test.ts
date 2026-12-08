@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { attachCommand } from './attach.js';
-import { BLOCK_BEGIN, stripBlock, withBlock } from './attach-exclude.js';
+import { BLOCK_BEGIN, stripBlock, withBlock, writeBlock } from './attach-exclude.js';
+import { storeDirFor } from './attach-store.js';
 import type { CommandContext } from './types.js';
 
 const git = (cwd: string, ...args: string[]): string =>
@@ -38,7 +39,19 @@ const run = async (cwd: string, ...argv: string[]) => {
 };
 
 const clean = (dir: string): boolean => git(dir, 'status', '--porcelain').trim() === '';
-const exists = (p: string) => fs.lstat(p).then(() => true, () => false);
+const porcelain = (dir: string): string =>
+  git(dir, 'status', '--porcelain', '--untracked-files=all');
+const exists = (p: string) =>
+  fs.lstat(p).then(
+    () => true,
+    () => false,
+  );
+const isLink = (p: string) =>
+  fs.lstat(p).then(
+    (st) => st.isSymbolicLink(),
+    () => false,
+  );
+const excludeFile = (repo: string): string => path.join(repo, '.git', 'info', 'exclude');
 
 let tmp: string;
 let store: string;
@@ -61,60 +74,83 @@ describe('attach exclude block (pure)', () => {
 });
 
 describe('kit attach', () => {
-  it('local: invisible to git, writes work, idempotent', async () => {
+  it('local: hides generated machinery, and is idempotent', async () => {
     const repo = path.join(tmp, 'a');
     await mkrepo(repo);
-    const r = await run(repo, 'local');
-    expect(r.exitCode).toBe(0);
-    await fs.writeFile(path.join(repo, '.ai-kit', 'project.yml'), 'x');
+    expect((await run(repo, 'local')).exitCode).toBe(0);
+    await fs.writeFile(path.join(repo, '.ai-kit', 'state', 'x.json'), 'x');
     expect(clean(repo)).toBe(true);
     expect((await run(repo, 'local')).exitCode).toBe(0);
-    const ex = await fs.readFile(path.join(repo, '.git', 'info', 'exclude'), 'utf8');
+    const ex = await fs.readFile(excludeFile(repo), 'utf8');
     expect(ex.split(BLOCK_BEGIN).length - 1).toBe(1);
   });
 
-  it('global: symlink is ignored and bytes land in the store', async () => {
+  it('local: project-owned files stay visible to git', async () => {
+    const repo = path.join(tmp, 'a2');
+    await mkrepo(repo);
+    expect((await run(repo, 'local')).exitCode).toBe(0);
+    await fs.writeFile(path.join(repo, '.ai-kit', 'project.yml'), 'name: x');
+    expect(porcelain(repo)).toContain('.ai-kit/project.yml');
+  });
+
+  it('global: machinery is symlinked into the store; the .ai-kit directory stays real', async () => {
     const repo = path.join(tmp, 'b');
     await mkrepo(repo);
     expect((await run(repo, 'global')).exitCode).toBe(0);
-    await fs.writeFile(path.join(repo, '.ai-kit', 'project.yml'), 'x');
-    expect((await fs.lstat(path.join(repo, '.ai-kit'))).isSymbolicLink()).toBe(true);
+    await fs.writeFile(path.join(repo, '.ai-kit', 'state', 'x.json'), 'x');
+    expect(await isLink(path.join(repo, '.ai-kit', 'state'))).toBe(true);
+    expect(await isLink(path.join(repo, '.ai-kit'))).toBe(false);
     expect(clean(repo)).toBe(true);
-    const target = await fs.readlink(path.join(repo, '.ai-kit'));
+    const target = await fs.readlink(path.join(repo, '.ai-kit', 'state'));
     expect(target.startsWith(store)).toBe(true);
-    expect(await fs.readFile(path.join(target, 'project.yml'), 'utf8')).toBe('x');
+    expect(await fs.readFile(path.join(target, 'x.json'), 'utf8')).toBe('x');
   });
 
   it('refuses when a managed path has tracked files, changing nothing', async () => {
     const repo = path.join(tmp, 'c');
-    await mkrepo(repo, { 'README.md': 'hi', 'docs/plans/keep.md': 'k' });
+    await mkrepo(repo, { 'README.md': 'hi', '.ai-kit/state/keep.json': 'k' });
     for (const mode of ['local', 'global']) {
       const r = await run(repo, mode);
       expect(r.exitCode).toBe(1);
       expect(r.err).toContain('tracked files');
     }
-    expect(await exists(path.join(repo, '.ai-kit'))).toBe(false);
+    expect(await exists(path.join(repo, '.ai-kit', 'runs'))).toBe(false);
+    expect(await isLink(path.join(repo, '.ai-kit', 'state'))).toBe(false);
   });
 
-  it('global without --adopt refuses untracked content and is atomic', async () => {
+  it('tracked project-owned files and tracked specifications do not block attach', async () => {
+    const repo = path.join(tmp, 'c2');
+    await mkrepo(repo, {
+      'README.md': 'hi',
+      '.ai-kit/project.yml': 'name: x',
+      'docs/specifications/features/F/SPEC.md': '# F',
+      'docs/plans/F.md': 'p',
+    });
+    expect((await run(repo, 'global')).exitCode).toBe(0);
+    expect(clean(repo)).toBe(true);
+    expect(await fs.readFile(path.join(repo, '.ai-kit', 'project.yml'), 'utf8')).toBe('name: x');
+  });
+
+  it('global without --adopt refuses untracked machinery and is atomic', async () => {
     const repo = path.join(tmp, 'd1');
     await mkrepo(repo);
-    await fs.mkdir(path.join(repo, 'docs/plans'), { recursive: true });
-    await fs.writeFile(path.join(repo, 'docs/plans/old.md'), 'old');
+    await fs.mkdir(path.join(repo, '.ai-kit', 'state'), { recursive: true });
+    await fs.writeFile(path.join(repo, '.ai-kit', 'state', 'old.json'), 'old');
     const r = await run(repo, 'global');
     expect(r.exitCode).toBe(1);
     expect(r.err).toContain('--adopt');
-    expect(await exists(path.join(repo, '.ai-kit'))).toBe(false); // no half-attach
+    expect(await exists(path.join(repo, '.ai-kit', 'runs'))).toBe(false); // no half-attach
+    expect(await isLink(path.join(repo, '.ai-kit', 'state'))).toBe(false);
   });
 
-  it('global --adopt migrates untracked content into the store', async () => {
+  it('global --adopt migrates untracked machinery into the store', async () => {
     const repo = path.join(tmp, 'd2');
     await mkrepo(repo);
-    await fs.mkdir(path.join(repo, 'docs/plans'), { recursive: true });
-    await fs.writeFile(path.join(repo, 'docs/plans/old.md'), 'old');
+    await fs.mkdir(path.join(repo, '.ai-kit', 'state'), { recursive: true });
+    await fs.writeFile(path.join(repo, '.ai-kit', 'state', 'old.json'), 'old');
     expect((await run(repo, 'global', '--adopt')).exitCode).toBe(0);
-    expect(await fs.readFile(path.join(repo, 'docs/plans/old.md'), 'utf8')).toBe('old');
-    expect((await fs.lstat(path.join(repo, 'docs/plans'))).isSymbolicLink()).toBe(true);
+    expect(await fs.readFile(path.join(repo, '.ai-kit', 'state', 'old.json'), 'utf8')).toBe('old');
+    expect(await isLink(path.join(repo, '.ai-kit', 'state'))).toBe(true);
     expect(clean(repo)).toBe(true);
   });
 
@@ -135,16 +171,16 @@ describe('kit attach', () => {
     expect(r.err).toContain('detach');
   });
 
-  it('detach removes symlinks and exclusion but keeps store data', async () => {
+  it('detach removes machinery links and the exclusion, and keeps store data', async () => {
     const repo = path.join(tmp, 'f');
     await mkrepo(repo);
     await run(repo, 'global');
-    await fs.writeFile(path.join(repo, '.ai-kit', 'project.yml'), 'x');
-    const target = await fs.readlink(path.join(repo, '.ai-kit'));
+    await fs.writeFile(path.join(repo, '.ai-kit', 'state', 'x.json'), 'x');
+    const target = await fs.readlink(path.join(repo, '.ai-kit', 'state'));
     expect((await run(repo, 'detach')).exitCode).toBe(0);
-    expect(await exists(path.join(repo, '.ai-kit'))).toBe(false);
-    expect(await fs.readFile(path.join(target, 'project.yml'), 'utf8')).toBe('x');
-    const ex = await fs.readFile(path.join(repo, '.git', 'info', 'exclude'), 'utf8');
+    expect(await exists(path.join(repo, '.ai-kit', 'state'))).toBe(false);
+    expect(await fs.readFile(path.join(target, 'x.json'), 'utf8')).toBe('x');
+    const ex = await fs.readFile(excludeFile(repo), 'utf8');
     expect(ex).not.toContain(BLOCK_BEGIN);
   });
 
@@ -155,7 +191,7 @@ describe('kit attach', () => {
     await fs.mkdir(foreign);
     await fs.symlink(foreign, path.join(repo, '.ai-kit'), 'dir');
     await run(repo, 'detach');
-    expect((await fs.lstat(path.join(repo, '.ai-kit'))).isSymbolicLink()).toBe(true);
+    expect(await isLink(path.join(repo, '.ai-kit'))).toBe(true);
   });
 
   it('linked worktree: exclude lives in the common git dir', async () => {
@@ -164,15 +200,15 @@ describe('kit attach', () => {
     const wt = path.join(tmp, 'h-wt');
     git(repo, 'worktree', 'add', '-q', wt, '-b', 'wt');
     expect((await run(wt, 'local')).exitCode).toBe(0);
-    expect(await fs.readFile(path.join(repo, '.git', 'info', 'exclude'), 'utf8')).toContain(BLOCK_BEGIN);
+    expect(await fs.readFile(excludeFile(repo), 'utf8')).toContain(BLOCK_BEGIN);
     expect(clean(wt)).toBe(true);
   });
 
   it('status reports mode and invisibility; fails closed when not attached', async () => {
     const repo = path.join(tmp, 'i');
     await mkrepo(repo);
-    await fs.mkdir(path.join(repo, '.ai-kit'));
-    await fs.writeFile(path.join(repo, '.ai-kit', 'x'), 'x');
+    await fs.mkdir(path.join(repo, '.ai-kit', 'state'), { recursive: true });
+    await fs.writeFile(path.join(repo, '.ai-kit', 'state', 'x'), 'x');
     const before = await run(repo, 'status');
     expect(before.exitCode).toBe(1); // leaking
     await run(repo, 'local');
@@ -188,5 +224,61 @@ describe('kit attach', () => {
     expect((await run(plain, 'bogus')).exitCode).toBe(1);
     expect((await run(plain)).exitCode).toBe(1);
     expect((await run(plain, '--help')).exitCode).toBe(0);
+  });
+});
+
+describe('kit attach on a repository attached under the previous layout', () => {
+  /** What the old `attach global` left: whole folders linked into the store, and their exclude block. */
+  async function legacyGlobalRepo(name: string): Promise<{ repo: string; storeDir: string }> {
+    const repo = path.join(tmp, name);
+    await mkrepo(repo);
+    const storeDir = storeDirFor(repo);
+    await fs.mkdir(path.join(storeDir, '.ai-kit', 'state'), { recursive: true });
+    await fs.writeFile(path.join(storeDir, '.ai-kit', 'project.yml'), 'name: x');
+    await fs.writeFile(path.join(storeDir, '.ai-kit', 'state', 's.json'), 's');
+    await fs.mkdir(path.join(storeDir, 'docs', 'plans'), { recursive: true });
+    await fs.writeFile(path.join(storeDir, 'docs', 'plans', 'plan.md'), 'p');
+    await fs.mkdir(path.join(repo, 'docs'), { recursive: true });
+    await fs.symlink(path.join(storeDir, '.ai-kit'), path.join(repo, '.ai-kit'), 'dir');
+    await fs.symlink(path.join(storeDir, 'docs', 'plans'), path.join(repo, 'docs', 'plans'), 'dir');
+    await writeBlock(excludeFile(repo), [
+      '.ai-kit',
+      '.claude',
+      'docs/specifications',
+      'docs/plans',
+    ]);
+    return { repo, storeDir };
+  }
+
+  it('keeps working, reports the legacy links, and does not fail status on them', async () => {
+    const { repo } = await legacyGlobalRepo('L1');
+    const r = await run(repo, 'status');
+    expect(r.exitCode).toBe(0);
+    expect(r.out).toContain('legacy: .ai-kit ->');
+    expect(r.out).toContain('legacy: docs/plans ->');
+    expect(r.out).toContain("run 'kit attach detach'");
+  });
+
+  it('refuses a new attach until detach has undone the legacy layout', async () => {
+    const { repo } = await legacyGlobalRepo('L2');
+    const r = await run(repo, 'global');
+    expect(r.exitCode).toBe(1);
+    expect(r.err).toContain("run 'kit attach detach' first");
+  });
+
+  it('detach restores the legacy content, keeps machinery in the store, and the next attach relinks it', async () => {
+    const { repo, storeDir } = await legacyGlobalRepo('L3');
+    const detached = await run(repo, 'detach');
+    expect(detached.exitCode).toBe(0);
+    expect(detached.out).toContain('restored into repository: .ai-kit/project.yml');
+    expect(await fs.readFile(path.join(repo, '.ai-kit', 'project.yml'), 'utf8')).toBe('name: x');
+    expect(await fs.readFile(path.join(repo, 'docs', 'plans', 'plan.md'), 'utf8')).toBe('p');
+    expect(await isLink(path.join(repo, '.ai-kit'))).toBe(false);
+    expect(await exists(path.join(repo, '.ai-kit', 'state'))).toBe(false);
+    expect(await fs.readFile(path.join(storeDir, '.ai-kit', 'state', 's.json'), 'utf8')).toBe('s');
+    expect(await fs.readFile(excludeFile(repo), 'utf8')).not.toContain(BLOCK_BEGIN);
+
+    expect((await run(repo, 'global')).exitCode).toBe(0);
+    expect(await fs.readFile(path.join(repo, '.ai-kit', 'state', 's.json'), 'utf8')).toBe('s');
   });
 });

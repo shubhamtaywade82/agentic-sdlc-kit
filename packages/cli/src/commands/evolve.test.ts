@@ -15,7 +15,8 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import type { ExperienceRecord } from '@agentic-sdlc-kit/contracts';
-import { describe, expect, it } from 'vitest';
+import { MemoryStore } from '@agentic-sdlc-kit/core';
+import { describe, expect, it, vi } from 'vitest';
 import { evolveCommand } from './evolve.js';
 import { memoryCommand } from './memory.js';
 import type { CommandContext } from './types.js';
@@ -213,6 +214,27 @@ describe('kit evolve', () => {
     expect(payload.benchmarksExecuted).toBe(0);
     expect(payload.benchmarksNotRun).toBe(1);
     expect(payload.metrics).toBeNull();
+  });
+
+  it('reports a failed memory save as a controlled refusal with exit 1', async () => {
+    const root = await tmpRoot();
+    await seedExperiences(root, [
+      failureRecord('EXP-001'),
+      failureRecord('EXP-002'),
+      failureRecord('EXP-003'),
+    ]);
+    const spy = vi
+      .spyOn(MemoryStore.prototype, 'saveToDisk')
+      .mockRejectedValueOnce(new Error('ENOSPC: no space left on device'));
+    try {
+      const ctx = makeCtx([], root);
+      const result = await evolveCommand.run(ctx);
+      expect(result.exitCode).toBe(1);
+      expect(ctx.err.join('')).toContain('ENOSPC');
+      expect(ctx.out.join('')).not.toContain('lesson(s) distilled');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('persists distilled lessons to .ai-kit/state/memory.json', async () => {

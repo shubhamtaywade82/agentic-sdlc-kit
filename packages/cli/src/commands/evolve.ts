@@ -68,7 +68,13 @@ export const evolveCommand: Command = {
 
     // Persist distilled lessons to memory store. A dry run previews them and writes nothing.
     for (const mem of distilled) store.put(mem);
-    if (!isDryRun) await store.saveToDisk(ctx.cwd);
+    if (!isDryRun) {
+      try {
+        await store.saveToDisk(ctx.cwd);
+      } catch (cause) {
+        return refuse(ctx, `cannot save memory: ${cause instanceof Error ? cause.message : String(cause)}`);
+      }
+    }
 
     // Generate hypotheses from distilled memories.
     const hypotheses = engine.generateFromMemories(distilled);

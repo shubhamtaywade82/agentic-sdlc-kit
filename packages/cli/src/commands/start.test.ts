@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { startCommand } from './start.js';
 import type { CommandContext } from './types.js';
 
-const makeCtx = (argv: string[], cwd: string): CommandContext & { out: string[]; err: string[] } => {
+const makeCtx = (
+  argv: string[],
+  cwd: string,
+): CommandContext & { out: string[]; err: string[] } => {
   const out: string[] = [];
   const err: string[] = [];
   return { argv, cwd, stdout: (s) => void out.push(s), stderr: (s) => void err.push(s), out, err };
@@ -49,6 +52,13 @@ describe('kit start', () => {
     const ctx = makeCtx([dir, '--host', 'aider', '--scope', 'project'], os.tmpdir());
     expect((await startCommand.run(ctx)).exitCode).toBe(0);
     expect(await exists(path.join(dir, 'CONVENTIONS.md'))).toBe(true);
+  });
+
+  it('takes the project path when no option is given', async () => {
+    const dir = await project();
+    const ctx = makeCtx([dir], os.tmpdir());
+    expect((await startCommand.run(ctx)).exitCode).toBe(0);
+    expect(await exists(path.join(dir, '.ai-kit', 'project.yml'))).toBe(true);
   });
 
   it('fails when --host has no value', async () => {

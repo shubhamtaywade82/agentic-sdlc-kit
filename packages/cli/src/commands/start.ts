@@ -25,7 +25,12 @@ function opt(argv: ReadonlyArray<string>, name: string): string | undefined {
 
 /** The positional path, skipping the value that follows an option. */
 function pathArg(argv: ReadonlyArray<string>): string {
-  const optionValues = new Set(['--host', '--scope'].map((n) => argv.indexOf(n) + 1));
+  const optionValues = new Set(
+    ['--host', '--scope']
+      .map((n) => argv.indexOf(n))
+      .filter((i) => i !== -1)
+      .map((i) => i + 1),
+  );
   const positional = argv.filter((a, i) => !a.startsWith('-') && !optionValues.has(i));
   return positional[0] ?? '.';
 }

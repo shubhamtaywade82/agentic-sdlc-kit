@@ -3,3 +3,6 @@ node_modules/
 *.tsbuildinfo
 pnpm-lock.yaml
 fixtures/*/dist/
+
+# Recorded golden outputs: compared byte-for-byte by vitest toMatchFileSnapshot, never reformatted.
+**/__snapshots__/

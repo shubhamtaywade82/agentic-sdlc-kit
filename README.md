@@ -46,6 +46,9 @@ For AI review on pull requests, see [the ci-agent guide](docs/guides/11-ci-agent
 
 Then give your assistant a ticket. It drives `kit next --json` and stops only when the kit says so.
 
+> **Name check:** this kit is `@agentic-sdlc-kit/cli`. The unscoped npm package `agentic-sdlc-kit` is a
+> different project by another author. Always install with the scoped name.
+
 ### Other ways to install
 
 ```bash

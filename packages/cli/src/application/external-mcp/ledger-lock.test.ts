@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  LEDGER_LOCK_PATH,
+  ledgerLockPath,
   LedgerLockedError,
   processStartIdentity,
   withLedgerLock,
@@ -20,7 +20,7 @@ afterEach(async () => {
   await fs.rm(root, { recursive: true, force: true });
 });
 
-const lockDir = () => path.join(root, LEDGER_LOCK_PATH);
+const lockDir = () => ledgerLockPath(root);
 
 describe('withLedgerLock', () => {
   it('runs the work while holding the lock, and releases it afterwards', async () => {

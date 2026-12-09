@@ -6,7 +6,6 @@ import { makeProfile, type CodeIntelligenceConfig } from '@agentic-sdlc-kit/cont
 import { serializeProfileToYaml } from '@agentic-sdlc-kit/core';
 import { callAgentTool } from './dispatch.js';
 import * as externalMcp from '../external-mcp/index.js';
-import { installServer } from '../external-mcp/index.js';
 
 const SELECTION: CodeIntelligenceConfig = {
   provider: 'rails-flow-explorer',
@@ -83,11 +82,34 @@ describe('kit_code_* tools', () => {
 
   it('reports health as not reachable when rails-ai-context cannot be reached through the broker', async () => {
     await selectProvider(true);
-    await installServer('rails-flow-explorer', false, registry);
-    const value = unwrap(
-      await callAgentTool('kit_code_health', {}, { projectRoot: root, registry }),
-    );
-    expect(value).toMatchObject({ status: 'ok', result: { ok: false } });
+    const broker = vi.spyOn(externalMcp, 'callExternalTool').mockResolvedValueOnce({
+      executionId: 'e0',
+      status: 'success',
+      recorded: true,
+      value: {
+        omittedBlocks: 0,
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              status: 'degraded',
+              provider: { status: 'missing', error: 'rails-ai-context is not installed' },
+            }),
+          },
+        ],
+      },
+    } as never);
+    try {
+      const value = unwrap(
+        await callAgentTool('kit_code_health', {}, { projectRoot: root, registry }),
+      );
+      expect(value).toMatchObject({
+        status: 'ok',
+        result: { ok: false, details: 'rails-ai-context is not installed' },
+      });
+    } finally {
+      broker.mockRestore();
+    }
   });
 
   it('reports a provider refusal as a refusal, even when failOpen allows continuing', async () => {

@@ -15,21 +15,22 @@ import {
   type MemoryType,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
+import { kitStateRoot } from '../workflows/state-root.js';
 import { describeFirstIssue, readStoreFile } from './store-file.js';
 
 const MEMORY_FILE = 'state/memory.json';
 
 /**
- * The legacy memory file. It is always under <projectRoot>/.ai-kit, independent of KIT_STATE_DIR;
- * relocating it is a separate migration decision (SMP-001 D3).
+ * The memory file under the kit state root. The root follows KIT_STATE_DIR and the global stateDir setting, as every
+ * other machinery file does. The default root is <projectRoot>/.ai-kit, so default users read the file they already have.
  */
-export function legacyMemoryPath(projectRoot: string): string {
-  return path.resolve(projectRoot, '.ai-kit', MEMORY_FILE);
+export function memoryFilePath(projectRoot: string): string {
+  return path.resolve(kitStateRoot(projectRoot), MEMORY_FILE);
 }
 
 /** Null when the file is missing. An error, never an empty list, when it exists but is not valid. */
 export function readMemoryFile(projectRoot: string): Promise<Result<MemoryEntry[] | null>> {
-  return readStoreFile<MemoryEntry[]>(legacyMemoryPath(projectRoot), (json) => {
+  return readStoreFile<MemoryEntry[]>(memoryFilePath(projectRoot), (json) => {
     const parsed = LegacyMemoryFileSchema.safeParse(json);
     return parsed.success
       ? { ok: true, value: parsed.data.entries }
@@ -104,7 +105,7 @@ export class MemoryStore {
    * Writes atomically (tmp file + rename).
    */
   async saveToDisk(projectRoot: string): Promise<void> {
-    const target = legacyMemoryPath(projectRoot);
+    const target = memoryFilePath(projectRoot);
     await fs.mkdir(path.dirname(target), { recursive: true });
     const data = {
       schemaVersion: 1,

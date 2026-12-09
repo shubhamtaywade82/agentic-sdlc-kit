@@ -11,6 +11,7 @@ import type {
   TypedImpactAnalysis,
 } from '@agentic-sdlc-kit/contracts';
 import { CodeIntelligenceSnapshotKindSchema } from '@agentic-sdlc-kit/contracts';
+import { kitStateRoot } from '../workflows/state-root.js';
 
 const RUN_ID_PATTERN = /^[A-Za-z0-9._-]+$/;
 
@@ -23,10 +24,10 @@ function resolveSnapshotPath(
     throw new Error(`Invalid runId for code-intelligence snapshot: ${runId}`);
   }
   const safeKind = CodeIntelligenceSnapshotKindSchema.parse(kind);
-  const runsRoot = path.resolve(projectRoot, '.ai-kit', 'runs');
+  const runsRoot = path.resolve(kitStateRoot(projectRoot), 'runs');
   const target = path.resolve(runsRoot, runId, 'code-intelligence', `${safeKind}.json`);
   if (!target.startsWith(runsRoot + path.sep)) {
-    throw new Error(`Snapshot path escapes .ai-kit/runs boundary: ${target}`);
+    throw new Error(`Snapshot path escapes the runs boundary: ${target}`);
   }
   return target;
 }

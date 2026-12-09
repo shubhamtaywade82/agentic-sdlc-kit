@@ -40,6 +40,11 @@ kit rails setup                       # adds a codeIntelligence section; never o
 kit rails doctor                      # checks every link, ending with a real rfe_health call
 ```
 
+`rfe_health` also checks the RFE contract version. The kit is tested against RFE schema `1.0`, and any other
+answer fails the doctor. To run the cross-repo acceptance check against a real `rfe-mcp` (Rails Flow Explorer on Node 24,
+on `PATH`), run `KIT_RFE_ACCEPTANCE=1 pnpm --filter @agentic-sdlc-kit/cli exec vitest run src/commands/rails-acceptance.test.ts`. Without the variable
+the test is skipped.
+
 `kit rails setup` writes:
 
 ```yaml
@@ -61,8 +66,13 @@ true` stays on either way: it refuses answers for a revision the index no longer
 
 ## 4. Connect the assistant to the kit
 
-Point the assistant's MCP configuration at `kit mcp`, with the project as the working directory. The
-exact keys depend on the host; `kit host` manages instruction surfaces, not the MCP entry.
+Run `kit host install <host>` so the assistant has both the kit's standing protocol and `kit mcp` wired with the paths to `kit`, `rfe-mcp`, `node`, and `rails-ai-context`:
+
+- **Cursor:** `kit host install cursor --dir .` writes `.cursor/rules/sdlc.mdc` and the `kit` server in `.cursor/mcp.json`.
+- **Claude Code:** `kit host install claude-code --scope project --dir .` writes slash commands/skill and the `kit` server in `.mcp.json` (plus `kit install` links runtime plugins into `.claude/plugins/`).
+- **Antigravity (AGY):** `kit host install agy` writes `~/.gemini/skills/agentic-sdlc-kit/SKILL.md` and registers `kit` in `~/.gemini/antigravity-cli/mcp_config.json` and `~/.gemini/config/mcp_config.json`.
+- **Gemini CLI:** `kit host install gemini` writes `~/.gemini/GEMINI.md` and registers `kit` in `~/.gemini/settings.json`.
+- **Codex / OpenCode / Aider:** `kit host install codex`, `kit host install opencode`, or `kit host install aider --dir .` installs the standing protocol into `AGENTS.md` / `CONVENTIONS.md`; point their MCP config at `kit mcp`.
 
 ## Tools
 
@@ -133,8 +143,7 @@ before, with confidence `inferred`.
   capability is blocked for every caller.
 - **Not yet available:** live tool discovery (`kit_external_list` reports the registry's grants), and
   named profiles (`kit mcp profiles`).
-- **`kit init` found no test commands** for the measured Rails project (`Commands: (none)`), so the kit's
-  own verification has nothing to run until `commands` are configured in `project.yml`.
+- **`kit init` found no test commands** for the originally measured Rails project (`Commands: (none)` in that historical run); since `v1.17.0`, `kit init` now detects `bundle exec rspec` / `bin/rails test` and `bundle exec rubocop` automatically from `spec/` / `test/` and `.rubocop.yml`.
 - **Each call starts a fresh process.** Warm calls took about 0.4 to 0.6 s; the first analysis of a
   project took about 4 s. A persistent session is not implemented.
 - **Static analysis when the app cannot boot.** When `rails-ai-context` cannot load the application's

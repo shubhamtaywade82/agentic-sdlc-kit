@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/cli",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "description": "The `kit` executable: user-facing entry point for the Agentic SDLC Kit.",
   "repository": {
     "type": "git",
@@ -25,7 +25,7 @@
     "src"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node ../../scripts/sync-cli-plugins.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:contract": "vitest run src/**/*.test.ts",

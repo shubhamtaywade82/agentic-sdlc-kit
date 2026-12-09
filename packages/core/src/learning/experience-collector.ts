@@ -16,11 +16,12 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { describeFirstIssue, readStoreFile } from './store-file.js';
 import { DEFAULT_REDACTION_POLICY, redactSecrets } from '../secret-guard/redactor.js';
+import { kitStateRoot } from '../workflows/state-root.js';
 
 const EXPERIENCES_FILE = 'state/experiences.json';
 
 function experiencesPath(projectRoot: string): string {
-  return path.resolve(projectRoot, '.ai-kit', EXPERIENCES_FILE);
+  return path.resolve(kitStateRoot(projectRoot), EXPERIENCES_FILE);
 }
 
 /** Maximum length of a persisted failure summary (bounded evidence, not dumps). */

@@ -68,7 +68,9 @@ export function readRfeVerification(raw: unknown, source: string): RfeVerificati
     Array.isArray(v.limitations) &&
     v.limitations.every((line) => typeof line === 'string');
   if (!sound) {
-    throw new RfeContractError(`${source} returned a malformed caller verification; the kit will not guess its counts or caveats`);
+    throw new RfeContractError(
+      `${source} returned a malformed caller verification; the kit will not guess its counts or caveats`,
+    );
   }
   return raw as RfeVerificationItem;
 }
@@ -165,13 +167,22 @@ export function toImpactCaller(node: RfeNodeItem): ImpactCallerSummary {
   };
 }
 
-const VERIFICATION_STATUSES: readonly CallerVerificationStatus[] = ['ok', 'unavailable', 'failed', 'skipped'];
+const VERIFICATION_STATUSES: readonly CallerVerificationStatus[] = [
+  'ok',
+  'unavailable',
+  'failed',
+  'skipped',
+];
 
 export function toCallerVerification(item: RfeVerificationItem): CallerVerificationSummary {
   const known = (VERIFICATION_STATUSES as readonly string[]).includes(item.status);
   return {
     status: known ? (item.status as CallerVerificationStatus) : 'failed',
-    ...(item.reason ? { reason: item.reason } : known ? {} : { reason: `unrecognised verification status: ${item.status}` }),
+    ...(item.reason
+      ? { reason: item.reason }
+      : known
+        ? {}
+        : { reason: `unrecognised verification status: ${item.status}` }),
     confirmed: item.confirmed,
     unverified: item.unverified,
     addedFromSource: item.addedFromSource,
@@ -205,6 +216,58 @@ function camelSegment(segment: string): string {
     .split('_')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('');
+}
+
+const isFileLevel = (n: RfeNodeItem): boolean =>
+  n.kind === 'file' || n.id.startsWith('source-reference:');
+
+/**
+ * One entry per caller. A node listed as direct is not repeated as transitive, and a file-level entry is folded into
+ * the symbol defined in the same file, which keeps the source check's verdict when it is the stronger one.
+ */
+export function dedupeCallers(
+  direct: readonly RfeNodeItem[],
+  transitive: readonly RfeNodeItem[],
+): { direct: RfeNodeItem[]; transitive: RfeNodeItem[] } {
+  const all = [...direct, ...transitive];
+  const symbolByFile = new Map<string, RfeNodeItem>();
+  for (const n of all)
+    if (n.file && !isFileLevel(n) && !symbolByFile.has(n.file)) symbolByFile.set(n.file, n);
+  const fileLevelByFile = new Map<string, RfeNodeItem>();
+  for (const n of all) {
+    if (!n.file || !isFileLevel(n)) continue;
+    const held = fileLevelByFile.get(n.file);
+    // The source-checked entry carries the verdict, so it represents the file over a plain file node.
+    if (!held || (!held.id.startsWith('source-reference:') && n.id.startsWith('source-reference:')))
+      fileLevelByFile.set(n.file, n);
+  }
+
+  const fold = (n: RfeNodeItem): RfeNodeItem | null => {
+    if (!n.file) return n;
+    if (isFileLevel(n)) {
+      const shadowedBySymbol = symbolByFile.has(n.file);
+      const shadowedBySourceCheck =
+        !n.id.startsWith('source-reference:') && fileLevelByFile.get(n.file)?.id !== n.id;
+      return shadowedBySymbol || shadowedBySourceCheck ? null : n;
+    }
+    const verdict = fileLevelByFile.get(n.file);
+    if (verdict?.verification !== 'confirmed' || n.verification === 'confirmed') return n;
+    return {
+      ...n,
+      verification: 'confirmed',
+      ...(verdict.relation ? { relation: verdict.relation } : {}),
+      ...(verdict.lines ? { lines: verdict.lines } : {}),
+    };
+  };
+  const unique = (list: readonly RfeNodeItem[], taken: Set<string>): RfeNodeItem[] =>
+    list.flatMap((n) => {
+      const kept = fold(n);
+      if (!kept || taken.has(kept.id)) return [];
+      taken.add(kept.id);
+      return [kept];
+    });
+  const seen = new Set<string>();
+  return { direct: unique(direct, seen), transitive: unique(transitive, seen) };
 }
 
 /** The union of several changed-impact answers, one per query, keeping each node once. */

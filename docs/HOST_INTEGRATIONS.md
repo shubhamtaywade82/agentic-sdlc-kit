@@ -1,6 +1,6 @@
 # Host Tool Integration Guide
 
-This guide details how to install, configure, and use the **Agentic SDLC Kit** across AI coding assistants and environments: **Claude Code**, **Cursor / Cursor CLI**, **Antigravity (AGY)**, and **CI/CD pipelines**.
+This guide details how to install, configure, and use the **Agentic SDLC Kit** across AI coding assistants and environments: **Claude Code**, **Cursor / Cursor CLI**, **Antigravity (AGY)**, **Gemini CLI**, **Codex**, **OpenCode**, **Aider**, and **CI/CD pipelines**.
 
 ---
 
@@ -261,16 +261,35 @@ claude plugin marketplace add <path-to-kit-clone>
 claude plugin install sdlc-guard@agentic-sdlc-kit --scope user   # likewise secret-guard, model-router, run-observer
 ```
 
-**Working paths without tracking.** `kit attach local|global|status|detach`
-provisions `.ai-kit`, `.claude`, `docs/specifications`, `docs/plans` hidden via
-`.git/info/exclude` and refuses to succeed unless git cannot see them.
-`global` symlinks them into `$KIT_ATTACH_HOME` (default `~/.agentic-sdlc/projects`).
+**Generated machinery without tracking.** `kit attach local|global|status|detach`
+hides `.ai-kit/state`, `.ai-kit/runs`, `.ai-kit/journal`, `.ai-kit/worktrees` and
+`.ai-kit/keys` through `.git/info/exclude`, and refuses to succeed unless git cannot
+see them. `global` symlinks them into `$KIT_ATTACH_HOME` (default
+`~/.agentic-sdlc/projects`). Project-owned files stay tracked: `.ai-kit/project.yml`,
+the constitution, `docs/specifications` and `docs/plans`. Mode 1 runs from a commit
+while attached. A repository attached under the previous layout keeps working:
+`kit attach status` lists its legacy links, and `kit attach detach` unlinks them and
+restores their content into the repository.
 
-**Machinery elsewhere.** Set `KIT_STATE_DIR=/abs/path` to relocate run state,
-the journal, and agent execution/orchestration records to
-`$KIT_STATE_DIR/<repo>-<hash>/` (including the `state/` and `reports/` directories `kit init` creates). A relative value is rejected. `project.yml`,
-specs and plans are not relocated (they are project-rooted evidence). Mode 1
-(`kit feature <id> run`) still requires committed spec, plan and profile.
+**Machinery elsewhere.** Run state, the journal, agent execution/orchestration
+records, and the `state/` and `reports/` directories can live outside the
+repository, under `<parent>/<repo>-<hash>/`. The parent is chosen in this order:
+
+1. `KIT_STATE_DIR=/abs/path` in the environment.
+2. `stateDir: /abs/path` in `$XDG_CONFIG_HOME/agentic-sdlc-kit/config.yml`
+   (default `~/.config/agentic-sdlc-kit/config.yml`). The file is strict: an
+   unknown key or a relative path fails closed.
+3. The repository's own `.ai-kit/`.
+
+A missing config file changes nothing. A relative `KIT_STATE_DIR`, or an invalid
+config file, fails every state write closed; `kit doctor` reports it as `FAIL`.
+`kit doctor` prints the resolved root and its source (`env`, `global-config` or
+`default`). `kit doctor` also reports machinery that git would see (`hygiene`)
+and suggests `kit attach global`. It only reports: it never edits `.gitignore`.
+`kit state-root --json` prints `{ projectRoot, stateRoot, projectId,
+source }` for hosts and the Mods pane to read instead of re-deriving the location. `project.yml`, specs and plans are not relocated (they are
+project-rooted evidence). Mode 1 (`kit feature <id> run`) still requires committed
+spec, plan and profile.
 
 ---
 
@@ -286,7 +305,7 @@ kit host install cursor --dir .   # .cursor/rules/sdlc.mdc + .cursor/mcp.json (p
 kit host install claude-code --scope project --dir .   # .claude/ commands + skill + .mcp.json (project scope)
 ```
 
-`kit host install cursor` and `kit host install claude-code --scope project` also write the kit's MCP server into the project's MCP config (`.cursor/mcp.json` or `.mcp.json`), so the assistant can call the kit's tools. Claude Code's default scope is `user`, so the MCP entry needs `--scope project`. The entry holds this machine's absolute `kit` path and a `PATH` that reaches `rfe-mcp`, `node` and `rails-ai-context`, so it is machine-specific. Keep these files out of version control unless every teammate has the same layout. Other servers in those files are kept. An edited `kit` entry is refused unless you pass `--force`.
+`kit host install cursor`, `kit host install claude-code --scope project`, `kit host install agy`, and `kit host install gemini` also write the kit's MCP server into the host's MCP config (`.cursor/mcp.json`, `.mcp.json`, `~/.gemini/{antigravity-cli,config}/mcp_config.json`, or `.gemini/settings.json`), so the assistant can call the kit's tools. Claude Code's default scope is `user`, so its `.mcp.json` entry needs `--scope project`; `kit host install agy --scope project --dir .` installs the workspace skill into `.agents/skills/agentic-sdlc-kit/SKILL.md`. `kit host install opencode` writes the managed block to `~/.config/opencode/AGENTS.md` (user) or `AGENTS.md` (project). The MCP entries hold this machine's absolute `kit` path and a `PATH` that reaches `rfe-mcp`, `node` and `rails-ai-context`, so project MCP files should stay out of version control unless every teammate has the same layout. Other servers in those files are kept. An edited `kit` entry is refused unless you pass `--force`.
 
 Daily usage in Claude Code: `/kit-feature STORY-123 <ticket text and acceptance criteria>`.
 Other hosts: `Implement STORY-123 per the kit protocol: <ticket>`.

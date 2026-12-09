@@ -136,3 +136,38 @@ describe('kit host install cursor: .cursor/mcp.json', () => {
     expect(await exists(path.join(proj, '.cursor', 'rules', 'sdlc.mdc'))).toBe(true);
   });
 });
+
+describe('kit host install agy & gemini MCP config', () => {
+  it('writes kit into agy and gemini MCP configs while preserving existing keys and servers', async () => {
+    const cliMcp = path.join(home, '.gemini/antigravity-cli/mcp_config.json');
+    const geminiSettings = path.join(home, '.gemini/settings.json');
+    await fs.mkdir(path.dirname(cliMcp), { recursive: true });
+    await fs.writeFile(cliMcp, JSON.stringify({ mcpServers: { taskview: { command: 'tv' } } }));
+    await fs.writeFile(
+      geminiSettings,
+      JSON.stringify({
+        general: { previewFeatures: true },
+        mcpServers: { other: { command: 'o' } },
+      }),
+    );
+
+    const agyRes = await run('install', 'agy');
+    expect(agyRes.exitCode).toBe(0);
+    const cliDoc = JSON.parse(await fs.readFile(cliMcp, 'utf8')) as McpDoc;
+    expect(cliDoc.mcpServers.taskview).toEqual({ command: 'tv' });
+    expect(cliDoc.mcpServers.kit).toMatchObject({ command: path.join(bin, 'kit'), args: ['mcp'] });
+    const cfgDoc = JSON.parse(
+      await fs.readFile(path.join(home, '.gemini/config/mcp_config.json'), 'utf8'),
+    ) as McpDoc;
+    expect(cfgDoc.mcpServers.kit).toMatchObject({ command: path.join(bin, 'kit'), args: ['mcp'] });
+
+    const gemRes = await run('install', 'gemini');
+    expect(gemRes.exitCode).toBe(0);
+    const gemDoc = JSON.parse(await fs.readFile(geminiSettings, 'utf8')) as McpDoc & {
+      general: Record<string, unknown>;
+    };
+    expect(gemDoc.general).toEqual({ previewFeatures: true });
+    expect(gemDoc.mcpServers.other).toEqual({ command: 'o' });
+    expect(gemDoc.mcpServers.kit).toMatchObject({ command: path.join(bin, 'kit'), args: ['mcp'] });
+  });
+});

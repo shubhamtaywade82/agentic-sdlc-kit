@@ -26,17 +26,17 @@ the Mods pane find the location through a command, not by re-deriving it.
 
 Each row becomes a call to `kitStateRoot`. Behaviour is unchanged when `KIT_STATE_DIR` is unset.
 
-| File                                                                        | Current path                                           | Notes                                                                                                     |
-| --------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `packages/core/src/learning/memory-store.ts` (lines 82, 99)                 | `<repo>/.ai-kit/<MEMORY_FILE>`                         | Learning memory                                                                                           |
-| `packages/core/src/learning/experience-collector.ts` (lines 98, 115)        | `<repo>/.ai-kit/<EXPERIENCES_FILE>`                    | Experience records                                                                                        |
-| `packages/core/src/code-intelligence/snapshot-store.ts` (line 26)           | `<repo>/.ai-kit/runs`                                  | Impact snapshots. The Mods pane reads this path.                                                          |
-| `packages/core/src/workflows/application/persistence.ts` (lines 29, 64)     | `<repo>/.ai-kit/<STATE_FILE>`                          | Application workflow state                                                                                |
-| `packages/core/src/context/project-context.ts` (line 57)                    | `<repo>/.ai-kit/state/last-verify.json`                | Reader. Its writer already uses the resolver, so the two disagree when `KIT_STATE_DIR` is set. Fix first. |
-| `packages/cli/src/application/external-mcp/execution-recorder.ts` (line 16) | relative `.ai-kit/state/external-mcp/executions.jsonl` | Relative to the working directory, not the project root. Latent bug.                                      |
-| `packages/cli/src/application/external-mcp/ledger-lock.ts` (line 35)        | relative `.ai-kit/state/external-mcp/spend.lock`       | Same relative-path problem                                                                                |
-| `packages/cli/src/commands/skills-install.ts` (line 151)                    | `<target>/.ai-kit/skills-manifest.json`                | Install record. Moves to state.                                                                           |
-| `packages/cli/src/commands/learning.ts` (line 102)                          | legacy `memory.json` read                              | Keep as the one-release migration read                                                                    |
+| File                                                                        | Current path                                         | Notes                                                                                                                   |
+| --------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `packages/core/src/learning/memory-store.ts` (lines 82, 99)                 | `<repo>/.ai-kit/<MEMORY_FILE>`                       | Learning memory                                                                                                         |
+| `packages/core/src/learning/experience-collector.ts` (lines 98, 115)        | `<repo>/.ai-kit/<EXPERIENCES_FILE>`                  | Experience records                                                                                                      |
+| `packages/core/src/code-intelligence/snapshot-store.ts` (line 26)           | `<repo>/.ai-kit/runs`                                | Impact snapshots. The Mods pane reads this path.                                                                        |
+| `packages/core/src/workflows/application/persistence.ts` (lines 29, 64)     | `<repo>/.ai-kit/<STATE_FILE>`                        | Application workflow state                                                                                              |
+| `packages/core/src/context/project-context.ts` (line 57)                    | `<repo>/.ai-kit/state/last-verify.json`              | Reader. Its writer already uses the resolver, so the two disagree when `KIT_STATE_DIR` is set. Fix first.               |
+| `packages/cli/src/application/external-mcp/execution-recorder.ts` (line 16) | `<repo>/.ai-kit/state/external-mcp/executions.jsonl` | Approval spend ledger. Already joined to the project root, so there is no relative-path bug: this is a relocation only. |
+| `packages/cli/src/application/external-mcp/ledger-lock.ts` (line 35)        | `<repo>/.ai-kit/state/external-mcp/spend.lock`       | Lock for the spend check. Already joined to the project root; relocation only.                                          |
+| `packages/cli/src/commands/skills-install.ts` (line 151)                    | `<target>/.ai-kit/skills-manifest.json`              | Install record. Moves to state.                                                                                         |
+| `packages/cli/src/commands/learning.ts` (line 102)                          | legacy `memory.json` read                            | Keep as the one-release migration read                                                                                  |
 
 Additional rule: `project.yml`, the constitution, specifications and plans stay in the repository, as the state-root
 comment already states. They are not relocated.
@@ -97,11 +97,15 @@ Current conflict. `kit attach` manages `docs/specifications` and `docs/plans` [v
 requires those to stay committed when the team shares them. `kit feature <id> run` (Mode 1) needs committed artifacts,
 and it refuses to run while attached.
 
-Decision for review:
+Decided and implemented:
 
-- Narrow `MANAGED_PATHS` to the machinery paths: `.ai-kit/state`, `.ai-kit/runs` and `.ai-kit/journal`.
-- Leave `docs/specifications`, `docs/plans` and `.ai-kit/project.yml` tracked.
-- Mode 1 then works while attached, unless a specification or plan is itself ephemeral.
+- `MANAGED_PATHS` is the machinery paths: `.ai-kit/state`, `.ai-kit/runs` and `.ai-kit/journal`, plus two additions.
+  `.ai-kit/worktrees` holds the Mode 1 checkouts, and AK-3 needs git status clean after a run. `.ai-kit/keys` holds the
+  agent session key, which must never be committed. Both were missing from the draft list.
+- `docs/specifications`, `docs/plans` and `.ai-kit/project.yml` stay tracked. Attach also no longer refuses when those
+  are tracked, which the old list did for `.ai-kit`.
+- The install records and audit output that attach does not hide are reported by the doctor hygiene row (P2.4), not
+  hidden. Those are files, and attach links directories only.
 
 Migration: an existing attached repository keeps working. `kit attach status` reports the old managed paths that are
 still linked, and `kit attach detach` removes them.
@@ -131,7 +135,7 @@ These claims are not yet checked. Each one is needed by a later phase:
 
 ## 10. Sequence and pull requests
 
-1. P2.1: resolver adoption, the `last-verify` fix, the relative-path fixes, and the architecture test. No behaviour
+1. P2.1: resolver adoption, the `last-verify` fix, the external-MCP ledger and lock adoption, and the architecture and relocation tests. An earlier draft called the external-MCP paths a relative-path bug; they were not. No behaviour
    change by default.
 2. P2.2: global configuration and the resolver's source reporting.
 3. P2.3: `kit state-root --json`.

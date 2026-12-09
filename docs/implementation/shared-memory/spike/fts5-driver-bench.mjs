@@ -2,19 +2,18 @@
 // Usage: <node> bench.mjs <better-sqlite3|node:sqlite> <entries> <workdir>
 // Same workload for both drivers: FTS5 index over synthetic engineering-memory rows,
 // scope-filtered MATCH queries, and a count check. Prints one JSON line.
-import { createRequire } from 'node:module';
 import { statSync, rmSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
-const require = createRequire(import.meta.url);
 const [driver, entriesArg, workdir] = process.argv.slice(2);
 const N = Number(entriesArg ?? 10000);
 const Q = 500;
 
-function openDb(file) {
+// Dynamic import with a quoted literal: the boundary scanner reads it, and no module loader is used.
+async function openDb(file) {
   if (driver === 'better-sqlite3') {
-    const Database = require('better-sqlite3');
+    const { default: Database } = await import('better-sqlite3');
     const db = new Database(file);
     return {
       exec: (sql) => db.exec(sql),
@@ -24,7 +23,7 @@ function openDb(file) {
     };
   }
   if (driver === 'node:sqlite') {
-    const { DatabaseSync } = require('node:sqlite');
+    const { DatabaseSync } = await import('node:sqlite');
     const db = new DatabaseSync(file);
     return {
       exec: (sql) => db.exec(sql),
@@ -65,7 +64,7 @@ const queries = Array.from({ length: Q }, () => `${word()} OR ${word()}`);
 rmSync(workdir, { recursive: true, force: true });
 mkdirSync(workdir, { recursive: true });
 const file = join(workdir, 'index.db');
-const db = openDb(file);
+const db = await openDb(file);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
 db.exec('CREATE VIRTUAL TABLE mem_fts USING fts5(id UNINDEXED, scope UNINDEXED, title, content, tags)');
 

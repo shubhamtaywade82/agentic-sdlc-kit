@@ -4,46 +4,64 @@ A **runtime-independent** Agentic Software Development Lifecycle (SDLC) kit. It 
 
 ---
 
+## Why this kit
+
+AI coding assistants are good at writing code and unreliable at knowing when they are done. The kit
+moves that decision out of the model:
+
+- **Evidence-gated completion.** A feature or fix becomes `completed` only through `kit next --json`
+  and a persisted Red → Green → Refactor chain. The agent cannot mark its own work done.
+- **Tamper-evident record.** Every step lands in a hash-chained journal (`kit journal <id> --verify`).
+- **Any host, one protocol.** Claude Code, Codex, Cursor, Antigravity (AGY), Gemini CLI, OpenCode
+  and Aider drive the same loop. See [host status](docs/HOST_INTEGRATIONS.md#host-status-what-is-and-is-not-verified)
+  for exactly what is verified on each.
+- **Works on code you already have.** `kit inspect` and `kit start` read an existing repository
+  and propose a profile; nothing is overwritten without `--force`.
+
+How the claim is measured: [docs/benchmarks/premature-completion.md](docs/benchmarks/premature-completion.md).
+
 ## Quick Start (No Clone Required)
 
-### 1. Installation
+```bash
+npm install -g @agentic-sdlc-kit/cli     # or: npx @agentic-sdlc-kit/cli start --host <your-assistant>
+cd your-project
+kit start --host claude-code             # codex | cursor | agy | gemini | opencode | aider | all
+```
 
-Install the `kit` CLI globally or run it on-demand with `npx`:
+`kit start` writes `.ai-kit/project.yml` (detected stack and test, lint and build commands), then
+installs the standing procedure into the host you named. A host is never guessed, because installing
+writes into that tool's configuration. On a small Node project the whole run prints:
+
+```text
+Initialized Agentic SDLC Kit profile for 'orders-api':
+  Profile:  node-typescript-sdk (kind=generic)
+  Stack:    node-typescript
+  Commands: test, lint, typecheck, build
+kit host install
+  created   aider        ./CONVENTIONS.md
+Next: open aider in this project and give it a ticket.
+```
+
+For AI review on pull requests, see [the ci-agent guide](docs/guides/11-ci-agent.md).
+
+Then give your assistant a ticket. It drives `kit next --json` and stops only when the kit says so.
+
+### Other ways to install
 
 ```bash
-# Global installation (recommended)
-npm install -g @agentic-sdlc-kit/cli
-# or with pnpm:
-pnpm add -g @agentic-sdlc-kit/cli
-
 # From a GitHub release (no npm registry needed; the CLI needs its two sibling packages)
 V=1.0.1; R=https://github.com/shubhamtaywade82/agentic-sdlc-kit/releases/download/v$V
 npm install -g $R/agentic-sdlc-kit-contracts-$V.tgz $R/agentic-sdlc-kit-core-$V.tgz $R/agentic-sdlc-kit-cli-$V.tgz
 
-# Verify installation
-kit --version
-kit doctor
+kit --version && kit doctor
 ```
 
-Or run directly without installing:
+### Step by step instead of `kit start`
 
 ```bash
-npx @agentic-sdlc-kit/cli doctor
-```
-
-### 2. Onboard Any Existing Repository
-
-From the root of your project:
-
-```bash
-# 1. Inspect repository stacks, test frameworks, and conventions (read-only)
-kit inspect .
-
-# 2. Initialize the project profile (.ai-kit/project.yml)
-kit init .
-
-# 3. Configure your AI coding assistant (Cursor, Claude Code, Gemini/AGY, Codex, OpenCode, Aider)
-kit host install cursor       # or: claude-code, gemini, agy, codex, opencode, aider, all
+kit inspect .                  # read-only: detected stacks, test frameworks, conventions
+kit init .                     # write .ai-kit/project.yml
+kit host install cursor        # or: claude-code, gemini, agy, codex, opencode, aider, all
 ```
 
 ### 3. Claude Code Marketplace (Optional)
@@ -63,7 +81,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 36 commands covering the complete SDLC:
+The kit provides 37 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -392,7 +410,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (36 commands)
+│   ├── cli/                  # `kit` command-line interface (37 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

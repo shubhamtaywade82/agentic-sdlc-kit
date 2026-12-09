@@ -80,18 +80,50 @@ describe('kit import spec-kit', () => {
   it('fails with usage when the source or the format is missing', async () => {
     const dir = await project();
     expect((await importCommand.run(makeCtx(['spec-kit'], dir))).exitCode).toBe(1);
-    expect((await importCommand.run(makeCtx(['openspec', 'spec.md'], dir))).exitCode).toBe(1);
+    expect((await importCommand.run(makeCtx(['bogus', 'spec.md'], dir))).exitCode).toBe(1);
   });
 
   it('reports a missing file', async () => {
     const ctx = makeCtx(['spec-kit', 'nope.md'], await project());
     expect((await importCommand.run(ctx)).exitCode).toBe(2);
-    expect(ctx.err.join('\n')).toContain('cannot read nope.md');
+    expect(ctx.err.join('\n')).toMatch(/cannot read .*nope.md/);
   });
 
   it('rejects a file that is not a Spec Kit spec', async () => {
     const dir = await project();
     await fs.writeFile(path.join(dir, 'other.md'), '# Notes\n');
     expect((await importCommand.run(makeCtx(['spec-kit', 'other.md'], dir))).exitCode).toBe(1);
+  });
+
+  it('imports an OpenSpec change directory with an explicit id', async () => {
+    const dir = await project();
+    const change = path.join(dir, 'openspec/changes/dark-mode');
+    await fs.mkdir(path.join(change, 'specs/theme'), { recursive: true });
+    await fs.writeFile(
+      path.join(change, 'proposal.md'),
+      '# Proposal: Dark mode\n\n## Intent\nReduce eye strain.\n\n## Scope\nIn scope:\n- Toggle\n\nOut of scope:\n- Custom themes\n',
+    );
+    await fs.writeFile(
+      path.join(change, 'specs/theme/spec.md'),
+      '## ADDED Requirements\n\n### Requirement: Toggle\nThe system SHALL offer a toggle.\n\n#### Scenario: Switch\n- GIVEN settings\n- WHEN toggled\n- THEN dark applies\n',
+    );
+    const ctx = makeCtx(['openspec', 'openspec/changes/dark-mode', '--id', 'FEATURE-005'], dir);
+    expect((await importCommand.run(ctx)).exitCode).toBe(0);
+    const written = await fs.readFile(
+      path.join(dir, 'docs/specifications/FEATURE-005/SPEC.md'),
+      'utf8',
+    );
+    expect(written).toContain('# FEATURE-005: Dark mode');
+    expect(written).toContain('REQ-001: Toggle');
+  });
+
+  it('requires --id for OpenSpec and reports an unreadable change directory', async () => {
+    const dir = await project();
+    const noId = makeCtx(['openspec', 'missing'], dir);
+    expect((await importCommand.run(noId)).exitCode).toBe(1);
+    expect(noId.err.join('\n')).toContain('--id FEATURE-NNN is required');
+    const missing = makeCtx(['openspec', 'missing', '--id', 'FEATURE-001'], dir);
+    expect((await importCommand.run(missing)).exitCode).toBe(2);
+    expect(missing.err.join('\n')).toContain('cannot read');
   });
 });

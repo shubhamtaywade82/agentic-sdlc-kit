@@ -1,18 +1,27 @@
 // packages/cli/src/commands/import.ts
 //
-// `kit import spec-kit <spec.md> [--id FEATURE-NNN] [--out <dir>] [--force]`: converts a GitHub
-// Spec Kit spec into SPEC.md under docs/specifications/<id>/ and validates the result.
+// `kit import spec-kit <spec.md>` and `kit import openspec <change-dir> --id FEATURE-NNN`, each with
+// [--out <dir>] [--force]: converts another tool's spec into SPEC.md under
+// docs/specifications/<id>/ and validates the result.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { convertSpecKitSpec, loadSpecification } from '@agentic-sdlc-kit/core';
+import {
+  convertOpenSpecChange,
+  convertSpecKitSpec,
+  loadSpecification,
+  type OpenSpecChange,
+} from '@agentic-sdlc-kit/core';
+import type { Result } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const USAGE = [
   'Usage: kit import spec-kit <spec.md> [--id FEATURE-NNN] [--out <dir>] [--force]',
+  '       kit import openspec <change-dir> --id FEATURE-NNN [--out <dir>] [--force]',
   '',
-  'Writes <out>/SPEC.md (default docs/specifications/<id>) and validates it. Fields Spec Kit has no',
+  'Writes <out>/SPEC.md (default docs/specifications/<id>) and validates it. Fields the source has no',
   'equivalent for are marked "Not stated"; review them before starting work.',
+  'OpenSpec reads <change-dir>/proposal.md and <change-dir>/specs/**/spec.md.',
 ].join('\n');
 
 function opt(argv: ReadonlyArray<string>, name: string): string | undefined {
@@ -38,9 +47,50 @@ async function exists(file: string): Promise<boolean> {
   );
 }
 
-/** The source markdown, or the message to report when it cannot be read. */
-async function readSource(ctx: CommandContext, source: string): Promise<string | Error> {
-  return fs.readFile(path.resolve(ctx.cwd, source), 'utf8').catch((e: Error) => e);
+/** Every spec.md below `dir`, in path order so ids are stable. */
+async function findSpecFiles(dir: string): Promise<string[]> {
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+  const nested = await Promise.all(
+    entries.map(async (e) => {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) return findSpecFiles(full);
+      return e.name === 'spec.md' ? [full] : [];
+    }),
+  );
+  return nested.flat().sort();
+}
+
+async function readOpenSpecChange(changeDir: string): Promise<OpenSpecChange> {
+  const proposal = await fs.readFile(path.join(changeDir, 'proposal.md'), 'utf8');
+  const files = await findSpecFiles(path.join(changeDir, 'specs'));
+  return {
+    name: path.basename(changeDir),
+    proposal,
+    specs: await Promise.all(files.map((f) => fs.readFile(f, 'utf8'))),
+  };
+}
+
+type Converted = { ok: true; markdown: string } | { ok: false; exitCode: number; message: string };
+
+/** The converted SPEC.md, or why it could not be produced (exit 2: unreadable input, 1: not convertible). */
+async function convertSource(
+  format: string,
+  source: string,
+  id: string | undefined,
+): Promise<Converted> {
+  let result: Result<string>;
+  try {
+    result =
+      format === 'openspec'
+        ? convertOpenSpecChange(await readOpenSpecChange(source), { id: id ?? '' })
+        : convertSpecKitSpec(await fs.readFile(source, 'utf8'), { id });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    return { ok: false, exitCode: 2, message: `cannot read ${source}: ${reason}` };
+  }
+  return result.ok
+    ? { ok: true, markdown: result.value }
+    : { ok: false, exitCode: 1, message: result.error.message };
 }
 
 async function writeSpec(ctx: CommandContext, markdown: string): Promise<CommandResult> {
@@ -65,27 +115,31 @@ async function writeSpec(ctx: CommandContext, markdown: string): Promise<Command
 
 export const importCommand: Command = {
   name: 'import',
-  summary: 'Import a GitHub Spec Kit spec.md as a kit specification.',
+  summary: 'Import a GitHub Spec Kit spec or an OpenSpec change as a kit specification.',
   async run(ctx: CommandContext): Promise<CommandResult> {
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
       ctx.stdout(USAGE);
       return { exitCode: 0 };
     }
+    const format = ctx.argv[0];
     const source = sourceArg(ctx.argv);
-    if (ctx.argv[0] !== 'spec-kit' || source === undefined) {
+    if ((format !== 'spec-kit' && format !== 'openspec') || source === undefined) {
       ctx.stderr(USAGE);
       return { exitCode: 1 };
     }
-    const markdown = await readSource(ctx, source);
-    if (markdown instanceof Error) {
-      ctx.stderr(`kit import: cannot read ${source}: ${markdown.message}`);
-      return { exitCode: 2 };
-    }
-    const converted = convertSpecKitSpec(markdown, { id: opt(ctx.argv, '--id') });
-    if (!converted.ok) {
-      ctx.stderr(`kit import: ${converted.error.message}`);
+    if (format === 'openspec' && opt(ctx.argv, '--id') === undefined) {
+      ctx.stderr('kit import: OpenSpec has no feature number, so --id FEATURE-NNN is required');
       return { exitCode: 1 };
     }
-    return writeSpec(ctx, converted.value);
+    const converted = await convertSource(
+      format,
+      path.resolve(ctx.cwd, source),
+      opt(ctx.argv, '--id'),
+    );
+    if (!converted.ok) {
+      ctx.stderr(`kit import: ${converted.message}`);
+      return { exitCode: converted.exitCode };
+    }
+    return writeSpec(ctx, converted.markdown);
   },
 };

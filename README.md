@@ -56,17 +56,25 @@ npm install -g $R/agentic-sdlc-kit-contracts-$V.tgz $R/agentic-sdlc-kit-core-$V.
 kit --version && kit doctor
 ```
 
-### Coming from GitHub Spec Kit
+### Coming from GitHub Spec Kit or OpenSpec
 
 ```bash
-kit import spec-kit specs/012-password-reset/spec.md   # writes docs/specifications/FEATURE-012/SPEC.md
+kit import spec-kit specs/012-password-reset/spec.md                  # -> docs/specifications/FEATURE-012/SPEC.md
+kit import openspec openspec/changes/dark-mode --id FEATURE-021       # reads proposal.md and specs/**/spec.md
 kit validate-spec docs/specifications/FEATURE-012
 ```
 
-User stories become scope and acceptance scenarios, `FR-` and `SC-` lines keep their ids, and
-`[NEEDS CLARIFICATION]` markers become open questions. Spec Kit has no out-of-scope list, so that
-field is marked "Not stated" for you to fill in. Only `spec.md` is imported; `plan.md` and `tasks.md`
-are not. OpenSpec is not supported yet.
+**Spec Kit:** user stories become scope and acceptance scenarios, `FR-` and `SC-` lines keep their
+ids, and `[NEEDS CLARIFICATION]` markers become open questions. Spec Kit has no out-of-scope list, so
+that field is marked "Not stated" for you to fill in.
+
+**OpenSpec:** the proposal's Intent or Why becomes the overview, its scope lists become in and out of
+scope, each added or modified requirement becomes a `REQ-` item, each scenario an `ACC-` item, and a
+removed requirement is recorded as out of scope. The feature title comes from the proposal heading or,
+for current proposals with none, from the change folder name. OpenSpec has no feature number, so
+`--id` is required.
+
+Only the spec is imported: `plan.md`, `tasks.md`, `design.md` and OpenSpec's archive are not.
 
 ### Step by step instead of `kit start`
 

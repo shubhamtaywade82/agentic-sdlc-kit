@@ -6,8 +6,10 @@
 
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 
-const NOT_IN_SOURCE = 'Not stated in the Spec Kit spec; confirm before starting work.';
-const FEATURE_ID = /^[A-Z]+-[0-9]{3,}$/;
+const NOT_IN_SOURCE = (source: string): string =>
+  `Not stated in the ${source} source; confirm before starting work.`;
+const SPEC_KIT = 'Spec Kit';
+export const FEATURE_ID = /^[A-Z]+-[0-9]{3,}$/;
 const CLARIFICATION = /\[NEEDS CLARIFICATION:\s*([^\]]+)\]/g;
 
 export interface SpecKitImportOptions {
@@ -15,31 +17,25 @@ export interface SpecKitImportOptions {
   readonly id?: string;
 }
 
-interface UserStory {
+export interface UserStory {
   readonly title: string;
   readonly scenarios: string[];
 }
 
 /** Text under the first heading whose title starts with `title`, up to the next heading of the same or higher level. */
-function sectionBody(md: string, level: number, title: string): string {
+export function sectionBody(md: string, level: number, title: string): string {
   const lines = md.split('\n');
-  const hashes = '#'.repeat(level);
-  const start = lines.findIndex(
-    (l) =>
-      l.startsWith(`${hashes} `) &&
-      l
-        .slice(level + 1)
-        .trim()
-        .toLowerCase()
-        .startsWith(title),
+  const heading = new RegExp(`^#{${level}}\\s+(.*)$`);
+  const start = lines.findIndex((l) =>
+    heading.exec(l)?.[1]?.trim().toLowerCase().startsWith(title),
   );
   if (start === -1) return '';
   const rest = lines.slice(start + 1);
-  const end = rest.findIndex((l) => new RegExp(`^#{1,${level}} `).test(l));
+  const end = rest.findIndex((l) => new RegExp(`^#{1,${level}}\\s`).test(l));
   return (end === -1 ? rest : rest.slice(0, end)).join('\n');
 }
 
-function listItems(text: string): string[] {
+export function listItems(text: string): string[] {
   return text
     .split('\n')
     .map((l) => l.trim())
@@ -83,11 +79,14 @@ function idStatements(items: string[], prefix: string): string[] {
   );
 }
 
-function bulletList(items: string[], empty: string): string {
+export function bulletList(items: string[], empty: string): string {
   return (items.length > 0 ? items : [empty]).map((i) => `- ${i}`).join('\n');
 }
 
-interface ImportedSpec {
+export interface ImportedSpec {
+  readonly outOfScope: string[];
+  /** Where the spec came from, for the "Not stated" markers (for example "Spec Kit"). */
+  readonly source: string;
   readonly id: string;
   readonly title: string;
   readonly input: string;
@@ -106,10 +105,13 @@ function extractSpec(md: string, id: string, title: string): ImportedSpec {
     s.scenarios.map((text, j) => `ACC-US${i + 1}-${j + 1}: ${text}`),
   );
   return {
+    source: SPEC_KIT,
+    outOfScope: [],
     id,
     title,
     input:
-      /\*\*Input\*\*:\s*User description:\s*"?([^"\n]+)"?/.exec(md)?.[1]?.trim() ?? NOT_IN_SOURCE,
+      /\*\*Input\*\*:\s*User description:\s*"?([^"\n]+)"?/.exec(md)?.[1]?.trim() ??
+      NOT_IN_SOURCE(SPEC_KIT),
     stories,
     requirements: idStatements(
       requirementItems.map((r) => r.replace(CLARIFICATION, '[unclear: $1]')),
@@ -125,7 +127,8 @@ function extractSpec(md: string, id: string, title: string): ImportedSpec {
   };
 }
 
-function renderKitSpec(spec: ImportedSpec): string {
+export function renderKitSpec(spec: ImportedSpec): string {
+  const notStated = NOT_IN_SOURCE(spec.source);
   const questions = spec.clarifications.map(
     (q, i) => `- Q-${String(i + 1).padStart(3, '0')}: ${q}`,
   );
@@ -136,16 +139,16 @@ function renderKitSpec(spec: ImportedSpec): string {
       'Scope\n### In Scope',
       bulletList(
         spec.stories.map((s) => s.title),
-        NOT_IN_SOURCE,
+        notStated,
       ),
     ],
-    ['Out of Scope', `- ${NOT_IN_SOURCE}`],
+    ['Out of Scope', bulletList(spec.outOfScope, notStated)],
     ['Actors', ''],
-    ['Functional Requirements', bulletList(spec.requirements, NOT_IN_SOURCE)],
+    ['Functional Requirements', bulletList(spec.requirements, notStated)],
     ['Non-Functional Requirements', ''],
-    ['Acceptance Criteria', bulletList(spec.acceptance, NOT_IN_SOURCE)],
-    ['Edge Cases', bulletList(spec.edgeCases, NOT_IN_SOURCE)],
-    ['Dependencies', bulletList(spec.assumptions, NOT_IN_SOURCE)],
+    ['Acceptance Criteria', bulletList(spec.acceptance, notStated)],
+    ['Edge Cases', bulletList(spec.edgeCases, notStated)],
+    ['Dependencies', bulletList(spec.assumptions, notStated)],
     ['Risks', ''],
     ['Open Questions', questions.join('\n')],
   ];
@@ -154,7 +157,7 @@ function renderKitSpec(spec: ImportedSpec): string {
   return [
     `# ${spec.id}: ${spec.title}`,
     '',
-    '<!-- Imported from a GitHub Spec Kit spec.md. Review the fields marked "Not stated". -->',
+    `<!-- Imported from ${spec.source}. Review the fields marked "Not stated". -->`,
     '',
     ...sections.flatMap(([name, body]) => [heading(name), body, '']),
   ].join('\n');

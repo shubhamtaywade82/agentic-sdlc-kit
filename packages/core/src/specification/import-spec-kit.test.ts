@@ -97,7 +97,7 @@ describe('convertSpecKitSpec', () => {
   it('marks out-of-scope as not stated instead of inventing it', () => {
     const converted = convertSpecKitSpec(SPEC_KIT_SPEC);
     if (!converted.ok) throw new Error(converted.error.message);
-    expect(converted.value).toContain('Not stated in the Spec Kit spec');
+    expect(converted.value).toContain('Not stated in the Spec Kit source');
   });
 
   it('uses --id when the branch line is missing', () => {
@@ -119,6 +119,14 @@ describe('convertSpecKitSpec', () => {
     const parsed = parseSpecificationMarkdown(res.value);
     expect(parsed.ok && parsed.value.title).toBe('Password reset');
     expect(parsed.ok && parsed.value.functionalRequirements).toHaveLength(2);
+  });
+
+  it('finds headings written with extra spaces', () => {
+    const spaced = SPEC_KIT_SPEC.replace('### Edge Cases', '###   Edge Cases');
+    const res = convertSpecKitSpec(spaced);
+    if (!res.ok) throw new Error(res.error.message);
+    const parsed = parseSpecificationMarkdown(res.value);
+    expect(parsed.ok && parsed.value.edgeCases).toHaveLength(2);
   });
 
   it('rejects an --id that is not FEATURE-NNN instead of writing an unreadable spec', () => {

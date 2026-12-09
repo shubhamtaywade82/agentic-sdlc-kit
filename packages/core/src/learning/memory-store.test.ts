@@ -82,6 +82,19 @@ describe('MemoryStore.loadFromDisk (D2)', () => {
     expect(error.message).toContain('schemaVersion');
   });
 
+  it('reports a relative KIT_STATE_DIR as an error that names the setting, not a rejection', async () => {
+    const previous = process.env.KIT_STATE_DIR;
+    process.env.KIT_STATE_DIR = 'relative/state';
+    try {
+      const error = errorOf(await new MemoryStore().loadFromDisk(root));
+      expect(error.code).toBe('CONTRACT_INVALID');
+      expect(error.message).toContain('KIT_STATE_DIR');
+    } finally {
+      if (previous === undefined) delete process.env.KIT_STATE_DIR;
+      else process.env.KIT_STATE_DIR = previous;
+    }
+  });
+
   it('reports an unreadable path as an error instead of an empty store', async () => {
     await fs.mkdir(file);
     const error = errorOf(await new MemoryStore().loadFromDisk(root));

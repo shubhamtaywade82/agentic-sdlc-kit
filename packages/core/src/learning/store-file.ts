@@ -10,6 +10,15 @@ import { Errors, err, ok, type Result } from '@agentic-sdlc-kit/contracts';
 
 export type StoreParse<T> = (json: unknown) => { ok: true; value: T } | { ok: false; reason: string };
 
+/**
+ * A state-root setting that cannot be resolved (a relative KIT_STATE_DIR, an unreadable or invalid global config)
+ * fails the read as a Result. It must not escape as a throw, or the caller's Result handling is bypassed.
+ */
+export function locationFailure(label: string, cause: unknown): Result<never> {
+  const reason = cause instanceof Error ? cause.message : String(cause);
+  return err(Errors.contractInvalid(`cannot locate the ${label}: ${reason}`, {}, cause));
+}
+
 export async function readStoreFile<T>(file: string, parse: StoreParse<T>): Promise<Result<T | null>> {
   let text: string;
   try {

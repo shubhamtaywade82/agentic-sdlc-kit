@@ -65,6 +65,19 @@ describe('ExperienceCollector.loadFromDisk (D2)', () => {
     expect(await fs.readFile(file, 'utf8')).toBe(corrupt);
   });
 
+  it('reports a relative KIT_STATE_DIR as an error that names the setting, not a rejection', async () => {
+    const previous = process.env.KIT_STATE_DIR;
+    process.env.KIT_STATE_DIR = 'relative/state';
+    try {
+      const error = errorOf(await new ExperienceCollector().loadFromDisk(root));
+      expect(error.code).toBe('CONTRACT_INVALID');
+      expect(error.message).toContain('KIT_STATE_DIR');
+    } finally {
+      if (previous === undefined) delete process.env.KIT_STATE_DIR;
+      else process.env.KIT_STATE_DIR = previous;
+    }
+  });
+
   it('reports a schema violation with the offending field and the file', async () => {
     const bad = { ...validRecord, outcome: 'bogus' };
     await fs.writeFile(file, JSON.stringify({ schemaVersion: 1, records: [bad] }), 'utf8');

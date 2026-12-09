@@ -14,7 +14,7 @@ import {
   type Result,
   type VerificationReport,
 } from '@agentic-sdlc-kit/contracts';
-import { describeFirstIssue, readStoreFile } from './store-file.js';
+import { describeFirstIssue, locationFailure, readStoreFile } from './store-file.js';
 import { DEFAULT_REDACTION_POLICY, redactSecrets } from '../secret-guard/redactor.js';
 import { kitStateRoot } from '../workflows/state-root.js';
 
@@ -124,7 +124,13 @@ export class ExperienceCollector {
    * Returns the number of records loaded.
    */
   async loadFromDisk(projectRoot: string): Promise<Result<number>> {
-    const read = await readStoreFile<ExperienceRecord[]>(experiencesPath(projectRoot), (json) => {
+    let file: string;
+    try {
+      file = experiencesPath(projectRoot);
+    } catch (cause) {
+      return locationFailure('experience file', cause);
+    }
+    const read = await readStoreFile<ExperienceRecord[]>(file, (json) => {
       const parsed = ExperienceFileSchema.safeParse(json);
       return parsed.success
         ? { ok: true, value: parsed.data.records }

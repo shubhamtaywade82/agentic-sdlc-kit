@@ -16,7 +16,7 @@ import {
   type Result,
 } from '@agentic-sdlc-kit/contracts';
 import { kitStateRoot } from '../workflows/state-root.js';
-import { describeFirstIssue, readStoreFile } from './store-file.js';
+import { describeFirstIssue, locationFailure, readStoreFile } from './store-file.js';
 
 const MEMORY_FILE = 'state/memory.json';
 
@@ -43,7 +43,13 @@ export function readMemoryEntriesAt(file: string): Promise<Result<MemoryEntry[] 
 
 /** Null when the file is missing. An error, never an empty list, when it exists but is not valid. */
 export function readMemoryFile(projectRoot: string): Promise<Result<MemoryEntry[] | null>> {
-  return readMemoryEntriesAt(memoryFilePath(projectRoot));
+  let file: string;
+  try {
+    file = memoryFilePath(projectRoot);
+  } catch (cause) {
+    return Promise.resolve(locationFailure('memory file', cause));
+  }
+  return readMemoryEntriesAt(file);
 }
 
 /**

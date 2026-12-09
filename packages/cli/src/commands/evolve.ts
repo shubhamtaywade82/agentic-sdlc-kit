@@ -13,6 +13,7 @@ import {
   KnowledgeDistiller,
   MemoryStore,
   PromotionGate,
+  readMemoryFile,
   evaluateEvolutionMetrics,
   ExperienceCollector,
 } from '@agentic-sdlc-kit/core';
@@ -35,8 +36,9 @@ export const evolveCommand: Command = {
     // This is the fast-loop output (M28) that the slow loop consumes.
     const collector = new ExperienceCollector();
     const loaded = await collector.loadFromDisk(ctx.cwd);
+    if (!loaded.ok) return refuse(ctx, loaded.error.message);
 
-    if (loaded === 0) {
+    if (loaded.value === 0) {
       const msg =
         'kit evolve: no experience records found at .ai-kit/state/experiences.json.\n' +
         'Run workflows first (e.g. `kit feature`) to accumulate experience.\n';
@@ -60,9 +62,19 @@ export const evolveCommand: Command = {
     // Distill lessons from real persisted experiences.
     const distilled = distiller.distillFromExperiences(experiences);
 
-    // Persist distilled lessons to memory store.
+    // A memory file the kit cannot read is reported and never replaced, in dry runs too.
+    const current = await readMemoryFile(ctx.cwd);
+    if (!current.ok) return refuse(ctx, current.error.message);
+
+    // Persist distilled lessons to memory store. A dry run previews them and writes nothing.
     for (const mem of distilled) store.put(mem);
-    await store.saveToDisk(ctx.cwd);
+    if (!isDryRun) {
+      try {
+        await store.saveToDisk(ctx.cwd);
+      } catch (cause) {
+        return refuse(ctx, `cannot save memory: ${cause instanceof Error ? cause.message : String(cause)}`);
+      }
+    }
 
     // Generate hypotheses from distilled memories.
     const hypotheses = engine.generateFromMemories(distilled);
@@ -136,6 +148,12 @@ export const evolveCommand: Command = {
     return { exitCode: 0 };
   },
 };
+
+/** An unreadable store is an error on stderr with exit 1: nothing is written, nothing is reported as empty. */
+function refuse(ctx: CommandContext, message: string): CommandResult {
+  ctx.stderr(`kit evolve: ${message}\n`);
+  return { exitCode: 1, message };
+}
 
 /**
  * Create a benchmark runner for the CLI surface. The isolated Evolution

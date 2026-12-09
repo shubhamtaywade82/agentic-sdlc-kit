@@ -1,6 +1,6 @@
 # ADR-0030: Learned rules graduate only on a hold-out bench delta, and retire on sustained regression
 
-Status: Proposed
+Status: Accepted (2026-12-08, by the maintainer). Implemented in `packages/core/src/learning/graduation.ts`.
 Date: 2026-12-06
 Related ADRs: ADR-0025 (memory candidates), ADR-0027 (cross-repository sharing; amended to export only graduated entries)
 Related issues: #46 (benchmark suite, the source of deltas), #47 (this decision), #50 (sharing)

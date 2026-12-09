@@ -135,6 +135,8 @@ Each was reproduced in a throwaway project under the session scratchpad (`probe-
 
 D1, D2 and D4 break existing acceptance criteria in SMP-016 ("dry-run capable"; "no duplicates on rerun"; "stable IDs and provenance"). These are fixes to existing behavior, so they go through their own RED→GREEN commit, not into M0.
 
+**Resolution (after the M0 audit, on the user's approval of D1 and D2):** D1 is fixed in `b2fa410`. D2 is fixed in `f74dd7e`, which also closes the same swallow in `ExperienceCollector.loadFromDisk`. That swallow was not in the table above and was found while fixing D2. D3, D4, D5 and D6 remain open. Evidence is in `PROGRESS.md`.
+
 ## 6. Conflicts between documents, code and the plan
 
 | ID     | Claim                                                                                                             | Reality                                                                                                                                                                                                | Action                                                                                     |

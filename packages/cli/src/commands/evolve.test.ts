@@ -11,11 +11,14 @@
 // benchmark reports notImplemented — surfaced as verdict 'not-run',
 // never as completed work (ADR-0018).
 import { promises as fs } from 'node:fs';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import type { ExperienceRecord } from '@agentic-sdlc-kit/contracts';
-import { describe, expect, it } from 'vitest';
+import { MemoryStore } from '@agentic-sdlc-kit/core';
+import { describe, expect, it, vi } from 'vitest';
 import { evolveCommand } from './evolve.js';
+import { memoryCommand } from './memory.js';
 import type { CommandContext } from './types.js';
 
 const makeCtx = (
@@ -59,6 +62,25 @@ async function seedExperiences(root: string, records: readonly ExperienceRecord[
 
 async function tmpRoot(): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-evolve-'));
+}
+
+// Every file and directory under dir, fingerprinted by size, mtime and content hash.
+// A create, rewrite, rename or delete anywhere under dir changes the result.
+async function snapshotTree(dir: string, base = dir): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    const rel = path.relative(base, abs);
+    if (entry.isDirectory()) {
+      out[`${rel}/`] = 'dir';
+      Object.assign(out, await snapshotTree(abs, base));
+    } else {
+      const stat = await fs.stat(abs);
+      const hash = createHash('sha256').update(await fs.readFile(abs)).digest('hex');
+      out[rel] = `${stat.size}:${stat.mtimeMs}:${hash}`;
+    }
+  }
+  return out;
 }
 
 describe('kit evolve', () => {
@@ -107,6 +129,67 @@ describe('kit evolve', () => {
     expect(text).toContain('Metrics:            withheld (no executed benchmarks)');
   });
 
+  it('--dry-run makes zero filesystem mutations and never writes memory.json', async () => {
+    const root = await tmpRoot();
+    await seedExperiences(root, [
+      failureRecord('EXP-001'),
+      failureRecord('EXP-002'),
+      failureRecord('EXP-003'),
+    ]);
+    const before = await snapshotTree(root);
+    const ctx = makeCtx(['--dry-run'], root);
+    const result = await evolveCommand.run(ctx);
+    expect(result.exitCode).toBe(0);
+    expect(ctx.out.join('')).toContain('Distilled Lessons:  1');
+    expect(await snapshotTree(root)).toEqual(before);
+    await expect(fs.access(path.join(root, '.ai-kit', 'state', 'memory.json'))).rejects.toThrow();
+  });
+
+  it.each([
+    { name: 'a real run', argv: [] as string[] },
+    { name: 'a dry run', argv: ['--dry-run'] },
+  ])('refuses to overwrite a corrupt memory.json on $name', async ({ argv }) => {
+    const root = await tmpRoot();
+    await seedExperiences(root, [
+      failureRecord('EXP-001'),
+      failureRecord('EXP-002'),
+      failureRecord('EXP-003'),
+    ]);
+    const file = path.join(root, '.ai-kit', 'state', 'memory.json');
+    const corrupt = '{"schemaVersion": 1, "entries": [';
+    await fs.writeFile(file, corrupt, 'utf8');
+    const ctx = makeCtx(argv, root);
+    const result = await evolveCommand.run(ctx);
+    expect(result.exitCode).toBe(1);
+    expect(ctx.err.join('')).toContain(file);
+    expect(await fs.readFile(file, 'utf8')).toBe(corrupt);
+  });
+
+  it('reports a corrupt experiences.json as an error naming the file, not as "no experiences"', async () => {
+    const root = await tmpRoot();
+    const file = path.join(root, '.ai-kit', 'state', 'experiences.json');
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, '{ broken', 'utf8');
+    const ctx = makeCtx([], root);
+    const result = await evolveCommand.run(ctx);
+    expect(result.exitCode).toBe(1);
+    expect(ctx.err.join('')).toContain(file);
+    expect(ctx.out.join('')).not.toContain('no experience records found');
+  });
+
+  it('writes a memory.json that kit memory reads back (producer and consumer share one schema)', async () => {
+    const root = await tmpRoot();
+    await seedExperiences(root, [
+      failureRecord('EXP-001'),
+      failureRecord('EXP-002'),
+      failureRecord('EXP-003'),
+    ]);
+    expect((await evolveCommand.run(makeCtx([], root))).exitCode).toBe(0);
+    const listing = makeCtx(['--list'], root);
+    expect((await memoryCommand.run(listing)).exitCode).toBe(0);
+    expect(listing.out.join('')).toContain('Found 1 memory entries');
+  });
+
   it('emits the machine-readable report with --json', async () => {
     const root = await tmpRoot();
     await seedExperiences(root, [
@@ -133,6 +216,27 @@ describe('kit evolve', () => {
     expect(payload.metrics).toBeNull();
   });
 
+  it('reports a failed memory save as a controlled refusal with exit 1', async () => {
+    const root = await tmpRoot();
+    await seedExperiences(root, [
+      failureRecord('EXP-001'),
+      failureRecord('EXP-002'),
+      failureRecord('EXP-003'),
+    ]);
+    const spy = vi
+      .spyOn(MemoryStore.prototype, 'saveToDisk')
+      .mockRejectedValueOnce(new Error('ENOSPC: no space left on device'));
+    try {
+      const ctx = makeCtx([], root);
+      const result = await evolveCommand.run(ctx);
+      expect(result.exitCode).toBe(1);
+      expect(ctx.err.join('')).toContain('ENOSPC');
+      expect(ctx.out.join('')).not.toContain('lesson(s) distilled');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('persists distilled lessons to .ai-kit/state/memory.json', async () => {
     const root = await tmpRoot();
     await seedExperiences(root, [
@@ -140,7 +244,7 @@ describe('kit evolve', () => {
       failureRecord('EXP-002'),
       failureRecord('EXP-003'),
     ]);
-    const result = await evolveCommand.run(makeCtx(['--dry-run'], root));
+    const result = await evolveCommand.run(makeCtx([], root));
     expect(result.exitCode).toBe(0);
     const memoryFile = path.join(root, '.ai-kit', 'state', 'memory.json');
     const stored = JSON.parse(await fs.readFile(memoryFile, 'utf8')) as {

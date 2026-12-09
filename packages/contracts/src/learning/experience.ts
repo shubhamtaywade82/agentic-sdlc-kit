@@ -25,3 +25,9 @@ export const ExperienceRecordSchema = z.object({
 
 export type ExperiencePhase = z.infer<typeof ExperiencePhaseSchema>;
 export type ExperienceRecord = z.infer<typeof ExperienceRecordSchema>;
+
+/** The experiences.json envelope read by `kit evolve`. */
+export const ExperienceFileSchema = z.object({
+  schemaVersion: z.literal(1),
+  records: z.array(ExperienceRecordSchema),
+});

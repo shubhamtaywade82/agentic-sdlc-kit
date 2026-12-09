@@ -7,6 +7,7 @@
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 
 const NOT_IN_SOURCE = 'Not stated in the Spec Kit spec; confirm before starting work.';
+const FEATURE_ID = /^[A-Z]+-[0-9]{3,}$/;
 const CLARIFICATION = /\[NEEDS CLARIFICATION:\s*([^\]]+)\]/g;
 
 export interface SpecKitImportOptions {
@@ -160,9 +161,22 @@ function renderKitSpec(spec: ImportedSpec): string {
 }
 
 /** Converts Spec Kit spec markdown to kit SPEC.md markdown. */
-export function convertSpecKitSpec(md: string, options: SpecKitImportOptions = {}): Result<string> {
+export function convertSpecKitSpec(
+  source: string,
+  options: SpecKitImportOptions = {},
+): Result<string> {
+  // Spec files edited on Windows use CRLF; a stray \r would stay in titles and break heading matches.
+  const md = source.replace(/\r\n?/g, '\n');
   const title = /^#\s+Feature Specification:\s*(.+)$/m.exec(md)?.[1]?.trim();
   const id = resolveId(md, options.id);
+  if (id !== undefined && !FEATURE_ID.test(id)) {
+    return {
+      ok: false,
+      error: Errors.specInvalid(
+        `Feature id '${id}' must look like FEATURE-NNN (letters, dash, 3+ digits).`,
+      ),
+    };
+  }
   if (title === undefined || id === undefined) {
     return {
       ok: false,

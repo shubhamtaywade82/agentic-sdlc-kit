@@ -111,4 +111,18 @@ describe('convertSpecKitSpec', () => {
     const res = convertSpecKitSpec('# Something else\n');
     expect(res.ok).toBe(false);
   });
+
+  it('accepts Windows line endings', () => {
+    const res = convertSpecKitSpec(SPEC_KIT_SPEC.replace(/\n/g, '\r\n'));
+    if (!res.ok) throw new Error(res.error.message);
+    expect(res.value).not.toContain('\r');
+    const parsed = parseSpecificationMarkdown(res.value);
+    expect(parsed.ok && parsed.value.title).toBe('Password reset');
+    expect(parsed.ok && parsed.value.functionalRequirements).toHaveLength(2);
+  });
+
+  it('rejects an --id that is not FEATURE-NNN instead of writing an unreadable spec', () => {
+    const res = convertSpecKitSpec(SPEC_KIT_SPEC, { id: 'my feature' });
+    expect(res.ok).toBe(false);
+  });
 });

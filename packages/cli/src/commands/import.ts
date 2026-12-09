@@ -2,13 +2,15 @@
 //
 // `kit import spec-kit <spec.md>` and `kit import openspec <change-dir> --id FEATURE-NNN`, each with
 // [--out <dir>] [--force]: converts another tool's spec into SPEC.md under
-// docs/specifications/<id>/ and validates the result.
+// docs/specifications/<id>/ and validates the result. `kit import tasks <tasks.md>` converts a
+// tasks.md into docs/plans/<id>/plan.json.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
   convertOpenSpecChange,
   convertSpecKitSpec,
+  convertTasksMarkdown,
   loadSpecification,
   type OpenSpecChange,
 } from '@agentic-sdlc-kit/core';
@@ -18,10 +20,14 @@ import type { Command, CommandContext, CommandResult } from './types.js';
 const USAGE = [
   'Usage: kit import spec-kit <spec.md> [--id FEATURE-NNN] [--out <dir>] [--force]',
   '       kit import openspec <change-dir> --id FEATURE-NNN [--out <dir>] [--force]',
+  '       kit import tasks <tasks.md> --id FEATURE-NNN --verify "<command>" [--out <dir>] [--force]',
   '',
   'Writes <out>/SPEC.md (default docs/specifications/<id>) and validates it. Fields the source has no',
   'equivalent for are marked "Not stated"; review them before starting work.',
   'OpenSpec reads <change-dir>/proposal.md and <change-dir>/specs/**/spec.md.',
+  'tasks writes <out>/plan.json (default docs/plans/<id>). Neither tool records how a task is verified,',
+  'so every task gets --verify (split on spaces, no shell), its description as the criterion, scope s',
+  'and risk medium. Ticked tasks are skipped. Edit plan.json to tighten them.',
 ].join('\n');
 
 function opt(argv: ReadonlyArray<string>, name: string): string | undefined {
@@ -32,7 +38,7 @@ function opt(argv: ReadonlyArray<string>, name: string): string | undefined {
 
 function sourceArg(argv: ReadonlyArray<string>): string | undefined {
   const values = new Set(
-    ['--id', '--out']
+    ['--id', '--out', '--verify']
       .map((n) => argv.indexOf(n))
       .filter((i) => i !== -1)
       .map((i) => i + 1),
@@ -113,6 +119,36 @@ async function writeSpec(ctx: CommandContext, markdown: string): Promise<Command
   return { exitCode: checked.ok ? 0 : 1 };
 }
 
+async function importTasks(ctx: CommandContext, source: string): Promise<CommandResult> {
+  const id = opt(ctx.argv, '--id');
+  const verify = opt(ctx.argv, '--verify')?.split(/\s+/).filter(Boolean);
+  if (id === undefined || verify === undefined) {
+    ctx.stderr('kit import: tasks needs --id FEATURE-NNN and --verify "<command>"');
+    return { exitCode: 1 };
+  }
+  const converted = convertTasksMarkdown(
+    await fs.readFile(path.resolve(ctx.cwd, source), 'utf8').catch(() => ''),
+    { id, verify },
+  );
+  if (!converted.ok) {
+    ctx.stderr(`kit import: ${converted.error.message}`);
+    return { exitCode: 1 };
+  }
+  const dir = path.resolve(ctx.cwd, opt(ctx.argv, '--out') ?? path.join('docs', 'plans', id));
+  const target = path.join(dir, 'plan.json');
+  if ((await exists(target)) && !ctx.argv.includes('--force')) {
+    ctx.stderr(`kit import: ${target} exists; use --force to replace it`);
+    return { exitCode: 1 };
+  }
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(target, `${JSON.stringify(converted.value.plan, null, 2)}\n`);
+  const skipped = converted.value.skippedDone;
+  const note =
+    skipped > 0 ? `, ${skipped} already-checked task${skipped === 1 ? '' : 's'} skipped` : '';
+  ctx.stdout(`kit import: wrote ${target} (${converted.value.plan.tasks.length} tasks${note})`);
+  return { exitCode: 0 };
+}
+
 export const importCommand: Command = {
   name: 'import',
   summary: 'Import a GitHub Spec Kit spec or an OpenSpec change as a kit specification.',
@@ -123,6 +159,7 @@ export const importCommand: Command = {
     }
     const format = ctx.argv[0];
     const source = sourceArg(ctx.argv);
+    if (format === 'tasks' && source !== undefined) return importTasks(ctx, source);
     if ((format !== 'spec-kit' && format !== 'openspec') || source === undefined) {
       ctx.stderr(USAGE);
       return { exitCode: 1 };

@@ -31,6 +31,7 @@ import { uninstallCommand } from '../commands/uninstall.js';
 import { memoryCommand } from '../commands/memory.js';
 import { evolveCommand } from '../commands/evolve.js';
 import { refactorCommand } from '../commands/refactor.js';
+import { startCommand } from '../commands/start.js';
 import { optimizeCommand } from '../commands/optimize.js';
 import { nextCommand } from '../commands/next.js';
 import { mcpCommand } from '../commands/mcp.js';
@@ -92,6 +93,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('skills')) registry.register(skillsCommand);
   if (!registry.get('attach')) registry.register(attachCommand);
   if (!registry.get('host')) registry.register(hostCommand);
+  if (!registry.get('start')) registry.register(startCommand);
   if (!registry.get('help')) registry.register(makeHelpCommand(registry));
 
   return {

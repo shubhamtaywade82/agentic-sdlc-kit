@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.20.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.19.0...v1.20.0) (2026-12-09)
+
+
+### Features
+
+* **cli:** kit import openspec converts an OpenSpec change ([#214](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/214)) ([6ba04f7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6ba04f7de07c47a23a4c83e9393bba366cf5ce0e))
+* **cli:** kit import spec-kit converts a GitHub Spec Kit spec.md ([#213](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/213)) ([473dbd7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/473dbd7a86cc2703296ed559ae15d06efdde4ee7))
+* **cli:** kit start, one-command onboarding, plus an honest host status matrix ([#212](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/212)) ([80974c7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/80974c73a7e8c0400a7b62f22784bd2ebfbe02d0))
+* **contracts,core:** add S1 protected acceptance contract evaluator ([#210](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/210)) ([a4bd591](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a4bd59174fddafd2c2587f0badc8b5b7200ca5bd))
+
+
+### Bug Fixes
+
+* **init:** derive Node lint, typecheck and build commands only from declared package.json scripts ([#215](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/215)) ([177292d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/177292d52e4295c375e3812db8d071132be928ed))
+
 ## [1.19.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.18.0...v1.19.0) (2026-12-08)
 
 

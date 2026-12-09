@@ -50,10 +50,24 @@ function deriveCommands(scan: RepositoryScan): ProjectProfile['commands'] {
   return onlyDeclaredScripts(fromPack, scan.packageScripts);
 }
 
+/** Manager subcommands that are not script names, so such a command is never filtered out. */
+const MANAGER_SUBCOMMANDS: ReadonlySet<string> = new Set([
+  'install',
+  'i',
+  'ci',
+  'add',
+  'exec',
+  'dlx',
+  'x',
+  'publish',
+  'pack',
+]);
+
 /** The package.json script a Node command runs: `<manager> run lint` and `<manager> lint` both name `lint`. */
 function scriptName(argv: readonly string[]): string | undefined {
   if (!NODE_MANAGERS.has(argv[0] ?? '')) return undefined;
-  return argv[1] === 'run' ? argv[2] : argv[1];
+  if (argv[1] === 'run') return argv[2];
+  return MANAGER_SUBCOMMANDS.has(argv[1] ?? '') ? undefined : argv[1];
 }
 
 /**

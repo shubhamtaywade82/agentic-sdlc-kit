@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "counts": {
+    "packages/cli/src/application/agent-tools/code-intelligence.ts": {
+      "rails": 1,
+      "rfe": 1
+    },
+    "packages/cli/src/application/agent-tools/code-tool-definitions.ts": {
+      "rails": 1
+    },
+    "packages/cli/src/application/agent/providers/claude-code/permission-config.ts": {
+      "pnpm": 9
+    },
+    "packages/cli/src/application/agent/test-fixture.ts": {
+      "node-typescript": 1
+    },
+    "packages/cli/src/application/code-intelligence/index.ts": {
+      "rfe": 1
+    },
+    "packages/cli/src/application/code-intelligence/rfe-bridge.ts": {
+      "rails": 1,
+      "rfe": 19
+    },
+    "packages/cli/src/application/dispatcher.ts": {
+      "rails": 2
+    },
+    "packages/cli/src/application/external-mcp/catalog.ts": {
+      "rails": 2,
+      "rfe": 20,
+      "ruby": 5
+    },
+    "packages/cli/src/commands/code.ts": {
+      "rfe": 1
+    },
+    "packages/cli/src/commands/doctor.ts": {
+      "pnpm": 3
+    },
+    "packages/cli/src/commands/elicit.ts": {
+      "node-typescript": 1,
+      "python": 1,
+      "rails": 1,
+      "react-typescript": 1,
+      "ruby": 2
+    },
+    "packages/cli/src/commands/host-mcp.ts": {
+      "rails": 5,
+      "rfe": 2
+    },
+    "packages/cli/src/commands/host.ts": {
+      "rails": 1
+    },
+    "packages/cli/src/commands/init.ts": {
+      "nextjs": 1,
+      "node-typescript": 1,
+      "rails": 1,
+      "ruby": 2
+    },
+    "packages/cli/src/commands/install.ts": {
+      "node-typescript": 1,
+      "rails": 1,
+      "ruby": 1
+    },
+    "packages/cli/src/commands/mcp.ts": {
+      "rails": 1,
+      "rfe": 5
+    },
+    "packages/cli/src/commands/new.ts": {
+      "nextjs": 1,
+      "node-typescript": 2,
+      "rails": 1,
+      "ruby": 2
+    },
+    "packages/cli/src/commands/plugin-linker.ts": {
+      "pnpm": 1
+    },
+    "packages/cli/src/commands/rails.ts": {
+      "rails": 35,
+      "rfe": 21
+    },
+    "packages/cli/src/commands/skills.ts": {
+      "ruby": 2
+    },
+    "packages/core/src/code-intelligence/index.ts": {
+      "rails": 1
+    },
+    "packages/core/src/code-intelligence/rails-flow-mapping.ts": {
+      "rails": 6,
+      "rfe": 11
+    },
+    "packages/core/src/code-intelligence/rails-flow-provider.ts": {
+      "rails": 8,
+      "rfe": 16,
+      "ruby": 1
+    },
+    "packages/core/src/discovery/stack-detector.ts": {
+      "minitest": 3,
+      "nextjs": 1,
+      "node-typescript": 2,
+      "pnpm": 6,
+      "pytest": 7,
+      "python": 1,
+      "rails": 9,
+      "react-typescript": 1,
+      "rspec": 5,
+      "ruby": 3,
+      "rust": 1
+    },
+    "packages/core/src/elicitation/question-bank.ts": {
+      "node-typescript": 3,
+      "python": 2,
+      "rails": 4,
+      "react-typescript": 2,
+      "ruby": 4
+    },
+    "packages/core/src/improvement/files.ts": {
+      "pnpm": 1
+    },
+    "packages/core/src/project-profile/generator.ts": {
+      "minitest": 2,
+      "node-typescript": 1,
+      "pnpm": 3,
+      "pytest": 1,
+      "python": 2,
+      "rails": 21,
+      "rfe": 1,
+      "rspec": 4,
+      "ruby": 7
+    },
+    "packages/core/src/project-profile/profiles.ts": {
+      "minitest": 1,
+      "nextjs": 5,
+      "node-typescript": 9,
+      "rails": 12,
+      "rspec": 4,
+      "ruby": 21
+    },
+    "packages/core/src/stacks/skills-pack.ts": {
+      "node-typescript": 11,
+      "python": 2,
+      "rails": 17,
+      "react-typescript": 11,
+      "ruby": 41
+    },
+    "packages/core/src/stacks/stack-commands.ts": {
+      "pnpm": 4,
+      "rails": 2,
+      "react-typescript": 1,
+      "ruby": 1
+    },
+    "packages/core/src/stacks/stack-pack.ts": {
+      "minitest": 2,
+      "node-typescript": 1,
+      "pnpm": 7,
+      "pytest": 3,
+      "python": 6,
+      "rails": 7,
+      "react-typescript": 1,
+      "rspec": 6,
+      "ruby": 11
+    },
+    "packages/core/src/tdd/strength.ts": {
+      "node-typescript": 1,
+      "pnpm": 2,
+      "python": 1,
+      "rails": 1,
+      "react-typescript": 1,
+      "ruby": 2,
+      "rust": 1
+    },
+    "packages/core/src/verification/classification.ts": {
+      "minitest": 2,
+      "pytest": 4,
+      "python": 1,
+      "rspec": 5,
+      "ruby": 3
+    },
+    "packages/core/src/workflows/app-workflow.ts": {
+      "nextjs": 1,
+      "node-typescript": 2
+    }
+  }
+}

@@ -1,8 +1,12 @@
 // packages/contracts/src/stack-pack/manifest.ts
 //
-// M14 stack pack manifest (M14-01, M14-02). Each stack pack declares its
-// compatibility, the skills/references/templates/scripts/policies it
-// provides, and the conventions it imposes.
+// Stack pack manifest (M14-01, M14-02; ADR-0023). The single contract for a technology pack: its
+// identity and compatibility, the evidence that detects it, the commands it contributes, and the
+// skills, rules and templates it ships.
+//
+// The schema is strict. An unknown key fails the load, so a typo such as `commnds:` cannot silently
+// drop a command. Nothing here can name a gate, an approval or a verification threshold: the schema
+// has no such field, so a pack cannot weaken the kit's own evidence and approval gates.
 
 import { z } from 'zod';
 
@@ -13,8 +17,25 @@ function isSafeRelativePath(p: string): boolean {
   return !p.split('/').some((segment) => segment === '..');
 }
 
-export const RuleSetRefSchema = z.object({
-  id: z.string().regex(/^[a-z][a-z0-9-]*$/, 'rule set id must be kebab-case'),
+function compiles(source: string): boolean {
+  try {
+    new RegExp(source, 'm');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const KebabId = z.string().regex(/^[a-z][a-z0-9-]*$/, 'kebab-case id');
+const SafePath = z
+  .string()
+  .min(1)
+  .refine(isSafeRelativePath, 'path must be relative to the repository root, without traversal');
+// Bounded: pack-authored patterns run over bounded file text, and a long pattern is a review smell.
+const RegexSource = z.string().min(1).max(256).refine(compiles, 'invalid regular expression');
+
+export const RuleSetRefSchema = z.strictObject({
+  id: KebabId,
   // Relative to the pack root: a YAML rule file, or a directory of them.
   path: z
     .string()
@@ -23,32 +44,93 @@ export const RuleSetRefSchema = z.object({
 });
 export type RuleSetRef = z.infer<typeof RuleSetRefSchema>;
 
-export const StackPackManifestSchema = z.object({
+/**
+ * Evidence that a repository has something, evaluated read-only against its root. There are four
+ * primitives and two combinators, and no negation: a pack says what it needs, and `supersedes`
+ * says which stack it replaces.
+ */
+export type EvidenceRule =
+  | { exists: string }
+  | { fileMatches: { path: string; pattern: string } }
+  | { jsonHasKey: { path: string; key: string } }
+  | { allOf: EvidenceRule[] }
+  | { anyOf: EvidenceRule[] };
+
+export const EvidenceRuleSchema: z.ZodType<EvidenceRule> = z.lazy(() =>
+  z.union([
+    z.strictObject({ exists: SafePath }),
+    z.strictObject({ fileMatches: z.strictObject({ path: SafePath, pattern: RegexSource }) }),
+    z.strictObject({ jsonHasKey: z.strictObject({ path: SafePath, key: z.string().min(1) }) }),
+    z.strictObject({ allOf: z.array(EvidenceRuleSchema).min(1) }),
+    z.strictObject({ anyOf: z.array(EvidenceRuleSchema).min(1) }),
+  ]),
+);
+
+/** Detects a stack. Core maps the matched stack id onto the pack's declared `stacks`. */
+const DetectionSchema = z.strictObject({ stack: KebabId, requires: EvidenceRuleSchema });
+
+/** A test framework or linter, identified so that commands can name it in `when`. */
+const ToolSchema = z.strictObject({ id: KebabId, requires: EvidenceRuleSchema });
+
+/**
+ * One argv for a lifecycle step. `when` names a detected tool; an absent `when` always applies.
+ * Within a pack the first applicable entry per step is used, so list order is precedence.
+ */
+const CommandSchema = z.strictObject({
+  when: KebabId.optional(),
+  argv: z.array(z.string().min(1)).min(1),
+});
+
+const CommandsSchema = z.strictObject({
+  test: z.array(CommandSchema).default([]),
+  lint: z.array(CommandSchema).default([]),
+  typecheck: z.array(CommandSchema).default([]),
+  build: z.array(CommandSchema).default([]),
+});
+
+/**
+ * The pack's contribution to code intelligence. The provider id is validated against the integration
+ * registry at load time, not here, so an unknown id is reported as an error rather than accepted.
+ */
+const CodeIntelligenceContributionSchema = z.strictObject({
+  provider: KebabId,
+  // An optional provider that is unavailable is reported as unavailable, never as success.
+  optional: z.boolean().default(true),
+});
+
+export const StackPackManifestSchema = z.strictObject({
   schemaVersion: z.literal(STACK_PACK_MANIFEST_SCHEMA_VERSION),
-  id: z.string().regex(/^[a-z][a-z0-9-]*$/, 'stack id must be kebab-case'),
+  id: KebabId,
   name: z.string().min(1),
   description: z.string().min(1),
   version: z.string().regex(/^\d+\.\d+\.\d+$/, 'semver'),
   // The stacks this pack covers (e.g., ["node-typescript"]).
-  stacks: z.array(z.string()).min(1),
-  // Required kit compatibility.
+  stacks: z.array(KebabId).min(1),
+  // Alternative names that resolve to this pack's stacks (e.g., "rails-hotwire" for "ruby-rails").
+  aliases: z.array(KebabId).default([]),
+  // Required kit compatibility range.
   kitCompatibility: z.string().min(1),
+  // Packs that must load first. A missing dependency is reported, never ignored.
+  dependsOn: z.array(KebabId).default([]),
+  // Stacks whose detection this pack replaces when its own detection holds.
+  supersedes: z.array(KebabId).default([]),
+  // Composition order across detected packs; lower runs first.
+  order: z.number().int().default(100),
+  detection: z.array(DetectionSchema).default([]),
+  tools: z.array(ToolSchema).default([]),
+  commands: CommandsSchema.default({ test: [], lint: [], typecheck: [], build: [] }),
+  codeIntelligence: CodeIntelligenceContributionSchema.optional(),
   // Skills this pack provides (relative paths within the pack).
   skills: z.array(z.string()).default([]),
   // Reference documents (markdown).
   references: z.array(z.string()).default([]),
   // Project templates this pack provides.
   templates: z.array(z.string()).default([]),
-  // Deterministic scripts (lint, test, build, typecheck commands).
+  // Removed field. Replaced by `commands`, so a pack cannot declare its commands twice.
   scripts: z
-    .array(
-      z.object({
-        name: z.string(),
-        command: z.array(z.string().min(1)).min(1),
-        description: z.string(),
-      }),
-    )
-    .default([]),
+    .array(z.unknown())
+    .max(0, 'scripts was replaced by commands: move each entry to commands.<step>')
+    .optional(),
   // Typed EngineeringRule sets shipped with the pack (ADR-0023). Replaces the
   // opaque `policies` strings, which nothing ever read.
   ruleSets: z.array(RuleSetRefSchema).default([]),
@@ -58,8 +140,6 @@ export const StackPackManifestSchema = z.object({
     .array(z.string())
     .max(0, 'policies was replaced by ruleSets (ADR-0023): move each entry to ruleSets')
     .optional(),
-  // Whether this pack depends on another pack.
-  dependsOn: z.array(z.string()).default([]),
 });
 
 export type StackPackManifest = z.infer<typeof StackPackManifestSchema>;

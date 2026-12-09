@@ -8,7 +8,7 @@
 // Nothing here names a technology. The module evaluates the four primitives and two combinators that
 // the pack contract defines; what a technology looks like is declared by its pack.
 
-import { promises as fs } from 'node:fs';
+import { constants, promises as fs } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import type { EvidenceRule } from '@agentic-sdlc-kit/contracts';
@@ -39,23 +39,27 @@ export function createRepoView(realRoot: string): RepoView {
     exists: async (rel) => (await contained(rel)) !== undefined,
     readText: async (rel) => {
       const abs = await contained(rel);
-      return abs === undefined ? undefined : readBounded(abs);
+      return abs === undefined ? undefined : readBoundedText(abs);
     },
   };
 }
 
-// The size check runs on the open handle, not on an earlier stat, so a file that grows between the two
-// calls cannot slip past the limit.
-async function readBounded(abs: string): Promise<string | undefined> {
+/**
+ * The text of a regular file of at most `limit` bytes, or undefined. The open refuses a symlink at the
+ * final component, which closes the window between the realpath check and the open. The size check runs
+ * on the open handle rather than on an earlier stat, so a file that grows after a check cannot pass it.
+ */
+export async function readBoundedText(
+  abs: string,
+  limit = MAX_EVIDENCE_BYTES,
+): Promise<string | undefined> {
   let handle: FileHandle | undefined;
   try {
-    handle = await fs.open(abs, 'r');
+    handle = await fs.open(abs, constants.O_RDONLY | constants.O_NOFOLLOW);
     if (!(await handle.stat()).isFile()) return undefined;
-    const buffer = Buffer.alloc(MAX_EVIDENCE_BYTES + 1);
+    const buffer = Buffer.alloc(limit + 1);
     const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-    return bytesRead > MAX_EVIDENCE_BYTES
-      ? undefined
-      : buffer.subarray(0, bytesRead).toString('utf8');
+    return bytesRead > limit ? undefined : buffer.subarray(0, bytesRead).toString('utf8');
   } catch {
     return undefined;
   } finally {

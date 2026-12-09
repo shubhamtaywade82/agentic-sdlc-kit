@@ -3,7 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EvidenceRule } from '@agentic-sdlc-kit/contracts';
-import { createRepoView, holds, MAX_EVIDENCE_BYTES, type RepoView } from './evidence.js';
+import {
+  createRepoView,
+  holds,
+  MAX_EVIDENCE_BYTES,
+  readBoundedText,
+  type RepoView,
+} from './evidence.js';
 
 let scratch: string[] = [];
 
@@ -149,5 +155,23 @@ describe('holds', () => {
     const rule: EvidenceRule = { anyOf: [{ exists: 'a' }, { exists: 'b' }] };
     expect(await holds(rule, repo)).toBe(true);
     expect(probed).toEqual(['a']);
+  });
+});
+
+describe('readBoundedText', () => {
+  it('returns text up to the limit and undefined one byte past it', async () => {
+    const root = await tempDir();
+    await fs.writeFile(path.join(root, 'four'), 'abcd', 'utf8');
+    await fs.writeFile(path.join(root, 'five'), 'abcde', 'utf8');
+    expect(await readBoundedText(path.join(root, 'four'), 4)).toBe('abcd');
+    expect(await readBoundedText(path.join(root, 'five'), 4)).toBeUndefined();
+  });
+
+  it('does not follow a symlink at the final component, even one that stays inside', async () => {
+    const root = await tempDir();
+    await fs.writeFile(path.join(root, 'real.txt'), 'inside', 'utf8');
+    await fs.symlink(path.join(root, 'real.txt'), path.join(root, 'alias.txt'));
+    expect(await readBoundedText(path.join(root, 'alias.txt'))).toBeUndefined();
+    expect(await readBoundedText(path.join(root, 'real.txt'))).toBe('inside');
   });
 });

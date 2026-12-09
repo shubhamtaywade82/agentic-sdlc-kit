@@ -30,6 +30,6 @@ not shown to be reachable through the kit.
 ## Handling
 
 - Reports are acknowledged within 7 days.
-- Fixes for accepted findings ship in a patch release with notes in the
-  repository's `PATCH-NOTES-*.md` convention; reporters are credited unless
+- Fixes for accepted findings ship in a patch release, described in
+  `CHANGELOG.md` and the GitHub release notes; reporters are credited unless
   they prefer otherwise.

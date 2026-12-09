@@ -17,8 +17,9 @@ kit verify                       # run the detected test, lint and build command
 On a small TypeScript project `kit start` prints the detected stack and commands, then the files it
 created in the host. It stops after the profile when you omit `--host`, and lists the hosts to choose
 from. Check the detected commands before trusting them: the profile is a proposal built from
-`package.json` and repository files, so a command it lists must exist in your project (for example, a
-`typecheck` entry assumes an `npm run typecheck` script). Edit `.ai-kit/project.yml` if it guessed wrong.
+`package.json` and repository files. For Node projects it lists lint, typecheck and build only when
+`package.json` declares a script with that name, so a project with no `typecheck` script gets no
+typecheck command. Edit `.ai-kit/project.yml` if it guessed wrong.
 
 For AI review on pull requests, add the `ci-agent` action: see [guide 11](11-ci-agent.md).
 

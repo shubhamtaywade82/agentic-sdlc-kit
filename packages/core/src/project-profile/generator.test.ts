@@ -28,6 +28,22 @@ describe('generateProfile', () => {
     }
   });
 
+  it('omits Node commands whose script the package.json does not declare', () => {
+    const r = generateProfile(
+      baseScan({ packageManagers: ['npm'], packageScripts: ['test', 'build'] }),
+    );
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.value.commands.build).toEqual([['npm', 'run', 'build']]);
+    expect(r.value.commands.lint).toBeUndefined();
+    expect(r.value.commands.typecheck).toBeUndefined();
+  });
+
+  it('keeps every Node command when the scan has no script list', () => {
+    const r = generateProfile(baseScan({ packageManagers: ['npm'] }));
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.value.commands.typecheck).toEqual([['npm', 'run', 'typecheck']]);
+  });
+
   it('sets the conservative project kind (ADR-ECO-006)', () => {
     const r = generateProfile(baseScan());
     expect(r.ok).toBe(true);

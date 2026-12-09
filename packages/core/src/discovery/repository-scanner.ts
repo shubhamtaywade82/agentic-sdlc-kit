@@ -41,7 +41,8 @@ export class FileSystemRepositoryScanner implements RepositoryScanner {
       return { ok: false, error: Errors.discoveryFailed(`directory does not exist: ${root}`) };
     }
 
-    const { detectedStacks, packageManagers, testFrameworks } = await detectStacks(root);
+    const { detectedStacks, packageManagers, testFrameworks, packageScripts } =
+      await detectStacks(root);
     const entryPoints = await detectEntryPoints(root);
     const lintTools = await detectLintTools(root);
     const hasMigrations = await detectMigrations(root);
@@ -56,6 +57,7 @@ export class FileSystemRepositoryScanner implements RepositoryScanner {
       entryPoints,
       testFrameworks,
       lintTools,
+      ...(packageScripts ? { packageScripts } : {}),
       hasMigrations,
       hasCi,
       agentInstructionFiles,

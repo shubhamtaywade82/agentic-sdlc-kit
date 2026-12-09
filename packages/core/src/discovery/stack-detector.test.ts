@@ -95,3 +95,25 @@ describe('detectStacks (python)', () => {
     }
   });
 });
+
+describe('detectStacks (package scripts)', () => {
+  it('reports the script names declared in package.json', async () => {
+    const tmp = await withTmp({
+      'package.json': JSON.stringify({ name: 'x', scripts: { test: 'vitest', build: 'tsc' } }),
+    });
+    try {
+      expect((await detectStacks(tmp)).packageScripts).toEqual(['test', 'build']);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('reports nothing without a package.json', async () => {
+    const tmp = await withTmp({ Gemfile: 'source "https://rubygems.org"\n' });
+    try {
+      expect((await detectStacks(tmp)).packageScripts).toBeUndefined();
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+});

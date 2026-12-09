@@ -30,5 +30,5 @@ Dispositions: **migrate** (move into the shared product), **replace** (the stand
 - **CI-002 (done in `ci-agent` @ `e6892ef`):** rows 1, 4, 8, 13, 14 implemented and offline-tested in the standalone product; no Kit imports in shared core.
 - **CI-003/CI-004 (done in `ci-agent`):** Action README, sample manifests, `ci-agent init`/`validate`/`doctor --probe`, external fixture invoking review/fix/scan/validate.
 - **CI-005 (ready / pending Release Please merge):** coordinated package release train prepared in `ci-agent`.
-- **CI-006 (done in `agentic-sdlc-kit`):** Kit caller workflows (`ai-review.yml`, `ai-autofix.yml`, `ollama-cloud.yml`) invoke `shubhamtaywade82/ci-agent/action@43b05feca405cb988dfcd0bee8dbb0d5af0bdfcf` with `.nemesis/ci-agent.yml`.
+- **CI-006 (done in `agentic-sdlc-kit`):** Kit caller workflows (`ai-review.yml`, `ai-autofix.yml`, `ollama-cloud.yml`) invoke `shubhamtaywade82/ci-agent/action@4d626daa8be72cce92aa0ddb952a4a32119dc5d3` with `.nemesis/ci-agent.yml`.
 - **CI-007 (pending rollback window):** `tools/ci-agent` retained during rollback verification window after one full release cycle on the shared Action.

@@ -28,14 +28,22 @@ export function memoryFilePath(projectRoot: string): string {
   return path.resolve(kitStateRoot(projectRoot), MEMORY_FILE);
 }
 
-/** Null when the file is missing. An error, never an empty list, when it exists but is not valid. */
-export function readMemoryFile(projectRoot: string): Promise<Result<MemoryEntry[] | null>> {
-  return readStoreFile<MemoryEntry[]>(memoryFilePath(projectRoot), (json) => {
+/**
+ * Reads a memory file at an explicit path. The caller chooses the path, so the state root is not consulted here.
+ * Null when the file is missing. An error, never an empty list, when it exists but is not valid.
+ */
+export function readMemoryEntriesAt(file: string): Promise<Result<MemoryEntry[] | null>> {
+  return readStoreFile<MemoryEntry[]>(file, (json) => {
     const parsed = LegacyMemoryFileSchema.safeParse(json);
     return parsed.success
       ? { ok: true, value: parsed.data.entries }
       : { ok: false, reason: describeFirstIssue(parsed.error) };
   });
+}
+
+/** Null when the file is missing. An error, never an empty list, when it exists but is not valid. */
+export function readMemoryFile(projectRoot: string): Promise<Result<MemoryEntry[] | null>> {
+  return readMemoryEntriesAt(memoryFilePath(projectRoot));
 }
 
 /**

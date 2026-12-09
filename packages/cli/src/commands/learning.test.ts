@@ -162,6 +162,33 @@ describe('kit learning', () => {
     expect(second.out.join('')).toContain('migrated 0 of 1');
   });
 
+  it('migrate-memory reads the legacy file under .ai-kit even when the state root is relocated', async () => {
+    const legacyDir = path.join(root, '.ai-kit', 'state');
+    await fs.mkdir(legacyDir, { recursive: true });
+    await fs.writeFile(
+      path.join(legacyDir, 'memory.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        entries: [{
+          id: 'mem-reloc', type: 'semantic', domain: 'billing', summary: 's', content: 'c', confidence: 0.7,
+          provenance: ['run-9'], appliedCount: 2, successCount: 1, createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z',
+        }],
+      }),
+    );
+    const stateDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-relocated-state-'));
+    const previous = process.env.KIT_STATE_DIR;
+    process.env.KIT_STATE_DIR = stateDir;
+    try {
+      const run = ctx(['migrate-memory'], root);
+      expect((await learningCommand.run(run)).exitCode).toBe(0);
+      expect(run.out.join('')).toContain('migrated 1 of 1');
+      expect(run.out.join('')).not.toContain('no legacy memory to migrate');
+    } finally {
+      if (previous === undefined) delete process.env.KIT_STATE_DIR;
+      else process.env.KIT_STATE_DIR = previous;
+    }
+  });
+
   it('migrate-memory --dry-run makes zero filesystem mutations and previews destination and lossy fields', async () => {
     const legacyDir = path.join(root, '.ai-kit', 'state');
     await fs.mkdir(legacyDir, { recursive: true });

@@ -21,7 +21,7 @@ import {
   migrateMemoryEntries,
   readEngineeringMemory,
   readLearningEvents,
-  readMemoryFile,
+  readMemoryEntriesAt,
   retireExpiredCandidates,
   writeEngineeringMemory,
 } from '@agentic-sdlc-kit/core';
@@ -99,7 +99,9 @@ async function status(ctx: CommandContext, root: string): Promise<CommandResult>
 }
 
 async function migrateMemory(ctx: CommandContext, root: string, dryRun: boolean): Promise<CommandResult> {
-  const read = await readMemoryFile(root);
+  // The legacy store has always been written under <root>/.ai-kit, independent of KIT_STATE_DIR. Reading it
+  // through the state root would read the canonical file this command is meant to copy from.
+  const read = await readMemoryEntriesAt(path.join(root, '.ai-kit', 'state', 'memory.json'));
   if (!read.ok) return fail(ctx, read.error.message);
   if (read.value === null) {
     ctx.stdout('no legacy memory to migrate\n');

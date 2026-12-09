@@ -8,7 +8,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { MemoryStore } from '@agentic-sdlc-kit/core';
+import { MemoryStore, memoryFilePath } from '@agentic-sdlc-kit/core';
 import type { MemoryEntry } from '@agentic-sdlc-kit/contracts';
 import { describe, expect, it } from 'vitest';
 import { memoryCommand } from './memory.js';
@@ -83,6 +83,23 @@ describe('kit memory', () => {
     expect(payload.message).toContain('no memory entries found');
   });
 
+  it('names the resolved memory path, not the default, when the state root is relocated', async () => {
+    const root = await tmpRoot();
+    const stateDir = await tmpRoot();
+    const previous = process.env.KIT_STATE_DIR;
+    process.env.KIT_STATE_DIR = stateDir;
+    try {
+      const ctx = makeCtx(['architecture'], root);
+      await memoryCommand.run(ctx);
+      const text = ctx.out.join('');
+      expect(text).toContain(memoryFilePath(root));
+      expect(text).not.toContain(path.join('.ai-kit', 'state', 'memory.json'));
+    } finally {
+      if (previous === undefined) delete process.env.KIT_STATE_DIR;
+      else process.env.KIT_STATE_DIR = previous;
+    }
+  });
+
   it('finds memory entries by query text', async () => {
     const root = await tmpRoot();
     await seedMemory(root, [entry()]);
@@ -142,5 +159,19 @@ describe('kit memory', () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]?.id).toBe('MEM-001');
     expect(entries[0]?.domain).toBe('architecture');
+  });
+
+  it('fails loudly on a corrupt memory file instead of reporting it as empty', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-memory-corrupt-'));
+    const file = path.join(root, '.ai-kit', 'state', 'memory.json');
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    const corrupt = '{ "schemaVersion": 1, "entries": [';
+    await fs.writeFile(file, corrupt, 'utf8');
+    const ctx = makeCtx([], root);
+    const result = await memoryCommand.run(ctx);
+    expect(result.exitCode).toBe(1);
+    expect(ctx.err.join('')).toContain(file);
+    expect(ctx.out.join('')).not.toContain('no memory entries found');
+    expect(await fs.readFile(file, 'utf8')).toBe(corrupt);
   });
 });

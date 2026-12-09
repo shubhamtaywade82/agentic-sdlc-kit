@@ -108,7 +108,7 @@ describe('machinery writers under KIT_STATE_DIR', () => {
     await writer.saveToDisk(repo);
 
     const reader = new MemoryStore();
-    expect(await reader.loadFromDisk(repo)).toBe(1);
+    expect(await reader.loadFromDisk(repo)).toEqual({ ok: true, value: 1 });
     expect(reader.get('MEM-1')?.summary).toBe('prefer named scopes');
   });
 

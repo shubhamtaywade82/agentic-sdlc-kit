@@ -7,11 +7,22 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { ExperienceRecord, VerificationReport } from '@agentic-sdlc-kit/contracts';
+import {
+  ExperienceFileSchema,
+  ok,
+  type ExperienceRecord,
+  type Result,
+  type VerificationReport,
+} from '@agentic-sdlc-kit/contracts';
+import { describeFirstIssue, locationFailure, readStoreFile } from './store-file.js';
 import { DEFAULT_REDACTION_POLICY, redactSecrets } from '../secret-guard/redactor.js';
 import { kitStateRoot } from '../workflows/state-root.js';
 
 const EXPERIENCES_FILE = 'state/experiences.json';
+
+function experiencesPath(projectRoot: string): string {
+  return path.resolve(kitStateRoot(projectRoot), EXPERIENCES_FILE);
+}
 
 /** Maximum length of a persisted failure summary (bounded evidence, not dumps). */
 const FAILURE_SUMMARY_MAX_CHARS = 500;
@@ -96,7 +107,7 @@ export class ExperienceCollector {
    * Writes atomically (tmp file + rename).
    */
   async saveToDisk(projectRoot: string): Promise<void> {
-    const target = path.resolve(kitStateRoot(projectRoot), EXPERIENCES_FILE);
+    const target = experiencesPath(projectRoot);
     await fs.mkdir(path.dirname(target), { recursive: true });
     const data = {
       schemaVersion: 1,
@@ -112,19 +123,23 @@ export class ExperienceCollector {
    * Merges into the in-memory list (does not clear existing records).
    * Returns the number of records loaded.
    */
-  async loadFromDisk(projectRoot: string): Promise<number> {
-    const target = path.resolve(kitStateRoot(projectRoot), EXPERIENCES_FILE);
+  async loadFromDisk(projectRoot: string): Promise<Result<number>> {
+    let file: string;
     try {
-      const raw = await fs.readFile(target, 'utf8');
-      const data = JSON.parse(raw) as { records: ExperienceRecord[] };
-      if (!data.records || !Array.isArray(data.records)) return 0;
-      for (const record of data.records) {
-        this.records.push(record);
-      }
-      return data.records.length;
-    } catch {
-      return 0; // file doesn't exist or is malformed; start empty
+      file = experiencesPath(projectRoot);
+    } catch (cause) {
+      return locationFailure('experience file', cause);
     }
+    const read = await readStoreFile<ExperienceRecord[]>(file, (json) => {
+      const parsed = ExperienceFileSchema.safeParse(json);
+      return parsed.success
+        ? { ok: true, value: parsed.data.records }
+        : { ok: false, reason: describeFirstIssue(parsed.error) };
+    });
+    if (!read.ok) return read;
+    const records = read.value ?? [];
+    for (const record of records) this.records.push(record);
+    return ok(records.length);
   }
 
   /**

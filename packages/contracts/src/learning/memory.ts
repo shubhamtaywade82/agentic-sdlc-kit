@@ -23,3 +23,9 @@ export const MemoryEntrySchema = z.object({
 });
 
 export type MemoryEntry = z.infer<typeof MemoryEntrySchema>;
+
+/** The legacy memory.json envelope written by `kit evolve` and read by `kit memory` and `kit learning`. */
+export const LegacyMemoryFileSchema = z.object({
+  schemaVersion: z.literal(1),
+  entries: z.array(MemoryEntrySchema),
+});

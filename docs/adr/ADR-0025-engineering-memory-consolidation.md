@@ -1,8 +1,8 @@
 # ADR-0025: Consolidate engineering memory into `EngineeringMemoryEntry`
 
-Status: Proposed
+Status: Accepted (2026-12-08), amended by ADR-0031 (items 3 and 5 below)
 Date: 2026-11-28
-Related ADRs: ADR-0016, ADR-0017, ADR-0023
+Related ADRs: ADR-0016, ADR-0017, ADR-0023, ADR-0031
 Related issues: #47 (CLSE graduation), #50 (shared memory)
 
 ## Context
@@ -37,10 +37,16 @@ one concept invite divergence, and the roadmap's Phase 6 requires one.
      change.
    - `scope` is `project` for every migrated entry. Organization and global
      scopes are not created by migration.
+   - *Amended by ADR-0031 (DR-4):* `scopeId` for a migrated entry is the
+     persisted `projectId`, never the literal `"project"`. `projectId` is added
+     through a `schemaVersion` bump to 2, with a migration. The schema change in
+     the first sentence of this item is therefore no longer the only one.
 4. Memory is evidence, never an enforceable rule. A memory may produce a
    proposed `EngineeringRule` (T5). Only a reviewed Git change activates it.
 5. Retrieval stays deterministic: scope and tag filters first, then full-text
-   match. Embeddings are out of scope.
+   match. *Amended by ADR-0031 (DR-2):* FTS5 is the default ranking. Embeddings are
+   opt-in. They fuse with the FTS ranking and never replace it. Hosted embedding
+   providers are prohibited. The original text ruled embeddings out of scope.
 
 ## Consequences
 

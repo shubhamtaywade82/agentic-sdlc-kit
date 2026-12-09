@@ -54,14 +54,14 @@ function parseItems(markdown: string): { open: Item[]; done: number } {
   return { open, done };
 }
 
-/** A sequential task waits for the task before it; a [P] task waits for the last sequential one. */
+/** A sequential task waits for the previous sequential task and the [P] tasks after it; a [P] task waits for the last sequential one. */
 function buildTasks(items: readonly Item[], verify: readonly string[]): Task[] {
   const ids = items.map((_, i) => `TASK-${String(i + 1).padStart(3, '0')}`);
   let barrier = -1;
   return items.map((item, i) => {
     const dependencies = item.parallel
       ? ids.slice(Math.max(barrier, 0), barrier === -1 ? 0 : barrier + 1)
-      : ids.slice(0, i);
+      : ids.slice(Math.max(barrier, 0), i);
     if (!item.parallel) barrier = i;
     return {
       id: ids[i]!,

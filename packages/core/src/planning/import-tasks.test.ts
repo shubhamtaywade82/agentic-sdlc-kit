@@ -63,6 +63,13 @@ describe('convertTasksMarkdown', () => {
     expect(r.value.plan.edges.every((e) => e.reason.length > 0)).toBe(true);
   });
 
+  it('does not add an edge to every earlier task in a plain sequence', () => {
+    const md = '- [ ] T001 First\n- [ ] T002 Second\n- [ ] T003 Third\n';
+    const r = convertTasksMarkdown(md, { id: 'FEATURE-003', verify: VERIFY });
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.value.plan.tasks.map((t) => t.dependencies)).toEqual([[], ['TASK-001'], ['TASK-002']]);
+  });
+
   it('reads OpenSpec numbered tasks', () => {
     const md =
       '## 1. Implementation\n- [ ] 1.1 Add theme toggle in src/ui/toggle.ts\n- [ ] 1.2 Persist the choice\n';

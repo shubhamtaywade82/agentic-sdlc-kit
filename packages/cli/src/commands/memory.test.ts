@@ -8,7 +8,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { MemoryStore } from '@agentic-sdlc-kit/core';
+import { MemoryStore, memoryFilePath } from '@agentic-sdlc-kit/core';
 import type { MemoryEntry } from '@agentic-sdlc-kit/contracts';
 import { describe, expect, it } from 'vitest';
 import { memoryCommand } from './memory.js';
@@ -81,6 +81,23 @@ describe('kit memory', () => {
     const payload = JSON.parse(ctx.out.join('')) as { entries: unknown[]; message: string };
     expect(payload.entries).toEqual([]);
     expect(payload.message).toContain('no memory entries found');
+  });
+
+  it('names the resolved memory path, not the default, when the state root is relocated', async () => {
+    const root = await tmpRoot();
+    const stateDir = await tmpRoot();
+    const previous = process.env.KIT_STATE_DIR;
+    process.env.KIT_STATE_DIR = stateDir;
+    try {
+      const ctx = makeCtx(['architecture'], root);
+      await memoryCommand.run(ctx);
+      const text = ctx.out.join('');
+      expect(text).toContain(memoryFilePath(root));
+      expect(text).not.toContain(path.join('.ai-kit', 'state', 'memory.json'));
+    } finally {
+      if (previous === undefined) delete process.env.KIT_STATE_DIR;
+      else process.env.KIT_STATE_DIR = previous;
+    }
   });
 
   it('finds memory entries by query text', async () => {

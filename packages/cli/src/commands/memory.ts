@@ -7,7 +7,7 @@
 // If no persisted memory exists, reports honestly that no memories have been
 // accumulated yet (rather than seeding fake demo data).
 
-import { MemoryStore } from '@agentic-sdlc-kit/core';
+import { MemoryStore, memoryFilePath } from '@agentic-sdlc-kit/core';
 import { engineeringView } from './memory-engineering.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -43,7 +43,7 @@ export const memoryCommand: Command = {
 
     if (loaded.value === 0) {
       const msg =
-        'kit memory: no memory entries found at .ai-kit/state/memory.json.\n' +
+        `kit memory: no memory entries found at ${memoryFilePath(ctx.cwd)}.\n` +
         'Run `kit evolve` to distill lessons from accumulated experiences, or\n' +
         'run workflows (`kit feature`) to produce experience records that\n' +
         'the evolution engine can learn from.\n';
@@ -93,7 +93,7 @@ function formatHelp(): string {
     'Usage: kit memory [query] [--domain <domain>] [--list] [--json]',
     '',
     'Search accumulated hierarchical engineering memories (episodic, semantic, procedural).',
-    'Reads from .ai-kit/state/memory.json (produced by `kit evolve`).',
+    'Reads the memory file under the kit state root (default .ai-kit/state/memory.json, produced by `kit evolve`).',
     '',
     'Options:',
     '  --domain <name> Filter by domain (e.g. architecture, tdd, security)',

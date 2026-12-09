@@ -127,3 +127,46 @@ describe('kit import spec-kit', () => {
     expect(missing.err.join('\n')).toContain('cannot read');
   });
 });
+
+describe('kit import tasks', () => {
+  const TASKS =
+    '- [ ] T001 Add export in src/export.ts\n- [ ] T002 [P] Add docs in docs/export.md\n- [x] T003 Done\n';
+
+  async function withTasks(): Promise<string> {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-import-tasks-'));
+    await fs.writeFile(path.join(dir, 'tasks.md'), TASKS);
+    return dir;
+  }
+
+  it('writes docs/plans/<id>/plan.json that kit validate-plan accepts', async () => {
+    const dir = await withTasks();
+    const ctx = makeCtx(['tasks', 'tasks.md', '--id', 'FEATURE-007', '--verify', 'pnpm test'], dir);
+    expect((await importCommand.run(ctx)).exitCode).toBe(0);
+    const plan = JSON.parse(
+      await fs.readFile(path.join(dir, 'docs/plans/FEATURE-007/plan.json'), 'utf8'),
+    );
+    expect(plan.tasks).toHaveLength(2);
+    expect(plan.tasks[0].verification.command).toEqual(['pnpm', 'test']);
+    expect(ctx.out.join('\n')).toContain('1 already-checked task skipped');
+  });
+
+  it('needs both --id and --verify', async () => {
+    const dir = await withTasks();
+    expect(
+      (await importCommand.run(makeCtx(['tasks', 'tasks.md', '--verify', 'pnpm test'], dir)))
+        .exitCode,
+    ).toBe(1);
+    expect(
+      (await importCommand.run(makeCtx(['tasks', 'tasks.md', '--id', 'FEATURE-007'], dir)))
+        .exitCode,
+    ).toBe(1);
+  });
+
+  it('refuses to overwrite a plan without --force', async () => {
+    const dir = await withTasks();
+    const argv = ['tasks', 'tasks.md', '--id', 'FEATURE-007', '--verify', 'pnpm test'];
+    await importCommand.run(makeCtx(argv, dir));
+    expect((await importCommand.run(makeCtx(argv, dir))).exitCode).toBe(1);
+    expect((await importCommand.run(makeCtx([...argv, '--force'], dir))).exitCode).toBe(0);
+  });
+});

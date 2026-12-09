@@ -65,7 +65,15 @@ kit --version && kit doctor
 kit import spec-kit specs/012-password-reset/spec.md                  # -> docs/specifications/FEATURE-012/SPEC.md
 kit import openspec openspec/changes/dark-mode --id FEATURE-021       # reads proposal.md and specs/**/spec.md
 kit validate-spec docs/specifications/FEATURE-012
+kit import tasks specs/012-password-reset/tasks.md --id FEATURE-012 --verify "pnpm test"   # -> docs/plans/FEATURE-012/plan.json
+kit validate-plan docs/plans/FEATURE-012
 ```
+
+**Tasks (`tasks.md`, either tool):** each unchecked `- [ ]` line becomes a plan task, file paths in
+the text become its likely files, and a task waits for the one before it unless it is marked `[P]`.
+Neither tool records how a task is verified, so every task gets the `--verify` command you pass, its
+description as the criterion, scope `s` and risk `medium`. Ticked tasks are skipped. Tighten the
+plan by hand before you start.
 
 **Spec Kit:** user stories become scope and acceptance scenarios, `FR-` and `SC-` lines keep their
 ids, and `[NEEDS CLARIFICATION]` markers become open questions. Spec Kit has no out-of-scope list, so

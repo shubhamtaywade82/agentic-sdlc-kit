@@ -66,6 +66,12 @@ const PACKAGES: ReadonlyArray<Pkg> = [
     dir: path.join(ROOT, 'packages/mod-sdk'),
     allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/core'],
   },
+  {
+    // ADR-0031 §4: the memory plane imports only contracts. cli composes it, and plugins stay out.
+    name: 'memory',
+    dir: path.join(ROOT, 'packages/memory'),
+    allowedImports: ['@agentic-sdlc-kit/contracts'],
+  },
   // Plugins: each Mod imports from contracts, core (where applicable),
   // and mod-sdk. Plugins MUST NOT import from cli or from each other.
   {

@@ -5,3 +5,5 @@ packages:
   - 'mods/*'
 allowBuilds:
   esbuild: true
+  # Native SQLite binding. Without its install script the driver cannot load (SMP-004).
+  better-sqlite3: true

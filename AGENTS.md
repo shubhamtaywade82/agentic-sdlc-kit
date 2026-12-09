@@ -13,6 +13,7 @@
   - `packages/claude-code-adapter`: adapter boundary separating host runtime from core.
   - `packages/mod-sdk`: mod development framework (MockRuntime, capabilities, middleware).
   - `packages/testing`: shared fixtures, assertions, and contract validators.
+  - `packages/memory`: project agent memory plane (ADR-0031). Holds the pinned SQLite driver (`better-sqlite3` 13.2.0). Private, and no store exists yet.
   - `plugins/`: standalone runtime plugins (`sdlc-guard`, `secret-guard`, `model-router`, `run-observer`).
 - **Install:** `pnpm install --frozen-lockfile`
 - **Build:** `pnpm run build`
@@ -29,10 +30,11 @@ Enforced by `scripts/check-architecture.ts` (fails build on violation):
 2. `core` imports only from `contracts`.
 3. `cli` imports only from `core` and `contracts`.
 4. `testing` imports only from `contracts`.
-5. `claude-code-adapter` imports only from `contracts`.
-6. `mod-sdk` imports only from `contracts` and `core`.
-7. `plugins/*` import only from `contracts`, `core`, and `mod-sdk`.
-8. No package imports from a sibling's `dist/`.
+5. `memory` imports only from `contracts` (ADR-0031 §4).
+6. `claude-code-adapter` imports only from `contracts`.
+7. `mod-sdk` imports only from `contracts` and `core`.
+8. `plugins/*` import only from `contracts`, `core`, and `mod-sdk`.
+9. No package imports from a sibling's `dist/`.
 
 ## 3. Code Standards
 

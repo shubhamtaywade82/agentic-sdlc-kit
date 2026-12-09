@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate .nemesis/ci-agent.yml via standalone Action (CI-006)
-        uses: shubhamtaywade82/ci-agent/action@ec5f37801b2275f0d122b2364d8923854d00a012
+        uses: shubhamtaywade82/ci-agent/action@a959d3e75e9561bb2aca2e0712fbce466d1da6c7
         with:
           mode: validate
           config: .nemesis/ci-agent.yml
@@ -77,7 +77,7 @@ jobs:
         env:
           # The verify pipeline's workflow name (ci.yml); the doctor warns while it is unset.
           CI_WORKFLOW_NAME: CI
-        uses: shubhamtaywade82/ci-agent/action@ec5f37801b2275f0d122b2364d8923854d00a012
+        uses: shubhamtaywade82/ci-agent/action@a959d3e75e9561bb2aca2e0712fbce466d1da6c7
         with:
           mode: doctor
           probe: 'true'

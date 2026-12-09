@@ -213,6 +213,59 @@ describe('loadPackSet: dependencies', () => {
   });
 });
 
+describe('loadPackSet: per-pack declarations', () => {
+  it('refuses a detection whose stack the pack does not list', () => {
+    const detection = [{ stack: 'ghost-stack', requires: { exists: 'x' } }];
+    const result = loadPackSet([pack('alpha', { detection })], KIT);
+    expect(codes(result)).toEqual(['packs/alpha/pack.yml undeclared-stack']);
+    expect(result.diagnostics[0]?.message).toContain('ghost-stack');
+  });
+
+  it('refuses a command that names a tool the pack does not declare', () => {
+    const commands = { test: [{ when: 'vitest', argv: ['vitest', 'run'] }] };
+    const result = loadPackSet([pack('alpha', { commands })], KIT);
+    expect(codes(result)).toEqual(['packs/alpha/pack.yml unknown-tool']);
+  });
+
+  it('accepts a command whose tool is declared', () => {
+    const tools = [{ id: 'vitest', requires: { exists: 'vitest.config.ts' } }];
+    const commands = { test: [{ when: 'vitest', argv: ['vitest', 'run'] }] };
+    const result = loadPackSet([pack('alpha', { tools, commands })], KIT);
+    expect(loaded(result)).toEqual(['alpha']);
+  });
+});
+
+describe('loadPackSet: supersession cycles', () => {
+  it('refuses packs that supersede each other, since no pack would win', () => {
+    const result = loadPackSet(
+      [
+        pack('alpha', { supersedes: ['beta-stack'] }),
+        pack('beta', { supersedes: ['alpha-stack'] }),
+        pack('gamma'),
+      ],
+      KIT,
+    );
+    expect(codes(result)).toEqual([
+      'packs/alpha/pack.yml supersedes-cycle',
+      'packs/beta/pack.yml supersedes-cycle',
+    ]);
+    expect(loaded(result)).toEqual(['gamma']);
+  });
+
+  it('accepts a chain of supersession, which is acyclic', () => {
+    const result = loadPackSet(
+      [
+        pack('alpha'),
+        pack('beta', { supersedes: ['alpha-stack'] }),
+        pack('gamma', { supersedes: ['beta-stack'] }),
+      ],
+      KIT,
+    );
+    expect(loaded(result)).toEqual(['alpha', 'beta', 'gamma']);
+    expect(result.diagnostics).toEqual([]);
+  });
+});
+
 describe('loadPackSet: supersedes', () => {
   it('accepts a supersedes entry that names a stack another pack declares', () => {
     const result = loadPackSet([pack('alpha'), pack('beta', { supersedes: ['alpha-stack'] })], KIT);

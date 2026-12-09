@@ -1,55 +1,32 @@
 // packages/core/src/packs/load.ts
 //
-// Pure pack-set loader. It receives manifest text the caller has already read, so it does no I/O and
-// its result depends only on its inputs and the kit version. Refusals run in a fixed order, and each
-// stage sees only the packs the earlier stages kept:
-//   1. the manifest parses and matches the strict pack schema;
-//   2. its id equals the directory it was read from;
-//   3. its kit compatibility range admits this kit;
-//   4. no id is declared by more than one manifest;
-//   5. no stack or alias is claimed more than once;
-//   6. every dependency is loaded, and refusals cascade to dependants;
-//   7. the dependency graph has no cycle;
-//   8. every supersedes target is a stack that another loaded pack declares.
-// A conflict is refused rather than resolved, because no pack can say which claimant should win. A
-// refused pack is excluded and reported; the rest of the set still loads.
+// Pure pack-set loader. It receives manifest text the caller has already read, so it does no I/O, and its
+// result depends only on its inputs and the kit version. Each manifest is admitted on its own (admit.ts),
+// then the set is checked for conflicts. The set stages run in a fixed order, and each sees only the packs
+// the earlier stages kept:
+//   1. no id is declared by more than one manifest;
+//   2. no stack or alias is claimed more than once;
+//   3. every dependency is loaded, and a refusal cascades to every dependant;
+//   4. the dependency graph has no cycle;
+//   5. every supersedes target is a stack another loaded pack declares;
+//   6. the supersedes graph has no cycle.
+// A conflict is refused rather than resolved, because no pack can say which claimant should win. A refused
+// pack is excluded and reported; the rest of the set still loads.
 
-import { parse as parseYaml } from 'yaml';
-import { StackPackManifestSchema, type StackPackManifest } from '@agentic-sdlc-kit/contracts';
-import { matchesKitRange } from './version-range.js';
+import { admitSource } from './admit.js';
+import { placeInDependencyOrder } from './graph.js';
+import {
+  screen,
+  stackOwners,
+  type Judgement,
+  type LoadedPack,
+  type PackDiagnostic,
+  type PackRefusal,
+  type PackSource,
+} from './pack-model.js';
+import type { StackPackManifest } from '@agentic-sdlc-kit/contracts';
 
-export interface PackSource {
-  /** The directory the manifest was read from. Its name must equal the manifest id. */
-  readonly dirName: string;
-  /** Where the manifest came from, for diagnostics. */
-  readonly source: string;
-  readonly text: string;
-}
-
-export interface LoadedPack {
-  readonly source: string;
-  readonly manifest: StackPackManifest;
-}
-
-export type PackRefusal =
-  | 'unreadable'
-  | 'symlink'
-  | 'yaml-invalid'
-  | 'schema-invalid'
-  | 'id-mismatch'
-  | 'kit-range-invalid'
-  | 'kit-incompatible'
-  | 'duplicate-pack-id'
-  | 'stack-conflict'
-  | 'unloadable-dependency'
-  | 'dependency-cycle'
-  | 'invalid-supersedes';
-
-export interface PackDiagnostic {
-  readonly source: string;
-  readonly refusal: PackRefusal;
-  readonly message: string;
-}
+export type { LoadedPack, PackDiagnostic, PackRefusal, PackSource } from './pack-model.js';
 
 export interface PackSetResult {
   /** Loaded packs sorted by id. Composition order belongs to the resolver, not to the loader. */
@@ -57,15 +34,14 @@ export interface PackSetResult {
   readonly diagnostics: readonly PackDiagnostic[];
 }
 
-type Judgement = Omit<PackDiagnostic, 'source'> | undefined;
 type Stage = (packs: readonly LoadedPack[], out: PackDiagnostic[]) => LoadedPack[];
 
 export function loadPackSet(sources: readonly PackSource[], kitVersion: string): PackSetResult {
   const diagnostics: PackDiagnostic[] = [];
-  const decoded: LoadedPack[] = [];
+  const admitted: LoadedPack[] = [];
   for (const src of [...sources].sort(bySource)) {
-    const pack = parseSource(src, kitVersion, diagnostics);
-    if (pack !== undefined) decoded.push(pack);
+    const pack = admitSource(src, kitVersion, diagnostics);
+    if (pack !== undefined) admitted.push(pack);
   }
   const stages: readonly Stage[] = [
     refuseDuplicateIds,
@@ -73,60 +49,13 @@ export function loadPackSet(sources: readonly PackSource[], kitVersion: string):
     refuseUnloadableDependencies,
     refuseDependencyCycles,
     refuseInvalidSupersedes,
+    refuseSupersedesCycles,
   ];
   const kept = stages.reduce<readonly LoadedPack[]>(
     (live, stage) => stage(live, diagnostics),
-    decoded,
+    admitted,
   );
   return { packs: [...kept].sort(byId), diagnostics };
-}
-
-function parseSource(
-  src: PackSource,
-  kitVersion: string,
-  out: PackDiagnostic[],
-): LoadedPack | undefined {
-  const decoded = decodeManifest(src, out);
-  if (decoded === undefined) return undefined;
-  return screen([decoded], out, (p) => judgeAdmission(src.dirName, p.manifest, kitVersion))[0];
-}
-
-function decodeManifest(src: PackSource, out: PackDiagnostic[]): LoadedPack | undefined {
-  let raw: unknown;
-  try {
-    raw = parseYaml(src.text);
-  } catch (error) {
-    out.push({ source: src.source, refusal: 'yaml-invalid', message: errorText(error) });
-    return undefined;
-  }
-  const result = StackPackManifestSchema.safeParse(raw);
-  if (!result.success) {
-    const message = describeIssues(result.error.issues);
-    out.push({ source: src.source, refusal: 'schema-invalid', message });
-    return undefined;
-  }
-  return { source: src.source, manifest: result.data };
-}
-
-function judgeAdmission(dirName: string, m: StackPackManifest, kitVersion: string): Judgement {
-  if (m.id !== dirName) {
-    return {
-      refusal: 'id-mismatch',
-      message: `directory "${dirName}" does not match id "${m.id}"`,
-    };
-  }
-  const range = matchesKitRange(kitVersion, m.kitCompatibility);
-  if (range === 'invalid') {
-    const message = `kit version "${kitVersion}" or range "${m.kitCompatibility}" is not a valid comparator range`;
-    return { refusal: 'kit-range-invalid', message };
-  }
-  if (range === 'mismatch') {
-    return {
-      refusal: 'kit-incompatible',
-      message: `requires kit "${m.kitCompatibility}", kit is ${kitVersion}`,
-    };
-  }
-  return undefined;
 }
 
 function refuseDuplicateIds(packs: readonly LoadedPack[], out: PackDiagnostic[]): LoadedPack[] {
@@ -182,41 +111,22 @@ function missingDependencyJudge(packs: readonly LoadedPack[]): (p: LoadedPack) =
 }
 
 function refuseDependencyCycles(packs: readonly LoadedPack[], out: PackDiagnostic[]): LoadedPack[] {
-  const placed = placeable(packs);
-  return screen(packs, out, (p) =>
-    placed.has(p.manifest.id)
-      ? undefined
-      : { refusal: 'dependency-cycle', message: 'is in a dependency cycle or depends on one' },
-  );
-}
-
-/** Kahn-style placement: a pack is placed once every dependency is placed. Unplaced packs are cyclic or downstream of one. */
-function placeable(packs: readonly LoadedPack[]): Set<string> {
-  const placed = new Set<string>();
-  let grew: boolean;
-  do {
-    grew = false;
-    for (const { manifest } of packs) {
-      if (placed.has(manifest.id) || !manifest.dependsOn.every((id) => placed.has(id))) continue;
-      placed.add(manifest.id);
-      grew = true;
-    }
-  } while (grew);
-  return placed;
+  const byId = manifestsById(packs);
+  const { unplaced } = placeInDependencyOrder([...byId.keys()], (id) => {
+    return byId.get(id)?.dependsOn ?? [];
+  });
+  const message = 'is in a dependency cycle or depends on one';
+  return refuseUnplaced(packs, out, unplaced, 'dependency-cycle', message);
 }
 
 function refuseInvalidSupersedes(
   packs: readonly LoadedPack[],
   out: PackDiagnostic[],
 ): LoadedPack[] {
-  // Stack conflicts were refused in an earlier stage, so each surviving stack has exactly one claimant.
-  const owner = new Map<string, string>();
-  for (const { manifest } of packs) {
-    for (const stack of manifest.stacks) owner.set(stack, manifest.id);
-  }
+  const owners = stackOwners(packs);
   return screen(packs, out, (p) => {
     const invalid = p.manifest.supersedes.filter((stack) => {
-      const declaredBy = owner.get(stack);
+      const declaredBy = owners.get(stack);
       return declaredBy === undefined || declaredBy === p.manifest.id;
     });
     return invalid.length === 0
@@ -228,16 +138,30 @@ function refuseInvalidSupersedes(
   });
 }
 
-function screen(
+function refuseSupersedesCycles(packs: readonly LoadedPack[], out: PackDiagnostic[]): LoadedPack[] {
+  const byId = manifestsById(packs);
+  const owners = stackOwners(packs);
+  const { unplaced } = placeInDependencyOrder([...byId.keys()], (id) => {
+    const supersedes = byId.get(id)?.supersedes ?? [];
+    return supersedes.flatMap((stack) => owners.get(stack) ?? []);
+  });
+  const message = 'supersedes a pack in a cycle of supersession';
+  return refuseUnplaced(packs, out, unplaced, 'supersedes-cycle', message);
+}
+
+function refuseUnplaced(
   packs: readonly LoadedPack[],
   out: PackDiagnostic[],
-  judge: (pack: LoadedPack) => Judgement,
+  unplaced: readonly string[],
+  refusal: PackRefusal,
+  message: string,
 ): LoadedPack[] {
-  return packs.filter((pack) => {
-    const verdict = judge(pack);
-    if (verdict !== undefined) out.push({ source: pack.source, ...verdict });
-    return verdict === undefined;
-  });
+  const stuck = new Set(unplaced);
+  return screen(packs, out, (p) => (stuck.has(p.manifest.id) ? { refusal, message } : undefined));
+}
+
+function manifestsById(packs: readonly LoadedPack[]): Map<string, StackPackManifest> {
+  return new Map(packs.map((p): [string, StackPackManifest] => [p.manifest.id, p.manifest]));
 }
 
 function claimsOf(pack: LoadedPack): string[] {
@@ -251,21 +175,6 @@ function countBy<T>(items: readonly T[], key: (item: T) => string): Map<string, 
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }
   return counts;
-}
-
-interface Issue {
-  readonly path: readonly PropertyKey[];
-  readonly message: string;
-}
-
-function describeIssues(issues: readonly Issue[]): string {
-  return issues
-    .map((i) => `${i.path.map((p) => String(p)).join('.') || '(root)'}: ${i.message}`)
-    .join('; ');
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function compareText(a: string, b: string): number {

@@ -22,7 +22,7 @@
 | Gate condition                                            | Met?                                                                                                        |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | No duplicate memory authority                             | Met by decision: ADR-0031 §1–2 and ADR-0025 (accepted). Code still diverges (D3, D4) until those fixes land |
-| Package import direction approved                         | Met by decision: DR-5, ADR-0031 §4. The checker change lands with `packages/memory`                         |
+| Package import direction approved                         | Met by decision: DR-5, ADR-0031 §4. The checker entry landed with `packages/memory`                         |
 | Existing CLSE and knowledge sharing constraints preserved | Yes, at baseline. Verified by tests (`core` 940, `cli` 650) and graduation-gate evidence                    |
 
 ## Changed files (this ledger's commit)
@@ -103,10 +103,8 @@ Open risks exposed by D1 and D2:
 
 - **Done:** `b2fa410`, `f74dd7e` and `21d1f7b` pushed to `ccr-2f2daef6-ydd4g8` on your approval.
 - **Done and pushed:** `b2fa410`, `f74dd7e`, `21d1f7b`, `80f21e3` (ADR-0031, ADR-0025 amendment, SMP-003 record).
-- **Changed in this step (local, not pushed):** ADR-0026, ADR-0029 and ADR-0030 status set to Accepted by your decision. `AGENTS.md` §1 Node floor set to `>= 22`, matching `package.json`. SMP-003 record updated. SMP-004 driver spike added (`SMP-004-driver-spike.md`, `spike/fts5-driver-bench.mjs`).
-- **Standalone repository (SMP-005):** published to `shubhamtaywade82/agent-memory-kit` on `ccr-2f2daef6-ydd4g8` at `eea98c50aa48600cbdfeeec3949889f322b35390`. Three commits on top of `ff997b3`, non-force, on your approval. CI on the published head passed on Node 22.16 and 24. Disposition in `SMP-005-prototype-disposition.md`. This ledger change is local and not pushed.
-- **Done in this step:** `main` received only `.github/workflows/driver-spike.yml` (`299eca3`, on your approval). Run `48012021820` was dispatched on `ccr-2f2daef6-ydd4g8` at `1d35e24`. All six jobs passed. Results are in `SMP-004-driver-spike.md` §2.1. The SMP-004 record update is local and not pushed.
-- **Next:** ask for dependency approval to pin `better-sqlite3` 13.2.0 in `packages/memory`. The §4 limits in the SMP-004 record still apply, including scale, concurrency and crash recovery before M2 relies on the driver.
-- **Then:** the `packages/memory` package and its checker entry, once the driver is approved. SMP-005 completion (after SMP-004 and the mechanism decision). D3 (DR-3). D4 (DR-4, with the `schemaVersion` 2 migration). Then M0 gate close.
-- **Pending your approval:** the dependency pin for `better-sqlite3` 13.2.0, and pushing the SMP-004 record commit, which is local. AGENTS.md §4 requires explicit approval for any push. No PR, merge or release.
+- **Changed in an earlier step (now pushed):** ADR-0026, ADR-0029 and ADR-0030 status set to Accepted by your decision. `AGENTS.md` §1 Node floor set to `>= 22`, matching `package.json`. SMP-003 record updated. SMP-004 driver spike added (`SMP-004-driver-spike.md`, `spike/fts5-driver-bench.mjs`).
+- **Standalone repository (SMP-005):** published to `shubhamtaywade82/agent-memory-kit` on `ccr-2f2daef6-ydd4g8` at `eea98c50aa48600cbdfeeec3949889f322b35390`. Three commits on top of `ff997b3`, non-force, on your approval. CI on the published head passed on Node 22.16 and 24. Disposition in `SMP-005-prototype-disposition.md`.- **Done in this step:** `main` received only `.github/workflows/driver-spike.yml` (`299eca3`, on your approval). Run `48012021820` was dispatched on `ccr-2f2daef6-ydd4g8` at `1d35e24`. All six jobs passed. Results are in `SMP-004-driver-spike.md` §2.1. The SMP-004 record update is pushed (`2d62567`).
+- **Pin applied on your approval:** `better-sqlite3` 13.2.0, exact, in `packages/memory`. `pnpm-workspace.yaml` allows its install script, because the native binding cannot load without it. `packages/memory` is private, imports only `contracts` (checker entry, AGENTS.md §2 invariant 5), and has no store yet. Its driver tests check the pin, FTS5 matching and closed-database handling.
+- **Next:** the §4 limits in the SMP-004 record still apply, including scale, concurrency and crash recovery, before M2 relies on the driver. Then the `packages/memory` store and schema, D3 (DR-3), D4 (DR-4, with the `schemaVersion` 2 migration), and the M0 gate close. SMP-005 completion waits on the mechanism decision.
 - **Still open, not approved:** DR-6 to DR-10. D6 (DR-10) is a product decision.

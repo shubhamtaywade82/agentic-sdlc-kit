@@ -1,6 +1,6 @@
 # ADR-0029: MCP integration architecture — SDK v2, the external-tool broker, and the server ecosystem
 
-Status: Proposed. Implemented: the SDK v2 migration, the kit's MCP server on `serveStdio`, the tool registry, and the external-tool client and broker (`packages/cli/src/application/external-mcp/`). Not implemented: every server in the ecosystem portfolio below, the profile flag, Streamable HTTP, OAuth, resources and prompts. The maintainer accepts or amends this record before the next wave starts.
+Status: Accepted (2026-12-08, by the maintainer). Implemented: the SDK v2 migration, the kit's MCP server on `serveStdio`, the tool registry, and the external-tool client and broker (`packages/cli/src/application/external-mcp/`). Not implemented: every server in the ecosystem portfolio below, the profile flag, Streamable HTTP, OAuth, resources and prompts. The items under "Not implemented" remain open and are not accepted as delivered.
 Date: 2026-12-02
 Related ADRs: ADR-0019 (hybrid execution), ADR-0020 (agent capability and permission boundary), ADR-0021 (run journal), ADR-0022 (test-strength evidence), ADR-0024 (local runtime; amended by this record), ADR-0028 (continuous improvement)
 

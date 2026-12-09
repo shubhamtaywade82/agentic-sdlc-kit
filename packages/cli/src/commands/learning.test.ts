@@ -1,5 +1,6 @@
 // kit learning: record from a file, propose candidates, status, a non-destructive migration, and graduation.
 import { promises as fs } from 'node:fs';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -27,6 +28,25 @@ const event = (runId: string) => ({
   verification: { passed: 1, failed: 1, skipped: 0 },
   durationMs: 10,
 });
+
+// Every file and directory under dir, fingerprinted by size, mtime and content hash.
+// A create, rewrite, rename or delete anywhere under dir changes the result.
+async function snapshotTree(dir: string, base = dir): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    const rel = path.relative(base, abs);
+    if (entry.isDirectory()) {
+      out[`${rel}/`] = 'dir';
+      Object.assign(out, await snapshotTree(abs, base));
+    } else {
+      const stat = await fs.stat(abs);
+      const hash = createHash('sha256').update(await fs.readFile(abs)).digest('hex');
+      out[rel] = `${stat.size}:${stat.mtimeMs}:${hash}`;
+    }
+  }
+  return out;
+}
 
 let root: string;
 beforeEach(async () => {
@@ -140,6 +160,80 @@ describe('kit learning', () => {
     const second = ctx(['migrate-memory'], root);
     await learningCommand.run(second);
     expect(second.out.join('')).toContain('migrated 0 of 1');
+  });
+
+  it('migrate-memory reads the legacy file under .ai-kit even when the state root is relocated', async () => {
+    const legacyDir = path.join(root, '.ai-kit', 'state');
+    await fs.mkdir(legacyDir, { recursive: true });
+    await fs.writeFile(
+      path.join(legacyDir, 'memory.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        entries: [{
+          id: 'mem-reloc', type: 'semantic', domain: 'billing', summary: 's', content: 'c', confidence: 0.7,
+          provenance: ['run-9'], appliedCount: 2, successCount: 1, createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z',
+        }],
+      }),
+    );
+    const stateDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-relocated-state-'));
+    const previous = process.env.KIT_STATE_DIR;
+    process.env.KIT_STATE_DIR = stateDir;
+    try {
+      const run = ctx(['migrate-memory'], root);
+      expect((await learningCommand.run(run)).exitCode).toBe(0);
+      expect(run.out.join('')).toContain('migrated 1 of 1');
+      expect(run.out.join('')).not.toContain('no legacy memory to migrate');
+    } finally {
+      if (previous === undefined) delete process.env.KIT_STATE_DIR;
+      else process.env.KIT_STATE_DIR = previous;
+    }
+  });
+
+  it('migrate-memory --dry-run makes zero filesystem mutations and previews destination and lossy fields', async () => {
+    const legacyDir = path.join(root, '.ai-kit', 'state');
+    await fs.mkdir(legacyDir, { recursive: true });
+    await fs.writeFile(path.join(legacyDir, 'memory.json'), JSON.stringify({
+      schemaVersion: 1,
+      entries: [{
+        id: 'mem-1', type: 'semantic', domain: 'billing', summary: 's', content: 'c', confidence: 0.7,
+        provenance: ['run-9'], appliedCount: 2, successCount: 1, createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z',
+      }],
+    }));
+    const before = await snapshotTree(root);
+    const preview = ctx(['migrate-memory', '--dry-run'], root);
+    expect((await learningCommand.run(preview)).exitCode).toBe(0);
+    expect(await snapshotTree(root)).toEqual(before);
+    const text = preview.out.join('');
+    expect(text).toContain('dry run');
+    expect(text).toContain('no files were written');
+    expect(text).toContain(path.join(root, '.ai-kit', 'state', 'engineering-memory.json'));
+    expect(text).toContain('mem-1');
+    expect(text).toContain('lossy:');
+  });
+
+  it('migrate-memory refuses a corrupt legacy file, names it, and writes nothing', async () => {
+    const legacyDir = path.join(root, '.ai-kit', 'state');
+    await fs.mkdir(legacyDir, { recursive: true });
+    const legacy = path.join(legacyDir, 'memory.json');
+    await fs.writeFile(legacy, '{"schemaVersion":1,"entries":[', 'utf8');
+    const before = await snapshotTree(root);
+    const run = ctx(['migrate-memory'], root);
+    expect((await learningCommand.run(run)).exitCode).toBe(1);
+    expect(run.err.join('')).toContain(legacy);
+    expect(await snapshotTree(root)).toEqual(before);
+  });
+
+  it('migrate-memory rejects a legacy file whose entries are not an array, naming the file', async () => {
+    const legacyDir = path.join(root, '.ai-kit', 'state');
+    await fs.mkdir(legacyDir, { recursive: true });
+    const legacy = path.join(legacyDir, 'memory.json');
+    await fs.writeFile(legacy, JSON.stringify({ schemaVersion: 1, entries: 'not-an-array' }), 'utf8');
+    const before = await snapshotTree(root);
+    const run = ctx(['migrate-memory'], root);
+    expect((await learningCommand.run(run)).exitCode).toBe(1);
+    expect(run.err.join('')).toContain(legacy);
+    expect(run.out.join('')).not.toContain('migrated');
+    expect(await snapshotTree(root)).toEqual(before);
   });
 
   it('propose retires a candidate past its TTL and reports it', async () => {

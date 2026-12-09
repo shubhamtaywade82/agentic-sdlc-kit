@@ -172,6 +172,23 @@ This is by design and is documented in ADR-0005. The package is not
 presented as a working feature; it is the contract surface future milestones
 implement against.
 
+### 2.6 Standalone Agent Memory Kit (reference, not a dependency)
+
+**Role:** an independent TypeScript project,
+`shubhamtaywade82/agent-memory-kit`, that prototyped agent memory before the
+shared memory plan. It is a source of reusable algorithms: redaction, token
+estimation, FTS5 query normalisation, RRF, deterministic compression and cosine
+distance. It is not a runtime dependency and holds no storage authority.
+
+**Rules:**
+
+- The Kit does not import the standalone package, its SQLite database, its MCP
+  server or its installer.
+- Each ported module keeps a provenance header naming the upstream commit SHA.
+- The mechanism and boundary are in
+  `docs/implementation/shared-memory/SMP-005-prototype-disposition.md` §6 and in
+  the standalone repository's `docs/INTEGRATION.md`.
+
 ## 3. Data flow
 
 ### 3.1 Init / inspect flow (M2+)

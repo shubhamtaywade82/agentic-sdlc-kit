@@ -1,0 +1,537 @@
+{
+  "generic": {
+    "scan": {
+      "detectedStacks": [],
+      "packageManagers": [],
+      "entryPoints": [],
+      "testFrameworks": [],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "error": "DISCOVERY_FAILED",
+      "message": "RepositoryScan did not detect any stacks"
+    }
+  },
+  "go": {
+    "scan": {
+      "detectedStacks": [
+        "go"
+      ],
+      "packageManagers": [
+        "go"
+      ],
+      "entryPoints": [
+        "main.go"
+      ],
+      "testFrameworks": [
+        "go test"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "go",
+      "kind": "generic",
+      "stack": [
+        "go"
+      ],
+      "commands": {
+        "test": [
+          [
+            "go",
+            "test",
+            "./..."
+          ]
+        ],
+        "lint": [
+          [
+            "golangci-lint",
+            "run"
+          ]
+        ],
+        "build": [
+          [
+            "go",
+            "build",
+            "./..."
+          ]
+        ]
+      }
+    }
+  },
+  "nextjs": {
+    "scan": {
+      "detectedStacks": [
+        "nextjs",
+        "react-typescript",
+        "node-typescript"
+      ],
+      "packageManagers": [
+        "yarn"
+      ],
+      "entryPoints": [],
+      "testFrameworks": [
+        "vitest"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "nextjs",
+      "kind": "generic",
+      "stack": [
+        "nextjs",
+        "react-typescript",
+        "node-typescript"
+      ],
+      "commands": {}
+    }
+  },
+  "node-test-typescript": {
+    "scan": {
+      "detectedStacks": [
+        "node-typescript"
+      ],
+      "packageManagers": [
+        "pnpm"
+      ],
+      "entryPoints": [
+        "src/index.ts"
+      ],
+      "testFrameworks": [
+        "node:test"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "node-test-typescript",
+      "kind": "generic",
+      "stack": [
+        "node-typescript"
+      ],
+      "commands": {
+        "test": [
+          [
+            "node",
+            "--test"
+          ]
+        ]
+      }
+    }
+  },
+  "node-typescript": {
+    "scan": {
+      "detectedStacks": [
+        "node-typescript"
+      ],
+      "packageManagers": [
+        "pnpm"
+      ],
+      "entryPoints": [
+        "src/index.ts"
+      ],
+      "testFrameworks": [
+        "vitest"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "node-typescript",
+      "kind": "generic",
+      "stack": [
+        "node-typescript"
+      ],
+      "commands": {
+        "test": [
+          [
+            "pnpm",
+            "test"
+          ]
+        ],
+        "lint": [
+          [
+            "pnpm",
+            "lint"
+          ]
+        ],
+        "typecheck": [
+          [
+            "pnpm",
+            "typecheck"
+          ]
+        ],
+        "build": [
+          [
+            "pnpm",
+            "build"
+          ]
+        ]
+      }
+    }
+  },
+  "plain-node": {
+    "scan": {
+      "detectedStacks": [
+        "node"
+      ],
+      "packageManagers": [
+        "npm"
+      ],
+      "entryPoints": [
+        "index.js"
+      ],
+      "testFrameworks": [
+        "node:test"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "plain-node",
+      "kind": "generic",
+      "stack": [
+        "node"
+      ],
+      "commands": {
+        "test": [
+          [
+            "node",
+            "--test"
+          ]
+        ]
+      }
+    }
+  },
+  "plain-ruby-gem": {
+    "scan": {
+      "detectedStacks": [
+        "ruby"
+      ],
+      "packageManagers": [
+        "bundler"
+      ],
+      "entryPoints": [],
+      "testFrameworks": [
+        "rspec"
+      ],
+      "lintTools": [
+        "rubocop"
+      ],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "plain-ruby-gem",
+      "kind": "generic",
+      "stack": [
+        "ruby"
+      ],
+      "commands": {
+        "test": [
+          [
+            "bundle",
+            "exec",
+            "rspec"
+          ]
+        ]
+      }
+    }
+  },
+  "python-pytest": {
+    "scan": {
+      "detectedStacks": [
+        "python"
+      ],
+      "packageManagers": [
+        "uv"
+      ],
+      "entryPoints": [],
+      "testFrameworks": [
+        "pytest"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "python-pytest",
+      "kind": "generic",
+      "stack": [
+        "python"
+      ],
+      "commands": {
+        "test": [
+          [
+            "python3",
+            "-m",
+            "pytest"
+          ]
+        ]
+      }
+    }
+  },
+  "rails-minitest": {
+    "scan": {
+      "detectedStacks": [
+        "ruby-rails"
+      ],
+      "packageManagers": [
+        "bundler"
+      ],
+      "entryPoints": [],
+      "testFrameworks": [
+        "minitest"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "rails-minitest",
+      "kind": "application",
+      "stack": [
+        "ruby-rails"
+      ],
+      "commands": {
+        "test": [
+          [
+            "bin/rails",
+            "test"
+          ]
+        ]
+      },
+      "reuseDecisions": {
+        "required": true
+      },
+      "codeIntelligence": {
+        "provider": "rails-flow-explorer",
+        "serverId": "rails-flow-explorer",
+        "failOpen": true,
+        "requireFreshRevision": true
+      }
+    }
+  },
+  "rails-react": {
+    "scan": {
+      "detectedStacks": [
+        "react-typescript",
+        "node-typescript",
+        "ruby-rails"
+      ],
+      "packageManagers": [
+        "pnpm",
+        "bundler"
+      ],
+      "entryPoints": [],
+      "testFrameworks": [
+        "vitest",
+        "minitest"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "rails-react",
+      "kind": "application",
+      "stack": [
+        "react-typescript",
+        "node-typescript",
+        "ruby-rails"
+      ],
+      "commands": {
+        "test": [
+          [
+            "bin/rails",
+            "test"
+          ],
+          [
+            "pnpm",
+            "test"
+          ]
+        ],
+        "lint": [
+          [
+            "pnpm",
+            "lint"
+          ]
+        ],
+        "build": [
+          [
+            "pnpm",
+            "build"
+          ]
+        ]
+      },
+      "reuseDecisions": {
+        "required": true
+      },
+      "codeIntelligence": {
+        "provider": "rails-flow-explorer",
+        "serverId": "rails-flow-explorer",
+        "failOpen": true,
+        "requireFreshRevision": true
+      }
+    }
+  },
+  "rails-rspec": {
+    "scan": {
+      "detectedStacks": [
+        "ruby-rails"
+      ],
+      "packageManagers": [
+        "bundler"
+      ],
+      "entryPoints": [],
+      "testFrameworks": [
+        "rspec"
+      ],
+      "lintTools": [
+        "rubocop"
+      ],
+      "hasMigrations": true,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "rails-rspec",
+      "kind": "application",
+      "stack": [
+        "ruby-rails"
+      ],
+      "commands": {
+        "test": [
+          [
+            "bundle",
+            "exec",
+            "rspec"
+          ]
+        ],
+        "lint": [
+          [
+            "bundle",
+            "exec",
+            "rubocop"
+          ]
+        ]
+      },
+      "reuseDecisions": {
+        "required": true
+      },
+      "codeIntelligence": {
+        "provider": "rails-flow-explorer",
+        "serverId": "rails-flow-explorer",
+        "failOpen": true,
+        "requireFreshRevision": true
+      }
+    }
+  },
+  "react-typescript": {
+    "scan": {
+      "detectedStacks": [
+        "react-typescript",
+        "node-typescript"
+      ],
+      "packageManagers": [
+        "npm"
+      ],
+      "entryPoints": [],
+      "testFrameworks": [
+        "vitest"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "react-typescript",
+      "kind": "generic",
+      "stack": [
+        "react-typescript",
+        "node-typescript"
+      ],
+      "commands": {
+        "test": [
+          [
+            "npm",
+            "test"
+          ]
+        ],
+        "lint": [
+          [
+            "npm",
+            "run",
+            "lint"
+          ]
+        ],
+        "build": [
+          [
+            "npm",
+            "run",
+            "build"
+          ]
+        ]
+      }
+    }
+  },
+  "rust": {
+    "scan": {
+      "detectedStacks": [
+        "rust"
+      ],
+      "packageManagers": [
+        "cargo"
+      ],
+      "entryPoints": [
+        "src/main.rs"
+      ],
+      "testFrameworks": [
+        "cargo test"
+      ],
+      "lintTools": [],
+      "hasMigrations": false,
+      "hasCi": false,
+      "agentInstructionFiles": []
+    },
+    "profile": {
+      "schemaVersion": 1,
+      "name": "rust",
+      "kind": "generic",
+      "stack": [
+        "rust"
+      ],
+      "commands": {}
+    }
+  }
+}

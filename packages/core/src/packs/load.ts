@@ -32,6 +32,8 @@ export interface LoadedPack {
 }
 
 export type PackRefusal =
+  | 'unreadable'
+  | 'symlink'
   | 'yaml-invalid'
   | 'schema-invalid'
   | 'id-mismatch'

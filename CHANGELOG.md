@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.20.0...v1.21.0) (2026-12-09)
+
+
+### Features
+
+* **cli:** kit import tasks converts a Spec Kit or OpenSpec tasks.md into a plan ([#218](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/218)) ([9b72105](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9b721051431da6448f955e2eab7858c4b52e238f))
+
 ## [1.20.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.19.0...v1.20.0) (2026-12-09)
 
 

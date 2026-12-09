@@ -45,3 +45,12 @@ Revert workflow pins; the project profile diff is one file (`.ai-kit/project.yml
 
 - **Verified:** reusable Ruby CI; `rails-app` fixture exists in the Kit (`fixtures/fixture-rails-api`).
 - **Proposed:** `rails-app` / `rails-api` as catalog profiles (plan KIT-002).
+
+## 5. Rails AI Principles & Official References
+
+This workflow follows [Rails and AI](https://rubyonrails.org/ai):
+
+- **Convention Over Configuration:** `kit inspect` and `kit init` derive tests (`bundle exec rspec` / `bin/rails test`), RuboCop, and `codeIntelligence` from standard Rails files (`config/routes.rb`, `spec/`, `test/`, `.rubocop.yml`) instead of duplicating configuration.
+- **Token Efficiency:** `kit_code_context` and `rfe-mcp` return bounded feature graphs, callers, and source slices instead of dumping whole files into model context.
+- **Quality Training Data & Idioms:** Ground API and framework choices in official primary sources — [Rails Guides](https://guides.rubyonrails.org/), [Rails API](https://api.rubyonrails.org/), and the official [Rails Reference Apps](https://rubyonrails.org/docs/reference-apps) (Campfire, Writebook, Fizzy).
+- **The One Person Framework:** Combine `kit` (evidence gates), `rfe-mcp` (architecture map), `agentic-mods` (live pane), and `ci-agent` (automated PR checks) so one developer and an agent can ship end-to-end across the full Rails stack.

@@ -47,7 +47,47 @@ function deriveCommands(scan: RepositoryScan): ProjectProfile['commands'] {
   // so deriving `bundle exec rubocop` would fail every verify run.
   if (primary === 'python' || primary === 'ruby')
     return fromPack.test ? { test: fromPack.test } : commands;
-  return fromPack;
+  return onlyDeclaredScripts(fromPack, scan.packageScripts);
+}
+
+/** Manager subcommands that are not script names, so such a command is never filtered out. */
+const MANAGER_SUBCOMMANDS: ReadonlySet<string> = new Set([
+  'install',
+  'i',
+  'ci',
+  'add',
+  'exec',
+  'dlx',
+  'x',
+  'publish',
+  'pack',
+]);
+
+/** The package.json script a Node command runs: `<manager> run lint` and `<manager> lint` both name `lint`. */
+function scriptName(argv: readonly string[]): string | undefined {
+  if (!NODE_MANAGERS.has(argv[0] ?? '')) return undefined;
+  if (argv[1] === 'run') return argv[2];
+  return MANAGER_SUBCOMMANDS.has(argv[1] ?? '') ? undefined : argv[1];
+}
+
+/**
+ * A stack pack lists lint, typecheck and build for every Node project, but a project that has no such
+ * script would fail every verify run. Commands that are not package scripts (`node --test`) are kept.
+ */
+function onlyDeclaredScripts(
+  commands: ProjectProfile['commands'],
+  scripts: readonly string[] | undefined,
+): ProjectProfile['commands'] {
+  if (scripts === undefined) return commands;
+  const kept: ProjectProfile['commands'] = {};
+  for (const [step, argvs] of Object.entries(commands)) {
+    const declared = (argvs ?? []).filter((argv) => {
+      const name = scriptName(argv);
+      return name === undefined || scripts.includes(name);
+    });
+    if (declared.length > 0) kept[step as keyof typeof kept] = declared;
+  }
+  return kept;
 }
 
 /**

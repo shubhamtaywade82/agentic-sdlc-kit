@@ -10,6 +10,8 @@ export interface StackDetectionResult {
   detectedStacks: string[];
   packageManagers: string[];
   testFrameworks: string[];
+  /** Script names from package.json; undefined when there is no package.json. */
+  packageScripts?: string[];
 }
 
 interface PackageJson {
@@ -111,7 +113,12 @@ export async function detectStacks(root: string): Promise<StackDetectionResult> 
   await checkPython(root, detectedStacks, packageManagers, testFrameworks);
   await checkGoAndRust(root, detectedStacks, packageManagers, testFrameworks);
 
-  return { detectedStacks, packageManagers, testFrameworks };
+  return {
+    detectedStacks,
+    packageManagers,
+    testFrameworks,
+    ...(pkg ? { packageScripts: Object.keys(pkg.scripts ?? {}) } : {}),
+  };
 }
 
 async function checkRails(

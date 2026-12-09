@@ -36,7 +36,7 @@ writes into that tool's configuration. On a small Node project the whole run pri
 Initialized Agentic SDLC Kit profile for 'orders-api':
   Profile:  node-typescript-sdk (kind=generic)
   Stack:    node-typescript
-  Commands: test, lint, typecheck, build
+  Commands: test, lint, build
 kit host install
   created   aider        ./CONVENTIONS.md
 Next: open aider in this project and give it a ticket.

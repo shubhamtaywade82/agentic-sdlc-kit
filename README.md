@@ -56,6 +56,18 @@ npm install -g $R/agentic-sdlc-kit-contracts-$V.tgz $R/agentic-sdlc-kit-core-$V.
 kit --version && kit doctor
 ```
 
+### Coming from GitHub Spec Kit
+
+```bash
+kit import spec-kit specs/012-password-reset/spec.md   # writes docs/specifications/FEATURE-012/SPEC.md
+kit validate-spec docs/specifications/FEATURE-012
+```
+
+User stories become scope and acceptance scenarios, `FR-` and `SC-` lines keep their ids, and
+`[NEEDS CLARIFICATION]` markers become open questions. Spec Kit has no out-of-scope list, so that
+field is marked "Not stated" for you to fill in. Only `spec.md` is imported; `plan.md` and `tasks.md`
+are not. OpenSpec is not supported yet.
+
 ### Step by step instead of `kit start`
 
 ```bash
@@ -81,7 +93,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 37 commands covering the complete SDLC:
+The kit provides 38 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -410,7 +422,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (37 commands)
+│   ├── cli/                  # `kit` command-line interface (38 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

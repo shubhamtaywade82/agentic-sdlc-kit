@@ -31,6 +31,7 @@ import { uninstallCommand } from '../commands/uninstall.js';
 import { memoryCommand } from '../commands/memory.js';
 import { evolveCommand } from '../commands/evolve.js';
 import { refactorCommand } from '../commands/refactor.js';
+import { importCommand } from '../commands/import.js';
 import { startCommand } from '../commands/start.js';
 import { optimizeCommand } from '../commands/optimize.js';
 import { nextCommand } from '../commands/next.js';
@@ -94,6 +95,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('attach')) registry.register(attachCommand);
   if (!registry.get('host')) registry.register(hostCommand);
   if (!registry.get('start')) registry.register(startCommand);
+  if (!registry.get('import')) registry.register(importCommand);
   if (!registry.get('help')) registry.register(makeHelpCommand(registry));
 
   return {

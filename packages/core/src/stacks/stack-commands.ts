@@ -5,7 +5,7 @@
 // by accident. The package manager is applied only to Node-style commands; a
 // pack that does not use `pnpm` in its command is left untouched.
 
-import { resolveStackPack, type StackPackManifest } from './stack-pack.js';
+import { resolveStackPack, type BuiltinStackDefinition } from './stack-pack.js';
 
 export type LifecycleStep = 'test' | 'lint' | 'typecheck' | 'build';
 export type StackCommands = Partial<Record<LifecycleStep, string[][]>>;
@@ -33,7 +33,7 @@ function applyPackageManager(argv: readonly string[], manager: string): string[]
 }
 
 function mapSteps(
-  pack: StackPackManifest,
+  pack: BuiltinStackDefinition,
   manager: string | undefined,
 ): StackCommands {
   const out: StackCommands = {};

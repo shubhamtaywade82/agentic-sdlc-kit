@@ -24,7 +24,13 @@ export async function readStoreFile<T>(file: string, parse: StoreParse<T>): Prom
   } catch (cause) {
     return err(Errors.contractInvalid(`${file} is not valid JSON`, { file }, cause));
   }
-  const parsed = parse(json);
+  // A throwing callback is a validation failure, not an escape: the caller's Result handling must see it.
+  let parsed: ReturnType<StoreParse<T>>;
+  try {
+    parsed = parse(json);
+  } catch (cause) {
+    return err(Errors.contractInvalid(`${file} failed validation: the parser threw`, { file }, cause));
+  }
   if (!parsed.ok) return err(Errors.contractInvalid(`${file} failed validation: ${parsed.reason}`, { file }));
   return ok(parsed.value);
 }

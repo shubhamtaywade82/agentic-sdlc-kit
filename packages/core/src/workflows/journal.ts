@@ -58,10 +58,56 @@ export interface JournalVerification {
   readonly eventCount: number;
   /** The last verified hash — an anchor callers may record externally. */
   readonly lastHash: string | undefined;
+  /**
+   * Tail-truncation verdict (WF-05): 'match' when the journal's tail
+   * equals the persisted anchor, 'absent' when no anchor was ever
+   * persisted (pre-WF-05 runs, or every anchor write failed), and
+   * 'truncated' when the anchor records a tail the journal no longer
+   * has — the chain re-verifies after truncation (the algorithm is
+   * public), but the mismatch is the evidence.
+   */
+  readonly anchor: 'match' | 'absent' | 'truncated';
+  /** The persisted anchor, when one exists. */
+  readonly anchorHash: string | undefined;
 }
 
 export function journalPath(projectRoot: string, featureId: string): string {
   return path.join(kitStateRoot(projectRoot), JOURNAL_DIR, `${featureId}.jsonl`);
+}
+
+/** The sidecar anchor persisted after each successful append (WF-05). */
+export function journalAnchorPath(projectRoot: string, featureId: string): string {
+  return path.join(kitStateRoot(projectRoot), JOURNAL_DIR, `${featureId}.anchor.json`);
+}
+
+/** Persist seq+hash of the last appended event. Best effort, never throws. */
+async function writeAnchor(projectRoot: string, featureId: string, event: JournalEvent): Promise<void> {
+  try {
+    const tmp = `${journalAnchorPath(projectRoot, featureId)}.${process.pid}.${Date.now()}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify({ seq: event.seq, hash: event.hash }) + '\n', 'utf8');
+    await fs.rename(tmp, journalAnchorPath(projectRoot, featureId));
+  } catch {
+    // Observability must not block the workflow: an unpersisted anchor
+    // merely downgrades --verify's tail check to 'absent'.
+  }
+}
+
+/** Read the persisted anchor, if any. Best effort, never throws. */
+async function readAnchor(
+  projectRoot: string,
+  featureId: string,
+): Promise<{ seq: number; hash: string } | undefined> {
+  try {
+    const raw = JSON.parse(
+      await fs.readFile(journalAnchorPath(projectRoot, featureId), 'utf8'),
+    ) as { seq?: unknown; hash?: unknown };
+    if (typeof raw.seq === 'number' && typeof raw.hash === 'string') {
+      return { seq: raw.seq, hash: raw.hash };
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -186,7 +232,14 @@ export async function appendJournalEvent(
   try {
     await fs.mkdir(path.dirname(file), { recursive: true });
     lockHandle = await acquireJournalLock(lockFile);
-    return await writeLockedEvent(file, input);
+    const res = await writeLockedEvent(file, input);
+    if (res.ok) {
+      // Persist the tail anchor while still holding the lock, so the
+      // anchor and the journal tail can't disagree due to interleaving
+      // appends (WF-05). Best effort: a failure never blocks the append.
+      await writeAnchor(projectRoot, input.featureId, res.value);
+    }
+    return res;
   } catch (err) {
     return {
       ok: false,
@@ -247,9 +300,12 @@ export async function readJournal(
  * recomputation for every event. Reports the first violation with its
  * seq. An empty-but-present journal verifies as valid with 0 events.
  *
- * Honest limit: this detects modification, insertion, and reordering.
- * Tail truncation is NOT detectable from the journal alone (ADR-0021
- * §3.4) — `lastHash` is returned so callers can anchor it externally.
+ * Honest limit: the chain detects modification, insertion, and
+ * reordering. Tail truncation alone is not detectable from the chain
+ * (ADR-0021 §3.4) — so every successful append also persists a tail
+ * anchor (seq + lastHash) beside the journal, and this check compares
+ * it (WF-05). A truncated-and-rechained journal still verifies its
+ * chain, but `anchor: 'truncated'` reports the evidence.
  */
 export async function verifyJournal(
   projectRoot: string,
@@ -281,8 +337,12 @@ export async function verifyJournal(
     prevHash = hash;
     expectedSeq++;
   }
+  const anchor = await readAnchor(projectRoot, featureId);
+  const lastHash = events[events.length - 1]?.hash;
+  const anchorState: JournalVerification['anchor'] =
+    anchor === undefined ? 'absent' : anchor.hash === lastHash ? 'match' : 'truncated';
   return {
     ok: true,
-    value: { eventCount: events.length, lastHash: events[events.length - 1]?.hash },
+    value: { eventCount: events.length, lastHash, anchor: anchorState, anchorHash: anchor?.hash },
   };
 }

@@ -42,6 +42,15 @@ export interface FeatureRunState {
   readonly createdAt: string;
   updatedAt: string;
   tasks: Record<string, TaskRunState>;
+  /**
+   * Tail-truncation anchor (WF-05): seq + hash of the last journal event
+   * appended during this run. `verifyJournal` compares it against the
+   * journal's actual tail — a hash chain re-verifies after truncation
+   * (the algorithm is public), but a mismatched anchor does not. Absent
+   * on pre-WF-05 states and when journaling fails (observability must
+   * never block the run); an absent anchor simply skips the check.
+   */
+  journalAnchor?: { seq: number; hash: string };
 }
 
 const RUN_DIR = 'state/feature-runs';

@@ -51,7 +51,19 @@ export const journalCommand: Command = {
         ctx.stdout(JSON.stringify({ featureId, valid: true, ...res.value }, null, 2) + '\n');
       } else {
         const hash = res.value.lastHash ? ` (last hash ${res.value.lastHash.slice(0, 12)}…)` : '';
-        ctx.stdout(`Journal verified for ${featureId}: ${res.value.eventCount} event(s)${hash}\n`);
+        const anchorNote =
+          res.value.anchor === 'truncated'
+            ? `\nWARNING: tail truncation detected — the persisted anchor records seq ` +
+              `hash ${res.value.anchorHash?.slice(0, 12)}… but the journal tail is different. ` +
+              `Events were removed after the last append and the chain re-chained; treat the run's ` +
+              `history as incomplete (kit journal --verify, WF-05).`
+            : res.value.anchor === 'absent'
+              ? '\nNote: no tail anchor is persisted for this run (pre-1.22 journal or anchor write ' +
+                'failed); tail truncation cannot be ruled out.'
+              : '';
+        ctx.stdout(
+          `Journal verified for ${featureId}: ${res.value.eventCount} event(s)${hash}${anchorNote}\n`,
+        );
       }
       return { exitCode: 0 };
     }

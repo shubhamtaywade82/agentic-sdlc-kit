@@ -264,6 +264,67 @@ describe('verifyJournal', () => {
   });
 });
 
+describe('verifyJournal tail anchor (WF-05)', () => {
+  it('reports anchor match after appends', async () => {
+    const root = await tempRoot();
+    const events: JournalEvent[] = [];
+    for (let i = 0; i < 3; i++) {
+      const res = await appendJournalEvent(root, {
+        featureId: 'FEATURE-001',
+        kind: 'phase.recorded',
+        actor: ACTOR,
+        payload: { seq: i },
+      });
+      if (res.ok) events.push(res.value);
+    }
+    const res = await verifyJournal(root, 'FEATURE-001');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.anchor).toBe('match');
+    expect(res.value.anchorHash).toBe(events[2]?.hash);
+  });
+
+  it('detects a re-chained tail truncation the chain alone would miss', async () => {
+    const root = await tempRoot();
+    for (let i = 0; i < 3; i++) {
+      await appendJournalEvent(root, {
+        featureId: 'FEATURE-001',
+        kind: 'phase.recorded',
+        actor: ACTOR,
+        payload: { seq: i },
+      });
+    }
+    // Sophisticated attacker: drop the last event AND fix the chain, so
+    // linkage/hash verification alone still passes.
+    const file = journalPath(root, 'FEATURE-001');
+    const lines = (await fs.readFile(file, 'utf8')).split('\n').filter((l) => l.trim());
+    lines.pop();
+    await fs.writeFile(file, `${lines.join('\n')}\n`, 'utf8');
+    const res = await verifyJournal(root, 'FEATURE-001');
+    expect(res.ok).toBe(true); // chain itself re-verifies
+    if (!res.ok) return;
+    expect(res.value.eventCount).toBe(2);
+    expect(res.value.anchor).toBe('truncated'); // ...but the anchor disagrees
+  });
+
+  it('reports an absent anchor as absent (pre-WF-05 journals)', async () => {
+    const root = await tempRoot();
+    await appendJournalEvent(root, {
+      featureId: 'FEATURE-001',
+      kind: 'phase.recorded',
+      actor: ACTOR,
+      payload: { seq: 0 },
+    });
+    const anchor = path.join(path.dirname(journalPath(root, 'FEATURE-001')), 'FEATURE-001.anchor.json');
+    await fs.unlink(anchor);
+    const res = await verifyJournal(root, 'FEATURE-001');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.anchor).toBe('absent');
+    expect(res.value.anchorHash).toBeUndefined();
+  });
+});
+
 describe('appendJournalEvent reads only the tail (#57)', () => {
   const FEATURE = 'FEATURE-001';
   const event = (payload: Record<string, unknown>) => ({

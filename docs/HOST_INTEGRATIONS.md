@@ -94,7 +94,7 @@ source loaded directly by Claude Code — nothing to build.)
 
 ### Step 2: How Claude Code Uses the Kit
 
-- **Tool Interception**: When Claude Code attempts tool calls (e.g. bash commands or file writes), `sdlc-guard` stops destructive commands and `secret-guard` redacts API keys.
+- **Tool Interception**: When Claude Code attempts tool calls (e.g. bash commands or file writes), `sdlc-guard` stops destructive commands and `secret-guard` redacts API keys. Note the boundary: `secret-guard` scans Write/Edit/NotebookEdit content and git commit/push scope — a shell-redirect write (`echo $TOKEN > .env.prod`) is **not** write-scanned (it is caught at commit/push, or never if the file stays untracked); see the plugin README's "What is NOT here yet".
 - **Available Slash Commands**: After running `kit host install claude-code` (see [One-time host setup](#one-time-host-setup-kit-host)), Claude Code has native slash commands for driving SDLC workflows:
   - `/kit-feature <TICKET-ID> <story text / acceptance criteria>`: Guides spec/plan authoring and loops the Red $\to$ Green $\to$ Refactor TDD cycle per task until verified.
   - `/kit-fix <BUG-ID> <expected vs actual behavior>`: Runs regression-first defect repair (failing assertion test first, minimal correction, then verification).

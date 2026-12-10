@@ -42,11 +42,11 @@ modes:
 policy:
   autoMerge: false
   requireHumanApproval: true
+  # The autofix guard hard-caps patching to packages/<pkg>/src/**
+  # (tools/ci-agent/src/security-guards.ts). Keep the manifest aligned with
+  # what the code actually allows — do not widen it without widening the guard.
   allowPaths:
-    - packages/**
-    - plugins/**
-    - scripts/**
-    - docs/**
+    - packages/*/src/**
   denyPaths:
     - .github/**
     - tools/ci-agent/**
@@ -58,6 +58,10 @@ policy:
     - "**/credentials*"
 
 dataPolicy:
+  # Default for this public repository: source and issue text are sent to
+  # Ollama Cloud for advisory review. A private fork should flip
+  # sendSourceToCloud to false, or point hostEnv at a self-hosted Ollama —
+  # see docs/guides/11-ci-agent.md.
   classification: public
   sendSourceToCloud: true
   redactPaths:

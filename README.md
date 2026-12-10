@@ -112,7 +112,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 38 commands covering the complete SDLC:
+The kit provides 39 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -204,6 +204,21 @@ Green is refused until Red was observed; the run is journaled like any feature r
 
 > **AI Assistant Shortcut:** In Claude Code, run `/kit-fix BUG-101 <expected vs actual>` to initiate the regression-first defect repair workflow.
 
+### First-Class Code Review (`kit review`)
+
+Drives deterministic-first, two-axis (`standards` vs `specification`), revision-pinned code review (`ADR-0032`):
+
+```bash
+kit review REV-001 start --base main
+kit next REV-001 --json
+kit review REV-001 collect --json
+kit review REV-001 analyze --findings findings.json --standards "..." --spec-assessment "..."
+kit review REV-001 resolve F-001 --waive --reason "Accepted behind VPN."
+kit review REV-001 verify
+```
+
+See [`docs/guides/ruby-rails-code-review.md`](docs/guides/ruby-rails-code-review.md) for the Ruby/Rails scanner, gem, MCP, and constitution setup.
+
 ### 5. Scaffold Greenfield App (`kit new`)
 
 Scaffolds an application repository with baseline ADRs, `.ai-kit/project.yml`, and initial specifications:
@@ -272,13 +287,17 @@ kit host install cursor --dir .
 
 ### Agent tools over MCP (`kit mcp`)
 
-Instead of shelling out, a host can call twenty-three typed tools served over the Model Context Protocol on stdio. The server runs on the official TypeScript SDK v2 (`@modelcontextprotocol/server`).
+Instead of shelling out, a host can call twenty-seven typed tools served over the Model Context Protocol on stdio. The server runs on the official TypeScript SDK v2 (`@modelcontextprotocol/server`).
 
 Workflow tools:
 
 - `kit_next`: the next protocol action for a feature run, with feedback on a rejected attempt when one applies.
 - `kit_phase`: run one TDD phase (`red`, `green`, `refactor`) for a task. The kit runs the plan's own verification command. A call carrying a command is refused.
 - `kit_status`: each task's phase and attempt count.
+- `kit_review_status`: inspect the persisted state, scanner runs, and findings of a review run.
+- `kit_review_collect`: run deterministic scanners, structural checks, and code-intelligence provenance collection for a review run.
+- `kit_review_findings`: record independent standards/specification assessments and adjudicated findings for a review run.
+- `kit_review_resolve`: mark an open review finding as fixed or waived with an explicit waiver reason.
 
 Read-only context tools (`kit_rules_resolve`, `kit_rules_evaluate`, `kit_project_context`, `kit_rules_explain`, `kit_adr_search`, `kit_patterns_search`, `kit_verification_status`):
 
@@ -441,7 +460,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (38 commands)
+│   ├── cli/                  # `kit` command-line interface (39 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

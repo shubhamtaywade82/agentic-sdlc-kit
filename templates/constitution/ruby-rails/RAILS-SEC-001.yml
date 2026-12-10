@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: RAILS-SEC-001
+title: "Disallow unfiltered params.permit! mass assignment"
+statement: "Controllers must explicitly permit attributes rather than calling params.permit!."
+rationale: "Unfiltered mass assignment allows attackers to overwrite role, tenant, or ownership columns."
+scope:
+  stacks: [ruby-rails]
+  paths: ["app/controllers/**/*.rb"]
+  exclude: ["spec/**/*", "test/**/*"]
+status: active
+mode: blocking
+check:
+  kind: linter
+  tool: brakeman
+  ruleId: PermitAttributes
+source: stack-default
+confidence: 1
+owner: security

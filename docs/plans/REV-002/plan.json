@@ -1,0 +1,73 @@
+{
+  "featureId": "REV-002",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Extend LINTER_TOOLS and linterAdapter for brakeman, bundler-audit, and reek, and implement scanner JSON-to-ReviewFinding parsers",
+      "acceptanceCriteria": [
+        "ACC-001: brakeman, bundler-audit, and reek parse JSON fixtures and reject malformed JSON or path traversal"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/application/review/scanner-parsers.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/contracts/src/constitution/rule.ts",
+        "packages/cli/src/application/rule-adapters/linter.ts",
+        "packages/cli/src/application/review/scanner-parsers.ts",
+        "packages/cli/src/application/review/scanner-parsers.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Implement structural diff checks, data-driven review-presets.json, and bounded scanner-runner in packages/cli",
+      "acceptanceCriteria": [
+        "ACC-002: scanner-runner executes bounded checks with shell:false and emits ScannerRunSummary, ReviewFinding, and contractPointers"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/application/review/scanner-runner.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/cli/src/application/review/review-presets.json",
+        "packages/cli/src/application/review/structural-checks.ts",
+        "packages/cli/src/application/review/scanner-runner.ts",
+        "packages/cli/src/application/review/scanner-runner.test.ts",
+        "packages/cli/src/application/review/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Author and validate Ruby/Rails constitution seed rules under templates/constitution/ruby-rails/",
+      "acceptanceCriteria": [
+        "ACC-003: All shipped Ruby/Rails constitution seed rules validate cleanly against EngineeringRuleSchema"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/application/review/seed-rules.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "templates/constitution/ruby-rails/RAILS-SEC-001.yml",
+        "templates/constitution/ruby-rails/RAILS-DB-001.yml",
+        "packages/cli/src/application/review/seed-rules.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Scanner runner uses scanner JSON parsers" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Seed rules reference registered linter tools" }
+  ],
+  "verticalSlices": [
+    ["TASK-001", "TASK-002"],
+    ["TASK-003"]
+  ]
+}

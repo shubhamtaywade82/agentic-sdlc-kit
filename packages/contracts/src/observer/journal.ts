@@ -51,6 +51,12 @@ export const JournalEventKindSchema = z.enum([
   'next.offered',
   /** An engineering-memory entry changed lifecycle state on a hold-out bench delta (ADR-0030, issue #47). */
   'memory.graduation',
+  /** First-class code review lifecycle events. */
+  'review.started',
+  'review.collected',
+  'review.analyzed',
+  'review.resolved',
+  'review.finalized',
 ]);
 export type JournalEventKind = z.infer<typeof JournalEventKindSchema>;
 

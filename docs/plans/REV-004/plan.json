@@ -1,0 +1,69 @@
+{
+  "featureId": "REV-004",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add ruby-agent-skills, rails-mcp-server, and coatepec to external-mcp catalog via catalog-extras.json",
+      "acceptanceCriteria": [
+        "ACC-001: catalogIds includes ruby-agent-skills, rails-mcp-server, and coatepec with least-privilege capabilities"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/application/external-mcp/catalog.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/src/application/external-mcp/catalog-extras.json",
+        "packages/cli/src/application/external-mcp/catalog.ts",
+        "packages/cli/src/application/external-mcp/catalog.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Enrich skills-pack review stage mapping and author ADR-0032 and ruby-rails-code-review guide",
+      "acceptanceCriteria": [
+        "ACC-002: recommendSkillsForStage('ruby-rails', 'review') includes stack-minimality-review and rubocop"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/core", "exec", "vitest", "run", "src/stacks/skills-pack.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/stacks/skills-pack.ts",
+        "packages/core/src/stacks/skills-pack.test.ts",
+        "docs/adr/ADR-0032-first-class-code-review.md",
+        "docs/guides/ruby-rails-code-review.md",
+        "README.md"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Add end-to-end kit review fixture smoke test against fixtures/fixture-rails-api",
+      "acceptanceCriteria": [
+        "ACC-003: fixture-rails-api passes end-to-end kit review lifecycle and journal verification"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/commands/review-rails-fixture.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/cli/src/commands/review-rails-fixture.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Docs reference catalog servers" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Fixture smoke validates full review integration" }
+  ],
+  "verticalSlices": [
+    ["TASK-001", "TASK-002", "TASK-003"]
+  ]
+}

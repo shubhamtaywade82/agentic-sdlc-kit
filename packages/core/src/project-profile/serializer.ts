@@ -26,6 +26,7 @@ import {
   codeIntelligenceLines,
   parseCodeIntelligenceSection,
 } from './code-intelligence-section.js';
+import { parseReviewSection, reviewSectionLines } from './review-section.js';
 
 const KNOWN_TOP_LEVEL_KEYS = new Set([
   'schemaVersion',
@@ -38,6 +39,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'constitution',
   'reuseDecisions',
   'codeIntelligence',
+  'review',
 ]);
 const COMMAND_CATEGORIES = new Set(['test', 'lint', 'typecheck', 'build']);
 const STRENGTH_SETTINGS_KEYS = new Set(['enabled', 'threshold', 'budgetMs', 'scope', 'gateMode']);
@@ -67,6 +69,8 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
   }
 
   if (profile.codeIntelligence) lines.push(...codeIntelligenceLines(profile.codeIntelligence));
+
+  if (profile.review) lines.push(...reviewSectionLines(profile.review));
 
   if (profile.constitution) {
     lines.push('constitution:');
@@ -355,6 +359,7 @@ function parseYamlLines(yaml: string): {
   release?: NonNullable<ProjectProfile['release']>;
   verification?: NonNullable<ProjectProfile['verification']>;
   codeIntelligence?: NonNullable<ProjectProfile['codeIntelligence']>;
+  review?: NonNullable<ProjectProfile['review']>;
 } {
   let schemaVersion = 1;
   let name = 'unnamed';
@@ -366,6 +371,7 @@ function parseYamlLines(yaml: string): {
   let constitution: NonNullable<ProjectProfile['constitution']> | undefined;
   let reuseDecisions: NonNullable<ProjectProfile['reuseDecisions']> | undefined;
   let codeIntelligence: NonNullable<ProjectProfile['codeIntelligence']> | undefined;
+  let review: NonNullable<ProjectProfile['review']> | undefined;
 
   let inCommands = false;
   let currentCategory: keyof ProjectProfile['commands'] | null = null;
@@ -463,6 +469,15 @@ function parseYamlLines(yaml: string): {
           lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
         );
         codeIntelligence = parsed.codeIntelligence;
+        idx += parsed.next;
+      } else if (key === 'review') {
+        if (rest && rest !== '{}') {
+          throw new ProfileParseError(`line ${lineNo}: expected "review:" but got "${rest}"`);
+        }
+        const parsed = parseReviewSection(
+          lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+        );
+        review = parsed.review;
         idx += parsed.next;
       } else if (key === 'constitution' || key === 'reuseDecisions') {
         if (rest && rest !== '{}') {
@@ -569,6 +584,7 @@ function parseYamlLines(yaml: string): {
     ...(constitution !== undefined ? { constitution } : {}),
     ...(reuseDecisions !== undefined ? { reuseDecisions } : {}),
     ...(codeIntelligence !== undefined ? { codeIntelligence } : {}),
+    ...(review !== undefined ? { review } : {}),
   };
 }
 

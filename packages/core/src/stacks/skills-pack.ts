@@ -210,8 +210,8 @@ const WORKFLOW_SKILLS: Readonly<
     'react-typescript': ['frontend-test-reliability', 'vitest'],
   },
   review: {
-    'ruby-rails': ['ai-code-review', 'change-review'],
-    ruby: ['change-review'],
+    'ruby-rails': ['ai-code-review', 'change-review', 'stack-minimality-review', 'rubocop'],
+    ruby: ['change-review', 'stack-minimality-review', 'rubocop'],
     'node-typescript': ['node-code-review', 'node-review-feedback'],
     'react-typescript': ['react-review', 'react-architecture'],
   },

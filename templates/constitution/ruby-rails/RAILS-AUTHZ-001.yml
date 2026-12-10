@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: RAILS-AUTHZ-001
+title: "Scope record lookups through current user or tenant"
+statement: "Verify that controller and job record lookups scope through current_user or current_tenant and authorize the action."
+rationale: "Unscoped Model.find(params[:id]) causes cross-tenant or cross-account data disclosure."
+scope:
+  stacks: [ruby-rails]
+  paths: ["app/controllers/**/*.rb", "app/jobs/**/*.rb"]
+  exclude: ["spec/**/*", "test/**/*"]
+status: active
+mode: advisory
+check:
+  kind: guidance-only
+source: stack-default
+confidence: 0.9
+owner: security

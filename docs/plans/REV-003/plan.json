@@ -1,0 +1,75 @@
+{
+  "featureId": "REV-003",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Implement review-service.ts in packages/cli bridging git diff, scanner-runner, code-intelligence provenance, and core review workflow",
+      "acceptanceCriteria": [
+        "ACC-001: review-service collects git diff, scanners, and code-intelligence provenance and verifies against HEAD"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/application/review/review-service.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/src/application/review/review-service.ts",
+        "packages/cli/src/application/review/review-service.test.ts",
+        "packages/cli/src/application/review/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Implement kit review CLI command, register in dispatcher, and extend kit next for review runs",
+      "acceptanceCriteria": [
+        "ACC-002: kit review drives start, collect, analyze, resolve, verify, and status with journal verification"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/commands/review.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/cli/src/commands/review.ts",
+        "packages/cli/src/commands/review.test.ts",
+        "packages/cli/src/commands/index.ts",
+        "packages/cli/src/commands/next.ts",
+        "packages/cli/src/application/dispatcher.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Wire kit_review_* tools into AGENT_TOOL_NAMES, dispatch.ts, mcp-server.ts, and README.md",
+      "acceptanceCriteria": [
+        "ACC-003: MCP server, dispatcher, contracts, and README document and serve all kit_review_* tools"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/application/agent-tools/mcp-server.test.ts", "src/application/agent-tools/dispatch.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/contracts/src/agent-tools/index.ts",
+        "packages/cli/src/application/agent-tools/review-tools.ts",
+        "packages/cli/src/application/agent-tools/dispatch.ts",
+        "packages/cli/src/application/agent-tools/mcp-server.ts",
+        "packages/cli/src/application/agent-tools/dispatch.test.ts",
+        "README.md"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "CLI command delegates to review-service" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "MCP tools reuse review-service" }
+  ],
+  "verticalSlices": [
+    ["TASK-001", "TASK-002"],
+    ["TASK-003"]
+  ]
+}

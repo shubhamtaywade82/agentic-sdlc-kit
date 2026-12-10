@@ -185,6 +185,12 @@ describe('Skills Packs registry', () => {
       'react-testing-engineering',
     );
     expect(recommendSkillsForStage('node-typescript', 'review')).toContain('node-code-review');
+    expect(recommendSkillsForStage('ruby-rails', 'review')).toEqual(
+      expect.arrayContaining(['ai-code-review', 'change-review', 'stack-minimality-review', 'rubocop']),
+    );
+    expect(recommendSkillsForStage('ruby', 'review')).toEqual(
+      expect.arrayContaining(['change-review', 'stack-minimality-review', 'rubocop']),
+    );
     expect(recommendSkillsForStage('ruby-rails', 'release')).toContain('rails-release-engineering');
   });
 });

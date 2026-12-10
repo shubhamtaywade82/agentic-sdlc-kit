@@ -49,7 +49,27 @@ describe('agent tool surface', () => {
       'kit_code_context',
       'kit_external_list',
       'kit_external_call',
+      'kit_review_status',
+      'kit_review_collect',
+      'kit_review_findings',
+      'kit_review_resolve',
     ]);
+  });
+
+  it('supports kit_review_* workflow over agent tools', async () => {
+    const root = await emptyProject();
+    const collected = await callAgentTool(
+      'kit_review_collect',
+      { reviewId: 'REV-501', files: ['src/app.ts'] },
+      { projectRoot: root },
+    );
+    expect(collected.ok).toBe(true);
+    const status = await callAgentTool(
+      'kit_review_status',
+      { reviewId: 'REV-501' },
+      { projectRoot: root },
+    );
+    expect(status.ok).toBe(true);
   });
 
   it('refuses an unknown tool name', async () => {

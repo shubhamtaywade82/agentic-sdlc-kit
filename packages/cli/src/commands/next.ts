@@ -43,7 +43,12 @@ export const nextCommand: Command = {
     }
 
     const isJson = ctx.argv.includes('--json');
-    const positional = ctx.argv.filter((a) => !a.startsWith('-'));
+    const modeIdx = ctx.argv.indexOf('--mode');
+    const rawMode = modeIdx !== -1 ? ctx.argv[modeIdx + 1] : undefined;
+    const mode = rawMode === 'review' || rawMode === 'feature' ? rawMode : undefined;
+    const positional = ctx.argv.filter(
+      (a, i) => !a.startsWith('-') && (modeIdx === -1 || i !== modeIdx + 1),
+    );
     const root = path.resolve(ctx.cwd, '.');
 
     let featureId = positional[0];
@@ -66,7 +71,11 @@ export const nextCommand: Command = {
       featureId = single.featureId;
     }
 
-    const res = await computeNextAction({ projectRoot: root, featureId });
+    const res = await computeNextAction({
+      projectRoot: root,
+      featureId,
+      ...(mode ? { mode } : {}),
+    });
     if (!res.ok) return fail(ctx, res.error.message);
     const action = res.value;
     // Trace only: a failed record must not block the protocol answer.

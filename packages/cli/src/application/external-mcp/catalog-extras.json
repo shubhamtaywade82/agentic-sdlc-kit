@@ -1,0 +1,72 @@
+[
+  {
+    "id": "ruby-agent-skills",
+    "enabled": true,
+    "command": "ruby-agent-skills-mcp",
+    "args": [],
+    "envAllowlist": ["RUBY_AGENT_SKILLS_ROOT", "AGENT_SKILLS_PACKS"],
+    "protocol": "legacy",
+    "timeoutMs": 30000,
+    "maxInputBytes": 16384,
+    "maxOutputBytes": 1048576,
+    "tools": [
+      { "name": "list_skills", "capability": "repository.read" },
+      { "name": "get_skill", "capability": "repository.read" },
+      { "name": "route_prompt", "capability": "repository.read" },
+      { "name": "list_companions", "capability": "repository.read" },
+      { "name": "route_cross_pack", "capability": "repository.read" }
+    ]
+  },
+  {
+    "id": "rails-mcp-server",
+    "enabled": true,
+    "command": "rails-mcp-server",
+    "args": ["--single-project"],
+    "envAllowlist": [
+      "RAILS_MCP_PROJECT_PATH",
+      "RBENV_ROOT",
+      "RBENV_VERSION",
+      "GEM_HOME",
+      "GEM_PATH",
+      "RUBY_ROOT",
+      "RUBY_VERSION",
+      "MISE_DATA_DIR",
+      "ASDF_DIR"
+    ],
+    "protocol": "legacy",
+    "timeoutMs": 60000,
+    "maxInputBytes": 16384,
+    "maxOutputBytes": 1048576,
+    "tools": [
+      { "name": "get_schema", "capability": "repository.read" },
+      { "name": "get_routes", "capability": "repository.read" },
+      { "name": "get_model_info", "capability": "repository.read" },
+      { "name": "get_controllers", "capability": "repository.read" },
+      { "name": "get_file", "capability": "repository.read" },
+      { "name": "project_info", "capability": "repository.read" }
+    ]
+  },
+  {
+    "id": "coatepec",
+    "enabled": true,
+    "command": "coatepec",
+    "args": [],
+    "envAllowlist": [
+      "RBENV_ROOT",
+      "RBENV_VERSION",
+      "GEM_HOME",
+      "GEM_PATH",
+      "RUBY_ROOT",
+      "RUBY_VERSION",
+      "MISE_DATA_DIR",
+      "ASDF_DIR"
+    ],
+    "protocol": "legacy",
+    "timeoutMs": 120000,
+    "maxInputBytes": 16384,
+    "maxOutputBytes": 1048576,
+    "tools": [
+      { "name": "run_rspec", "capability": "process.test" }
+    ]
+  }
+]

@@ -1,0 +1,178 @@
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { ReviewFinding } from '@agentic-sdlc-kit/contracts';
+import { serializeProfileYaml } from '../../project-profile/serializer.js';
+import { verifyJournal } from '../journal.js';
+import {
+  finalizeReviewRun,
+  recordReviewAnalysis,
+  recordReviewCollection,
+  resolveReviewFinding,
+  reviewReportPaths,
+  startReviewRun,
+} from './index.js';
+
+async function makeTempRepo(blockOn: Array<'P0' | 'P1' | 'P2'> = ['P0', 'P1']): Promise<string> {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-review-wf-'));
+  await fs.mkdir(path.join(dir, '.ai-kit'), { recursive: true });
+  await fs.writeFile(
+    path.join(dir, '.ai-kit', 'project.yml'),
+    serializeProfileYaml({
+      schemaVersion: 1,
+      name: 'review-test',
+      stack: ['node-typescript'],
+      commands: { test: [['pnpm', 'test']] },
+      review: { required: false, blockOn },
+    }),
+  );
+  return dir;
+}
+
+const P1_FINDING: ReviewFinding = {
+  id: 'F-001',
+  severity: 'P1',
+  axis: 'standards',
+  classification: 'authorization',
+  adjudication: 'confirmed',
+  disposition: 'open',
+  tool: 'agent',
+  location: { path: 'app/controllers/orders_controller.rb', line: 18 },
+  title: 'Unscoped order lookup',
+  scenario: 'Authenticated user supplies another tenant order id.',
+  impact: 'Cross-tenant disclosure.',
+  violatedContract: 'tenant scoping',
+  evidence: 'Order.find(params[:id])',
+  evidenceRefs: ['app/controllers/orders_controller.rb:18'],
+  action: 'Scope lookup via current_tenant.orders.',
+};
+
+describe('review-workflow', () => {
+  it('enforces start -> collect -> analyze -> resolve -> verify and writes hash-chained journal', async () => {
+    const root = await makeTempRepo();
+    const started = await startReviewRun({
+      projectRoot: root,
+      runId: 'REV-101',
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'deadbeef',
+      files: ['app/controllers/orders_controller.rb'],
+      actor: { kind: 'agent', host: 'gemini' },
+    });
+    expect(started.ok).toBe(true);
+    if (!started.ok) return;
+    expect(started.value.stage).toBe('collect');
+
+    const collected = await recordReviewCollection({
+      projectRoot: root,
+      runId: 'REV-101',
+      scannerRuns: [{ scannerId: 'rubocop', status: 'passed', findingCount: 0 }],
+      findings: [],
+      codeIntelProvenance: {
+        providerId: 'rfe',
+        schemaVersion: '1.0',
+        revision: 'deadbeef',
+        truncated: false,
+        unverifiedNotes: ['Dynamic send unverified'],
+      },
+    });
+    expect(collected.ok).toBe(true);
+    if (!collected.ok) return;
+    expect(collected.value.stage).toBe('analyze');
+
+    const analyzed = await recordReviewAnalysis({
+      projectRoot: root,
+      runId: 'REV-101',
+      standardsAssessment: '1 confirmed P1 authorization defect.',
+      specificationAssessment: 'Matches SPEC-001.',
+      findings: [P1_FINDING],
+    });
+    expect(analyzed.ok).toBe(true);
+    if (!analyzed.ok) return;
+    expect(analyzed.value.stage).toBe('resolve');
+
+    const blockedVerify = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-101',
+      currentRevision: 'deadbeef',
+    });
+    expect(blockedVerify.ok).toBe(false);
+
+    const resolved = await resolveReviewFinding({
+      projectRoot: root,
+      runId: 'REV-101',
+      findingId: 'F-001',
+      disposition: 'fixed',
+    });
+    expect(resolved.ok).toBe(true);
+
+    const staleVerify = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-101',
+      currentRevision: 'cafebabe',
+    });
+    expect(staleVerify.ok).toBe(false);
+
+    const verified = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-101',
+      currentRevision: 'deadbeef',
+    });
+    expect(verified.ok).toBe(true);
+    if (!verified.ok) return;
+    expect(verified.value.status).toBe('passed');
+
+    const reportPaths = reviewReportPaths(root, 'REV-101');
+    const md = await fs.readFile(reportPaths.markdown, 'utf8');
+    expect(md).toContain('Standards assessment');
+    expect(md).toContain('Specification assessment');
+    expect(md).toContain('Dynamic send unverified');
+
+    const journalCheck = await verifyJournal(root, 'REV-101');
+    expect(journalCheck.ok).toBe(true);
+    if (journalCheck.ok) expect(journalCheck.value.eventCount).toBe(5);
+  });
+
+  it('requires waiverReason when waiving and refuses analyze before collect', async () => {
+    const root = await makeTempRepo();
+    await startReviewRun({
+      projectRoot: root,
+      runId: 'REV-102',
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'abc1234',
+      files: ['a.rb'],
+    });
+    const skippedCollect = await recordReviewAnalysis({
+      projectRoot: root,
+      runId: 'REV-102',
+      standardsAssessment: 'ok',
+      specificationAssessment: 'ok',
+      findings: [P1_FINDING],
+    });
+    expect(skippedCollect.ok).toBe(false);
+
+    await recordReviewCollection({
+      projectRoot: root,
+      runId: 'REV-102',
+      scannerRuns: [],
+      findings: [],
+    });
+    await recordReviewAnalysis({
+      projectRoot: root,
+      runId: 'REV-102',
+      standardsAssessment: '1 P1',
+      specificationAssessment: 'ok',
+      findings: [P1_FINDING],
+    });
+    const badWaiver = await resolveReviewFinding({
+      projectRoot: root,
+      runId: 'REV-102',
+      findingId: 'F-001',
+      disposition: 'waived',
+      waiverReason: 'no',
+    });
+    expect(badWaiver.ok).toBe(false);
+  });
+});

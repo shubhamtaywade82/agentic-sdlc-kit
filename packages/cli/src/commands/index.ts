@@ -12,6 +12,7 @@ export * from './rules.js';
 export * from './onboard.js';
 export * from './rules-format.js';
 export * from './feature.js';
+export * from './review.js';
 export * from './new.js';
 export * from './fix.js';
 export * from './install.js';

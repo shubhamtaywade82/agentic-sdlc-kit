@@ -12,7 +12,7 @@ import { z } from 'zod';
 import type { RunId, TaskId } from '../common/identifier.js';
 import type { CheckStatus } from '../verification/report.js';
 
-export const WorkflowModeSchema = z.enum(['app', 'feature', 'fix', 'refactor']);
+export const WorkflowModeSchema = z.enum(['app', 'feature', 'fix', 'refactor', 'review']);
 export type WorkflowMode = z.infer<typeof WorkflowModeSchema>;
 
 export const WorkflowStatusSchema = z.enum([

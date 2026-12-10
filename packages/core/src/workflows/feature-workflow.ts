@@ -41,6 +41,7 @@ import { ProcessVerificationRunner, type ProcessResult } from '../verification/p
 import { parseProfileFromYaml } from '../project-profile/serializer.js';
 import {
   FEATURE_RUN_SCHEMA_VERSION,
+  featureRunPath,
   loadFeatureRunState,
   saveFeatureRunState,
   validateFeatureId,
@@ -340,6 +341,10 @@ export async function startFeatureRun(
       ),
     };
   }
+  const hasCorruptFile = await fs
+    .access(featureRunPath(opts.projectRoot, opts.featureId))
+    .then(() => true, () => false);
+  if (hasCorruptFile) return existing;
 
   const now = new Date().toISOString();
   const state: FeatureRunState = {

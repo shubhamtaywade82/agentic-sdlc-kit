@@ -32,13 +32,10 @@ export interface VerificationRunOptions {
 
 /**
  * M1 dry-run runner. Produces a report with every configured check marked
- * `skipped`, plus a synthetic `architecture` check that is `passed` (this
- * is the only non-skipped check in M1; it represents the architectural
- * invariant check that runs in CI).
+ * `skipped` (`required: true`), plus a synthetic `architecture` check that passes.
  *
- * The rollup correctly returns `blocked` if no checks are configured AND
- * no architecture check is added. In M1 we always add the architecture
- * check, so the report is `passed` for any profile that compiles.
+ * When any configured command is marked `skipped`, rollupReportStatus returns
+ * `blocked` so dry-run reports never claim false completion.
  */
 export class DryRunVerificationRunner implements VerificationRunner {
   async run(
@@ -72,6 +69,7 @@ export class DryRunVerificationRunner implements VerificationRunner {
         checks.push({
           id: cat,
           status: 'skipped',
+          required: true,
           command: cmd,
         });
       }

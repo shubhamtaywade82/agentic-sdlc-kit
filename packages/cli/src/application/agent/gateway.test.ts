@@ -69,7 +69,9 @@ class ScriptedProvider implements AgentProvider {
   // Optional gates hold capabilities() or start() open, so a test can act inside that window.
   private readonly capabilitiesGate: Promise<void> | undefined;
   private readonly startGate: Promise<void> | undefined;
+  private readonly cancelGate: Promise<void> | undefined;
   readonly started: AgentExecutionRequest[] = [];
+  readonly startSignals: AbortSignal[] = [];
 
   constructor(opts: {
     id?: string;
@@ -77,6 +79,7 @@ class ScriptedProvider implements AgentProvider {
     result?: (request: AgentExecutionRequest) => Promise<AgentExecutionResult>;
     capabilitiesGate?: Promise<void>;
     startGate?: Promise<void>;
+    cancelGate?: Promise<void>;
   }) {
     // Default 'mock': the shared sample request's providerId is 'mock', so
     // the gateway's registry lookup succeeds without request surgery.
@@ -86,6 +89,7 @@ class ScriptedProvider implements AgentProvider {
       opts.result ?? ((request) => Promise.resolve(buildScriptedResult(request.executionId)));
     this.capabilitiesGate = opts.capabilitiesGate;
     this.startGate = opts.startGate;
+    this.cancelGate = opts.cancelGate;
   }
 
   async capabilities(): Promise<AgentProviderCapabilities> {
@@ -109,9 +113,10 @@ class ScriptedProvider implements AgentProvider {
 
   async start(
     request: AgentExecutionRequest,
-    _signal: AbortSignal,
+    signal: AbortSignal,
   ): Promise<AgentExecutionHandle> {
     this.started.push(request);
+    this.startSignals.push(signal);
     await this.startGate;
     const listeners = new Set<AgentEventSink>();
     // Events replay synchronously to every subscriber (the gateway
@@ -132,7 +137,7 @@ class ScriptedProvider implements AgentProvider {
   }
 
   async cancel(): Promise<void> {
-    /* no-op */
+    await this.cancelGate;
   }
 }
 
@@ -602,5 +607,40 @@ describe('AgentGateway cancel of an execution that is not yet persisted or start
     const gateway = new AgentGateway({ providers: [new ScriptedProvider({})], projectRoot: root });
     const res = await gateway.cancel('exec-never-started');
     expect(res.ok).toBe(false);
+  });
+
+  it('aborts in-flight signal synchronously before slow provider.cancel and keeps cancelled on late completion', async () => {
+    const root = await tempProjectRoot();
+    const { request, snapshot } = buildRequest();
+    const cancelGate = gate();
+    const resultGate = gate();
+    const provider = new ScriptedProvider({
+      cancelGate: cancelGate.wait,
+      result: async (req) => {
+        await resultGate.wait;
+        return buildScriptedResult(req.executionId);
+      },
+    });
+    const gateway = new AgentGateway({ providers: [provider], projectRoot: root, drainMs: 500 });
+    const startPromise = gateway.start(request, { policySnapshot: snapshot });
+    for (let i = 0; i < 200 && provider.startSignals.length === 0; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const signal = provider.startSignals[0]!;
+    expect(signal.aborted).toBe(false);
+
+    // Trigger cancel while provider.cancel() is blocked: local signal must abort synchronously.
+    const cancelPromise = gateway.cancel(request.executionId);
+    expect(signal.aborted).toBe(true);
+
+    // Even if provider lands a 'completed' result before cancelGate/drain completes, outcome stays cancelled.
+    resultGate.open();
+    cancelGate.open();
+    const cancelled = await cancelPromise;
+    const settled = await startPromise;
+    expect(cancelled.ok).toBe(true);
+    expect(settled.ok).toBe(true);
+    if (settled.ok) expect(settled.value.status).toBe('cancelled');
+    expect((await gateway.getExecution(request.executionId))?.status).toBe('cancelled');
   });
 });

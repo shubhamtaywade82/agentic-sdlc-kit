@@ -267,6 +267,8 @@ export class AgentGateway {
 
   /** Cancel an execution (idempotent; unknown ids are an error, not a guess). */
   async cancel(executionId: string): Promise<Result<StoredAgentExecution>> {
+    // Abort synchronously before awaiting storage or provider cancel to eliminate the kill-switch race.
+    this.inFlight.get(executionId)?.abort();
     const existing = await loadExecution(this.projectRoot, executionId);
     if (!existing) return this.cancelUnsaved(executionId);
     return this.cancelStored(existing);
@@ -294,12 +296,10 @@ export class AgentGateway {
 
   private async cancelStored(existing: StoredAgentExecution): Promise<Result<StoredAgentExecution>> {
     const executionId = existing.executionId;
-    const provider = this.providers.get(existing.providerId);
-    if (provider) await provider.cancel(executionId); // unknown id: no-op by contract
-    // Reach the in-flight execution: aborting its controller starts the
-    // bounded drain inside awaitSettlement, which finalizes the record.
     this.inFlight.get(executionId)?.abort();
     if (isTerminal(existing.status)) return { ok: true, value: existing };
+    const provider = this.providers.get(existing.providerId);
+    if (provider) await provider.cancel(executionId); // unknown id: no-op by contract
     const now = this.now().toISOString();
     const execution: StoredAgentExecution = {
       ...existing,
@@ -470,6 +470,19 @@ export class AgentGateway {
       });
     }
 
+    if (controller.signal.aborted) {
+      const drained = AgentExecutionResultSchema.safeParse(rawResult);
+      return this.finalize(current, {
+        status: 'cancelled',
+        ...(drained.success ? { result: drained.data } : {}),
+        ...(drained.success ? { providerReportedStatus: drained.data.status } : {}),
+        gatewayNotes: [
+          ...current.gatewayNotes,
+          'gateway: execution aborted by cancellation before settlement',
+        ],
+      });
+    }
+
     // The result must parse and correlate to THIS execution.
     const parsedResult = AgentExecutionResultSchema.safeParse(rawResult);
     if (!parsedResult.success) {
@@ -531,6 +544,10 @@ export class AgentGateway {
       error?: KitError;
     },
   ): Promise<Result<StoredAgentExecution>> {
+    const stored = await loadExecution(this.projectRoot, current.executionId);
+    if (stored && isTerminal(stored.status)) {
+      return { ok: true, value: stored };
+    }
     const now = this.now().toISOString();
     const final: StoredAgentExecution = {
       ...current,

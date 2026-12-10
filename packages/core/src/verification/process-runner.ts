@@ -219,13 +219,14 @@ export class ProcessVerificationRunner implements VerificationRunner {
       const cmds = profile.commands[cat] ?? [];
       for (const cmd of cmds) {
         if (opts.dryRun) {
-          checks.push({ id: cat, status: 'skipped', command: cmd });
+          checks.push({ id: cat, status: 'skipped', required: true, command: cmd });
           continue;
         }
         const outcome = await executeProcess(cmd, cwd, timeoutMs, maxOutputBytes);
         checks.push({
           id: cat,
           status: outcome.status,
+          required: true,
           command: cmd,
           durationMs: outcome.durationMs,
           evidence: outcome.output ? [outcome.output.slice(-2000)] : [],

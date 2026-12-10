@@ -78,6 +78,23 @@ describe('deriveClaudeCodePermissionConfig (ADR-0020 §2 generated representatio
     expect(cfg.allowedTools).toEqual(expect.arrayContaining(['WebFetch', 'WebSearch']));
   });
 
+  it('denies control-plane subpaths when repository.write is granted', () => {
+    const cfg = configFor(['repository.read', 'repository.write'], {
+      writablePaths: ['/ws/run-001'],
+    });
+    expect(cfg.disallowedTools).toEqual(
+      expect.arrayContaining([
+        'Edit(/ws/run-001/.ai-kit/**)',
+        'Write(/ws/run-001/.ai-kit/**)',
+        'NotebookEdit(/ws/run-001/.ai-kit/**)',
+        'Edit(/ws/run-001/docs/plans/**)',
+        'Write(/ws/run-001/docs/plans/**)',
+        'Edit(/ws/run-001/docs/specifications/**)',
+        'Write(/ws/run-001/docs/specifications/**)',
+      ]),
+    );
+  });
+
   it('always denies the Task subagent tool (one execution = ONE bounded agent)', () => {
     for (const capability of AGENT_CAPABILITIES) {
       expect(configFor([capability]).disallowedTools).toContain('Task');

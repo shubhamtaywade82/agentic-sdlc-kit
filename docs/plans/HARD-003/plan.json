@@ -1,0 +1,66 @@
+{
+  "featureId": "HARD-003",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Deny control-plane subpaths in deriveClaudeCodePermissionConfig when repository.write is granted",
+      "acceptanceCriteria": [
+        "ACC-001: disallowedTools includes Write, Edit, NotebookEdit rules for .ai-kit/**, docs/plans/**, docs/specifications/**"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/application/agent/providers/claude-code/permission-config.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/src/application/agent/providers/claude-code/permission-config.ts",
+        "packages/cli/src/application/agent/providers/claude-code/permission-config.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Pin SHA-256 control-plane digests in tdd-run-store and enforce tamper/symlink checks in orchestrator with adversarial tests",
+      "acceptanceCriteria": [
+        "ACC-002: Orchestrator rejects worktree edits or symlinks to spec, plan, profile, or run state"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/application/agent/orchestrator.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/workflows/tdd-run-store.ts",
+        "packages/cli/src/application/agent/orchestrator.ts",
+        "packages/cli/src/application/agent/orchestrator.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "Both provider permissions and orchestrator digest enforcement protect control plane"
+    }
+  ],
+  "verticalSlices": [["TASK-001"], ["TASK-002"]]
+}

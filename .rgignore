@@ -1,0 +1,4 @@
+# Same as the .gitignore entry: benchmarks/fix-corpus/repo is a committed
+# self-referential symlink (suite-local repository). ripgrep reads this even
+# outside a git work tree, so follow-symlink searches skip the loop cleanly.
+benchmarks/fix-corpus/repo

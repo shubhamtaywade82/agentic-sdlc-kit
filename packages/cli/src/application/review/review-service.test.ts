@@ -103,4 +103,11 @@ describe('review-service', () => {
     expect(verified.ok).toBe(true);
     if (verified.ok) expect(verified.value.status).toBe('passed');
   });
+
+  it('returns CONTRACT_INVALID Result instead of throwing when collectReview runId is missing', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rev-missing-id-'));
+    const res = await collectReview(dir, undefined as unknown as string);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.code).toBe('CONTRACT_INVALID');
+  });
 });

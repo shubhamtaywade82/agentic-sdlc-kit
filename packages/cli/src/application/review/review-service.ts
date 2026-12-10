@@ -163,7 +163,7 @@ function normalizeCollectOpts(
   if (typeof projectRootOrOpts !== 'string') return projectRootOrOpts;
   return {
     projectRoot: projectRootOrOpts,
-    runId: runIdArg!,
+    runId: runIdArg ?? '',
     ...(actorArg ? { actor: actorArg } : {}),
     ...(executorArg ? { executor: executorArg } : {}),
   };
@@ -176,6 +176,9 @@ export async function collectReview(
   executorArg?: ReviewCommandExecutor,
 ): Promise<Result<CollectReviewServiceResult>> {
   const opts = normalizeCollectOpts(projectRootOrOpts, runIdArg, actorArg, executorArg);
+  if (!opts.runId.trim()) {
+    return { ok: false, error: Errors.contractInvalid('runId is required for collectReview') };
+  }
   const loaded = await loadReviewRunState(opts.projectRoot, opts.runId);
   if (!loaded.ok) return loaded;
   const profileRes = await readProfile(opts.projectRoot);

@@ -13,6 +13,7 @@ import {
   asRecord,
   makeFinding,
   nextId,
+  safeLine,
   safeRel,
   type ParsedScannerOutput,
 } from './scanner-finding-helpers.js';
@@ -33,7 +34,7 @@ function parseBrakeman(json: unknown, root: string, offset: number): ParsedScann
     if (!wr || typeof wr['file'] !== 'string' || typeof wr['message'] !== 'string') return null;
     const rel = safeRel(root, wr['file']);
     if (rel === null) return null;
-    const line = Math.max(1, Number(wr['line'] ?? 1));
+    const line = safeLine(wr['line']);
     const ruleId = String(wr['check_name'] ?? wr['warning_type'] ?? 'Brakeman');
     findings.push(
       makeFinding({
@@ -73,7 +74,7 @@ function collectRubocopOffenses(
     if (!or || !loc || typeof or['cop_name'] !== 'string' || typeof or['message'] !== 'string') {
       continue;
     }
-    const line = Math.max(1, Number(loc['line'] ?? 1));
+    const line = safeLine(loc['line']);
     findings.push(
       makeFinding({
         id: nextId(offset, findings.length),
@@ -158,7 +159,7 @@ function parseReek(json: unknown, root: string, offset: number): ParsedScannerOu
     if (!ir || typeof ir['source'] !== 'string' || typeof ir['smell_type'] !== 'string') return null;
     const rel = safeRel(root, ir['source']);
     if (rel === null) return null;
-    const line = Math.max(1, Number(asArray(ir['lines'])?.[0] ?? 1));
+    const line = safeLine(asArray(ir['lines'])?.[0]);
     const msg = String(ir['message'] ?? ir['smell_type']);
     findings.push(
       makeFinding({
@@ -194,7 +195,7 @@ function parseEslint(json: unknown, root: string, offset: number): ParsedScanner
     for (const m of msgs) {
       const mr = asRecord(m);
       if (!mr || typeof mr['ruleId'] !== 'string' || typeof mr['message'] !== 'string') continue;
-      const line = Math.max(1, Number(mr['line'] ?? 1));
+      const line = safeLine(mr['line']);
       findings.push(
         makeFinding({
           id: nextId(offset, findings.length),

@@ -146,4 +146,12 @@ describe('kit review command', () => {
     const j = await verifyJournal(dir, 'REV-401');
     expect(j.ok).toBe(true);
   });
+
+  it('catches unexpected filesystem errors cleanly and returns exitCode 1', async () => {
+    const filePath = path.join(await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rev-err-')), 'not-a-dir');
+    await fs.writeFile(filePath, 'x');
+    const out = await runCli(reviewCommand, filePath, ['REV-402', 'start']);
+    expect(out.res.exitCode).toBe(1);
+    expect(out.err).toContain('kit review:');
+  });
 });

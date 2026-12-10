@@ -1,0 +1,72 @@
+{
+  "featureId": "BUG-001",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add finite line coercion across scanner parsers and guard empty argv and missing stacks in scanner runner",
+      "acceptanceCriteria": [
+        "ACC-001: Non-numeric lines normalize to 1 without NaN; empty argv and missing stacks fail safely without throwing"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/application/review/scanner-parsers.test.ts",
+          "src/application/review/scanner-runner.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/src/application/review/scanner-finding-helpers.ts",
+        "packages/cli/src/application/review/scanner-parsers.ts",
+        "packages/cli/src/application/review/scanner-runner.ts",
+        "packages/cli/src/application/review/scanner-parsers.test.ts",
+        "packages/cli/src/application/review/scanner-runner.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Validate runId cleanly in collectReview and add top-level error boundary to reviewCommand.run",
+      "acceptanceCriteria": [
+        "ACC-002: Missing runId returns CONTRACT_INVALID Result and reviewCommand catches unexpected throws cleanly"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/application/review/review-service.test.ts",
+          "src/commands/review.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/cli/src/application/review/review-service.ts",
+        "packages/cli/src/commands/review.ts",
+        "packages/cli/src/application/review/review-service.test.ts",
+        "packages/cli/src/commands/review.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "Review service calls scanner runner after TASK-001 hardens it"
+    }
+  ],
+  "verticalSlices": [["TASK-001"], ["TASK-002"]]
+}

@@ -47,9 +47,20 @@ export interface ScannerCollectionResult {
   readonly contractPointers: ContractPointer[];
 }
 
-const defaultExecutor: ReviewCommandExecutor = async (argv, opts) => {
+export const defaultExecutor: ReviewCommandExecutor = async (argv, opts) => {
   const [cmd, ...args] = argv;
-  return runToSettlement(cmd!, args, opts.cwd, opts.timeoutMs, opts.maxOutputBytes);
+  if (!cmd) {
+    return {
+      exitCode: null,
+      stdout: '',
+      stderr: 'Scanner preset has empty argv',
+      timedOut: false,
+      truncated: false,
+      durationMs: 0,
+      spawnError: 'empty argv',
+    };
+  }
+  return runToSettlement(cmd, args, opts.cwd, opts.timeoutMs, opts.maxOutputBytes);
 };
 
 async function anyExists(root: string, files: readonly string[]): Promise<boolean> {
@@ -73,13 +84,15 @@ function targetFilesFor(preset: ScannerPreset, changedFiles: readonly string[]):
   return [...changedFiles];
 }
 
-async function isScannerApplicable(
+export async function isScannerApplicable(
   preset: ScannerPreset,
   opts: ScannerCollectionOptions,
   matchingFiles: readonly string[],
 ): Promise<boolean> {
   if (opts.scanners && !opts.scanners.includes(preset.id)) return false;
-  if (!preset.stacks.some((s) => opts.stacks.includes(s))) return false;
+  if (!Array.isArray(preset.stacks) || !preset.stacks.some((s) => opts.stacks.includes(s))) {
+    return false;
+  }
   if (matchingFiles.length === 0) return false;
   if (preset.requiresAny && !(await anyExists(opts.projectRoot, preset.requiresAny))) {
     return false;

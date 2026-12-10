@@ -129,4 +129,35 @@ describe('review scanner parsers and linter tools', () => {
     expect(parseScannerJson('brakeman', '{bad', ROOT, 1)).toBeNull();
     expect(parseScannerJson('bundler-audit', '[]', ROOT, 1)).toBeNull();
   });
+
+  it('normalizes non-numeric line numbers to 1 across brakeman, rubocop, reek, and eslint', () => {
+    const bm = parseScannerJson(
+      'brakeman',
+      JSON.stringify({ warnings: [{ message: 'x', file: 'app/a.rb', line: 'bad', confidence: 'High' }] }),
+      ROOT,
+      1,
+    );
+    const rc = parseScannerJson(
+      'rubocop',
+      JSON.stringify({ files: [{ path: `${ROOT}/app/a.rb`, offenses: [{ cop_name: 'C', message: 'm', location: { line: 'bad' } }] }] }),
+      ROOT,
+      1,
+    );
+    const rk = parseScannerJson(
+      'reek',
+      JSON.stringify([{ source: 'app/a.rb', smell_type: 'S', lines: ['bad'] }]),
+      ROOT,
+      1,
+    );
+    const es = parseScannerJson(
+      'eslint',
+      JSON.stringify([{ filePath: `${ROOT}/src/a.ts`, messages: [{ ruleId: 'R', message: 'm', line: 'bad' }] }]),
+      ROOT,
+      1,
+    );
+    expect(bm?.findings[0]?.location.line).toBe(1);
+    expect(rc?.findings[0]?.location.line).toBe(1);
+    expect(rk?.findings[0]?.location.line).toBe(1);
+    expect(es?.findings[0]?.location.line).toBe(1);
+  });
 });

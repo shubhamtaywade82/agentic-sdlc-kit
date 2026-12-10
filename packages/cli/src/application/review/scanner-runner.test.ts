@@ -2,7 +2,8 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runReviewScanners, runStructuralChecks, type ReviewCommandExecutor } from './index.js';
+import { runStructuralChecks, type ReviewCommandExecutor } from './index.js';
+import { defaultExecutor, isScannerApplicable, runReviewScanners } from './scanner-runner.js';
 
 async function setupRailsLikeRepo(): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rev-scan-'));
@@ -91,5 +92,16 @@ describe('structural checks and scanner runner', () => {
     expect(res.scannerRuns.some((r) => r.scannerId === 'rubocop' && r.status === 'failed')).toBe(true);
     expect(res.scannerRuns.some((r) => r.scannerId === 'bundler-audit' && r.status === 'skipped')).toBe(true);
     expect(res.findings.some((f) => f.tool === 'brakeman' && f.severity === 'P0')).toBe(true);
+  });
+
+  it('guards empty argv in defaultExecutor and missing stacks in isScannerApplicable', async () => {
+    const empty = await defaultExecutor([], { cwd: process.cwd(), timeoutMs: 1000, maxOutputBytes: 1024 });
+    expect(empty.spawnError).toBe('empty argv');
+    const applicable = await isScannerApplicable(
+      { id: 'custom', argv: ['echo'], passFiles: false } as unknown as Parameters<typeof isScannerApplicable>[0],
+      { projectRoot: process.cwd(), changedFiles: ['a.rb'], stacks: ['ruby-rails'] },
+      ['a.rb'],
+    );
+    expect(applicable).toBe(false);
   });
 });

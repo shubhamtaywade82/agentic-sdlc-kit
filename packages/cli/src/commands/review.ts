@@ -173,6 +173,22 @@ function positionals(argv: readonly string[]): string[] {
   return out;
 }
 
+async function dispatchReviewAction(
+  ctx: CommandContext,
+  runId: string,
+  sub: string,
+  target: string | undefined,
+  isJson: boolean,
+): Promise<CommandResult> {
+  if (sub === 'start') return handleStart(ctx, runId, isJson);
+  if (sub === 'collect') return handleCollect(ctx, runId, isJson);
+  if (sub === 'analyze') return handleAnalyze(ctx, runId, isJson);
+  if (sub === 'resolve') return handleResolve(ctx, runId, target, isJson);
+  if (sub === 'verify') return handleVerify(ctx, runId, isJson);
+  if (sub === 'status') return handleStatus(ctx, runId, isJson);
+  return fail(ctx, `unknown action '${sub}'`, 2);
+}
+
 export const reviewCommand: Command = {
   name: 'review',
   summary: 'Run evidence-gated code review: start, collect, analyze, resolve, verify, status.',
@@ -184,14 +200,11 @@ export const reviewCommand: Command = {
     const isJson = ctx.argv.includes('--json');
     const [runId, action, target] = positionals(ctx.argv);
     if (!runId) return fail(ctx, 'missing <review-id>', 2);
-    const sub = action ?? 'status';
-    if (sub === 'start') return handleStart(ctx, runId, isJson);
-    if (sub === 'collect') return handleCollect(ctx, runId, isJson);
-    if (sub === 'analyze') return handleAnalyze(ctx, runId, isJson);
-    if (sub === 'resolve') return handleResolve(ctx, runId, target, isJson);
-    if (sub === 'verify') return handleVerify(ctx, runId, isJson);
-    if (sub === 'status') return handleStatus(ctx, runId, isJson);
-    return fail(ctx, `unknown action '${sub}'`, 2);
+    try {
+      return await dispatchReviewAction(ctx, runId, action ?? 'status', target, isJson);
+    } catch (err) {
+      return fail(ctx, (err as Error).message);
+    }
   },
 };
 

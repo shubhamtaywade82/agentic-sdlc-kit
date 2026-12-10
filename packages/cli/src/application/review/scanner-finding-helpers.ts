@@ -47,6 +47,11 @@ export function safeRel(root: string, file: string): string | null {
   return isOutside(rel) ? null : rel;
 }
 
+export function safeLine(raw: unknown): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+}
+
 export function nextId(offset: number, index: number): string {
   return `F-${String(offset + index).padStart(3, '0')}`;
 }

@@ -51,6 +51,7 @@ export const OPERATOR_PERSONA_SKILLS_PACK: SkillsPackSource = {
     requirements: ['hyper-efficient-operator'],
     spec: ['hyper-efficient-operator'],
     plan: ['hyper-efficient-operator'],
+    develop: ['hyper-efficient-operator'],
     tdd: ['hyper-efficient-operator'],
     verify: ['operator-stoic-scientist'],
     review: ['hyper-efficient-operator'],

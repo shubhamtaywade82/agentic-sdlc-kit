@@ -90,7 +90,7 @@ describe('Skills Packs registry', () => {
       'python',
       'go',
     ];
-    expect(WORKFLOW_STAGES.length).toBe(9);
+    expect(WORKFLOW_STAGES.length).toBe(10);
     for (const stack of stacks) {
       for (const stage of WORKFLOW_STAGES) {
         const skills = recommendSkillsForStage(stack, stage);
@@ -192,5 +192,15 @@ describe('Skills Packs registry', () => {
       expect.arrayContaining(['change-review', 'stack-minimality-review', 'rubocop']),
     );
     expect(recommendSkillsForStage('ruby-rails', 'release')).toContain('rails-release-engineering');
+    expect(recommendSkillsForStage('ruby-rails', 'develop')).toEqual(
+      expect.arrayContaining([
+        'ruby-clean-code',
+        'rails-architecture',
+        'rails-active-record',
+        'ruby-domain-modeling',
+        'stack-minimality',
+        'hyper-efficient-operator',
+      ]),
+    );
   });
 });

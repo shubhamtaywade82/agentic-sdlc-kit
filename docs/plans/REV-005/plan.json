@@ -1,0 +1,70 @@
+{
+  "featureId": "REV-005",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add 'develop' workflow stage to WORKFLOW_STAGES, persona-pack.ts, and data-driven develop-skills.json",
+      "acceptanceCriteria": [
+        "ACC-001: WORKFLOW_STAGES includes develop across all 6 stacks without increasing tech-neutrality baseline"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/stacks/skills-pack.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/stacks/develop-skills.json",
+        "packages/core/src/stacks/skills-pack.ts",
+        "packages/core/src/stacks/persona-pack.ts",
+        "packages/core/src/stacks/skills-pack.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Support deterministic local review target modes (--target uncommitted|staged|branch|commit) in review-service and kit review CLI",
+      "acceptanceCriteria": [
+        "ACC-002: startReview and kit review start resolve staged, uncommitted, branch, and commit diffs accurately"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/application/review/review-service.test.ts",
+          "src/commands/review.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/cli/src/application/review/review-service.ts",
+        "packages/cli/src/commands/review.ts",
+        "packages/cli/src/application/review/review-service.test.ts",
+        "packages/cli/src/commands/review.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "Consistent lifecycle and target resolution before code review"
+    }
+  ],
+  "verticalSlices": [["TASK-001"], ["TASK-002"]]
+}

@@ -17,7 +17,10 @@ import {
   resolveReview,
   startReview,
   verifyReview,
+  type ReviewTargetKind,
 } from '../application/review/index.js';
+
+const TARGET_KINDS = new Set<string>(['branch', 'uncommitted', 'staged', 'commit']);
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 function optValue(argv: readonly string[], flag: string): string | undefined {
@@ -66,14 +69,21 @@ async function readFindingsFile(cwd: string, filePath: string): Promise<ReviewFi
 }
 
 async function handleStart(ctx: CommandContext, runId: string, isJson: boolean): Promise<CommandResult> {
+  const targetArg = optValue(ctx.argv, '--target');
+  if (targetArg && !TARGET_KINDS.has(targetArg)) {
+    return fail(ctx, `unknown --target '${targetArg}' (expected branch|uncommitted|staged|commit)`, 2);
+  }
   const filesArg = optValue(ctx.argv, '--files');
   const files = filesArg ? filesArg.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
   const baseRef = optValue(ctx.argv, '--base');
+  const headRef = optValue(ctx.argv, '--head');
   const specPath = optValue(ctx.argv, '--spec');
   const res = await startReview({
     projectRoot: path.resolve(ctx.cwd),
     runId,
+    ...(targetArg ? { target: targetArg as ReviewTargetKind } : {}),
     ...(baseRef ? { baseRef } : {}),
+    ...(headRef ? { headRef } : {}),
     ...(files ? { files } : {}),
     ...(specPath ? { specPath } : {}),
     actor: resolveActor(ctx.argv),
@@ -161,7 +171,19 @@ async function handleStatus(ctx: CommandContext, runId: string, isJson: boolean)
 
 function positionals(argv: readonly string[]): string[] {
   const out: string[] = [];
-  const valueFlags = new Set(['--base', '--files', '--spec', '--scanners', '--findings', '--standards', '--spec-assessment', '--reason', '--host']);
+  const valueFlags = new Set([
+    '--target',
+    '--base',
+    '--head',
+    '--files',
+    '--spec',
+    '--scanners',
+    '--findings',
+    '--standards',
+    '--spec-assessment',
+    '--reason',
+    '--host',
+  ]);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (valueFlags.has(arg)) {
@@ -213,7 +235,7 @@ function formatHelp(): string {
     'Usage: kit review <id> <start|collect|analyze|resolve|verify|status> [options]',
     '',
     'Subcommands:',
-    '  start     Pin git base/head revision and changed files (--base <ref>, --files <a,b>)',
+    '  start     Pin git revision and diff files (--target branch|uncommitted|staged|commit, --base <ref>, --head <ref>, --files <a,b>)',
     '  collect   Run deterministic scanners, structural checks, and code-intelligence context',
     '  analyze   Record standards/specification assessments and adjudicated findings (--findings <file>)',
     '  resolve   Resolve an open finding (<finding-id> --fixed | --waive --reason "...")',

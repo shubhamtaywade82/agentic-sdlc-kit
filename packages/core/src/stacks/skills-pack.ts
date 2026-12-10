@@ -20,8 +20,20 @@
 //      refactor, release) on each mapped stack, so `kit skills recommend`
 //      can point an agent at exactly the right expertise before it starts.
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { resolveStackPack } from './stack-pack.js';
 import { CROSS_CUTTING_SKILLS_PACKS, OPERATOR_PERSONA_SKILLS_PACK } from './persona-pack.js';
+
+function loadDevelopSkills(): Readonly<Record<string, readonly string[]>> {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const local = path.join(dir, 'develop-skills.json');
+  const target = fs.existsSync(local)
+    ? local
+    : path.resolve(dir, '../../src/stacks/develop-skills.json');
+  return JSON.parse(fs.readFileSync(target, 'utf8')) as Readonly<Record<string, readonly string[]>>;
+}
 
 // Re-exported so the registry module stays the single surface for pack
 // lookups (stacks/index.ts and the core package index re-export this file).
@@ -149,6 +161,7 @@ export const WORKFLOW_STAGES = [
   'requirements',
   'spec',
   'plan',
+  'develop',
   'tdd',
   'verify',
   'review',
@@ -197,6 +210,7 @@ const WORKFLOW_SKILLS: Readonly<
     'node-typescript': ['node-change-impact-analysis', 'node-module-boundaries'],
     'react-typescript': ['frontend-architecture', 'frontend-monorepo'],
   },
+  develop: loadDevelopSkills(),
   tdd: {
     'ruby-rails': ['ruby-tdd-refactoring', 'rails-test-engineering'],
     ruby: ['ruby-tdd-refactoring'],

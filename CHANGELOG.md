@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.22.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.21.0...v1.22.0) (2026-12-10)
+
+
+### Features
+
+* **ci:** architecture gate scans plugin tests/ and registers stubs+mods (ARCH-03) ([733abd3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/733abd34707347342413c0c71597f6757485b446))
+* **ci:** architecture gate scans plugin tests/ and registers stubs+mods (ARCH-03) ([16b24e2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/16b24e2ac84008135c4a412e970f80f631d6be67))
+* **core:** finalize reconciles qualifying state records against the journal (WF-01b) ([b5bea1b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b5bea1b5cb47583b41276928b038b9030baa8c18))
+* **core:** finalize reconciles qualifying state records against the journal (WF-01b) ([c47e07b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c47e07bfcf1082462521be01e4a2aa5dd897eedf))
+* **core:** hash-chain run-state records; tampered evidence fails the load (WF-01a) ([3aa7b0a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3aa7b0a6f05d96fa534bd1483ef1632187b514ee))
+* **core:** hash-chain run-state records; tampered evidence fails the load (WF-01a) ([9900c79](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9900c7977af69fa22b542648b09c12aac0334ca3))
+* **journal:** persist a tail anchor at each append; --verify detects truncation (WF-05) ([#240](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/240)) ([1110a6a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/1110a6a51acda32f2210a57ed12f99b34cc075e2))
+* **planning:** validate-plan refuses fabricated and flags untargeted verification commands (WF-02) ([19cdfe2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/19cdfe23d78cead8333fbd86edde6f0f81a71af7))
+* **planning:** validate-plan refuses fabricated and flags untargeted verification commands (WF-02) ([193d410](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/193d410af2484cd9d1369857dbefa3abb2522c95))
+* **review,skills:** add develop workflow stage and deterministic local review targets ([#230](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/230)) ([44c27d1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/44c27d17b52986079356b08df892c619b0886367))
+* **review:** add first-class evidence-gated code review with Ruby/Rails support ([#220](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/220)) ([6a50767](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6a507672f13067cabee85771215233fd8176c1cb))
+
+
+### Bug Fixes
+
+* **cli:** dispatch &lt;cmd&gt; --help to the command, fall back to global help ([#229](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/229)) ([8e45fd2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8e45fd2c4cdac0467d65343105c4843aaa710a4a))
+* **cli:** enforce and document the Node &gt;= 22 floor ([#221](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/221)) ([980fae9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/980fae93e29442fc271f1c5b8b41e2cc3d347761))
+* **cli:** keep doctor help text technology-neutral (BUG-003) ([#239](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/239)) ([8e89d57](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8e89d576ef916121adb284e18b21093d9f3e38b9))
+* **core:** journal a distinct dry-run finalize status; next-action skips it (WF-07) ([26fda47](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/26fda47e61a9874aabc12f6dea0c25392b59b33d))
+* **core:** journal a distinct dry-run finalize status; next-action skips it (WF-07) ([1ef7f19](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/1ef7f19c95519a284702a66d4b07fefeca518d8d))
+* **core:** run.completed requires the last finalize to have passed ([#233](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/233)) ([1de28c6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/1de28c6534172d16664b9fee0c7aa56bbfc588b0))
+* **core:** share ownership-aware directory lock ([7ead8d6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7ead8d6e63b1cea6b4a220f548365d4ac66a88b8))
+* **persistence:** serialize journal appends, protect corrupt execution records, and block dirty worktrees ([#226](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/226)) ([921a34d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/921a34da23b55a088d09e0da540dfc78e4477dcf))
+* **planning:** keep targeting.ts technology-neutral ([279c90e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/279c90e800ab1cf36715e2e31034b9e88cd91609))
+* **secret-guard:** make the ignorePaths write-side skip an explicit, logged allow ([#236](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/236)) ([26872de](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/26872de48ecb2998a40d4f3618839f9c4400bcd1))
+* **security:** Phase 0/1 trust & correctness hardening (HARD-001..004) ([#224](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/224)) ([c50b447](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c50b4470ce72892e950c634900781a21615729c1))
+* **sec:** vendor the ci-agent action in-repo (SEC-01) — consolidated audit-backlog PR ([#253](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/253)) ([4efe90c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4efe90cb94534d0624e14ffaf3304b88ee7325b0))
+* **tests:** align fixtures with the WF-02 plan gate ([ffc4d21](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ffc4d2196f0d1e4deaa6dc2b49a075be3b978117))
+
 ## [1.21.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.20.0...v1.21.0) (2026-12-09)
 
 

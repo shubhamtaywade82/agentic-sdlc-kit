@@ -1,5 +1,13 @@
 # ROADMAP.md — Agentic SDLC Kit
 
+> **Historical document.** This file is the M0–M18 release plan as written for
+> the 0.1–1.0 line. It is kept for its acceptance-gate definitions, not as a
+> status report: the kit has shipped far past M18 (releases 1.x, milestones up
+> to M34). For the CURRENT milestone ledger — what shipped, what is in flight,
+> with machine-checked evidence — see the milestone table in
+> [`RESEARCH.md`](../../RESEARCH.md), maintained by
+> `pnpm run milestones:check`.
+
 Status: M0 frozen. Milestones, dependencies, and acceptance gates. The first
 concrete implementation package (M0 + M1 + CI baseline + reference fixture)
 is the scope of this release; later milestones are planning labels.

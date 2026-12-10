@@ -1,5 +1,10 @@
 # REQUIREMENTS.md — Agentic SDLC Kit
 
+> **Historical document.** These are the requirements as frozen for the 0.1
+> release (M0 + M1), kept as the baseline contract. Requirements added since
+> live in ADRs (`docs/adr/`) — for every milestone after M1 the ADR is the
+> requirements record, not this file.
+
 Status: M0 frozen. Functional and non-functional requirements for the
 **0.1 release (M0 + M1)**. Later milestones add requirements through ADRs.
 

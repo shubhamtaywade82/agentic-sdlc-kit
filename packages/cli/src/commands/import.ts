@@ -151,7 +151,8 @@ async function importTasks(ctx: CommandContext, source: string): Promise<Command
 
 export const importCommand: Command = {
   name: 'import',
-  summary: 'Import a GitHub Spec Kit spec or an OpenSpec change as a kit specification.',
+  summary:
+    'Import a Spec Kit spec, an OpenSpec change, or a tasks.md (spec or plan) as kit artifacts.',
   async run(ctx: CommandContext): Promise<CommandResult> {
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
       ctx.stdout(USAGE);

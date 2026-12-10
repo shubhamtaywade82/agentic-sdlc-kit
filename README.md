@@ -52,8 +52,9 @@ Then give your assistant a ticket. It drives `kit next --json` and stops only wh
 ### Other ways to install
 
 ```bash
-# From a GitHub release (no npm registry needed; the CLI needs its two sibling packages)
-V=1.0.1; R=https://github.com/shubhamtaywade82/agentic-sdlc-kit/releases/download/v$V
+# From a GitHub release (no npm registry needed; the CLI needs its two sibling packages).
+# Set V to the release you want (https://github.com/shubhamtaywade82/agentic-sdlc-kit/releases):
+V=1.21.0; R=https://github.com/shubhamtaywade82/agentic-sdlc-kit/releases/download/v$V
 npm install -g $R/agentic-sdlc-kit-contracts-$V.tgz $R/agentic-sdlc-kit-core-$V.tgz $R/agentic-sdlc-kit-cli-$V.tgz
 
 kit --version && kit doctor
@@ -482,6 +483,7 @@ Enforced by `scripts/check-architecture.ts` in CI:
 
 - **[Documentation site](https://shubhamtaywade82.github.io/agentic-sdlc-kit/)** — Complete rendered documentation (guide, workflows, architecture, contracts, ADRs) deployed to GitHub Pages.
 - [`QUICKSTART.md`](QUICKSTART.md) — Step-by-step practical walk-through.
+- [`docs/guides/12-upgrade-and-troubleshoot.md`](docs/guides/12-upgrade-and-troubleshoot.md) — Compatibility checks, diagnosis, rollback, token/configuration errors, and the package upgrade path.
 - [`docs/HOST_INTEGRATIONS.md`](docs/HOST_INTEGRATIONS.md) — Setup and usage guide for Claude Code, Cursor, AGY, and CI/CD.
 - [`docs/skills/SKILL_PACKS.md`](docs/skills/SKILL_PACKS.md) — Integrating the ruby/node/react agent-skills packs with kit stacks and workflows.
 - [`AGENTS.md`](AGENTS.md) — Coding conventions and architectural invariants for AI agents.
@@ -493,7 +495,7 @@ Enforced by `scripts/check-architecture.ts` in CI:
 - [`docs/workflows/WORKFLOWS.md`](docs/workflows/WORKFLOWS.md) — State machine specifications for feature, app, fix, and refactor.
 - [`docs/product/PRODUCT.md`](docs/product/PRODUCT.md) — Vision, target personas, and non-goals.
 - [`docs/security/SECURITY.md`](docs/security/SECURITY.md) — Threat model, security boundaries, and redaction rules.
-- [`docs/adr/`](docs/adr/) — Architecture Decision Records (ADR-0001 through ADR-0027).
+- [`docs/adr/`](docs/adr/) — Architecture Decision Records (ADR-0001 through ADR-0031, plus the ADR-ECO ecosystem series).
 
 ---
 

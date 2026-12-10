@@ -1,7 +1,9 @@
 # Contributing to the Agentic SDLC Kit
 
-Thank you for considering a contribution. The kit is at release 0.1 (M0 +
-M1); the roadmap in `docs/roadmap/ROADMAP.md` describes later milestones.
+Thank you for considering a contribution. The kit is in continuous 1.x
+releases; `RESEARCH.md` carries the current milestone ledger
+(`pnpm run milestones:check` verifies it), and `docs/adr/` records the
+architectural decisions behind the current state.
 
 ## Before you start
 

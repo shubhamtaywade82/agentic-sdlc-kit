@@ -77,6 +77,22 @@ Or from a local clone: `claude plugin marketplace add <clone-path>` then `claude
 
 Text over `maxInputChars` is never reported as clean. `redactSecrets` returns `status: 'not-scanned'` (`fullyRedacted: false`) with a `[WITHHELD: ...]` marker instead of the raw text; the tool-result hook surfaces the marker and logs it. A staged diff the scanner skipped (`skipped-too-large`, `skipped-ignored`) denies the commit/push instead of passing it through. `status` is one of `verified-clean`, `redacted`, `not-scanned`, `failed`.
 
+## ignorePaths: an explicit, logged write-side allow
+
+`policy.ignorePaths` (exact paths, same semantics as the kit core) turns off write
+scanning for those paths — a deliberate user override. The two gates treat a skip
+differently, on purpose:
+
+- **Write/Edit/NotebookEdit:** the write proceeds, and every skip is logged
+  (`secret-guard: write to <path> skipped — path is in ignorePaths (not scanned)`),
+  so a skipped write is never mistaken for a scanned one.
+- **git commit/push:** denied. History outlives any ignore configuration — a file
+  ignored today can be pushed from a machine with a different policy tomorrow — so
+  an ignored path never exempts a commit or push.
+
+The asymmetry is intentional: write-time scoping protects the working session;
+git-time refusal protects the permanent record.
+
 ## Git commit/push detection and what is scanned
 
 The hook finds history-changing Git commands from the parsed command

@@ -85,6 +85,17 @@ async function scanWrite(
     $.ui.log('secret-guard: content too large to scan; refusing (fail closed)');
     return 'secret-guard: content too large to scan; refusing to write unverified content';
   }
+  if (result.outcome === 'skipped-ignored') {
+    // A user-configured ignore path disables write scanning for that exact
+    // path — deliberately. Say so: this is the one silent allow left in the
+    // write gate (the git gate below refuses ignored paths because history
+    // outlives the ignore config; see SEC-04). Log it every time so a skip
+    // is never mistaken for a scan.
+    $.ui.log(
+      `secret-guard: write to ${filePath ?? '<unknown>'} skipped — path is in ignorePaths (not scanned)`,
+    );
+    return null;
+  }
   return null;
 }
 

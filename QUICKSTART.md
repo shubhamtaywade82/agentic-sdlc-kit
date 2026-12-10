@@ -281,3 +281,6 @@ from this repo's marketplace (`claude plugin marketplace add <clone>`, then
 evidence-gated loop once, run `kit host install <host|all>`.
 
 For setup guides covering **Claude Code**, **Cursor**, **Antigravity (AGY)**, and **CI/CD**, see [`docs/HOST_INTEGRATIONS.md`](docs/HOST_INTEGRATIONS.md).
+When something misbehaves — version compatibility, upgrade or rollback, token and
+configuration errors — the diagnosis steps live in
+[`docs/guides/12-upgrade-and-troubleshoot.md`](docs/guides/12-upgrade-and-troubleshoot.md).

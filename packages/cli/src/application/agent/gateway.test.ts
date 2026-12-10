@@ -27,7 +27,7 @@ import {
   computePolicyHash,
 } from '@agentic-sdlc-kit/contracts';
 import { MockAgentProvider, sampleAgentExecutionRequest } from '@agentic-sdlc-kit/testing';
-import { findInExecutionRecords } from './execution-store.js';
+import { executionRecordPath, findInExecutionRecords } from './execution-store.js';
 import { AgentGateway } from './gateway.js';
 
 function tempProjectRoot(): Promise<string> {
@@ -642,5 +642,27 @@ describe('AgentGateway cancel of an execution that is not yet persisted or start
     expect(settled.ok).toBe(true);
     if (settled.ok) expect(settled.value.status).toBe('cancelled');
     expect((await gateway.getExecution(request.executionId))?.status).toBe('cancelled');
+  });
+
+  it('refuses to overwrite or disguise corrupted execution records on start, resume, and cancel', async () => {
+    const root = await tempProjectRoot();
+    const { request, snapshot } = buildRequest();
+    const recordPath = executionRecordPath(root, request.executionId);
+    await fs.mkdir(path.dirname(recordPath), { recursive: true });
+    await fs.writeFile(recordPath, '{corrupted json', 'utf8');
+
+    const gateway = new AgentGateway({ providers: [new ScriptedProvider({})], projectRoot: root });
+    const started = await gateway.start(request, { policySnapshot: snapshot });
+    expect(started.ok).toBe(false);
+    if (!started.ok) expect(started.error.message).toContain('Corrupted');
+    expect(await fs.readFile(recordPath, 'utf8')).toBe('{corrupted json');
+
+    const resumed = await gateway.resume(request.executionId, 'tok');
+    expect(resumed.ok).toBe(false);
+    if (!resumed.ok) expect(resumed.error.message).toContain('Corrupted');
+
+    const cancelled = await gateway.cancel(request.executionId);
+    expect(cancelled.ok).toBe(false);
+    if (!cancelled.ok) expect(cancelled.error.message).toContain('Corrupted');
   });
 });

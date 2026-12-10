@@ -15,6 +15,7 @@
 // Records live at <projectRoot>/.ai-kit/state/agent-executions/<executionId>.json
 // and are written atomically (tmp file + rename), like all kit state.
 
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { kitStateRoot } from '@agentic-sdlc-kit/core';
@@ -93,7 +94,12 @@ export function executionRecordPath(projectRoot: string, executionId: string): s
   return path.join(executionStoreDir(projectRoot), `${executionId}.json`);
 }
 
-/** Atomic save (tmp + rename). Throws on I/O failure — callers decide. */
+export type ExecutionReadResult =
+  | { readonly status: 'found'; readonly value: StoredAgentExecution }
+  | { readonly status: 'missing' }
+  | { readonly status: 'corrupt'; readonly error: string };
+
+/** Atomic save (unique tmp + rename). Throws on I/O failure — callers decide. */
 export async function saveExecution(
   projectRoot: string,
   execution: StoredAgentExecution,
@@ -103,28 +109,52 @@ export async function saveExecution(
   }
   const target = executionRecordPath(projectRoot, execution.executionId);
   await fs.mkdir(path.dirname(target), { recursive: true });
-  const tmp = `${target}.tmp`;
+  const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(execution, null, 2) + '\n', 'utf8');
   await fs.rename(tmp, target);
+}
+
+function isValidStoredExecution(raw: unknown, executionId: string): raw is StoredAgentExecution {
+  if (typeof raw !== 'object' || raw === null) return false;
+  const r = raw as Record<string, unknown>;
+  return (
+    r['executionId'] === executionId &&
+    typeof r['providerId'] === 'string' &&
+    typeof r['request'] === 'object' &&
+    r['request'] !== null &&
+    Array.isArray(r['events'])
+  );
+}
+
+export async function readExecution(
+  projectRoot: string,
+  executionId: string,
+): Promise<ExecutionReadResult> {
+  if (!validateExecutionId(executionId)) {
+    return { status: 'corrupt', error: `Invalid execution id '${executionId}'` };
+  }
+  const target = executionRecordPath(projectRoot, executionId);
+  try {
+    const raw: unknown = JSON.parse(await fs.readFile(target, 'utf8'));
+    if (!isValidStoredExecution(raw, executionId)) {
+      return { status: 'corrupt', error: `Corrupted agent execution record at ${target}` };
+    }
+    return { status: 'found', value: raw };
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { status: 'missing' };
+    return {
+      status: 'corrupt',
+      error: `Corrupted agent execution record at ${target}: ${(err as Error).message}`,
+    };
+  }
 }
 
 export async function loadExecution(
   projectRoot: string,
   executionId: string,
 ): Promise<StoredAgentExecution | undefined> {
-  if (!validateExecutionId(executionId)) return undefined;
-  try {
-    const raw = JSON.parse(
-      await fs.readFile(executionRecordPath(projectRoot, executionId), 'utf8'),
-    ) as StoredAgentExecution;
-    // Defensive shape check: the record must at least be about the id we
-    // asked for. A corrupted record surfaces as undefined (missing), the
-    // same as an absent one — the gateway never guesses.
-    if (raw.executionId !== executionId || typeof raw.request !== 'object') return undefined;
-    return raw;
-  } catch {
-    return undefined;
-  }
+  const res = await readExecution(projectRoot, executionId);
+  return res.status === 'found' ? res.value : undefined;
 }
 
 export async function listExecutionIds(projectRoot: string): Promise<string[]> {

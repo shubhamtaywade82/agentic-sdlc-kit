@@ -57,17 +57,32 @@ async function pathExists(p: string): Promise<boolean> {
   }
 }
 
+async function ensureCleanTree(projectRoot: string): Promise<Result<true>> {
+  const res = await execGit(['status', '--porcelain', '--untracked-files=all'], projectRoot);
+  const dirty = res.stdout
+    .split('\n')
+    .map((l) => l.trimEnd())
+    .filter((l) => l.length > 0);
+  if (dirty.length === 0) return { ok: true, value: true };
+  const preview = dirty.slice(0, 5).join('; ');
+  return {
+    ok: false,
+    error: Errors.contractInvalid(
+      `Working tree has uncommitted changes that would be omitted from worktree (${preview}) — commit or stash first`,
+    ),
+  };
+}
+
 /**
  * Create the isolated execution workspace for a run: a git worktree at
  * .ai-kit/worktrees/<runId> on branch kit/<runId>, based at the current
- * HEAD of the project. The workspace identity (branch + baseCommitSha) is
- * frozen in the returned ExecutionWorkspace and persisted by the
- * orchestrator, so later phases and audits can derive clean diffs.
+ * HEAD of the project. Refuses dirty working trees by default unless allowDirty is true.
  */
 export async function createWorktreeWorkspace(
   projectRoot: string,
   runId: string,
   now: () => Date = () => new Date(),
+  opts?: { readonly allowDirty?: boolean },
 ): Promise<Result<ExecutionWorkspace>> {
   const dir = worktreeDir(projectRoot, runId);
   try {
@@ -90,6 +105,10 @@ export async function createWorktreeWorkspace(
             `at least one commit before Mode 1 execution (spec, plan, and profile must be committed)`,
         ),
       };
+    }
+    if (!opts?.allowDirty) {
+      const clean = await ensureCleanTree(projectRoot);
+      if (!clean.ok) return clean;
     }
     await execGit(['worktree', 'add', '-b', worktreeBranch(runId), dir, baseCommitSha], projectRoot);
     return {

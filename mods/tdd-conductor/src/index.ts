@@ -1,5 +1,5 @@
 /**
- * @agentic-mods/tdd-conductor — Enforces RED -> GREEN -> REFACTOR. Validates that RED failures are behavioral (not compilation), keeps cycle evidence, and prevents skipping RED without an approved exception.
+ * @agentic-mods/tdd-conductor — [NOT YET ENFORCED — scaffold] Enforces RED -> GREEN -> REFACTOR. Validates that RED failures are behavioral (not compilation), keeps cycle evidence, and prevents skipping RED without an approved exception.
  */
 // Scaffold stand-in for the mod-sdk `defineMod` helper (see docs/mods/MOD_DEVELOPMENT.md).
 // TODO(marketplace-m2): replace with `import { defineMod } from "@agentic-sdlc-kit/mod-sdk"`

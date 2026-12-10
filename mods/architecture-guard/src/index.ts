@@ -1,5 +1,5 @@
 /**
- * @agentic-mods/architecture-guard — Layer and dependency boundary enforcement from declarative rules; baselines existing violations and blocks only newly introduced ones.
+ * @agentic-mods/architecture-guard — [NOT YET ENFORCED — scaffold] Layer and dependency boundary enforcement from declarative rules; baselines existing violations and blocks only newly introduced ones.
  */
 // Scaffold stand-in for the mod-sdk `defineMod` helper (see docs/mods/MOD_DEVELOPMENT.md).
 // TODO(marketplace-m2): replace with `import { defineMod } from "@agentic-sdlc-kit/mod-sdk"`

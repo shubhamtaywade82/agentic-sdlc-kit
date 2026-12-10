@@ -1,5 +1,5 @@
 /**
- * @agentic-mods/release-conductor — Release gate: aggregates PR readiness, changelog/version checks, migration detection, deployment and rollback checklists. Never deploys autonomously in v1.
+ * @agentic-mods/release-conductor — [NOT YET ENFORCED — scaffold] Release gate: aggregates PR readiness, changelog/version checks, migration detection, deployment and rollback checklists. Never deploys autonomously in v1.
  */
 // Scaffold stand-in for the mod-sdk `defineMod` helper (see docs/mods/MOD_DEVELOPMENT.md).
 // TODO(marketplace-m2): replace with `import { defineMod } from "@agentic-sdlc-kit/mod-sdk"`

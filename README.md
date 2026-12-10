@@ -435,7 +435,7 @@ For developers contributing to or testing the kit directly from source:
 
 ### Requirements & Setup
 
-- **Node.js**: `>= 20.11.0`
+- **Node.js**: `>= 22` (root `engines` floor — ADR-0031 §10; CI matrix runs Node 22 and 24)
 - **pnpm**: `>= 12.0.0` (pinned via `packageManager` in `package.json`)
 
 ```bash

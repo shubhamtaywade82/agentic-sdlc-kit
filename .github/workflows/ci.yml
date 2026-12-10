@@ -6,8 +6,8 @@
 # this file was authored; they should be re-verified at every release and
 # updated only after a recorded review (M16 hardens this further).
 #
-# The matrix runs on Ubuntu and macOS, against Node 20 and Node 22, which
-# are the LTS lines we support (REQUIREMENTS.md NFR-2.1).
+# The matrix runs on Ubuntu and macOS, against Node 22 and Node 24 — the
+# supported floor (root engines >=22; ADR-0031 §10) and the current line.
 #
 # Pipeline:
 #   install (frozen-lockfile) → architecture check → typecheck → lint →

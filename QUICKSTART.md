@@ -31,7 +31,7 @@ npx @agentic-sdlc-kit/cli doctor
 
 If you are developing or testing the kit directly from source:
 
-- **Node.js**: `>= 20.11.0`
+- **Node.js**: `>= 22`
 - **pnpm**: `>= 12.0.0`
 
 ```bash

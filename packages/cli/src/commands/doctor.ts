@@ -37,8 +37,8 @@ export const doctorCommand: Command = {
           'USAGE:',
           '  kit doctor',
           '',
-          'Takes no flags. Verifies node/pnpm versions, the declared execution',
-          'profile, and host wiring; exits 1 with [FAIL] lines when unhealthy.',
+          'Takes no flags. Verifies the Node and package-manager versions, the declared',
+          'execution profile, and host wiring; exits 1 with [FAIL] lines when unhealthy.',
         ].join('\n'),
       );
       return { exitCode: 0 };

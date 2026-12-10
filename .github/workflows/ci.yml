@@ -10,7 +10,8 @@
 # are the LTS lines we support (REQUIREMENTS.md NFR-2.1).
 #
 # Pipeline:
-#   install (frozen-lockfile) → architecture check → typecheck → lint →
+#   install (frozen-lockfile) → architecture check → tech-neutrality check →
+#   milestones check → tooling tests → typecheck → lint →
 #   test → build → CLI smoke → mods (claude plugin validate) →
 #   fixture smoke (Node kit verify) → fixture ruby (Ruby kit verify) →
 #   fixture rails (Rails kit verify) → fixture react (React kit verify + e2e)
@@ -59,6 +60,15 @@ jobs:
 
       - name: Architecture check
         run: pnpm run check:architecture
+
+      - name: Tech-neutrality check
+        run: pnpm run check:tech-neutrality
+
+      - name: Milestones check
+        run: pnpm run milestones:check
+
+      - name: Tooling tests
+        run: pnpm run test:tooling
 
       - name: Build
         run: pnpm run build

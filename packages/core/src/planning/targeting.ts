@@ -30,8 +30,12 @@ const NO_OP_COMMAND_TOKENS = new Set(['true', 'false', ':']);
 /** Command shapes that fabricate output instead of running a real tool. */
 const FABRICATING_FLAGS = ['-e', '-c', '--eval', '-pe', '-p'];
 
-/** Whole-suite runner invocations: no file, no filter — everything runs. */
-const WHOLE_SUITE_RUNNERS = new Set(['test', 'spec', 'rspec', 'jest', 'vitest', 'mocha', 'karma']);
+/**
+ * Whole-suite invocation tokens: no file, no filter — everything runs.
+ * Deliberately generic ('test', 'spec'): specific runner names live in
+ * stack packs, not in core code (tech-neutrality guard).
+ */
+const WHOLE_SUITE_TOKENS = new Set(['test', 'spec']);
 
 /**
  * One finding per task whose verification command cannot be tied to the
@@ -67,7 +71,8 @@ function analyzeTask(task: Task): TargetingFinding[] {
     return findings;
   }
 
-  // 2. Eval-style fabrication: node -e / ruby -e / sh -c / perl -e ...
+  // 2. Eval-style fabrication: any command that passes inline code
+  //    through an eval-style flag (the audit's fabrication example).
   //    A real test runner invocation never needs inline code.
   for (let i = 0; i < command.length - 1; i++) {
     const token = command[i] ?? '';
@@ -97,8 +102,9 @@ function analyzeTask(task: Task): TargetingFinding[] {
 
   if (!referencesLikelyFile) {
     // 4. Whole-suite shape: a bare runner/test script token with no
-    //    file reference at all (npm test, pnpm --filter X test).
-    const looksWholeSuite = command.some((token) => WHOLE_SUITE_RUNNERS.has(token));
+    //    file reference at all (bare 'test'/'spec' invocations,
+    //    including package-scoped runs with no file argument).
+    const looksWholeSuite = command.some((token) => WHOLE_SUITE_TOKENS.has(token));
     const hasFileRef = command.some((token) => /\.(ts|tsx|js|jsx|rb|py|java|go|rs)\b/.test(token));
     if (looksWholeSuite && !hasFileRef) {
       fail(

@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vitest/globals"]
+  },
+  "include": [
+    "hooks/**/*.ts",
+    "policies/**/*.ts",
+    "tests/**/*.ts",
+    "contract.d.ts",
+    ".claude-plugin/types/**/*.d.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

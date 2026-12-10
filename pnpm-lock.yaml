@@ -619,6 +619,9 @@ importers:
 
   plugins/model-router:
     devDependencies:
+      '@agentic-sdlc-kit/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@agentic-sdlc-kit/mod-sdk':
         specifier: workspace:*
         version: link:../../packages/mod-sdk
@@ -631,6 +634,9 @@ importers:
 
   plugins/run-observer:
     devDependencies:
+      '@agentic-sdlc-kit/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@agentic-sdlc-kit/mod-sdk':
         specifier: workspace:*
         version: link:../../packages/mod-sdk

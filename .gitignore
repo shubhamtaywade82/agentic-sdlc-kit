@@ -7,6 +7,11 @@ dist/
 *.tsbuildinfo
 docs/.vitepress/dist/
 docs/.vitepress/cache/
+# Exception: the vendored ci-agent action's dist is a pinned UPSTREAM
+# build artifact (SEC-01), not this repo's build output — it must be in
+# the tree or the vendored action cannot run from a checkout.
+!.github/actions/ci-agent/dist/
+!.github/actions/ci-agent/dist/**
 
 # Coverage
 coverage/

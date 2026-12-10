@@ -20,8 +20,16 @@
 // integration tests (ADR-0019 §5, PR3 acceptance) drive the real command
 // through it. Non-test files remain fully restricted.
 //
-// We enforce this by scanning each package's src/**/*.ts files for import
-// statements and checking them against the per-package allow-list.
+// We enforce this by scanning each package's src/**/*.ts files (plus a
+// plugin's hooks/, policies/, and tests/ dirs — ARCH-03: the "plugins
+// MUST NOT import from cli or from each other" invariant was untested
+// for a whole file class) for import statements and checking them
+// against the per-package allow-list.
+//
+// Stubs and mods are registered too, with allow-lists reflecting what
+// they import TODAY (nothing): the scaffold is not exempt from the
+// gate, so drift (a future import of cli, or of a sibling plugin)
+// fails CI instead of appearing once the stub gains code.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -96,6 +104,44 @@ const PACKAGES: ReadonlyArray<Pkg> = [
     dir: path.join(ROOT, 'plugins/run-observer'),
     allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/mod-sdk'],
   },
+  // Stub packages (scaffold, not yet wired): registered so drift is
+  // visible — they import nothing from siblings today, and the gate
+  // keeps it that way until they are wired for real (ARCH-03).
+  {
+    name: 'cockpit',
+    dir: path.join(ROOT, 'packages/cockpit'),
+    allowedImports: [], // stub: no sibling imports yet
+  },
+  {
+    name: 'external-mod-adapters',
+    dir: path.join(ROOT, 'packages/external-mod-adapters'),
+    allowedImports: [], // stub: no sibling imports yet
+  },
+  {
+    name: 'preset-resolver',
+    dir: path.join(ROOT, 'packages/preset-resolver'),
+    allowedImports: [], // stub: no sibling imports yet
+  },
+  {
+    name: 'sdlc-bridge',
+    dir: path.join(ROOT, 'packages/sdlc-bridge'),
+    allowedImports: ['@agentic-sdlc-kit/contracts'], // type-only scaffold import (declared in its header)
+  },
+  // Mods (marketplace scaffold): their src/ carries defineMod stand-ins
+  // with no sibling imports yet; audit-visualizer carries only README +
+  // hooks. Registered with empty allow-lists so the first real import
+  // is a deliberate allow-list decision, not silent drift (ARCH-03).
+  ...['architecture-guard', 'change-contract', 'evidence-gate', 'pr-readiness', 'regression-orchestrator', 'release-conductor', 'sdlc-controller', 'tdd-conductor']
+    .map((mod) => ({
+      name: `mod-${mod}`,
+      dir: path.join(ROOT, 'mods', mod),
+      allowedImports: [] as string[],
+    })),
+  {
+    name: 'mod-audit-visualizer',
+    dir: path.join(ROOT, 'mods/audit-visualizer'),
+    allowedImports: [], // README + hooks only (tests removed in #231)
+  },
 ];
 
 const SIBLING_PREFIX = '@agentic-sdlc-kit/';
@@ -134,9 +180,55 @@ function isTestFile(file: string): boolean {
   return base.endsWith('.test.ts') || /^test-[a-z0-9-]*\.ts$/.test(base);
 }
 
+/**
+ * Remove line comments and block comments without touching string
+ * literals (a URL or a TODO quoting an import is not code). Conservative,
+ * line-oriented: good enough for gating imports, not a JS parser.
+ */
+function stripComments(source: string): string {
+  const out: string[] = [];
+  let inBlock = false;
+  for (const line of source.split('\n')) {
+    let kept = '';
+    let inString: '"' | "'" | '`' | null = null;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inString) {
+        kept += ch;
+        if (ch === inString && line[i - 1] !== '\\') inString = null;
+        continue;
+      }
+      if (inBlock) {
+        if (line[i] === '*' && line[i + 1] === '/') {
+          inBlock = false;
+          i++; // consume the '/'
+        }
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        inString = ch;
+        kept += ch;
+        continue;
+      }
+      if (ch === '/' && line[i + 1] === '/') break; // rest of line is a comment
+      if (ch === '/' && line[i + 1] === '*') {
+        inBlock = true;
+        i++; // consume the '*'
+        continue;
+      }
+      kept += ch;
+    }
+    out.push(kept);
+  }
+  return out.join('\n');
+}
+
 async function checkPackage(pkg: Pkg): Promise<Violation[]> {
-  // Plugins use hooks/ and policies/ instead of src/. Scan whichever exists.
-  const candidateDirs = ['src', 'hooks', 'policies'].map((d) => path.join(pkg.dir, d));
+  // Plugins use hooks/, policies/, and tests/ instead of src/. Scan
+  // whichever exists. tests/ joins the scan (ARCH-03): the sibling-import
+  // invariant must hold for test files too — the testing-exception above
+  // still applies, via isTestFile.
+  const candidateDirs = ['src', 'hooks', 'policies', 'tests'].map((d) => path.join(pkg.dir, d));
   const violations: Violation[] = [];
   let files: string[] = [];
   let foundAny = false;
@@ -157,12 +249,16 @@ async function checkPackage(pkg: Pkg): Promise<Violation[]> {
         pkg: pkg.name,
         file: pkg.dir,
         importStatement: '',
-        reason: 'no src/, hooks/, or policies/ TypeScript files found',
+        reason: 'no src/, hooks/, policies/, or tests/ TypeScript files found',
       },
     ];
   }
   for (const file of files) {
-    const content = await fs.readFile(file, 'utf8');
+    const raw = await fs.readFile(file, 'utf8');
+    // Strip // and /* */ comments before matching: a TODO that sketches a
+    // future import ("replace with `import … from '@agentic-sdlc-kit/mod-sdk'`")
+    // is not an import. Only real statements gate.
+    const content = stripComments(raw);
     // Match import statements. Handles:
     //   import ... from "..."
     //   a dynamic import with a quoted specifier (dynamic)
@@ -206,11 +302,16 @@ async function checkPackage(pkg: Pkg): Promise<Violation[]> {
 
 /**
  * The boundary is walked from the repo root, so a module file anywhere is scanned and a new
- * top-level directory cannot escape the gate. Build outputs (node_modules, dist) and the git
- * directory are skipped by name; neither is source. No per-directory list is maintained, so
- * there is no list to drift out of the tree it claims to cover.
+ * top-level directory cannot escape the gate. Build outputs (node_modules, dist), the git
+ * directory, and .github are skipped by name; none of them is first-party source. No
+ * per-directory list is maintained, so there is no list to drift out of the tree it claims
+ * to cover. .github is skipped because its only module files are the vendored ci-agent
+ * action (SEC-01): a verbatim copy of upstream code pinned to a SHA and guarded byte-for-byte
+ * by .github/actions/ci-agent/MANIFEST.json, whose file list is closed — anything added
+ * there fails the manifest check in scripts/workflow-permissions.test.ts. That hash gate,
+ * not the import-boundary scan, is the integrity authority for vendored code.
  */
-const SDK_ROOT_SKIP = new Set(['node_modules', 'dist', '.git']);
+const SDK_ROOT_SKIP = new Set(['node_modules', 'dist', '.git', '.github']);
 
 async function checkSdkBoundary(): Promise<Violation[]> {
   const violations: Violation[] = [];

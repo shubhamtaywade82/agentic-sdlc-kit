@@ -393,7 +393,10 @@ describe('Phase 0: control-plane tamper detection (P0-01/P0-02/P0-05)', () => {
           const plan = JSON.parse(await fs.readFile(planPath, 'utf8')) as {
             tasks: Array<{ verification: { command: string[] } }>;
           };
-          for (const t of plan.tasks) t.verification.command = ['node', '-e', 'process.exit(0)'];
+          // Weaken the verification command to a fabricated pass (WF-02
+          // refuses this at plan validation; before WF-02 it slipped
+          // through to execution — both paths must end the run refused).
+          for (const t of plan.tasks) t.verification.command = ['node', 'nonexistent-weakened-check.js'];
           await fs.writeFile(planPath, JSON.stringify(plan, null, 2));
         }
       },

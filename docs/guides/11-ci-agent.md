@@ -1,6 +1,6 @@
 # Install and configure CI Agent
 
-Advisory AI for CI: policy-gated PR review, failed-CI diagnosis with bounded draft fixes, scheduled improvement scans. Manifest: `.nemesis/ci-agent.yml`. Action: `shubhamtaywade82/ci-agent`.
+Advisory AI for CI: policy-gated PR review, failed-CI diagnosis with bounded draft fixes, scheduled improvement scans. Manifest: `.nemesis/ci-agent.yml`. Action: **vendored at `.github/actions/ci-agent/`** (verbatim copy of `shubhamtaywade82/ci-agent/action@4d626daa8be72cce92aa0ddb952a4a32119dc5d3`; integrity re-verified against `MANIFEST.json` by `scripts/workflow-permissions.test.ts`).
 
 ## 1. Generate and validate the manifest
 

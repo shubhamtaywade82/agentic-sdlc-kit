@@ -14,6 +14,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 import type { TddStepRecord } from '../tdd/cycle.js';
+import { chainRecords, verifyRecordChain } from '../tdd/record-chain.js';
 import { kitStateRoot } from './state-root.js';
 
 /**
@@ -84,8 +85,16 @@ export async function saveFeatureRunState(
   // written in the current (v2) format; pre-existing v1 records are kept
   // verbatim and remain subject to the fail-closed Red gate.
   const normalized: FeatureRunState = { ...state, schemaVersion: FEATURE_RUN_SCHEMA_VERSION };
+  // WF-01(a): hash-chain every task's records before writing, so the
+  // authority surface (the state that decides phases) is tamper-evident.
+  // Idempotent over already-chained histories.
+  const tasks: Record<string, TaskRunState> = {};
+  for (const [id, task] of Object.entries(normalized.tasks)) {
+    tasks[id] = { ...task, records: chainRecords(task.records) };
+  }
+  const chained: FeatureRunState = { ...normalized, tasks };
   const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(normalized, null, 2) + '\n', 'utf8');
+  await fs.writeFile(tmp, JSON.stringify(chained, null, 2) + '\n', 'utf8');
   await fs.rename(tmp, target);
 }
 
@@ -105,6 +114,31 @@ export async function loadFeatureRunState(
         ok: false,
         error: Errors.contractInvalid(`Corrupted feature run state at ${target}`),
       };
+    }
+    // WF-01(a): every task whose records carry hashes must re-verify
+    // its chain — the state is the AUTHORITY for phase decisions, so a
+    // forged/spliced/reordered record list fails closed here, before
+    // any gate reads it. A task with NO hashes at all is legacy
+    // (pre-WF-01a) and loads as-is, like v1 records.
+    for (const [id, task] of Object.entries(raw.tasks)) {
+      if (typeof task !== 'object' || task === null || !Array.isArray(task.records)) {
+        return {
+          ok: false,
+          error: Errors.contractInvalid(`Corrupted feature run state at ${target}: task '${id}' records missing`),
+        };
+      }
+      const chain = verifyRecordChain(task.records);
+      if (chain.status === 'broken') {
+        return {
+          ok: false,
+          error: Errors.contractInvalid(
+            `Feature run state for ${featureId} fails its record-chain verification ` +
+              `(task ${id}, record ${chain.firstBrokenIndex ?? '?'}): the evidence records ` +
+              `were modified, spliced, or reordered after they were written — refusing to ` +
+              `run on tampered phase evidence (WF-01)`,
+          ),
+        };
+      }
     }
     return { ok: true, value: raw };
   } catch (err) {

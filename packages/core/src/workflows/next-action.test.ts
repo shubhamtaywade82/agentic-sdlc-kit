@@ -229,6 +229,53 @@ describe('computeNextAction', () => {
     expect(res.value.requiredAction).toBe('feature.verify');
   });
 
+  it('a dry-run finalize is not a verdict: alone it never completes the run (WF-07)', async () => {
+    const project = await setupProject();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: project.root });
+    await completeTask(project, 'TASK-001');
+    await appendJournalEvent(project.root, {
+      featureId: 'FEATURE-001',
+      kind: 'workflow.finalized',
+      actor: { kind: 'human' },
+      payload: { status: 'dry-run', reportStatus: 'blocked', checkCount: 4, dryRun: true },
+    });
+    const res = await computeNextAction({
+      projectRoot: project.root,
+      featureId: 'FEATURE-001',
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.status).not.toBe('completed');
+    expect(res.value.requiredAction).toBe('feature.verify');
+  });
+
+  it('a dry-run finalize after a passed one does not erase the real verdict (WF-07)', async () => {
+    const project = await setupProject();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: project.root });
+    await completeTask(project, 'TASK-001');
+    await appendJournalEvent(project.root, {
+      featureId: 'FEATURE-001',
+      kind: 'workflow.finalized',
+      actor: { kind: 'human' },
+      payload: { status: 'passed', checkCount: 1, dryRun: false },
+    });
+    // A later dry-run must not turn a completed run back into feature.verify.
+    await appendJournalEvent(project.root, {
+      featureId: 'FEATURE-001',
+      kind: 'workflow.finalized',
+      actor: { kind: 'human' },
+      payload: { status: 'dry-run', reportStatus: 'blocked', checkCount: 4, dryRun: true },
+    });
+    const res = await computeNextAction({
+      projectRoot: project.root,
+      featureId: 'FEATURE-001',
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.status).toBe('completed');
+    expect(res.value.requiredAction).toBe('run.completed');
+  });
+
   it('fails closed (not feature.start) when the state file is corrupt', async () => {
     const project = await setupProject();
     await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: project.root });

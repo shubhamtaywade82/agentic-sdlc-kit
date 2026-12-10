@@ -5,7 +5,7 @@
 > status report: the kit has shipped far past M18 (releases 1.x, milestones up
 > to M34). For the CURRENT milestone ledger — what shipped, what is in flight,
 > with machine-checked evidence — see the milestone table in
-> [`RESEARCH.md`](../../RESEARCH.md), maintained by
+> [`RESEARCH.md`](https://github.com/shubhamtaywade82/agentic-sdlc-kit/blob/main/RESEARCH.md), maintained by
 > `pnpm run milestones:check`.
 
 Status: M0 frozen. Milestones, dependencies, and acceptance gates. The first

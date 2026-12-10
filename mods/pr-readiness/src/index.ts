@@ -1,5 +1,5 @@
 /**
- * @agentic-mods/pr-readiness — Aggregates scope compliance, evidence freshness, review findings and unexplained files into a merge decision; generates PR descriptions that never claim unverified checks.
+ * @agentic-mods/pr-readiness — [NOT YET ENFORCED — scaffold] Aggregates scope compliance, evidence freshness, review findings and unexplained files into a merge decision; generates PR descriptions that never claim unverified checks.
  */
 // Scaffold stand-in for the mod-sdk `defineMod` helper (see docs/mods/MOD_DEVELOPMENT.md).
 // TODO(marketplace-m2): replace with `import { defineMod } from "@agentic-sdlc-kit/mod-sdk"`

@@ -9,7 +9,9 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
     "target": "ES2022",
-    "lib": ["ES2022"],
+    "lib": [
+      "ES2022"
+    ],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "types": [],
@@ -23,5 +25,8 @@
     "contract.d.ts",
     ".claude-plugin/types/**/*.d.ts"
   ],
-  "exclude": ["tests/**/*.ts", "node_modules", "dist"]
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
 }

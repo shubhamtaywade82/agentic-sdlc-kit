@@ -50,6 +50,13 @@ export interface ProcessResult {
   readonly durationMs: number;
   readonly truncated: boolean;
   readonly timedOut: boolean;
+  /**
+   * Set when the process never ran (missing binary, spawn failure):
+   * distinguishes "ran and failed" from "could not run" for advisory
+   * consumers (per-edit quick checks). The failure classification is
+   * still produced from the spawn error either way.
+   */
+  readonly spawnError?: string;
   /** `null` on success (exit 0); a failure classification otherwise. */
   readonly classification: FailureClassification | null;
   /** Short human-readable derivation, recorded with the evidence. */
@@ -80,6 +87,7 @@ function toProcessResult(outcome: CommandOutcome): ProcessResult {
     durationMs: outcome.durationMs,
     truncated: outcome.truncated,
     timedOut: outcome.timedOut,
+    ...(outcome.spawnError ? { spawnError: outcome.spawnError } : {}),
     classification,
     reason,
   };

@@ -40,7 +40,7 @@ export const validatePlanCommand: Command = {
 };
 
 function formatSuccessSummary(val: PlanValidationResult): string {
-  const { plan, analysis } = val;
+  const { plan, analysis, targetingWarnings } = val;
   const highRisk = plan.tasks.filter((t) => t.risk === 'high').length;
   const lines: string[] = [
     `kit validate-plan: PASS`,
@@ -49,6 +49,16 @@ function formatSuccessSummary(val: PlanValidationResult): string {
     `Slices:        ${plan.verticalSlices.length} vertical slices`,
     `Execution DAG: ${analysis.executionOrder.join(' -> ')}`,
   ];
+  // WF-02: advisory targeting findings — the plan validates, but these
+  // task commands are not tied to the task's likelyFiles. Red/Green
+  // evidence from them is not task-scoped (audit WF-02).
+  if (targetingWarnings.length > 0) {
+    lines.push('');
+    lines.push(`Targeting warnings (${targetingWarnings.length}):`);
+    for (const w of targetingWarnings) {
+      lines.push(`  - ${w.taskId}: ${w.message}`);
+    }
+  }
   return lines.join('\n') + '\n';
 }
 
@@ -57,7 +67,9 @@ function formatHelp(): string {
     'Usage: kit validate-plan [path] [--json]',
     '',
     'Validate an implementation plan for schema compliance, task dependency integrity,',
-    'and acyclic execution order.',
+    'acyclic execution order, and (WF-02) verification-command targeting: fabricated',
+    'commands (no-ops, inline eval) fail; commands not tied to the task\'s likelyFiles',
+    'surface as targeting warnings.',
     '',
     'Options:',
     '  --json    Output machine-readable validation result',

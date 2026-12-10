@@ -638,6 +638,41 @@ describe('finalizeFeatureRun (evidence gate)', () => {
     }
   });
 
+  it('refuses completion when a protected acceptance contract does not hold (WF-04/S1)', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const base = { featureId: 'FEATURE-001', projectRoot: project.root };
+      await startFeatureRun(base);
+      await completeTask(project, 'TASK-001');
+
+      // Opt-in contract with an unreachable base commit: the gate must
+      // refuse (infra) — it must never silently pass on unverifiable
+      // history. The full pass/fail paths are covered in gate.test.ts.
+      const dir = path.join(project.root, 'docs', 'acceptance-contracts');
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(
+        path.join(dir, 'FEATURE-001.json'),
+        JSON.stringify([
+          {
+            schemaVersion: 1,
+            ticket: 'TASK-001',
+            baseCommit: 'deadbeef00',
+            protectedTests: ['src/a.test.ts'],
+            compatibility: [],
+          },
+        ]),
+      );
+
+      const res = await finalizeFeatureRun(base);
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error.message).toContain('Acceptance contract gate refused');
+      }
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
   it('fails when a task completed via rejected (non-assertion) red attempts only', async () => {
     const project = await setupProject(['TASK-001']);
     try {
@@ -677,6 +712,30 @@ describe('finalizeFeatureRun (evidence gate)', () => {
         expect(res.value.tddEvidence).toHaveLength(1);
         expect(res.value.tddEvidence[0]?.records).toHaveLength(3);
       }
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('dry-run finalize journals status dry-run, never a failed verdict (WF-07)', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const base = { featureId: 'FEATURE-001', projectRoot: project.root };
+      await startFeatureRun(base);
+      await completeTask(project, 'TASK-001');
+
+      const res = await finalizeFeatureRun({ ...base, dryRun: true });
+      expect(res.ok).toBe(true);
+      if (res.ok) expect(res.value.status).toBe('failed'); // rollup honestly not passed
+      const { readJournal } = await import('./journal.js');
+      const events = await readJournal(project.root, 'FEATURE-001');
+      expect(events.ok).toBe(true);
+      if (!events.ok) return;
+      const finalized = events.value.filter((e) => e.kind === 'workflow.finalized');
+      expect(finalized).toHaveLength(1);
+      expect(finalized[0]?.payload['status']).toBe('dry-run'); // NOT 'failed'
+      expect(finalized[0]?.payload['reportStatus']).toBe('blocked'); // every check skipped
+      expect(finalized[0]?.payload['dryRun']).toBe(true);
     } finally {
       await fs.rm(project.root, { recursive: true, force: true });
     }

@@ -6,14 +6,23 @@
 // answering model under result.usage.model; timestamps come from
 // `await $.clock.now()` — never a frozen epoch value.
 import { describe, expect, it } from 'vitest';
-import { MockRuntime } from '@agentic-sdlc-kit/mod-sdk';
+import { MockRuntime, type RegisterFn } from '@agentic-sdlc-kit/mod-sdk';
 import { register } from '../hooks/register';
 import type { TraceStore } from '../policies/trace-store';
+
+// The plugins' register() is typed against the OFFICIAL claude-code
+// declarations (vendored in .claude-plugin/types); MockRuntime.load is typed
+// against mod-sdk's mirror of them. The shapes match at runtime — the names
+// don't, to tsc — so bridge the nominal gap once, here.
+const load =
+  (rt: MockRuntime) =>
+  (fn: (on: never) => void): void =>
+    rt.load(fn as RegisterFn);
 
 describe('run-observer register', () => {
   it('registers handlers for session.start, turn.start, turn.step, tool.call, turn.complete', () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     expect(runtime.registrationCount('session.start')).toBe(1);
     expect(runtime.registrationCount('turn.start')).toBe(1);
     expect(runtime.registrationCount('turn.step')).toBe(1);
@@ -24,7 +33,7 @@ describe('run-observer register', () => {
   it('records events through the lifecycle with REAL timestamps', async () => {
     const runtime = new MockRuntime(Date.parse('2026-11-20T12:00:00.000Z'));
     runtime.setSession('S-1');
-    runtime.load(register);
+    load(runtime)(register);
     runtime.advanceClock(1_000);
     await runtime.fire('session.start', {});
     await runtime.fire('turn.start', { turnId: 'TURN-001' });
@@ -56,7 +65,7 @@ describe('run-observer register', () => {
 
   it('records turn.step results (model + usage) via yield* delegation', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     // Official TurnStepResult shape: the answering model rides under
     // result.usage.model.
     runtime.setHostResult({ usage: { input_tokens: 10, output_tokens: 5, model: 'sonnet' } });
@@ -80,7 +89,7 @@ describe('run-observer register', () => {
 
   it('marks turn-complete as partial when usage is missing', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     await runtime.fire('turn.start', { turnId: 'TURN-001' });
     await runtime.fire('turn.complete', { turnId: 'TURN-001', answer: 'x', durationMs: 5 }); // no usage
     const store = runtime.getState<TraceStore>({ plugin: 'run-observer', key: 'store' });
@@ -90,7 +99,7 @@ describe('run-observer register', () => {
 
   it('records tool failures and refusals as not-ok', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     runtime.setHostResult({ isError: true });
     await runtime.fire('tool.call', { tool: 'Bash', command: 'boom' });
     // The store is exposed via $.state on turn.complete.
@@ -102,7 +111,7 @@ describe('run-observer register', () => {
 
   it('NEVER blocks turn.complete when publishing observer state fails', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     Object.defineProperty(runtime.api.state, 'set', {
       value: async () => {
         throw new Error('state backend unavailable');
@@ -121,7 +130,7 @@ describe('run-observer register', () => {
 
   it('NEVER blocks the chain when its own work fails', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     // Break the observer's own recording: the store key is fine, but a
     // poisoned clock makes `await $.clock.now()` throw inside observe().
     // The handler must swallow the error and still forward the event.

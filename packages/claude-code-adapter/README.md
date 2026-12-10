@@ -37,8 +37,12 @@ See `docs/architecture/ARCHITECTURE.md` §2.5 and ADR-0004, ADR-0005.
 - `contracts/runtime-event.ts` — `RuntimeEvent` discriminated union.
 - `events/translator.ts` — `EventTranslator` interface + identity impl.
 - `middleware/approval-gate.ts` — `ApprovalGate` interface + default impl.
-- `mods/*` — policy contracts for the four Mods (`sdlc-guard`, `secret-guard`,
-  `model-router`, `run-observer`).
+
+The M10-era `mods/*` files (regex policy duplicates of the four Mods)
+were removed (ARCH-06): they had drifted from the tested plugins' logic
+and nothing imported them. The security surface is the `plugins/` tree
+(`sdlc-guard`, `secret-guard`, `model-router`, `run-observer`) plus the
+16-kind detector contract in `packages/contracts` — never this package.
 
 ## The non-negotiable limitation
 

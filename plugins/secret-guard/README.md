@@ -58,6 +58,15 @@ fail-closed (deny) so unscanned content is never written.
 - Gitleaks integration (optional extended scanner; M11-03).
 - Redaction of non-text result fields (currently only the `text` the
   model reads is rewritten).
+- **Bash-mediated writes (SEC-05).** The Bash gate is git-shaped only: it
+  inspects what a `git commit` / `git push` is about to put into history.
+  A shell redirect — `echo $TOKEN > .env.prod`, `cp .env dist/`,
+  `sed ... > config/local.yml` — bypasses the Write gate entirely, and is
+  caught only later, at commit/push time — or **never**, if the file stays
+  out of git (`.gitignore`d `.env*` is exactly where secrets live). Do not
+  rely on secret-guard alone to keep secrets out of untracked files; keep
+  real credentials in a secret manager, not in files an agent's Bash can
+  redirect into. A future gate may scan `>`-redirect bodies as writes.
 
 ## Install (user scope)
 

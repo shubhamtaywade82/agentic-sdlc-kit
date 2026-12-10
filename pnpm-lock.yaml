@@ -263,16 +263,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   mods/architecture-guard:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../../packages/mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -282,16 +272,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   mods/change-contract:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../../packages/mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -301,16 +281,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   mods/evidence-gate:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../../packages/mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -320,16 +290,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   mods/pr-readiness:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../../packages/mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -339,16 +299,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   mods/regression-orchestrator:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../../packages/mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -358,16 +308,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   mods/release-conductor:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../../packages/mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -377,16 +317,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   mods/sdlc-controller:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../../packages/mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -396,16 +326,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   mods/tdd-conductor:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../../packages/mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -456,16 +376,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/cockpit:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -507,16 +417,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/external-mod-adapters:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -545,16 +445,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/preset-resolver:
-    dependencies:
-      '@agentic-sdlc-kit/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -568,12 +458,6 @@ importers:
       '@agentic-sdlc-kit/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@agentic-sdlc-kit/core':
-        specifier: workspace:*
-        version: link:../core
-      '@agentic-sdlc-kit/mod-sdk':
-        specifier: workspace:*
-        version: link:../mod-sdk
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -619,6 +503,9 @@ importers:
 
   plugins/model-router:
     devDependencies:
+      '@agentic-sdlc-kit/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@agentic-sdlc-kit/mod-sdk':
         specifier: workspace:*
         version: link:../../packages/mod-sdk
@@ -631,6 +518,9 @@ importers:
 
   plugins/run-observer:
     devDependencies:
+      '@agentic-sdlc-kit/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@agentic-sdlc-kit/mod-sdk':
         specifier: workspace:*
         version: link:../../packages/mod-sdk

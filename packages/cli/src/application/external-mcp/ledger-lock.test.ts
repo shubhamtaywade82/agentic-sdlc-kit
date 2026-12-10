@@ -163,3 +163,14 @@ describe('start identity of a holder', () => {
     expect(await processStartIdentity(pid)).toBeUndefined();
   });
 });
+
+describe('lock implementation', () => {
+  it('delegates to the shared core directory lock instead of defining a second protocol', async () => {
+    const source = await fs.readFile(new URL('./ledger-lock.ts', import.meta.url), 'utf8');
+    expect(source).toContain('withDirectoryLock');
+    expect(source).not.toContain('function acquire(');
+    expect(source).not.toContain('function reclaim(');
+    expect(source).not.toContain('function writeClaim(');
+    expect(source).not.toContain('function readStartIdentity(');
+  });
+});

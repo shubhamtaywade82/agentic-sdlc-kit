@@ -1,5 +1,5 @@
 /**
- * @agentic-mods/change-contract — Boundaries implementation to an approved contract (objective / allowed / forbidden / required evidence). Warns or blocks Edit/Write outside allowed scopes; requires explicit user action to amend.
+ * @agentic-mods/change-contract — [NOT YET ENFORCED — scaffold] Boundaries implementation to an approved contract (objective / allowed / forbidden / required evidence). Warns or blocks Edit/Write outside allowed scopes; requires explicit user action to amend.
  */
 // Scaffold stand-in for the mod-sdk `defineMod` helper (see docs/mods/MOD_DEVELOPMENT.md).
 // TODO(marketplace-m2): replace with `import { defineMod } from "@agentic-sdlc-kit/mod-sdk"`

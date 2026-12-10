@@ -16,9 +16,7 @@
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
-    "@agentic-sdlc-kit/contracts": "workspace:*",
-    "@agentic-sdlc-kit/core": "workspace:*",
-    "@agentic-sdlc-kit/mod-sdk": "workspace:*"
+    "@agentic-sdlc-kit/contracts": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^6.0.3",

@@ -6,6 +6,7 @@
 import { makeHelpCommand } from '../commands/help.js';
 import { versionCommand } from '../commands/version.js';
 import { doctorCommand } from '../commands/doctor.js';
+import { quickCheckCommand } from '../commands/quick-check.js';
 import { stateRootCommand } from '../commands/state-root.js';
 import { inspectCommand } from '../commands/inspect.js';
 import { initCommand } from '../commands/init.js';
@@ -62,6 +63,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   // Register default commands. Help needs the registry so it is built lazily.
   if (!registry.get('version')) registry.register(versionCommand);
   if (!registry.get('doctor')) registry.register(doctorCommand);
+  if (!registry.get('quick-check')) registry.register(quickCheckCommand);
   if (!registry.get('state-root')) registry.register(stateRootCommand);
   if (!registry.get('inspect')) registry.register(inspectCommand);
   if (!registry.get('init')) registry.register(initCommand);

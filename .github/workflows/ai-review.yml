@@ -122,7 +122,7 @@ jobs:
 
       - name: Run standalone CI Agent advisory review (CI-006)
         if: steps.creds.outputs.has_key == 'true'
-        uses: shubhamtaywade82/ci-agent/action@4d626daa8be72cce92aa0ddb952a4a32119dc5d3
+        uses: ./.github/actions/ci-agent
         with:
           mode: review
           config: .nemesis/ci-agent.yml

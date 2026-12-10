@@ -137,6 +137,22 @@ function report(ctx: CommandContext, featureId: string, file: string, applicable
 }
 
 async function run(ctx: CommandContext): Promise<CommandResult> {
+  if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
+    ctx.stdout(
+      [
+        'kit elicit — Ask and record the elicitation questions for a feature.',
+        '',
+        'USAGE:',
+        '  kit elicit <FEATURE-ID> [--stack <stack>...] [--check]',
+        '  kit elicit <FEATURE-ID> --answers <file> [--json]',
+        '',
+        'Records answers into docs/specifications/features/<ID>/ELICITATION.json.',
+        '--check reports answered/pending counts without prompting; --answers',
+        'imports a JSON answers file; --json emits the record as JSON.',
+      ].join('\n'),
+    );
+    return { exitCode: 0 };
+  }
   const positional = firstPositional(ctx.argv);
   if (positional === undefined || !FEATURE_ID.test(positional)) {
     ctx.stderr('kit elicit: a feature id such as FEATURE-001 is required\n');

@@ -102,20 +102,16 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
     registry,
     async dispatch(ctx: CommandContext): Promise<DispatchResult> {
       const argv = ctx.argv;
-      // --version / -v
+      // --version / -v: any position wins, and no command owns -v.
       if (argv.includes('--version') || argv.includes('-v')) {
         return { exitCode: 0, message: VERSION, command: 'version' };
       }
-      // --help / -h with no further command, OR no args at all
-      if (argv.length === 0 || argv.includes('--help') || argv.includes('-h')) {
-        const help = registry.get('help');
-        if (!help) return { exitCode: 1, command: 'help', message: 'help command missing' };
-        const r = await help.run(ctx);
-        return { ...r, command: 'help' };
-      }
       // First non-flag argument is the command name.
       const first = argv.find((a) => !a.startsWith('-'));
+      const wantsHelp =
+        argv.length === 0 || argv.includes('--help') || argv.includes('-h');
       if (!first) {
+        // No command named: bare --help/-h, no args, or non-help flags only.
         const help = registry.get('help');
         if (help) {
           const r = await help.run(ctx);
@@ -129,7 +125,24 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
         return { exitCode: 1, command: first, message: 'unknown command' };
       }
       const rest = argv.filter((a) => a !== first);
-      const r = await cmd.run({ ...ctx, argv: rest });
+      // Dispatch first: `kit <cmd> --help` reaches the command, whose own
+      // help handler prints per-command usage. Fallback: if a help flag was
+      // passed but the command wrote nothing to stdout (no per-command
+      // handler), show the global help — so `kit <cmd> --help` never
+      // silently does something else. Commands with side effects (uninstall,
+      // doctor, ...) MUST handle --help before touching anything.
+      let wrote = false;
+      const stdout = (s: string): void => {
+        wrote = true;
+        ctx.stdout(s);
+      };
+      const r = await cmd.run({ ...ctx, argv: rest, stdout });
+      if (!wantsHelp || wrote || r.exitCode !== 0) return { ...r, command: first };
+      const help = registry.get('help');
+      if (help) {
+        const hr = await help.run(ctx);
+        return { ...hr, command: first };
+      }
       return { ...r, command: first };
     },
   };

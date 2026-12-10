@@ -67,6 +67,24 @@ export const uninstallCommand: Command = {
   name: 'uninstall',
   summary: 'Remove files and plugin links that kit install created and you have not edited.',
   async run(ctx: CommandContext): Promise<CommandResult> {
+    // --help MUST be handled before anything destructive: with dispatch-first
+    // help (DX-04) this command receives --help directly, and no help request
+    // may ever reach the removal logic.
+    if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
+      ctx.stdout(
+        [
+          'kit uninstall — Remove files kit install created and you have not edited.',
+          '',
+          'USAGE:',
+          '  kit uninstall [--dir <path>] [--dry-run]',
+          '',
+          'Removes only entries recorded in .ai-kit/install-manifest.json that',
+          'still match their recorded digest; edited or foreign files are kept.',
+          '--dry-run lists what would be removed without touching anything.',
+        ].join('\n'),
+      );
+      return { exitCode: 0 };
+    }
     const dryRun = ctx.argv.includes('--dry-run');
     const dirIdx = ctx.argv.indexOf('--dir');
     const dirArg = dirIdx !== -1 ? ctx.argv[dirIdx + 1] : undefined;

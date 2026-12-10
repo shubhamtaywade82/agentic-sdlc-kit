@@ -4,7 +4,7 @@
 // issues and nothing else, and must never run pull request code. A plain line parser is enough
 // for the `permissions:` blocks, and keeps this tooling test free of a YAML dependency.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
@@ -106,5 +106,43 @@ describe('ai-autofix.yml scheduled issue repair visibility', () => {
     assert.match(yaml, /AUTOFIX_TOKEN: \$\{\{ steps\.app_token\.outputs\.token \|\| secrets\.GITHUB_TOKEN \}\}/);
     assert.doesNotMatch(yaml, /echo[^\n]*\$AUTOFIX_TOKEN/);
     assert.match(yaml, /autofix token: present/);
+  });
+});
+
+// SEC-08: debug workflows (tmp model probe, TMP fix-mode smoke, PII scan) previously
+// rode AI-generated feature branches and were only dropped by squash-merges. This
+// suite runs in CI on every PR, so a `tmp*` workflow sneaking toward main fails here
+// before any human merge decision is made.
+describe('no debug or temporary workflows in .github/workflows', () => {
+  const dir = path.join(ROOT, '.github/workflows');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'));
+
+  test('every workflow filename matches the committed lowercase kebab-name registry', () => {
+    // The known workflow set on main. Anything new must be added here deliberately,
+    // which forces the PR reviewer to look at `.github/` diffs on AI branches.
+    const known = new Set([
+      'ai-autofix.yml',
+      'ai-review.yml',
+      'ci.yml',
+      'deploy-docs.yml',
+      'driver-spike.yml',
+      'ecosystem-sync.yml',
+      'improvement-discovery.yml',
+      'ollama-cloud.yml',
+      'package-consumer.yml',
+      'publish.yml',
+      'release-please.yml',
+    ]);
+    assert.deepEqual([...files].sort(), [...known].sort());
+  });
+
+  test('no tmp/debug/scratch-named workflow file exists', () => {
+    const offenders = files.filter((f) => /^(tmp|temp|debug|scratch|pi[i]?[-_]?scan)/i.test(f));
+    assert.deepEqual(offenders, [], `temporary/debug workflows must never be committed: ${offenders.join(', ')}`);
+  });
+
+  test('no workflow filename contains tmp or temp anywhere (not just as a prefix)', () => {
+    const offenders = files.filter((f) => /tmp|temp/i.test(f));
+    assert.deepEqual(offenders, [], `unexpected temporary workflow files: ${offenders.join(', ')}`);
   });
 });

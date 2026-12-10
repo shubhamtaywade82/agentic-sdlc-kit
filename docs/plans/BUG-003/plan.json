@@ -1,0 +1,57 @@
+{
+  "featureId": "BUG-003",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add a regression test for technology-neutral doctor help and rephrase the help line",
+      "acceptanceCriteria": [
+        "ACC-001: doctor --help output contains no pnpm token and doctor.test.ts passes"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/commands/doctor.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/src/commands/doctor.ts",
+        "packages/cli/src/commands/doctor.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Confirm the technology-neutrality ratchet passes at the unchanged baseline",
+      "acceptanceCriteria": [
+        "ACC-002: pnpm run check:tech-neutrality exits 0 with doctor.ts pnpm at 3/3 and the baseline unchanged"
+      ],
+      "verification": {
+        "command": ["node", "--import", "tsx", "--test", "scripts/tech-neutrality.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "scripts/tech-neutrality.baseline.json",
+        "packages/cli/src/commands/doctor.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "The ratchet can only pass after the help text no longer adds a reference"
+    }
+  ],
+  "verticalSlices": [["TASK-001"], ["TASK-002"]]
+}

@@ -161,3 +161,25 @@ describe('parseBaseline and serializeBaseline', () => {
     assert.ok(Object.keys(parseBaseline(raw)).length > 0);
   });
 });
+
+describe('committed guarded sources', () => {
+  test('doctor.ts stays at its committed technology-reference baseline', async () => {
+    const rel = 'packages/cli/src/commands/doctor.ts';
+    const text = await fs.readFile(new URL(`../${rel}`, import.meta.url), 'utf8');
+    const current = countsFrom(referenceMap([{ path: rel, text }]));
+    const baseline = parseBaseline(
+      await fs.readFile(new URL('./tech-neutrality.baseline.json', import.meta.url), 'utf8'),
+    );
+    const { increased, stale } = compareToBaseline(current, baseline);
+    assert.deepEqual(
+      increased.filter((drift) => drift.file === rel),
+      [],
+      'doctor.ts grew a technology reference beyond its baseline',
+    );
+    assert.deepEqual(
+      stale.filter((drift) => drift.file === rel),
+      [],
+      'doctor.ts dropped below its baseline; lower the baseline in the same commit',
+    );
+  });
+});

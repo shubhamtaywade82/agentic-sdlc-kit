@@ -32,6 +32,17 @@ describe('doctorCommand', () => {
   });
 });
 
+describe('doctorCommand --help', () => {
+  it('prints usage without naming a package manager', async () => {
+    const ctx = { ...makeCtx(), argv: ['--help'] };
+    const r = await doctorCommand.run(ctx);
+    expect(r.exitCode).toBe(0);
+    const text = ctx.out.join('\n');
+    expect(text).toContain('kit doctor');
+    expect(text).not.toMatch(/pnpm/i);
+  });
+});
+
 describe('doctorCommand state root row (AK-4)', () => {
   const KEYS = ['XDG_CONFIG_HOME', 'KIT_STATE_DIR'] as const;
   let saved: Record<string, string | undefined>;

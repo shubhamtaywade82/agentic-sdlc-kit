@@ -126,6 +126,24 @@ describe('appendJournalEvent', () => {
     expect(text).not.toContain(token);
   });
 
+  it('serializes concurrent appendJournalEvent calls into an unbroken hash chain', async () => {
+    const root = await tempRoot();
+    const results = await Promise.all(
+      [0, 1, 2, 3, 4, 5].map((n) =>
+        appendJournalEvent(root, {
+          featureId: 'FEATURE-001',
+          kind: 'phase.recorded',
+          actor: ACTOR,
+          payload: { index: n },
+        }),
+      ),
+    );
+    for (const r of results) expect(r.ok).toBe(true);
+    const verified = await verifyJournal(root, 'FEATURE-001');
+    expect(verified.ok).toBe(true);
+    if (verified.ok) expect(verified.value.eventCount).toBe(6);
+  });
+
   it('never throws on IO failure (observability must not block the workflow)', async () => {
     // A FILE where the journal DIRECTORY should be forces mkdir to fail.
     const root = await tempRoot();

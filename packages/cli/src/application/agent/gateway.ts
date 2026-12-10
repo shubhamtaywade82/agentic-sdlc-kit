@@ -49,6 +49,7 @@ import {
 import {
   listExecutionIds,
   loadExecution,
+  readExecution,
   saveExecution,
   type EventAuditKind,
   type EventAuditNote,
@@ -183,7 +184,11 @@ export class AgentGateway {
     const budgetCheck = checkBudgetEnforceability(valid.budget, caps, provider.id);
     if (!budgetCheck.ok) return { ok: false, error: budgetCheck.error };
 
-    // 5. Persist the ORIGINAL request before the provider sees it (rev A).
+    // 5. Refuse overwriting a corrupted prior record; persist the ORIGINAL request cleanly.
+    const prior = await readExecution(this.projectRoot, valid.executionId);
+    if (prior.status === 'corrupt') {
+      return { ok: false, error: Errors.contractInvalid(prior.error) };
+    }
     const createdAt = this.now().toISOString();
     const execution: StoredAgentExecution = {
       executionId: valid.executionId,
@@ -233,8 +238,11 @@ export class AgentGateway {
    * (revision A). The token is a credential: used, never stored.
    */
   async resume(executionId: string, resumeToken: string): Promise<Result<StoredAgentExecution>> {
-    const existing = await loadExecution(this.projectRoot, executionId);
-    if (!existing) {
+    const loaded = await readExecution(this.projectRoot, executionId);
+    if (loaded.status === 'corrupt') {
+      return { ok: false, error: Errors.contractInvalid(loaded.error) };
+    }
+    if (loaded.status === 'missing') {
       return {
         ok: false,
         error: Errors.contractInvalid(
@@ -242,6 +250,7 @@ export class AgentGateway {
         ),
       };
     }
+    const existing = loaded.value;
     const provider = this.providers.get(existing.providerId);
     if (!provider) {
       return {
@@ -269,9 +278,12 @@ export class AgentGateway {
   async cancel(executionId: string): Promise<Result<StoredAgentExecution>> {
     // Abort synchronously before awaiting storage or provider cancel to eliminate the kill-switch race.
     this.inFlight.get(executionId)?.abort();
-    const existing = await loadExecution(this.projectRoot, executionId);
-    if (!existing) return this.cancelUnsaved(executionId);
-    return this.cancelStored(existing);
+    const loaded = await readExecution(this.projectRoot, executionId);
+    if (loaded.status === 'corrupt') {
+      return { ok: false, error: Errors.contractInvalid(loaded.error) };
+    }
+    if (loaded.status === 'missing') return this.cancelUnsaved(executionId);
+    return this.cancelStored(loaded.value);
   }
 
   /**

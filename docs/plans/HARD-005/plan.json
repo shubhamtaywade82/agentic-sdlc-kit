@@ -1,0 +1,97 @@
+{
+  "featureId": "HARD-005",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Serialize concurrent appendJournalEvent calls using an exclusive lockfile with stale-lock recovery",
+      "acceptanceCriteria": [
+        "ACC-001: Concurrent journal appends form a contiguous verified hash chain without gaps or forked prevHash"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/journal.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/workflows/journal.ts",
+        "packages/core/src/workflows/journal.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Distinguish missing vs corrupt execution records in execution-store/gateway and use UUID atomic temp files",
+      "acceptanceCriteria": [
+        "ACC-002: Corrupted execution records cannot be overwritten by start and fail closed on resume/cancel"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/application/agent/gateway.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/cli/src/application/agent/execution-store.ts",
+        "packages/cli/src/application/agent/gateway.ts",
+        "packages/cli/src/application/agent/gateway.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Enforce dirty working-tree preflight in createWorktreeWorkspace",
+      "acceptanceCriteria": [
+        "ACC-003: Dirty repos fail closed by default before creating a worktree unless allowDirty is true"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/application/agent/workspace.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/cli/src/application/agent/workspace.ts",
+        "packages/cli/src/application/agent/workspace.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "Phase 1 storage guarantees stack cleanly"
+    },
+    {
+      "from": "TASK-002",
+      "to": "TASK-003",
+      "reason": "Workspace preflight completes Phase 1 hardening"
+    }
+  ],
+  "verticalSlices": [["TASK-001"], ["TASK-002"], ["TASK-003"]]
+}

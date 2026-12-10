@@ -113,48 +113,80 @@ function redactPayload(payload: Record<string, unknown>): Record<string, unknown
   return redactValue(payload, 0, new WeakSet()) as Record<string, unknown>;
 }
 
+const LOCK_RETRY_MS = 10;
+const LOCK_TIMEOUT_MS = 5_000;
+const LOCK_STALE_MS = 30_000;
+
+async function tryReclaimStaleLock(lockFile: string): Promise<void> {
+  const st = await fs.stat(lockFile).catch(() => null);
+  if (st && Date.now() - st.mtimeMs > LOCK_STALE_MS) {
+    await fs.unlink(lockFile).catch(() => undefined);
+  }
+}
+
+async function acquireJournalLock(lockFile: string): Promise<fs.FileHandle> {
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
+  while (true) {
+    try {
+      const fh = await fs.open(lockFile, 'wx');
+      await fh.writeFile(`${process.pid}:${Date.now()}\n`, 'utf8');
+      return fh;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST' || Date.now() >= deadline) throw err;
+      await tryReclaimStaleLock(lockFile);
+      await new Promise((r) => setTimeout(r, LOCK_RETRY_MS));
+    }
+  }
+}
+
+async function writeLockedEvent(
+  file: string,
+  input: JournalAppendInput,
+): Promise<Result<JournalEvent>> {
+  const tail = await readTail(file);
+  const seq = tail ? tail.seq + 1 : 0;
+  const event: Omit<JournalEvent, 'hash'> = {
+    schemaVersion: JOURNAL_SCHEMA_VERSION,
+    seq,
+    ts: input.ts ?? new Date().toISOString(),
+    featureId: input.featureId,
+    ...(input.taskId !== undefined ? { taskId: input.taskId } : {}),
+    kind: input.kind,
+    actor: input.actor,
+    payload: redactPayload(input.payload),
+    prevHash: tail ? tail.hash : 'GENESIS',
+  };
+  const full: JournalEvent = { ...event, hash: eventDigest(event) };
+  const checked = JournalEventSchema.safeParse(full);
+  if (!checked.success) {
+    return {
+      ok: false,
+      error: Errors.contractInvalid(
+        `Journal event failed its own contract for ${input.featureId} seq ${seq}: ${checked.error.message}`,
+      ),
+    };
+  }
+  await fs.appendFile(file, `${JSON.stringify(full)}\n`, 'utf8');
+  return { ok: true, value: full };
+}
+
 /**
  * Append one event to the run's journal. NEVER throws: an IO failure is
  * returned as an error Result and the caller continues (observability
- * must not block the workflow). A corrupt or unreadable tail fails the
- * append rather than forking the chain onto an unverifiable base.
+ * must not block the workflow). Uses an exclusive lockfile to prevent
+ * concurrent writers from forking the seq/prevHash chain.
  */
 export async function appendJournalEvent(
   projectRoot: string,
   input: JournalAppendInput,
 ): Promise<Result<JournalEvent>> {
   const file = journalPath(projectRoot, input.featureId);
+  const lockFile = `${file}.lock`;
+  let lockHandle: fs.FileHandle | undefined;
   try {
-    const tail = await readTail(file);
-    const seq = tail ? tail.seq + 1 : 0;
-    const event: Omit<JournalEvent, 'hash'> = {
-      schemaVersion: JOURNAL_SCHEMA_VERSION,
-      seq,
-      ts: input.ts ?? new Date().toISOString(),
-      featureId: input.featureId,
-      ...(input.taskId !== undefined ? { taskId: input.taskId } : {}),
-      kind: input.kind,
-      actor: input.actor,
-      payload: redactPayload(input.payload),
-      prevHash: tail ? tail.hash : 'GENESIS',
-    };
-    const hash = eventDigest(event);
-    const full: JournalEvent = { ...event, hash };
-    // Validate against the wire contract before persisting: the journal
-    // must never contain an event the contracts package would reject.
-    const checked = JournalEventSchema.safeParse(full);
-    if (!checked.success) {
-      return {
-        ok: false,
-        error: Errors.contractInvalid(
-          `Journal event failed its own contract for ${input.featureId} seq ${seq}: ` +
-            checked.error.message,
-        ),
-      };
-    }
     await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.appendFile(file, `${JSON.stringify(full)}\n`, 'utf8');
-    return { ok: true, value: full };
+    lockHandle = await acquireJournalLock(lockFile);
+    return await writeLockedEvent(file, input);
   } catch (err) {
     return {
       ok: false,
@@ -162,6 +194,11 @@ export async function appendJournalEvent(
         `Journal append failed for ${input.featureId} (${input.kind}): ${String(err)}`,
       ),
     };
+  } finally {
+    if (lockHandle) {
+      await lockHandle.close().catch(() => undefined);
+      await fs.unlink(lockFile).catch(() => undefined);
+    }
   }
 }
 

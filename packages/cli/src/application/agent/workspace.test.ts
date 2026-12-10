@@ -68,6 +68,17 @@ describe('createWorktreeWorkspace', () => {
     const res = await createWorktreeWorkspace(notGit, 'RUN-001');
     expect(res.ok).toBe(false);
   });
+
+  it('refuses dirty working tree by default and allows opt-in allowDirty', async () => {
+    const root = await gitRepo();
+    await fs.writeFile(path.join(root, 'untracked.txt'), 'uncommitted\n');
+    const blocked = await createWorktreeWorkspace(root, 'RUN-001');
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.error.message).toContain('uncommitted changes');
+
+    const allowed = await createWorktreeWorkspace(root, 'RUN-001', undefined, { allowDirty: true });
+    expect(allowed.ok).toBe(true);
+  });
 });
 
 describe('workspaceExists / removeWorktreeWorkspace', () => {

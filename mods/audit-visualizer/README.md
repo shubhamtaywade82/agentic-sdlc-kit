@@ -23,11 +23,16 @@ claude --plugin-dir mods/audit-visualizer
 
 Then type `/audit`.
 
-## Test and validate
+## Validate
 
 ```bash
-claude plugin test mods/audit-visualizer
 claude plugin validate mods/audit-visualizer
 ```
 
 `validate` warns that the plugin has no icon. The icon matters only when the plugin is submitted to a plugin directory.
+
+There are no tests to run: the previous `claude plugin test` files imported
+`claude-code/testing`, a subpath the published `claude-code` package does not
+export, so they never ran under any runner and have been removed. The drawing
+logic mirrors the kit-tested `packages/cli/src/commands/audit-summary.ts`
+rendering; report-format changes are made in the kit and drawn here.

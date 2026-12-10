@@ -115,8 +115,11 @@ jobs:
     # The declarations in plugins/*/.claude-plugin/types were verified on 2.1.329
     # (eligible here from 2026-12-03); see docs/HOST_INTEGRATIONS.md, "Claude Code
     # version baseline", which lists all three versions in one place.
-    # `claude plugin test` is not run here: these Mods' tests use Vitest and
-    # the kit's MockRuntime, and already run in the verify job.
+    # `claude plugin test` is not run here. The eight kit-stub mods ship
+    # `vitest run --passWithNoTests` (their unit lane runs in the verify job);
+    # mods/audit-visualizer carries no tests — its drawing helpers mirror
+    # the kit-tested audit-summary rendering and its manifest is validated
+    # by this job's plugin validate step below.
     name: mods (claude plugin validate)
     runs-on: ubuntu-latest
     env:

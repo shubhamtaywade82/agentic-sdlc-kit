@@ -90,6 +90,80 @@ describe('planning module', () => {
     }
   });
 
+  it('flags whole-suite verification commands as targeting warnings (WF-02)', () => {
+    const res = validatePlan(samplePlan);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.targetingWarnings).toHaveLength(3); // ['pnpm','test'] x3: no file reference
+    expect(res.value.targetingWarnings[0]?.taskId).toBe('TASK-001');
+    expect(res.value.targetingWarnings[0]?.message).toContain('whole suite');
+  });
+
+  it('rejects a no-op verification command that fabricates evidence (WF-02)', () => {
+    const badPlan: ImplementationPlan = {
+      ...samplePlan,
+      tasks: [
+        {
+          ...samplePlan.tasks[0]!,
+          verification: { command: ['true'], expectedStatus: 'passed' },
+        },
+        ...samplePlan.tasks.slice(1),
+      ],
+    };
+    const res = validatePlan(badPlan);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.message).toContain('no-op');
+      expect(res.error.message).toContain('TASK-001');
+    }
+  });
+
+  it('rejects inline-eval commands like node -e (WF-02)', () => {
+    const badPlan: ImplementationPlan = {
+      ...samplePlan,
+      tasks: [
+        {
+          ...samplePlan.tasks[0]!,
+          verification: {
+            command: ['node', '-e', "console.log('AssertionError');process.exit(1)"],
+            expectedStatus: 'failed',
+          },
+        },
+        ...samplePlan.tasks.slice(1),
+      ],
+    };
+    const res = validatePlan(badPlan);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.message).toContain('inline');
+    }
+  });
+
+  it('a file-targeted command matching likelyFiles produces no findings (WF-02)', () => {
+    const goodPlan: ImplementationPlan = {
+      ...samplePlan,
+      tasks: [
+        {
+          ...samplePlan.tasks[0]!,
+          verification: {
+            command: ['npx', 'vitest', 'run', 'src/models/user.test.ts'],
+            expectedStatus: 'passed',
+          },
+          likelyFiles: ['src/models/user.ts', 'src/models/user.test.ts'],
+        },
+        ...samplePlan.tasks.slice(1),
+      ],
+    };
+    const res = validatePlan(goodPlan);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    // Only the two untouched whole-suite tasks warn; TASK-001 is clean.
+    expect(res.value.targetingWarnings.map((w) => w.taskId)).toEqual([
+      'TASK-002',
+      'TASK-003',
+    ]);
+  });
+
   it('creates and formats an ADR correctly', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-adr-test-'));
     try {

@@ -82,15 +82,24 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
     lines.push(`  required: ${profile.reuseDecisions.required}`);
   }
 
-  if (profile.verification?.strength) {
-    const s = profile.verification.strength;
+  if (profile.verification?.strength || profile.verification?.quickChecks) {
     lines.push('verification:');
-    lines.push('  strength:');
-    lines.push(`    enabled: ${s.enabled}`);
-    lines.push(`    threshold: ${s.threshold}`);
-    lines.push(`    budgetMs: ${s.budgetMs}`);
-    lines.push(`    scope: ${s.scope}`);
-    lines.push(`    gateMode: ${s.gateMode}`);
+    if (profile.verification?.strength) {
+      const s = profile.verification.strength;
+      lines.push('  strength:');
+      lines.push(`    enabled: ${s.enabled}`);
+      lines.push(`    threshold: ${s.threshold}`);
+      lines.push(`    budgetMs: ${s.budgetMs}`);
+      lines.push(`    scope: ${s.scope}`);
+      lines.push(`    gateMode: ${s.gateMode}`);
+    }
+    if (profile.verification?.quickChecks?.length) {
+      lines.push('  quickChecks:');
+      for (const r of profile.verification.quickChecks) {
+        lines.push(`    - pattern: ${quoteYamlSingle(r.pattern)}`);
+        lines.push(`      command: [${r.command.map(quoteYamlSingle).join(', ')}]`);
+      }
+    }
   }
 }
 
@@ -220,6 +229,11 @@ function parseVerificationSection(
 ): { verification: NonNullable<ProjectProfile['verification']>; next: number } {
   const strength: Partial<Record<keyof StrengthSettings, unknown>> = {};
   let inStrength = false;
+  // PORT-3: quickChecks list state. Each rule is a mapping started by a
+  // `- pattern: ...` item line; `command` may follow on the next line.
+  const quickChecks: Array<{ pattern?: string; command?: string[] }> = [];
+  let current: { pattern?: string; command?: string[] } | null = null;
+  let inQuickChecks = false;
   let i = index;
   while (i < lines.length) {
     const { raw, lineNo } = lines[i]!;
@@ -232,6 +246,23 @@ function parseVerificationSection(
     // Indent 0: a new top-level key ends the verification section.
     if (indent === 0) break;
 
+    // A `- ...` item line inside quickChecks starts a new rule.
+    const item = inQuickChecks && indent >= 2 ? /^-\s+(.*)$/.exec(line) : null;
+    if (item?.[1]) {
+      if (current) quickChecks.push(current);
+      current = {};
+      const itemKv = /^([A-Za-z][\w-]*):(?:\s+(.*))?$/.exec(item[1]);
+      if (itemKv?.[1] === 'pattern') {
+        current.pattern = unquoteYamlScalar(itemKv[2]?.trim() ?? '', lineNo, 'quickChecks.pattern');
+      } else {
+        throw new ProfileParseError(
+          `line ${lineNo}: quickChecks rules must start with "- pattern:", got "- ${item[1]}"`,
+        );
+      }
+      i++;
+      continue;
+    }
+
     const kv = /^([A-Za-z][\w-]*):(?:\s+(.*))?$/.exec(line);
     if (!kv || !kv[1]) {
       throw new ProfileParseError(`line ${lineNo}: cannot parse "${line}" under verification:`);
@@ -239,10 +270,47 @@ function parseVerificationSection(
     const key = kv[1];
     const rest = kv[2]?.trim() ?? '';
 
+    if (key === 'quickChecks') {
+      if (inQuickChecks) {
+        throw new ProfileParseError(`line ${lineNo}: duplicate quickChecks key under verification:`);
+      }
+      if (current) {
+        quickChecks.push(current);
+        current = null;
+      }
+      if (rest) {
+        throw new ProfileParseError(`line ${lineNo}: quickChecks must be a list, got "${rest}"`);
+      }
+      inQuickChecks = true;
+      i++;
+      continue;
+    }
+
+    if (inQuickChecks && (key === 'pattern' || key === 'command')) {
+      if (!current) {
+        throw new ProfileParseError(
+          `line ${lineNo}: "${key}" under quickChecks must follow a "- pattern:" item`,
+        );
+      }
+      if (key === 'pattern') {
+        current.pattern = unquoteYamlScalar(rest, lineNo, 'quickChecks.pattern');
+      } else {
+        const argv = parseFlowArray(rest);
+        if (!argv || argv.length === 0) {
+          throw new ProfileParseError(
+            `line ${lineNo}: quickChecks.command must be a non-empty flow array, got "${rest}"`,
+          );
+        }
+        current.command = argv;
+      }
+      i++;
+      continue;
+    }
+
     if (!inStrength) {
       if (key !== 'strength' || (indent !== 2 && indent !== 4)) {
         throw new ProfileParseError(
-          `line ${lineNo}: unsupported key "${key}" under verification: (expected strength)`,
+          `line ${lineNo}: unsupported key "${key}" under verification: (expected strength or quickChecks)`,
         );
       }
       if (rest) {
@@ -302,6 +370,7 @@ function parseVerificationSection(
     }
     i++;
   }
+  if (current) quickChecks.push(current);
 
   // Schema validation catches partial strength blocks (missing keys);
   // assembling here keeps the parse layer dumb and the schema authoritative.
@@ -315,7 +384,30 @@ function parseVerificationSection(
       gateMode: strength.gateMode as StrengthGateMode,
     };
   }
+  // A rule with a pattern but no command (or vice versa) is left to the
+  // Zod schema, which rejects it — a half-written rule must be visible,
+  // never silently ignored.
+  const rules = quickChecks
+    .filter((r) => r.pattern !== undefined || r.command !== undefined)
+    .map((r) => ({ pattern: r.pattern ?? '', command: r.command ?? [] }));
+  if (rules.length > 0) {
+    verification.quickChecks = rules;
+  }
   return { verification, next: i };
+}
+
+/** Strip matching outer quotes from a YAML scalar (single or double). */
+function unquoteYamlScalar(value: string, lineNo: number, key: string): string {
+  const t = value.trim();
+  if (!t) {
+    throw new ProfileParseError(`line ${lineNo}: ${key} requires a value`);
+  }
+  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+    const inner = t.slice(1, -1);
+    // '' inside a single-quoted YAML scalar is an escaped quote.
+    return t.startsWith("'") ? inner.replaceAll("''", "'") : inner;
+  }
+  return t;
 }
 
 function parseReleaseSection(

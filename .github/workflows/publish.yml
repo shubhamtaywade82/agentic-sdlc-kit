@@ -132,8 +132,11 @@ jobs:
         with:
           node-version: 22
 
+      # Exact pin: a floating ^ range would make the publish environment depend on
+      # whatever the registry serves that day. Bump deliberately, with the provenance
+      # check run against the new version before merge.
       - name: Pin npm for trusted publishing
-        run: npm install -g npm@^11.21.0
+        run: npm install -g npm@11.21.0
 
       - name: Publish the verified tarballs to npm (trusted publishing, with provenance)
         working-directory: release-tarballs

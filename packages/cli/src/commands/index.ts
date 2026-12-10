@@ -3,6 +3,7 @@ export * from './types.js';
 export * from './version.js';
 export * from './help.js';
 export * from './doctor.js';
+export * from './quick-check.js';
 export * from './inspect.js';
 export * from './init.js';
 export * from './validate-spec.js';

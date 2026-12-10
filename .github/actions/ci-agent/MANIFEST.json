@@ -1,0 +1,26 @@
+{
+  "source": "shubhamtaywade82/ci-agent",
+  "sourcePath": "action/",
+  "pinnedSha": "4d626daa8be72cce92aa0ddb952a4a32119dc5d3",
+  "vendoredAt": "SEC-01 (deep-audit round 4): workflows consume this vendored copy, not the external repo",
+  "files": {
+    "README.md": "9c32d3dec9fd568caa9f2ea7771870529cbd3127a318b5a8d00a9fffb86c06ab",
+    "action.yml": "0449f6dab8d563155c57e043a5acc9e4811bcab1a6e6b72efc2ff651d648b702",
+    "dist/index.js": "e02fa644990fc79e5dd38c9574230df489584f1f7f4646a0fd0941fce2d38b74",
+    "examples/README.md": "5988ff2739fa110f625ba8c955aed515f61335c4eeab93a1f8bed1d686683dcb",
+    "examples/bun.yml": "fafcd18efe5ca28ff7457b305010e74786150b7b579bc835b70e94a43887260e",
+    "examples/cargo.yml": "ef107477586e3b62fe4c2da166f3e9d8fa131b0552f77d9b846fa40d84692443",
+    "examples/go.yml": "5af4def79f5b27cdf9da4fe731c55daf039aa0fe068dad4c63cceaf7e8e3e971",
+    "examples/monorepo.yml": "c296da57bb49eaa6b6cfb2fc97085550cc7183726336c43f493ceba0dffc8365",
+    "examples/npm.yml": "da79932ed674bb527071b3930b22c5a734bf80b6de0b4cc21a9972b0392c3fe4",
+    "examples/pnpm.yml": "38898b8ac28fe46d98084fe783d8866ac90672429d8b96dd10dbb45f31cfde55",
+    "examples/ruby.yml": "7209780bddf44474e61280c291f59b8b1b575cbf88e3dd52f31341052d902812",
+    "fixture/README.md": "7abba40eeea6eede861b1df42fd79dda9f3a4473ca12803a7d382cd89f2f7800",
+    "fixture/ci-agent-review.yml": "c3918747624bb78803f4554959e111cd068b4a35e48ecce43dbaa9d054496b80",
+    "fixture/validate.yml": "047c9923747b5014b1a05c713fe6441964d398677d2d605ce06e133ae30871e8",
+    "src/actions-core.ts": "48559d901a1b41ef5ea98a74b9a612d2f41634352d08dd9a7d2471b2b711bfa1",
+    "src/index.ts": "40bf2e0ac315f92c1aae3bddf9540da6bc927f0da72f5aecef896c5f25cd5afc",
+    "test/actions-core.test.ts": "222208b6878d5cc37cbe93bb326a970668ddc46e1007da0984d3ed0ca1a19b36",
+    "tsconfig.json": "2ae4309bb179128e43dd37abc14e15b31c8a50e9c66a997556cb732de8ad51d9"
+  }
+}

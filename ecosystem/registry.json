@@ -120,7 +120,7 @@
         "https://github.com/shubhamtaywade82/ci-agent/blob/main/.nemesis/ci-agent.yml"
       ],
       "confidence": "high",
-      "notes": "Canonical CI-agent implementation (ADR-ECO-002). The npm package names above follow the planned release train in plan section C7 and must be confirmed against packages/*/package.json before publication."
+      "notes": "Canonical CI-agent implementation (ADR-ECO-002). The npm package names above follow the planned release train in plan section C7 and must be confirmed against packages/*/package.json before publication. Execution note (SEC-01): the kit's workflows run the vendored copy `.github/actions/ci-agent/` at pinned SHA 4d626daa8be72cce92aa0ddb952a4a32119dc5d3, hash-manifested in-tree; this external repo remains the upstream of record."
     },
     {
       "name": "agentic-mods",

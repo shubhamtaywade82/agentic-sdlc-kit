@@ -69,6 +69,8 @@ export interface NextActionOptions {
  * True when the journal's LAST finalize event records a passed final verification.
  * A stale earlier `passed` must not complete a run whose latest finalize failed or
  * whose plan later grew tasks (WF-06): only the most recent verdict counts.
+ * A dry-run finalize journals `status: 'dry-run'` (WF-07) — it executed nothing,
+ * so it is skipped entirely: never a pass, and never the last verdict either.
  */
 async function journalRecordsPassedFinalize(
   projectRoot: string,
@@ -79,6 +81,7 @@ async function journalRecordsPassedFinalize(
   let lastFinalizePassed: boolean | undefined;
   for (const event of journalRes.value) {
     if (event.kind === 'workflow.finalized') {
+      if (event.payload['status'] === 'dry-run') continue; // not a verdict
       lastFinalizePassed = event.payload['status'] === 'passed';
     }
   }

@@ -681,6 +681,30 @@ describe('finalizeFeatureRun (evidence gate)', () => {
       await fs.rm(project.root, { recursive: true, force: true });
     }
   });
+
+  it('dry-run finalize journals status dry-run, never a failed verdict (WF-07)', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const base = { featureId: 'FEATURE-001', projectRoot: project.root };
+      await startFeatureRun(base);
+      await completeTask(project, 'TASK-001');
+
+      const res = await finalizeFeatureRun({ ...base, dryRun: true });
+      expect(res.ok).toBe(true);
+      if (res.ok) expect(res.value.status).toBe('failed'); // rollup honestly not passed
+      const { readJournal } = await import('./journal.js');
+      const events = await readJournal(project.root, 'FEATURE-001');
+      expect(events.ok).toBe(true);
+      if (!events.ok) return;
+      const finalized = events.value.filter((e) => e.kind === 'workflow.finalized');
+      expect(finalized).toHaveLength(1);
+      expect(finalized[0]?.payload['status']).toBe('dry-run'); // NOT 'failed'
+      expect(finalized[0]?.payload['reportStatus']).toBe('blocked'); // every check skipped
+      expect(finalized[0]?.payload['dryRun']).toBe(true);
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('runFeatureWorkflow (one-shot audit mode)', () => {

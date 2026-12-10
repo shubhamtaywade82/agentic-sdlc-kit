@@ -27,6 +27,14 @@ export interface TddStepRecord {
    * a completed chain and audited separately.
    */
   readonly strength?: StrengthEvidence;
+  /**
+   * WF-01(a): chained digest over this record's canonical content and
+   * the previous record's hash (GENESIS first). Filled by the state
+   * save path (chainRecords); verified at load (verifyRecordChain).
+   * Absent on records written before WF-01a — a fully-unhashed task
+   * history reads as legacy, a broken or mixed chain reads as tampering.
+   */
+  readonly recordHash?: string;
 }
 
 /** How a phase step was actually verified: the task's own command, its

@@ -1,0 +1,35 @@
+{
+  "featureId": "BUG-002",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Preserve non-plain objects in journal redaction and use randomUUID for atomic temp writes",
+      "acceptanceCriteria": [
+        "ACC-001: Date payloads survive recursive redaction as ISO timestamps while nested secrets are redacted"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/journal.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/workflows/journal.ts",
+        "packages/core/src/workflows/journal.test.ts",
+        "packages/core/src/workflows/tdd-run-store.ts",
+        "packages/cli/src/application/agent/orchestrator.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

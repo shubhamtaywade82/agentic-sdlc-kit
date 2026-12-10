@@ -109,6 +109,23 @@ describe('appendJournalEvent', () => {
     expect(text).toContain('[REDACTED');
   });
 
+  it('preserves Date instances during recursive redaction', async () => {
+    const root = await tempRoot();
+    const when = new Date('2026-01-01T00:00:00.000Z');
+    const token = `ghp_${'abcdefghijklmnopqrstuvwxyz1234567890'}`;
+    const res = await appendJournalEvent(root, {
+      featureId: 'FEATURE-001',
+      kind: 'phase.failed',
+      actor: ACTOR,
+      payload: { when, nested: { token } },
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.payload['when']).toBeInstanceOf(Date);
+    const text = await fs.readFile(journalPath(root, 'FEATURE-001'), 'utf8');
+    expect(text).toContain('2026-01-01T00:00:00.000Z');
+    expect(text).not.toContain(token);
+  });
+
   it('never throws on IO failure (observability must not block the workflow)', async () => {
     // A FILE where the journal DIRECTORY should be forces mkdir to fail.
     const root = await tempRoot();

@@ -84,11 +84,17 @@ function eventDigest(event: Omit<JournalEvent, 'hash'>): string {
 
 const MAX_REDACTION_DEPTH = 12;
 
+function isPlainRecord(value: object): boolean {
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
 function redactValue(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   if (typeof value === 'string') {
     return redactSecrets(value, DEFAULT_REDACTION_POLICY, 'tool-output').redactedText;
   }
   if (value === null || typeof value !== 'object') return value;
+  if (!Array.isArray(value) && !isPlainRecord(value)) return value;
   if (depth >= MAX_REDACTION_DEPTH || seen.has(value)) return '[TRUNCATED]';
   seen.add(value);
   if (Array.isArray(value)) {

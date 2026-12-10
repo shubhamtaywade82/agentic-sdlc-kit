@@ -9,7 +9,7 @@
 // State lives at .ai-kit/state/feature-runs/<featureId>.json and is
 // written atomically (tmp file + rename), like all kit state.
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
@@ -75,7 +75,7 @@ export async function saveFeatureRunState(
   // written in the current (v2) format; pre-existing v1 records are kept
   // verbatim and remain subject to the fail-closed Red gate.
   const normalized: FeatureRunState = { ...state, schemaVersion: FEATURE_RUN_SCHEMA_VERSION };
-  const tmp = `${target}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(normalized, null, 2) + '\n', 'utf8');
   await fs.rename(tmp, target);
 }

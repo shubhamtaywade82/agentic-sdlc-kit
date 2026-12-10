@@ -30,6 +30,7 @@
 // executions are cancelled through the gateway; the orchestration state
 // records `cancelled` and the next invocation resumes.
 
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
@@ -194,7 +195,7 @@ async function saveOrchestrationState(
 ): Promise<void> {
   const target = orchestrationPath(projectRoot, state.featureId);
   await fs.mkdir(path.dirname(target), { recursive: true });
-  const tmp = `${target}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(state, null, 2) + '\n', 'utf8');
   await fs.rename(tmp, target);
 }

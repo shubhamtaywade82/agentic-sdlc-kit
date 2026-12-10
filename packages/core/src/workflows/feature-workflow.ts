@@ -49,6 +49,7 @@ import {
   type TaskRunState,
 } from './tdd-run-store.js';
 import { appendJournalEvent, type JournalAppendInput } from './journal.js';
+import { refuseUnconfirmedEvidence } from './journal-reconciliation.js';
 import { journalRecordsPassedReview } from './review/review-next-action.js';
 
 export interface FeatureWorkflowOptions {
@@ -659,6 +660,20 @@ export async function finalizeFeatureRun(
     return !task || task.phase !== 'completed' || !hasCompleteChain(task.records);
   });
   if (incomplete.length > 0) return tddEvidenceMissing(opts.featureId, incomplete);
+
+  // WF-01(b): the state is the authority for phases, but it is written
+  // by the same hand that could forge it — even hash-chained (#251),
+  // unkeyed digests can be recomputed. Every QUALIFYING record of every
+  // completed task must also exist in the journal (appended at run time
+  // by the same process that advanced the phase, hashed with a chain the
+  // state does not control). A state record the journal never saw means
+  // a forged chain or a truncated journal: refuse completion.
+  const reconciliation = await refuseUnconfirmedEvidence(
+    opts.projectRoot,
+    opts.featureId,
+    stateRes.value,
+  );
+  if (!reconciliation.ok) return reconciliation;
 
   // Strength gate (ADR-0022): when the profile enables strength with
   // gateMode enforce, a completed task without strength evidence — or

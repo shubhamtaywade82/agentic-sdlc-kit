@@ -28,6 +28,20 @@ export const stateRootCommand: Command = {
   name: 'state-root',
   summary: 'Print where this project keeps machinery state, and which setting chose that place.',
   run(ctx: CommandContext): CommandResult {
+    if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
+      ctx.stdout(
+        [
+          'kit state-root — Print where this project keeps machinery state.',
+          '',
+          'USAGE:',
+          '  kit state-root [--json]',
+          '',
+          'Prints the state directory (KIT_STATE_DIR, workspace, or per-user',
+          'default) and which setting chose it. --json emits the report object.',
+        ].join('\n'),
+      );
+      return { exitCode: 0 };
+    }
     let report: StateRootReport;
     try {
       report = stateRootReport(ctx.cwd);

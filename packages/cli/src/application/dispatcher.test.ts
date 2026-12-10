@@ -72,6 +72,59 @@ describe('dispatcher', () => {
     expect(r.command).toBe('help');
   });
 
+  it('dispatches <cmd> --help to the command, not the global help (DX-04)', async () => {
+    const { dispatch } = createDispatcher();
+    // mcp has its own --help handler with per-command usage.
+    const ctx = makeCtx(['mcp', '--help']);
+    const r = await dispatch(ctx);
+    expect(r.exitCode).toBe(0);
+    expect(r.command).toBe('mcp');
+    expect(ctx.out[0]).not.toContain('kit — Agentic SDLC Kit'); // global help NOT shown
+  });
+
+  it('falls back to global help when a silent command ignores --help (DX-04)', async () => {
+    const { dispatch, registry } = createDispatcher();
+    // A command that writes nothing and exits 0: the fallback must engage.
+    registry.register({
+      name: 'silent',
+      summary: 'silent stub',
+      run: () => ({ exitCode: 0 }),
+    });
+    const ctx = makeCtx(['silent', '--help']);
+    const r = await dispatch({ ...ctx, argv: ['silent', '--help'] });
+    expect(r.exitCode).toBe(0);
+    expect(r.command).toBe('silent');
+    expect(ctx.out[0]).toContain('kit — Agentic SDLC Kit');
+  });
+
+  it('does not append global help when the command already printed usage (DX-04)', async () => {
+    const { dispatch, registry } = createDispatcher();
+    registry.register({
+      name: 'loud',
+      summary: 'stub that prints',
+      run: (c) => {
+        c.stdout('LOUD USAGE\n');
+        return { exitCode: 0 };
+      },
+    });
+    const ctx = makeCtx(['loud', '--help']);
+    const r = await dispatch({ ...ctx, argv: ['loud', '--help'] });
+    expect(r.exitCode).toBe(0);
+    expect(ctx.out.length).toBe(1); // only the command's own output
+    expect(ctx.out[0]).toBe('LOUD USAGE\n');
+  });
+
+  it('kit uninstall --help shows usage and never reaches removal (DX-04)', async () => {
+    const { dispatch } = createDispatcher();
+    const ctx = makeCtx(['uninstall', '--help']);
+    const r = await dispatch(ctx);
+    expect(r.exitCode).toBe(0);
+    expect(r.command).toBe('uninstall');
+    expect(ctx.out[0]).toContain('kit uninstall');
+    // removal path would start with manifest reading and stderr errors
+    expect(ctx.err.length).toBe(0);
+  });
+
   it('dispatches the doctor command', async () => {
     const { dispatch } = createDispatcher();
     const ctx = makeCtx(['doctor']);

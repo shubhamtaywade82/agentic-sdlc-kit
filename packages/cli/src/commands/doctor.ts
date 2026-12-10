@@ -29,6 +29,20 @@ export const doctorCommand: Command = {
   name: 'doctor',
   summary: 'Check the kit toolchain and configuration health.',
   async run(ctx: CommandContext): Promise<CommandResult> {
+    if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
+      ctx.stdout(
+        [
+          'kit doctor — Check the kit toolchain and configuration health.',
+          '',
+          'USAGE:',
+          '  kit doctor',
+          '',
+          'Takes no flags. Verifies node/pnpm versions, the declared execution',
+          'profile, and host wiring; exits 1 with [FAIL] lines when unhealthy.',
+        ].join('\n'),
+      );
+      return { exitCode: 0 };
+    }
     const lines: string[] = [];
     let healthy = true;
 

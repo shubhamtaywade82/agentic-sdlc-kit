@@ -4,6 +4,18 @@ Tasks derived from this repository's own `fix` commits by `scripts/derive-fix-co
 is `suite.yml`. `repo` is a symlink to the repository root, because a task's repository must live
 inside its suite directory. `tasks/` and `derivation.json` are written by the derivation.
 
+## The `repo` symlink and follow-symlink tooling
+
+`repo` is committed as a self-referential symlink (`benchmarks/fix-corpus/repo` → `../..`, git mode
+`120000`). The bench harness resolves it per task (`packages/cli/src/application/bench/harness.ts`,
+`path.resolve(loaded.dir, task.repository)`) to create disposable worktrees — it is functional
+suite machinery, do not delete or move it.
+
+Tools that follow symlinks (ripgrep `--follow`, some glob walkers) hit a file-system loop through it.
+It is listed in the root `.gitignore` and `.rgignore`, so ripgrep and git ignore it by default and
+searches complete without traversing the loop; if your tool still reports "File system loop found",
+run it with symlink-following disabled (`rg` without `--follow`, `find -P`) or from outside the repo.
+
 ## Derivation
 
 - **Candidates:** non-merge commits whose subject starts with `fix` (case-insensitive), with a parent.

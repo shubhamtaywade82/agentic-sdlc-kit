@@ -33,6 +33,13 @@ pnpm-debug.log*
 .ai-kit/journal/
 .ai-kit/reports/
 
+# Follow-symlink tooling (rg, glob walkers): benchmarks/fix-corpus/repo is a
+# committed self-referential symlink — a task's repository must live inside
+# its suite directory, and the bench harness resolves it per task. Tools that
+# follow it fail with "File system loop found"; rg reads this file by default
+# and now skips the loop.
+benchmarks/fix-corpus/repo
+
 # Claude Code runtime links (kit install / PR4 mod-parity create these in
 # worktrees and projects at run time; they are machinery, not content)
 .claude/

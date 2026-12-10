@@ -30,7 +30,7 @@ features:
     title: Runtime-Independent Engine
     details: Core workflows and Zod domain contracts are decoupled from host runtimes; host adapters translate native events to standard lifecycle contracts.
   - icon: 📊
-    title: Full Lifecycle Coverage (16 Commands)
+    title: Full Lifecycle Coverage (39 Commands)
     details: Complete tooling from project inspection and requirements elicitation to DAG task planning, defect reproduction, and release auditing.
   - icon: 🧠
     title: Memory & Continuous Evolution (CLSE)

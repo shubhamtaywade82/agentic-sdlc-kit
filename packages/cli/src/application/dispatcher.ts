@@ -24,6 +24,7 @@ import { benchCommand } from '../commands/bench.js';
 import { routingCommand } from '../commands/routing.js';
 import { knowledgeCommand } from '../commands/knowledge.js';
 import { featureCommand } from '../commands/feature.js';
+import { reviewCommand } from '../commands/review.js';
 import { newCommand } from '../commands/new.js';
 import { fixCommand } from '../commands/fix.js';
 import { installCommand } from '../commands/install.js';
@@ -78,6 +79,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('routing')) registry.register(routingCommand);
   if (!registry.get('knowledge')) registry.register(knowledgeCommand);
   if (!registry.get('feature')) registry.register(featureCommand);
+  if (!registry.get('review')) registry.register(reviewCommand);
   if (!registry.get('new')) registry.register(newCommand);
   if (!registry.get('fix')) registry.register(fixCommand);
   if (!registry.get('install')) registry.register(installCommand);

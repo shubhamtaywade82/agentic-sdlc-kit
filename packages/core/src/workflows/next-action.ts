@@ -53,6 +53,8 @@ import {
   validateFeatureId,
   type FeatureRunState,
 } from './tdd-run-store.js';
+import { computeReviewNextAction } from './review/review-next-action.js';
+import { reviewRunPath } from './review/review-run-store.js';
 
 /** Output bound advertised to hosts; matches ProcessVerificationRunner's default. */
 const DEFAULT_MAX_OUTPUT_BYTES = 10 * 1024 * 1024;
@@ -60,6 +62,7 @@ const DEFAULT_MAX_OUTPUT_BYTES = 10 * 1024 * 1024;
 export interface NextActionOptions {
   readonly projectRoot: string;
   readonly featureId: string;
+  readonly mode?: 'feature' | 'review';
 }
 
 /** True when the journal records a passed final verification for the run. */
@@ -86,6 +89,9 @@ async function journalRecordsPassedFinalize(
 export async function computeNextAction(opts: NextActionOptions): Promise<Result<NextAction>> {
   const idCheck = validateFeatureId(opts.featureId);
   if (!idCheck.ok) return idCheck;
+  if (opts.mode === 'review') {
+    return computeReviewNextAction({ projectRoot: opts.projectRoot, runId: opts.featureId });
+  }
 
   // Distinguish "no run yet" (actionable: feature.start) from "run state
   // exists but will not load" (corruption: fail closed with the real error,
@@ -96,6 +102,15 @@ export async function computeNextAction(opts: NextActionOptions): Promise<Result
     stateExists = true;
   } catch {
     stateExists = false;
+  }
+  if (!stateExists && opts.mode === undefined) {
+    const hasReview = await fs.access(reviewRunPath(opts.projectRoot, opts.featureId)).then(
+      () => true,
+      () => false,
+    );
+    if (hasReview) {
+      return computeReviewNextAction({ projectRoot: opts.projectRoot, runId: opts.featureId });
+    }
   }
   if (!stateExists) {
     return {

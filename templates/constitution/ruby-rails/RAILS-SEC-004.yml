@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: RAILS-SEC-004
+title: "Disallow dynamic constantize or send from request input"
+statement: "Never pass params or external input to constantize, safe_constantize, send, or public_send."
+rationale: "User-controlled class resolution or method dispatch allows arbitrary code execution."
+scope:
+  stacks: [ruby-rails]
+  paths: ["app/**/*.rb"]
+  exclude: ["spec/**/*", "test/**/*"]
+status: active
+mode: blocking
+check:
+  kind: linter
+  tool: brakeman
+  ruleId: UnsafeReflection
+source: stack-default
+confidence: 1
+owner: security

@@ -26,6 +26,7 @@ import {
   type RuleAdapter,
 } from '@agentic-sdlc-kit/core';
 import { CHUNK_SIZE, chunks, resolveTool, runTool, tail } from './process.js';
+import { BRAKEMAN_SPEC, BUNDLER_AUDIT_SPEC, REEK_SPEC, type ExtraToolSpec } from './extra-tools.js';
 
 interface Finding {
   readonly file: string;
@@ -174,11 +175,23 @@ const GOLANGCI: ToolSpec = {
   },
 };
 
+function adaptExtra(spec: ExtraToolSpec): ToolSpec {
+  return {
+    binary: spec.binary,
+    argv: spec.argv,
+    ...(spec.wholeModule !== undefined ? { wholeModule: spec.wholeModule } : {}),
+    parse: (json, root) => spec.parse(json, root, relativeTo),
+  };
+}
+
 export const TOOLS: Readonly<Record<string, ToolSpec>> = {
   eslint: ESLINT,
   ruff: RUFF,
   rubocop: RUBOCOP,
   'golangci-lint': GOLANGCI,
+  brakeman: adaptExtra(BRAKEMAN_SPEC),
+  'bundler-audit': adaptExtra(BUNDLER_AUDIT_SPEC),
+  reek: adaptExtra(REEK_SPEC),
 };
 
 /**

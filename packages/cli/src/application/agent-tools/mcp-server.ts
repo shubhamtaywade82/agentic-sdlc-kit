@@ -25,6 +25,7 @@ import {
 import { VERSION } from '../version.js';
 import { callAgentTool, type AgentToolContext } from './dispatch.js';
 import { CODE_TOOL_DEFINITIONS } from './code-tool-definitions.js';
+import { REVIEW_TOOL_DEFINITIONS } from './review-tools.js';
 
 // The single list the server registers. The drift test in mcp-server.test.ts holds
 // it equal to AGENT_TOOL_NAMES, and the README to both.
@@ -92,6 +93,7 @@ export const TOOLS = [
     inputSchema: KitLearningRecordInputSchema,
   },
   ...CODE_TOOL_DEFINITIONS,
+  ...REVIEW_TOOL_DEFINITIONS,
 ] as const;
 
 function textResult(text: string, isError: boolean) {

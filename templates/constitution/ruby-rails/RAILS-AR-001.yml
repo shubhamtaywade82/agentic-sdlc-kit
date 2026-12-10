@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: RAILS-AR-001
+title: "Avoid silent validation and callback bypasses"
+statement: "Avoid update_all, delete_all, or update_column unless an audit/bypass note explains why validations and callbacks are intentionally skipped."
+rationale: "Bulk SQL writes skip Active Record validations, locking, and audit/state callbacks."
+scope:
+  stacks: [ruby-rails]
+  paths: ["app/**/*.rb"]
+  exclude: ["spec/**/*", "test/**/*"]
+status: active
+mode: advisory
+check:
+  kind: linter
+  tool: rubocop
+  ruleId: Rails/SkipsModelValidations
+source: stack-default
+confidence: 0.9
+owner: architecture

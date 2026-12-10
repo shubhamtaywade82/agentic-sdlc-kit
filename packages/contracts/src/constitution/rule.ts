@@ -32,7 +32,15 @@ export type RuleSource = z.infer<typeof RuleSourceSchema>;
 
 // Adapter registry for linter checks. Adding a tool is a contract change,
 // not a rule-file edit: rules must not name arbitrary executables.
-export const LINTER_TOOLS = ['eslint', 'rubocop', 'ruff', 'golangci-lint'] as const;
+export const LINTER_TOOLS = [
+  'eslint',
+  'rubocop',
+  'ruff',
+  'golangci-lint',
+  'brakeman',
+  'bundler-audit',
+  'reek',
+] as const;
 export const LinterToolSchema = z.enum(LINTER_TOOLS);
 export type LinterTool = z.infer<typeof LinterToolSchema>;
 

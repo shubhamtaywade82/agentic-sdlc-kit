@@ -1,0 +1,17 @@
+schemaVersion: 1
+id: RAILS-DB-001
+title: "Keep migrations zero-downtime safe and synced with schema"
+statement: "Combine table alterations where appropriate, use concurrent indexes for large tables, and commit updated schema dumps."
+rationale: "Unsafe DDL locks production tables and schema drift breaks fresh test/CI setups."
+scope:
+  stacks: [ruby-rails]
+  paths: ["db/migrate/**/*.rb"]
+status: active
+mode: advisory
+check:
+  kind: linter
+  tool: rubocop
+  ruleId: Rails/BulkChangeTable
+source: stack-default
+confidence: 0.9
+owner: database

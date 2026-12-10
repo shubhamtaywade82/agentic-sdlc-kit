@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: RAILS-SEC-005
+title: "Preserve CSRF forgery protection on session controllers"
+statement: "Do not disable CSRF checks with skip_forgery_protection on session-authenticated endpoints."
+rationale: "Disabling forgery protection exposes authenticated state-changing actions to CSRF."
+scope:
+  stacks: [ruby-rails]
+  paths: ["app/controllers/**/*.rb"]
+  exclude: ["spec/**/*", "test/**/*"]
+status: active
+mode: blocking
+check:
+  kind: linter
+  tool: brakeman
+  ruleId: ForgerySetting
+source: stack-default
+confidence: 1
+owner: security

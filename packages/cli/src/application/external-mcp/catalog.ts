@@ -4,6 +4,9 @@
 // entry is a starting point, not a grant: every tool is granted explicitly with its capability,
 // and the environment allowlist names only what the server needs to find its toolchain.
 
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ExternalMcpServerSchema, type ExternalMcpServer } from '@agentic-sdlc-kit/contracts';
 
 const RFE_READ_TOOLS = [
@@ -52,8 +55,24 @@ export const RFE_SERVER: ExternalMcpServer = ExternalMcpServerSchema.parse({
   ],
 });
 
+function loadExtraCatalogEntries(): Record<string, ExternalMcpServer> {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const local = path.join(dir, 'catalog-extras.json');
+  const file = existsSync(local)
+    ? local
+    : path.resolve(dir, '../../../src/application/external-mcp/catalog-extras.json');
+  const raw = JSON.parse(readFileSync(file, 'utf8')) as unknown[];
+  const out: Record<string, ExternalMcpServer> = {};
+  for (const item of raw) {
+    const parsed = ExternalMcpServerSchema.parse(item);
+    out[parsed.id] = parsed;
+  }
+  return out;
+}
+
 export const CATALOG: Readonly<Record<string, ExternalMcpServer>> = {
   'rails-flow-explorer': RFE_SERVER,
+  ...loadExtraCatalogEntries(),
 };
 
 export function catalogIds(): string[] {

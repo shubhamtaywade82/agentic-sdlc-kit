@@ -45,6 +45,16 @@ export const NextRequiredActionSchema = z.enum([
   'feature.verify',
   /** The run passed final verification; nothing further is required. */
   'run.completed',
+  /** No review run state exists yet — start one. */
+  'review.start',
+  /** Run deterministic scanners and collect code-intelligence review context. */
+  'review.collect',
+  /** Record two-axis assessments and adjudicated findings. */
+  'review.analyze',
+  /** Fix or waive open blocking findings. */
+  'review.resolve',
+  /** Verify freshness and close the review run. */
+  'review.verify',
 ]);
 export type NextRequiredAction = z.infer<typeof NextRequiredActionSchema>;
 

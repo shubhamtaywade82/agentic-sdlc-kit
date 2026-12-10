@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "scanners": [
+    {
+      "id": "rubocop",
+      "argv": ["bundle", "exec", "rubocop", "--force-exclusion", "--format", "json"],
+      "passFiles": true,
+      "requiresAny": [".rubocop.yml"],
+      "extensions": [".rb", ".rake", ".gemspec"],
+      "stacks": ["ruby-rails", "ruby"]
+    },
+    {
+      "id": "brakeman",
+      "argv": ["bundle", "exec", "brakeman", "--no-pager", "--quiet", "--format", "json"],
+      "passFiles": false,
+      "requiresAny": ["config/routes.rb"],
+      "extensions": [".rb", ".erb"],
+      "stacks": ["ruby-rails"]
+    },
+    {
+      "id": "bundler-audit",
+      "argv": ["bundle", "exec", "bundler-audit", "check", "--format", "json"],
+      "passFiles": false,
+      "requiresAny": ["Gemfile.lock"],
+      "files": ["Gemfile", "Gemfile.lock"],
+      "stacks": ["ruby-rails", "ruby"]
+    },
+    {
+      "id": "reek",
+      "argv": ["bundle", "exec", "reek", "--format", "json"],
+      "passFiles": true,
+      "optional": true,
+      "extensions": [".rb"],
+      "stacks": ["ruby-rails", "ruby"]
+    },
+    {
+      "id": "eslint",
+      "argv": ["npx", "eslint", "-f", "json"],
+      "passFiles": true,
+      "requiresAny": ["eslint.config.js", "eslint.config.mjs", ".eslintrc.json"],
+      "extensions": [".ts", ".tsx", ".js", ".jsx"],
+      "stacks": ["node-typescript", "react-typescript"]
+    }
+  ],
+  "structuralRules": {
+    "lockPairs": [
+      { "manifest": "Gemfile", "lockfile": "Gemfile.lock", "hint": "Run `bundle install` and commit Gemfile.lock." },
+      { "manifest": "package.json", "lockfile": "pnpm-lock.yaml", "hint": "Update pnpm-lock.yaml alongside package.json." }
+    ],
+    "migrationPattern": "^db/migrate/[^/]+\\.rb$",
+    "schemaFiles": ["db/schema.rb", "db/structure.sql"],
+    "sourcePattern": "^(app|lib|src)/",
+    "testPattern": "(^|/)(spec|test|tests)/|_(spec|test)\\.(rb|ts|tsx|js)$|\\.(test|spec)\\.(ts|tsx|js)$"
+  },
+  "contractPointers": [
+    { "pattern": "^db/migrate/|^db/(schema\\.rb|structure\\.sql)$", "skill": "rails-database-engineering" },
+    { "pattern": "^app/models/", "skill": "rails-active-record" },
+    { "pattern": "^app/controllers/", "skill": "rails-action-controller" },
+    { "pattern": "^app/views/", "skill": "rails-action-view" },
+    { "pattern": "^app/jobs/", "skill": "rails-active-job" },
+    { "pattern": "^app/mailers/", "skill": "rails-action-mailer" },
+    { "pattern": "^app/channels/", "skill": "rails-action-cable" },
+    { "pattern": "^config/routes\\.rb$", "skill": "rails-routing" },
+    { "pattern": "^config/(initializers/|environments/|application\\.rb$)", "skill": "rails-initialization-configuration-engineering" },
+    { "pattern": "^(spec|test)/", "skill": "rails-test-engineering" },
+    { "pattern": "^(Gemfile|Gemfile\\.lock)$", "skill": "ruby-runtime-compatibility" }
+  ]
+}

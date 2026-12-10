@@ -1,0 +1,104 @@
+{
+  "featureId": "REV-001",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add review findings, report, run state, workflow mode, next-action, journal event, profile review section, and kit_review_* tool contracts to packages/contracts",
+      "acceptanceCriteria": [
+        "ACC-001: ReviewFindingSchema enforces waiver reason and safe repo-relative paths",
+        "ACC-002: ProjectProfileSchema accepts optional review section with required:false default"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/contracts", "test"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/contracts/src/review/findings.ts",
+        "packages/contracts/src/review/findings.test.ts",
+        "packages/contracts/src/review/index.ts",
+        "packages/contracts/src/workflow/workflow.ts",
+        "packages/contracts/src/workflow/next-action.ts",
+        "packages/contracts/src/observer/journal.ts",
+        "packages/contracts/src/project/project-profile.ts",
+        "packages/contracts/src/agent-tools/review.ts",
+        "packages/contracts/src/agent-tools/index.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Add strict review: YAML section parser and serializer to packages/core/src/project-profile",
+      "acceptanceCriteria": [
+        "ACC-002: ProjectProfile YAML parser and serializer round-trip review settings without silent drops"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/core", "exec", "vitest", "run", "src/project-profile/review-section.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/project-profile/review-section.ts",
+        "packages/core/src/project-profile/review-section.test.ts",
+        "packages/core/src/project-profile/serializer.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Implement persisted review run store, Markdown report generator, and evidence-gated review-workflow state machine in packages/core",
+      "acceptanceCriteria": [
+        "ACC-003: review-workflow blocks verify on open P0/P1 or revision mismatch and journals hash-chained events"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/core", "exec", "vitest", "run", "src/workflows/review/review-workflow.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/core/src/workflows/review/review-run-store.ts",
+        "packages/core/src/workflows/review/review-report.ts",
+        "packages/core/src/workflows/review/review-workflow.ts",
+        "packages/core/src/workflows/review/review-workflow.test.ts",
+        "packages/core/src/workflows/review/index.ts",
+        "packages/core/src/workflows/index.ts"
+      ],
+      "estimatedScope": "l",
+      "risk": "medium"
+    },
+    {
+      "id": "TASK-004",
+      "description": "Implement computeReviewNextAction and opt-in review.required gate in finalizeFeatureRun",
+      "acceptanceCriteria": [
+        "ACC-004: computeReviewNextAction emits bounded NextAction payloads for every review stage",
+        "ACC-005: finalizeFeatureRun fails when review.required is true and no passed review.finalized journal event exists"
+      ],
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/core", "exec", "vitest", "run", "src/workflows/review/review-next-action.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-003"],
+      "likelyFiles": [
+        "packages/core/src/workflows/review/review-next-action.ts",
+        "packages/core/src/workflows/review/review-next-action.test.ts",
+        "packages/core/src/workflows/review/index.ts",
+        "packages/core/src/workflows/next-action.ts",
+        "packages/core/src/workflows/feature-workflow.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Profile parser uses updated ProjectProfile contract" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Review workflow loads profile review settings" },
+    { "from": "TASK-003", "to": "TASK-004", "reason": "Next action and finalize gate depend on review workflow state" }
+  ],
+  "verticalSlices": [
+    ["TASK-001"],
+    ["TASK-002", "TASK-003", "TASK-004"]
+  ]
+}

@@ -16,6 +16,7 @@
 
 import { z } from 'zod';
 import { CodeIntelligenceConfigSchema } from '../code-intelligence/provider.js';
+import { ReviewSettingsSectionSchema } from '../review/findings.js';
 import { StrengthSettingsSchema } from '../verification/strength.js';
 
 /**
@@ -121,6 +122,8 @@ export const ProjectProfileSchema = z
     reuseDecisions: z.object({ required: z.boolean() }).strict().optional(),
     // Optional Code Intelligence MCP integration (off/absent by default).
     codeIntelligence: CodeIntelligenceConfigSchema.optional(),
+    // Optional first-class code review policy (opt-in required: false by default).
+    review: ReviewSettingsSectionSchema.optional(),
   })
   .strict();
 

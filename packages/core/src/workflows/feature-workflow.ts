@@ -48,6 +48,7 @@ import {
   type TaskRunState,
 } from './tdd-run-store.js';
 import { appendJournalEvent, type JournalAppendInput } from './journal.js';
+import { journalRecordsPassedReview } from './review/review-next-action.js';
 
 export interface FeatureWorkflowOptions {
   readonly featureId: string;
@@ -671,6 +672,18 @@ export async function finalizeFeatureRun(
             `mutation-score threshold (${strengthSettings.threshold}%) — ` +
             `run \`kit feature ${opts.featureId} strength <task-id>\` and strengthen ` +
             `the suite, or lower the threshold in .ai-kit/project.yml (ADR-0022).`,
+        ),
+      };
+    }
+  }
+
+  if (profile.review?.required === true) {
+    const reviewed = await journalRecordsPassedReview(opts.projectRoot, opts.featureId);
+    if (!reviewed) {
+      return {
+        ok: false,
+        error: Errors.verificationFailed(
+          `Review gate refused completion for ${opts.featureId}: run \`kit review ${opts.featureId} start\` through \`verify\` (profile sets review.required: true).`,
         ),
       };
     }

@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: RAILS-SEC-003
+title: "Disallow SQL string interpolation from external input"
+statement: "Use parameterized bindings in where, order, find_by_sql, joins, and connection.execute."
+rationale: "Interpolating request values into SQL fragments enables SQL injection."
+scope:
+  stacks: [ruby-rails]
+  paths: ["app/**/*.rb", "lib/**/*.rb"]
+  exclude: ["spec/**/*", "test/**/*"]
+status: active
+mode: blocking
+check:
+  kind: linter
+  tool: brakeman
+  ruleId: SQL
+source: stack-default
+confidence: 1
+owner: security

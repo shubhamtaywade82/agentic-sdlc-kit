@@ -284,4 +284,46 @@ describe('secret-guard register', () => {
       expect((result.value as { deny?: string }).deny).toMatch(/locally reachable commit history contain/);
     });
   });
+
+  describe('ignorePaths: write-side allow is explicit and logged (SEC-04)', () => {
+    it('forwards a Write to an ignored path but logs that it was NOT scanned', async () => {
+      const runtime = new MockRuntime();
+      runtime.load(register);
+      runtime.setState(
+        { plugin: 'secret-guard', key: 'policy' },
+        { ...DEFAULT_REDACTION_POLICY, ignorePaths: ['fixtures/x.sample'] },
+      );
+      const result = await runtime.fire('tool.call', {
+        tool: 'Write',
+        file_path: 'fixtures/x.sample',
+        content: `AWS_KEY=${AWS_KEY_SAMPLE}\n`,
+      });
+      expect(result.forwarded).toBe(true);
+      expect(result.answered).toBe(false);
+      expect(
+        runtime
+          .getLogs()
+          .some((l) =>
+            l.includes('fixtures/x.sample') && l.includes('ignorePaths') && l.includes('not scanned'),
+          ),
+      ).toBe(true);
+    });
+
+    it('still denies a git commit whose staged diff touches an ignored path (git is never exempt)', async () => {
+      const runtime = new MockRuntime();
+      runtime.load(register);
+      runtime.setState(
+        { plugin: 'secret-guard', key: 'policy' },
+        { ...DEFAULT_REDACTION_POLICY, ignorePaths: ['fixtures/x.sample'] },
+      );
+      // The staged diff text itself carries a secret; ignorePaths exempts the
+      // write gate only — the commit gate refuses any unscanned/finding input.
+      runtime.queueProcessResults({ stdout: `+AWS_KEY=${AWS_KEY_SAMPLE}\n`, exitCode: 0 });
+      const result = await runtime.fire('tool.call', {
+        tool: 'Bash',
+        command: 'git commit -m "sample"',
+      });
+      expect((result.value as { deny?: string }).deny).toMatch(/staged changes contain/);
+    });
+  });
 });

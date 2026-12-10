@@ -67,14 +67,59 @@ describe('improvement-discovery.yml', () => {
   });
 });
 
-describe('CI-006 standalone ci-agent workflow migration', () => {
+describe('CI-006 ci-agent execution path (SEC-01: vendored, repo-provenanced)', () => {
   for (const wf of ['ai-review.yml', 'ai-autofix.yml', 'ollama-cloud.yml']) {
     const yaml = read(`.github/workflows/${wf}`);
-    test(`${wf} invokes standalone shubhamtaywade82/ci-agent/action pinned by SHA`, () => {
-      assert.match(yaml, /uses:\s*shubhamtaywade82\/ci-agent\/action@[0-9a-f]{40}/);
+    test(`${wf} invokes the vendored .github/actions/ci-agent, never the external repo`, () => {
+      assert.match(yaml, /uses:\s*\.\/\.github\/actions\/ci-agent/);
+      assert.doesNotMatch(yaml, /uses:\s*shubhamtaywade82\/ci-agent\/action@/);
       assert.doesNotMatch(yaml, /working-directory:\s*tools\/ci-agent/);
     });
   }
+
+  test('the vendored ci-agent tree matches its MANIFEST.json hashes byte-for-byte', async () => {
+    // SEC-01: the action is now in-repo, so its provenance is this repo's
+    // own history — and this hash check is the tamper-evidence. The
+    // manifest records the verbatim copy of the upstream pinned SHA.
+    const manifest = JSON.parse(read('.github/actions/ci-agent/MANIFEST.json')) as {
+      source: string;
+      pinnedSha: string;
+      files: Record<string, string>;
+    };
+    assert.equal(manifest.source, 'shubhamtaywade82/ci-agent');
+    assert.match(manifest.pinnedSha, /^[0-9a-f]{40}$/);
+    const { createHash } = await import('node:crypto');
+    const actionRoot = path.join(ROOT, '.github/actions/ci-agent');
+    const actual = new Set<string>();
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else actual.add(path.relative(actionRoot, full).split(path.sep).join('/'));
+      }
+    };
+    walk(actionRoot);
+    const declared = new Set([...Object.keys(manifest.files), 'MANIFEST.json']);
+    assert.deepEqual(
+      [...actual].sort(),
+      [...declared].sort(),
+      'vendored tree and MANIFEST.json disagree on the file list',
+    );
+    for (const [rel, expected] of Object.entries(manifest.files)) {
+      const digest = createHash('sha256')
+        .update(readFileSync(path.join(actionRoot, rel)))
+        .digest('hex');
+      assert.equal(digest, expected, `vendored file drifted from manifest: ${rel}`);
+    }
+  });
+
+  test('vendored action.yml keeps the documented inputs the workflows pass', () => {
+    const actionYml = read('.github/actions/ci-agent/action.yml');
+    for (const input of ['mode', 'config', 'github-token', 'ollama-api-key']) {
+      assert.match(actionYml, new RegExp(`^\\s+${input.replace(/-/g, '\\-')}:`, 'm'), `missing input: ${input}`);
+    }
+    assert.match(actionYml, /main:\s*dist\/index\.js/);
+  });
 });
 
 describe('model fallback', () => {

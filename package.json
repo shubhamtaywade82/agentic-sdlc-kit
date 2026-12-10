@@ -22,7 +22,6 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r --workspace-concurrency=4 --filter \"./packages/*\" --filter \"./plugins/*\" --filter \"./mods/*\" test",
-    "test:contract": "pnpm -r --workspace-concurrency=4 --filter \"./packages/*\" test:contract",
     "test:tooling": "node --import tsx --test scripts/release-preflight.test.ts scripts/workflow-permissions.test.ts scripts/sdk-boundary.test.ts scripts/validate-ecosystem-registry.test.ts scripts/tech-neutrality.test.ts",
     "check:architecture": "tsx scripts/check-architecture.ts",
     "check:tech-neutrality": "tsx scripts/check-tech-neutrality.ts",

@@ -76,6 +76,21 @@ export const RELEASE_CHANNELS = [
 export type ReleaseChannel = (typeof RELEASE_CHANNELS)[number];
 
 /**
+ * One per-edit quick-check rule (PORT-3, from the cursor-kit synthesis):
+ * files matching `pattern` (a glob over the repo-relative path) are
+ * checked by `command` after `{file}` is substituted with the matched
+ * path. Advisory by design — quick checks surface errors early at edit
+ * time and never gate anything (the phase gates own enforcement).
+ */
+export const QuickCheckRuleSchema = z
+  .object({
+    pattern: z.string().min(1),
+    command: CommandSchema,
+  })
+  .strict();
+export type QuickCheckRule = z.infer<typeof QuickCheckRuleSchema>;
+
+/**
  * Verification settings overlay (ADR-0022). Optional, absent by
  * default: a profile without a `verification` section keeps the exact
  * pre-ADR-0022 behavior — strength evidence is opt-in.
@@ -83,6 +98,7 @@ export type ReleaseChannel = (typeof RELEASE_CHANNELS)[number];
 export const VerificationSettingsSectionSchema = z
   .object({
     strength: StrengthSettingsSchema.optional(),
+    quickChecks: z.array(QuickCheckRuleSchema).optional(),
   })
   .strict();
 export type VerificationSettingsSection = z.infer<typeof VerificationSettingsSectionSchema>;

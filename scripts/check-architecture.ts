@@ -302,11 +302,16 @@ async function checkPackage(pkg: Pkg): Promise<Violation[]> {
 
 /**
  * The boundary is walked from the repo root, so a module file anywhere is scanned and a new
- * top-level directory cannot escape the gate. Build outputs (node_modules, dist) and the git
- * directory are skipped by name; neither is source. No per-directory list is maintained, so
- * there is no list to drift out of the tree it claims to cover.
+ * top-level directory cannot escape the gate. Build outputs (node_modules, dist), the git
+ * directory, and .github are skipped by name; none of them is first-party source. No
+ * per-directory list is maintained, so there is no list to drift out of the tree it claims
+ * to cover. .github is skipped because its only module files are the vendored ci-agent
+ * action (SEC-01): a verbatim copy of upstream code pinned to a SHA and guarded byte-for-byte
+ * by .github/actions/ci-agent/MANIFEST.json, whose file list is closed — anything added
+ * there fails the manifest check in scripts/workflow-permissions.test.ts. That hash gate,
+ * not the import-boundary scan, is the integrity authority for vendored code.
  */
-const SDK_ROOT_SKIP = new Set(['node_modules', 'dist', '.git']);
+const SDK_ROOT_SKIP = new Set(['node_modules', 'dist', '.git', '.github']);
 
 async function checkSdkBoundary(): Promise<Violation[]> {
   const violations: Violation[] = [];

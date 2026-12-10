@@ -1,5 +1,5 @@
 /**
- * @agentic-mods/evidence-gate — Observes build/test/lint/typecheck commands, records exit codes with git fingerprints, invalidates evidence on relevant file changes, and blocks completion claims while required checks are MISSING or STALE.
+ * @agentic-mods/evidence-gate — [NOT YET ENFORCED — scaffold] Observes build/test/lint/typecheck commands, records exit codes with git fingerprints, invalidates evidence on relevant file changes, and blocks completion claims while required checks are MISSING or STALE.
  */
 // Scaffold stand-in for the mod-sdk `defineMod` helper (see docs/mods/MOD_DEVELOPMENT.md).
 // TODO(marketplace-m2): replace with `import { defineMod } from "@agentic-sdlc-kit/mod-sdk"`

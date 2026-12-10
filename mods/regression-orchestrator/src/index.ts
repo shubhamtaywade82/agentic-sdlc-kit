@@ -1,5 +1,5 @@
 /**
- * @agentic-mods/regression-orchestrator — Risk-based regression scope selection (targeted / component / cross-component / full) with a configurable, explainable risk score.
+ * @agentic-mods/regression-orchestrator — [NOT YET ENFORCED — scaffold] Risk-based regression scope selection (targeted / component / cross-component / full) with a configurable, explainable risk score.
  */
 // Scaffold stand-in for the mod-sdk `defineMod` helper (see docs/mods/MOD_DEVELOPMENT.md).
 // TODO(marketplace-m2): replace with `import { defineMod } from "@agentic-sdlc-kit/mod-sdk"`

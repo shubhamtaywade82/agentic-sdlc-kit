@@ -279,11 +279,12 @@ surface so that later milestones do not have to refactor the core.
 
 These invariants are enforced by:
 
-- ESLint `no-restricted-imports` rule (added in M1-09).
 - A `scripts/check-architecture.ts` script (M1-11) that fails CI if any
-  invariant is violated.
-- Tests in `packages/testing` that import every public symbol and fail if
-  the dependency graph has cycles.
+  invariant is violated. It runs in the verify job on every PR
+  (`.github/workflows/ci.yml`) and at publish time.
+- Unit tests exercising the public surface of each package; the
+  `check-architecture.ts` import scan makes a cyclic dependency a
+  CI failure rather than a test-only concern.
 
 ## 7. Agent execution modes (M36, ADR-0019)
 

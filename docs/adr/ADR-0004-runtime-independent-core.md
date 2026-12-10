@@ -42,8 +42,9 @@ consumes `RuntimeEvent` values; the adapter produces them.
 ## Consequences
 
 - `core` MUST NOT import `@anthropic-ai/*`, Claude Code SDK symbols, or the
-  `claude-code-adapter` package. Enforced by `scripts/check-architecture.ts`
-  and ESLint `no-restricted-imports`.
+  `claude-code-adapter` package. Enforced by `scripts/check-architecture.ts`,
+  which runs in CI on every PR (see `ARCHITECTURE.md` §6 for the full list
+  of enforced invariants).
 - The M1 `claude-code-adapter` is a **boundary declaration**, not a working
   integration. It compiles, exports `RuntimeEvent` and translator
   interfaces, and is exercised by unit tests. The host SDK is not imported

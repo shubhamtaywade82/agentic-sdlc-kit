@@ -65,19 +65,24 @@ export interface NextActionOptions {
   readonly mode?: 'feature' | 'review';
 }
 
-/** True when the journal records a passed final verification for the run. */
+/**
+ * True when the journal's LAST finalize event records a passed final verification.
+ * A stale earlier `passed` must not complete a run whose latest finalize failed or
+ * whose plan later grew tasks (WF-06): only the most recent verdict counts.
+ */
 async function journalRecordsPassedFinalize(
   projectRoot: string,
   featureId: string,
 ): Promise<boolean> {
   const journalRes = await readJournal(projectRoot, featureId);
   if (!journalRes.ok) return false;
+  let lastFinalizePassed: boolean | undefined;
   for (const event of journalRes.value) {
-    if (event.kind === 'workflow.finalized' && event.payload['status'] === 'passed') {
-      return true;
+    if (event.kind === 'workflow.finalized') {
+      lastFinalizePassed = event.payload['status'] === 'passed';
     }
   }
-  return false;
+  return lastFinalizePassed === true;
 }
 
 /**

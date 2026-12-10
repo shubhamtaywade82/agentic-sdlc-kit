@@ -12,7 +12,7 @@ import { scaffoldSpecification } from '../specification/scaffolder.js';
 import { computeNextAction, listFeatureRunStates } from './next-action.js';
 import { runTddPhase, startFeatureRun } from './feature-workflow.js';
 import { featureRunPath } from './tdd-run-store.js';
-import { readJournal, verifyJournal } from './journal.js';
+import { readJournal, verifyJournal, appendJournalEvent } from './journal.js';
 import { recordNextOffer } from './decision-trace.js';
 
 interface TestProject {
@@ -179,6 +179,54 @@ describe('computeNextAction', () => {
     if (!res.ok) return;
     expect(res.value.requiredAction).toBe('feature.verify');
     expect(res.value.nextInvocation).toBe('kit feature FEATURE-001 verify');
+  });
+
+  it('reports run.completed when the last journaled finalize passed (WF-06)', async () => {
+    const project = await setupProject();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: project.root });
+    await completeTask(project, 'TASK-001');
+    await appendJournalEvent(project.root, {
+      featureId: 'FEATURE-001',
+      kind: 'workflow.finalized',
+      actor: { kind: 'human' },
+      payload: { status: 'passed', checkCount: 1, dryRun: false },
+    });
+    const res = await computeNextAction({
+      projectRoot: project.root,
+      featureId: 'FEATURE-001',
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.status).toBe('completed');
+    expect(res.value.requiredAction).toBe('run.completed');
+  });
+
+  it('a stale passed finalize does not complete a run whose last finalize failed (WF-06)', async () => {
+    const project = await setupProject();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: project.root });
+    await completeTask(project, 'TASK-001');
+    // An earlier run passed...
+    await appendJournalEvent(project.root, {
+      featureId: 'FEATURE-001',
+      kind: 'workflow.finalized',
+      actor: { kind: 'human' },
+      payload: { status: 'passed', checkCount: 1, dryRun: false },
+    });
+    // ...but the most recent finalize failed.
+    await appendJournalEvent(project.root, {
+      featureId: 'FEATURE-001',
+      kind: 'workflow.finalized',
+      actor: { kind: 'human' },
+      payload: { status: 'failed', checkCount: 1, dryRun: false },
+    });
+    const res = await computeNextAction({
+      projectRoot: project.root,
+      featureId: 'FEATURE-001',
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.status).not.toBe('completed');
+    expect(res.value.requiredAction).toBe('feature.verify');
   });
 
   it('fails closed (not feature.start) when the state file is corrupt', async () => {

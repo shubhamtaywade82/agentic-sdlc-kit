@@ -703,15 +703,21 @@ export async function finalizeFeatureRun(
 
   const tddEvidence = executionOrder.map((id) => stateRes.value.tasks[id]) as TaskRunState[];
 
+  const isDryRun = opts.dryRun ?? false;
   const finalStatus = verifyRes.value.status === 'passed' ? 'passed' : 'failed';
   await journal(opts.projectRoot, {
     featureId: opts.featureId,
     kind: 'workflow.finalized',
     actor: opts.actor ?? { kind: 'human' },
     payload: {
-      status: finalStatus,
+      // A dry run journals its own status ('dry-run'): every check is
+      // skipped by design, so the rollup is 'blocked' and calling it
+      // 'failed' pollutes the executed record with a failure that never
+      // ran (WF-07). `reportStatus` keeps the honest rollup.
+      status: isDryRun ? 'dry-run' : finalStatus,
+      reportStatus: verifyRes.value.status,
       checkCount: verifyRes.value.checks.length,
-      dryRun: opts.dryRun ?? false,
+      dryRun: isDryRun,
     },
   });
 

@@ -89,6 +89,7 @@ describe('CI-006 ci-agent execution path (SEC-01: vendored, repo-provenanced)', 
     assert.equal(manifest.source, 'shubhamtaywade82/ci-agent');
     assert.match(manifest.pinnedSha, /^[0-9a-f]{40}$/);
     const { createHash } = await import('node:crypto');
+    const { execFileSync } = await import('node:child_process');
     const actionRoot = path.join(ROOT, '.github/actions/ci-agent');
     const actual = new Set<string>();
     const walk = (dir: string): void => {
@@ -105,6 +106,23 @@ describe('CI-006 ci-agent execution path (SEC-01: vendored, repo-provenanced)', 
       [...declared].sort(),
       'vendored tree and MANIFEST.json disagree on the file list',
     );
+    // Every declared file must also be GIT-TRACKED. The manifest check
+    // above reads the working tree, which locally contains files that
+    // .gitignore may have silently excluded from commits (this bit the
+    // vendored dist once: present locally, absent from CI checkouts).
+    const tracked = new Set(
+      execFileSync('git', ['ls-files', '.github/actions/ci-agent'], { cwd: ROOT })
+        .toString()
+        .split('\n')
+        .filter((p) => p.length > 0)
+        .map((p) => path.relative('.github/actions/ci-agent', p).split(path.sep).join('/')),
+    );
+    for (const rel of declared) {
+      assert.ok(
+        tracked.has(rel),
+        `vendored file is not git-tracked (ignored by .gitignore?): ${rel}`,
+      );
+    }
     for (const [rel, expected] of Object.entries(manifest.files)) {
       const digest = createHash('sha256')
         .update(readFileSync(path.join(actionRoot, rel)))

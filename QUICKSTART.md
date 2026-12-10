@@ -27,6 +27,10 @@ Or run on-demand without installing:
 npx @agentic-sdlc-kit/cli doctor
 ```
 
+> **Name check:** this kit is the **scoped** npm package `@agentic-sdlc-kit/cli`. The unscoped
+> package `agentic-sdlc-kit` on npm is a different project by another author — always install
+> with the scoped name.
+
 ### Option B: Building from Source (For Contributors)
 
 If you are developing or testing the kit directly from source:
@@ -55,6 +59,20 @@ node packages/cli/dist/index.js doctor
 ## 2. Onboarding an Existing Repository
 
 When introducing Agentic SDLC Kit to an existing project:
+
+### Fast Path: One Command
+
+`kit start` runs the whole sequence below in one command: it writes the `.ai-kit/project.yml`
+profile (detected stack and verification commands), then installs the standing procedure into
+the host you name. A host is never guessed, because installing writes into that tool's
+configuration:
+
+```bash
+kit start --host claude-code   # codex | cursor | agy | gemini | opencode | aider | all
+```
+
+Without `--host`, only the profile is written, and the hosts you can choose are listed. Prefer
+explicit control over each stage? Follow the manual steps below.
 
 ### Step 1: Inspect the Project (Read-Only)
 
@@ -90,6 +108,7 @@ kit host install claude-code  # Injects ~/.claude/commands/ and standing skills
 kit host install gemini       # Injects GEMINI.md managed block
 kit host install agy          # Injects Antigravity skill
 kit host install codex        # Injects .codex/AGENTS.md
+kit host install opencode     # Injects AGENTS.md managed block
 kit host install aider        # Injects CONVENTIONS.md
 kit host install all          # Injects for all detected hosts
 ```

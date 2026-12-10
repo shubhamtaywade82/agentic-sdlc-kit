@@ -36,6 +36,7 @@ import { checkReuseDecisions } from '../specification/validator.js';
 import { loadPlan } from '../planning/parser.js';
 import { TddSession, type TddStepRecord, type TddStepVerification } from '../tdd/cycle.js';
 import { runStrengthCheck, type StrengthExecutor } from '../tdd/strength.js';
+import { enforceFeatureContracts } from '../acceptance-contracts/gate.js';
 import { DEFAULT_REDACTION_POLICY, redactSecrets } from '../secret-guard/redactor.js';
 import { ProcessVerificationRunner, type ProcessResult } from '../verification/process-runner.js';
 import { parseProfileFromYaml } from '../project-profile/serializer.js';
@@ -659,6 +660,15 @@ export async function finalizeFeatureRun(
     return !task || task.phase !== 'completed' || !hasCompleteChain(task.records);
   });
   if (incomplete.length > 0) return tddEvidenceMissing(opts.featureId, incomplete);
+
+  // WF-04 (S1): when a protected acceptance contract file exists for
+  // this feature (docs/acceptance-contracts/<featureId>.json), completion
+  // requires that previously accepted tests and declared compatibility
+  // facts remain intact against their immutable base commits — a later
+  // ticket can no longer silently weaken earlier tests while the suite
+  // stays green. No contract file is the opt-in off-switch.
+  const contracts = await enforceFeatureContracts(opts.projectRoot, opts.featureId);
+  if (!contracts.ok) return contracts;
 
   // Strength gate (ADR-0022): when the profile enables strength with
   // gateMode enforce, a completed task without strength evidence — or

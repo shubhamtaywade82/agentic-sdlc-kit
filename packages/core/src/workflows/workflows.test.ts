@@ -48,7 +48,11 @@ describe('scaffoldGreenfieldApp (M8)', () => {
         path.join(tmp, 'docs', 'plans', 'FEATURE-001', 'plan.json'),
         JSON.stringify({
           featureId: 'FEATURE-001',
-          tasks: [{ id: 'TASK-001', description: 'd', acceptanceCriteria: ['ACC-001'], verification: { command: ['node', '-e', 'process.exit(0)'], expectedStatus: 'passed' }, dependencies: [], likelyFiles: ['a.ts'], estimatedScope: 's', risk: 'low' }],
+          // WF-02: the verification command must be real and file-targeted —
+          // an inline-eval no-op (the old fixture) is now refused at plan
+          // validation, before this test's subject (corrupt-state refusal)
+          // is reached. Point it at the task's own likelyFiles.
+          tasks: [{ id: 'TASK-001', description: 'd', acceptanceCriteria: ['ACC-001'], verification: { command: ['node', '--test', 'a.test.ts'], expectedStatus: 'passed' }, dependencies: [], likelyFiles: ['a.ts', 'a.test.ts'], estimatedScope: 's', risk: 'low' }],
           edges: [],
           verticalSlices: [['TASK-001']],
         }),

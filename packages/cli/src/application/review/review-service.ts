@@ -30,10 +30,14 @@ import { createCodeIntelligenceProvider } from '../code-intelligence/index.js';
 import { runReviewScanners, type ReviewCommandExecutor } from './scanner-runner.js';
 import type { ContractPointer } from './structural-checks.js';
 
+export type ReviewTargetKind = 'branch' | 'uncommitted' | 'staged' | 'commit';
+
 export interface StartReviewServiceInput {
   readonly projectRoot: string;
   readonly runId: string;
+  readonly target?: ReviewTargetKind;
   readonly baseRef?: string;
+  readonly headRef?: string;
   readonly files?: readonly string[];
   readonly specPath?: string;
   readonly actor?: JournalActor;
@@ -57,15 +61,51 @@ async function gitCmd(root: string, args: readonly string[]): Promise<Result<str
   return { ok: true, value: res.stdout.trim() };
 }
 
+const RUNTIME_PREFIXES = ['.ai-kit/state/', '.ai-kit/journal/', '.ai-kit/reports/', '.ai-kit/worktrees/'];
+
+function isReviewablePath(filePath: string): boolean {
+  return !RUNTIME_PREFIXES.some((prefix) => filePath.startsWith(prefix));
+}
+
+async function gitCmdLines(root: string, args: readonly string[]): Promise<string[]> {
+  const res = await gitCmd(root, args);
+  return res.ok ? res.value.split('\n').map((s) => s.trim()).filter((s) => Boolean(s) && isReviewablePath(s)) : [];
+}
+
 async function resolveDiffFiles(root: string, baseRef: string): Promise<string[]> {
   const [committed, tracked, untracked] = await Promise.all([
-    gitCmd(root, ['diff', '--name-only', `${baseRef}...HEAD`]),
-    gitCmd(root, ['diff', '--name-only', 'HEAD']),
-    gitCmd(root, ['ls-files', '--others', '--exclude-standard']),
+    gitCmdLines(root, ['diff', '--name-only', `${baseRef}...HEAD`]),
+    gitCmdLines(root, ['diff', '--name-only', 'HEAD']),
+    gitCmdLines(root, ['ls-files', '--others', '--exclude-standard']),
   ]);
-  const lines = (res: Result<string>): string[] =>
-    res.ok ? res.value.split('\n').map((s) => s.trim()).filter(Boolean) : [];
-  return [...new Set([...lines(committed), ...lines(tracked), ...lines(untracked)])].sort();
+  return [...new Set([...committed, ...tracked, ...untracked])].sort();
+}
+
+async function resolveTargetScope(
+  input: StartReviewServiceInput,
+  hasGit: boolean,
+): Promise<{ baseRef: string; headRef: string; files: string[] }> {
+  const target = input.target ?? 'branch';
+  if (target === 'staged') {
+    const files = input.files ? [...input.files] : hasGit ? await gitCmdLines(input.projectRoot, ['diff', '--cached', '--name-only']) : [];
+    return { baseRef: input.baseRef ?? 'HEAD', headRef: input.headRef ?? 'INDEX', files: [...new Set(files)].sort() };
+  }
+  if (target === 'uncommitted') {
+    const files = input.files
+      ? [...input.files]
+      : hasGit
+        ? [...(await gitCmdLines(input.projectRoot, ['diff', '--name-only'])), ...(await gitCmdLines(input.projectRoot, ['ls-files', '--others', '--exclude-standard']))]
+        : [];
+    return { baseRef: input.baseRef ?? 'HEAD', headRef: input.headRef ?? 'WORKING_TREE', files: [...new Set(files)].sort() };
+  }
+  if (target === 'commit') {
+    const ref = input.headRef ?? 'HEAD';
+    const files = input.files ? [...input.files] : hasGit ? await gitCmdLines(input.projectRoot, ['diff-tree', '--no-commit-id', '--name-only', '-r', ref]) : [];
+    return { baseRef: input.baseRef ?? `${ref}^`, headRef: ref, files: [...new Set(files)].sort() };
+  }
+  const baseRef = input.baseRef ?? 'HEAD';
+  const files = input.files ? [...input.files] : hasGit ? await resolveDiffFiles(input.projectRoot, baseRef) : [];
+  return { baseRef, headRef: input.headRef ?? 'HEAD', files };
 }
 
 async function readProfile(root: string): Promise<Result<ProjectProfile | undefined>> {
@@ -126,21 +166,16 @@ async function collectCodeIntel(
 }
 
 export async function startReview(input: StartReviewServiceInput): Promise<Result<ReviewRunState>> {
-  const baseRef = input.baseRef ?? 'HEAD';
   const rev = await gitCmd(input.projectRoot, ['rev-parse', 'HEAD']);
   const revision = rev.ok ? rev.value : 'NO_GIT_HEAD';
-  const files = input.files
-    ? [...input.files]
-    : rev.ok
-      ? await resolveDiffFiles(input.projectRoot, baseRef)
-      : [];
+  const scope = await resolveTargetScope(input, rev.ok);
   return startReviewRun({
     projectRoot: input.projectRoot,
     runId: input.runId,
-    baseRef,
-    headRef: 'HEAD',
+    baseRef: scope.baseRef,
+    headRef: scope.headRef,
     revision,
-    files,
+    files: scope.files,
     ...(input.specPath !== undefined ? { specPath: input.specPath } : {}),
     ...(input.actor !== undefined ? { actor: input.actor } : {}),
   });

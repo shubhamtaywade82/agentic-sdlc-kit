@@ -110,4 +110,31 @@ describe('review-service', () => {
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error.code).toBe('CONTRACT_INVALID');
   });
+
+  it('resolves staged, uncommitted, and commit targets deterministically', async () => {
+    const dir = await makeGitRepo();
+    await fs.writeFile(path.join(dir, 'src', 'staged.ts'), 'export const s = 1;\n');
+    await git(dir, 'add', 'src/staged.ts');
+    await fs.writeFile(path.join(dir, 'src', 'unstaged.ts'), 'export const u = 1;\n');
+
+    const staged = await startReview({ projectRoot: dir, runId: 'REV-302', target: 'staged' });
+    expect(staged.ok).toBe(true);
+    if (staged.ok) {
+      expect(staged.value.headRef).toBe('INDEX');
+      expect(staged.value.files).toEqual(['src/staged.ts']);
+    }
+
+    const uncommitted = await startReview({ projectRoot: dir, runId: 'REV-303', target: 'uncommitted' });
+    expect(uncommitted.ok).toBe(true);
+    if (uncommitted.ok) {
+      expect(uncommitted.value.headRef).toBe('WORKING_TREE');
+      expect(uncommitted.value.files).toEqual(['src/unstaged.ts']);
+    }
+
+    const commit = await startReview({ projectRoot: dir, runId: 'REV-304', target: 'commit', headRef: 'HEAD' });
+    expect(commit.ok).toBe(true);
+    if (commit.ok) {
+      expect(commit.value.files).toEqual(['src/index.ts']);
+    }
+  });
 });

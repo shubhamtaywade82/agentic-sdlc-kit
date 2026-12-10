@@ -154,4 +154,15 @@ describe('kit review command', () => {
     expect(out.res.exitCode).toBe(1);
     expect(out.err).toContain('kit review:');
   });
+
+  it('supports --target staged and rejects unknown --target with exitCode 2', async () => {
+    const dir = await makeRepo();
+    await fs.writeFile(path.join(dir, 'src', 'only-staged.ts'), 'export const s = 1;\n');
+    await git(dir, 'add', 'src/only-staged.ts');
+    const bad = await runCli(reviewCommand, dir, ['REV-403', 'start', '--target', 'bogus']);
+    expect(bad.res.exitCode).toBe(2);
+    const ok = await runCli(reviewCommand, dir, ['REV-403', 'start', '--target', 'staged', '--json']);
+    expect(ok.res.exitCode).toBe(0);
+    expect(JSON.parse(ok.out).files).toEqual(['src/only-staged.ts']);
+  });
 });

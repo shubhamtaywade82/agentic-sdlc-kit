@@ -1,0 +1,24 @@
+{
+  "ruby-rails": [
+    "ruby-clean-code",
+    "rails-architecture",
+    "rails-active-record",
+    "ruby-domain-modeling",
+    "stack-minimality"
+  ],
+  "ruby": [
+    "ruby-clean-code",
+    "ruby-oop",
+    "ruby-domain-modeling",
+    "stack-minimality"
+  ],
+  "node-typescript": [
+    "node-change-impact-analysis",
+    "node-module-boundaries",
+    "node-refactoring"
+  ],
+  "react-typescript": [
+    "react-architecture",
+    "frontend-architecture"
+  ]
+}

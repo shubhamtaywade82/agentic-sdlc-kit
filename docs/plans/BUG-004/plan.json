@@ -1,0 +1,98 @@
+{
+  "featureId": "BUG-004",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add the shared ownership-aware directory lock to core with behavioral tests",
+      "acceptanceCriteria": [
+        "ACC-001: core tests prove mutual exclusion, live-holder preservation, dead-holder and pid-reuse reclaim, stale-only unreadable reclaim, and foreign-claim preservation",
+        "ACC-004: a stale regular file at the lock path is reclaimed; a fresh one is left alone and the caller times out"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/locking/directory-lock.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/locking/directory-lock.ts",
+        "packages/core/src/locking/directory-lock.test.ts",
+        "packages/core/src/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Lock journal appends through the shared primitive and remove the path-based reclaim",
+      "acceptanceCriteria": [
+        "ACC-002: journal.ts delegates to withDirectoryLock, no longer contains tryReclaimStaleLock, and the concurrent-append test verifies one hash chain"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/journal.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/workflows/journal.ts",
+        "packages/core/src/workflows/journal.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Delegate the CLI spend ledger to the shared lock and ratchet out the duplicate protocol",
+      "acceptanceCriteria": [
+        "ACC-003: ledger-lock.ts delegates to the shared primitive, no longer defines acquire/reclaim/writeClaim/readStartIdentity, and all existing ledger-lock tests pass unchanged"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/application/external-mcp/ledger-lock.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/cli/src/application/external-mcp/ledger-lock.ts",
+        "packages/cli/src/application/external-mcp/ledger-lock.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "The journal can only delegate to a core primitive that exists"
+    },
+    {
+      "from": "TASK-001",
+      "to": "TASK-003",
+      "reason": "The CLI wrapper can only delegate to a core primitive that exists"
+    }
+  ],
+  "verticalSlices": [["TASK-001"], ["TASK-002"], ["TASK-003"]]
+}

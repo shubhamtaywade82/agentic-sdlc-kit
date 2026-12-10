@@ -19,10 +19,10 @@
 //   - payload strings are re-redacted defensively at the boundary
 //     (callers pass pre-redacted evidence; the journal assumes nothing).
 //
-// Single-writer model: the journal assumes one kit process drives a run
-// at a time (the CLI is the only mutation path today). Concurrent
-// writers may interleave lines; that is a documented limit, not a
-// detected condition.
+// Cross-process serialization: appends take the shared directory lock
+// beside the journal (locking/directory-lock.ts). The lock is
+// observability infrastructure: when it cannot be acquired within its
+// bounded wait, the append fails as a Result and the workflow continues.
 
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
@@ -38,6 +38,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { readTail } from './journal-tail.js';
 import { kitStateRoot } from './state-root.js';
+import { withDirectoryLock } from '../locking/directory-lock.js';
 import { DEFAULT_REDACTION_POLICY, redactSecrets } from '../secret-guard/redactor.js';
 
 const JOURNAL_DIR = path.join('journal', 'feature-runs');
@@ -113,32 +114,6 @@ function redactPayload(payload: Record<string, unknown>): Record<string, unknown
   return redactValue(payload, 0, new WeakSet()) as Record<string, unknown>;
 }
 
-const LOCK_RETRY_MS = 10;
-const LOCK_TIMEOUT_MS = 5_000;
-const LOCK_STALE_MS = 30_000;
-
-async function tryReclaimStaleLock(lockFile: string): Promise<void> {
-  const st = await fs.stat(lockFile).catch(() => null);
-  if (st && Date.now() - st.mtimeMs > LOCK_STALE_MS) {
-    await fs.unlink(lockFile).catch(() => undefined);
-  }
-}
-
-async function acquireJournalLock(lockFile: string): Promise<fs.FileHandle> {
-  const deadline = Date.now() + LOCK_TIMEOUT_MS;
-  while (true) {
-    try {
-      const fh = await fs.open(lockFile, 'wx');
-      await fh.writeFile(`${process.pid}:${Date.now()}\n`, 'utf8');
-      return fh;
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EEXIST' || Date.now() >= deadline) throw err;
-      await tryReclaimStaleLock(lockFile);
-      await new Promise((r) => setTimeout(r, LOCK_RETRY_MS));
-    }
-  }
-}
-
 async function writeLockedEvent(
   file: string,
   input: JournalAppendInput,
@@ -173,20 +148,17 @@ async function writeLockedEvent(
 /**
  * Append one event to the run's journal. NEVER throws: an IO failure is
  * returned as an error Result and the caller continues (observability
- * must not block the workflow). Uses an exclusive lockfile to prevent
- * concurrent writers from forking the seq/prevHash chain.
+ * must not block the workflow). Concurrent writers serialize through the
+ * shared directory lock, so the seq/prevHash chain cannot fork.
  */
 export async function appendJournalEvent(
   projectRoot: string,
   input: JournalAppendInput,
 ): Promise<Result<JournalEvent>> {
   const file = journalPath(projectRoot, input.featureId);
-  const lockFile = `${file}.lock`;
-  let lockHandle: fs.FileHandle | undefined;
   try {
     await fs.mkdir(path.dirname(file), { recursive: true });
-    lockHandle = await acquireJournalLock(lockFile);
-    return await writeLockedEvent(file, input);
+    return await withDirectoryLock(`${file}.lock`, () => writeLockedEvent(file, input));
   } catch (err) {
     return {
       ok: false,
@@ -194,11 +166,6 @@ export async function appendJournalEvent(
         `Journal append failed for ${input.featureId} (${input.kind}): ${String(err)}`,
       ),
     };
-  } finally {
-    if (lockHandle) {
-      await lockHandle.close().catch(() => undefined);
-      await fs.unlink(lockFile).catch(() => undefined);
-    }
   }
 }
 

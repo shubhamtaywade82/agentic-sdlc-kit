@@ -158,6 +158,14 @@ describe('appendJournalEvent', () => {
   });
 });
 
+describe('journal lock delegation', () => {
+  it('uses the shared directory lock instead of reclaiming a lock path itself', async () => {
+    const source = await fs.readFile(new URL('./journal.ts', import.meta.url), 'utf8');
+    expect(source).toContain('withDirectoryLock');
+    expect(source).not.toContain('tryReclaimStaleLock');
+  });
+});
+
 describe('readJournal', () => {
   it('returns an error for a missing journal', async () => {
     const root = await tempRoot();
@@ -313,10 +321,13 @@ describe('appendJournalEvent reads only the tail (#57)', () => {
 
     const readFileSpy = vi.spyOn(fs, 'readFile');
     const bytes = await bytesReadBy(() => appendJournalEvent(root, event({})));
-    const readFileCalls = readFileSpy.mock.calls.length;
+    // The lock reads its own small holder file; the journal itself must never be read whole.
+    const journalReads = readFileSpy.mock.calls.filter(
+      ([file]) => String(file) === journalPath(root, FEATURE),
+    ).length;
     readFileSpy.mockRestore();
 
-    expect(readFileCalls).toBe(0);
+    expect(journalReads).toBe(0);
     expect(bytes).toBeLessThan(size / 10);
     const verified = await verifyJournal(root, FEATURE);
     expect(verified.ok && verified.value.eventCount).toBe(41);

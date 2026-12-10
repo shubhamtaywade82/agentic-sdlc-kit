@@ -4,13 +4,22 @@
 // the model when redaction is unverified, when the result carries a shape the
 // gate does not read as text, or when the policy cannot be read.
 import { describe, expect, it } from 'vitest';
-import { MockRuntime } from '@agentic-sdlc-kit/mod-sdk';
+import { MockRuntime, type RegisterFn } from '@agentic-sdlc-kit/mod-sdk';
 import { register, toolResultText } from '../hooks/register';
 import {
   DEFAULT_REDACTION_POLICY,
   redactSecrets,
   type RedactionResult,
 } from '../policies/detect';
+
+// The plugins' register() is typed against the OFFICIAL claude-code
+// declarations (vendored in .claude-plugin/types); MockRuntime.load is typed
+// against mod-sdk's mirror of them. The shapes match at runtime — the names
+// don't, to tsc — so bridge the nominal gap once, here.
+const load =
+  (rt: MockRuntime) =>
+  (fn: (on: never) => void): void =>
+    rt.load(fn as RegisterFn);
 
 const AWS_KEY_SAMPLE = 'AKIAIOSFODNNN7EXAMPLE';
 const BARE_SECRET = 'hunter2hunter2';
@@ -25,7 +34,7 @@ async function fireBashResult(runtime: MockRuntime, hostResult: unknown): Promis
 describe('tool-result gate: a bare copy of a quoted secret', () => {
   it('never returns the bare copy that span-only redaction would leave behind', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     const text = `password="${BARE_SECRET}"\nlater: echo ${BARE_SECRET}\n`;
     const value = (await fireBashResult(runtime, { text })) as { text?: string };
     expect(value.text ?? '').not.toContain(BARE_SECRET);
@@ -69,21 +78,21 @@ describe('toolResultText: the status-to-output mapping', () => {
 describe('tool-result gate: non-text result shapes', () => {
   it('withholds a secret carried in a non-text field', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     const value = await fireBashResult(runtime, { result: { stdout: AWS_KEY_SAMPLE } });
     expect(JSON.stringify(value)).not.toContain(AWS_KEY_SAMPLE);
   });
 
   it('withholds a secret carried in context entries', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     const value = await fireBashResult(runtime, { text: 'ok', context: [`key=${AWS_KEY_SAMPLE}`] });
     expect(JSON.stringify(value)).not.toContain(AWS_KEY_SAMPLE);
   });
 
   it('passes a clean non-text result through unchanged', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     const value = await fireBashResult(runtime, { result: { exitCode: 0 } });
     expect(value).toEqual({ result: { exitCode: 0 } });
   });
@@ -92,7 +101,7 @@ describe('tool-result gate: non-text result shapes', () => {
 describe('tool-result gate: scanning limits and policy failure', () => {
   it('scans output exactly at maxInputChars instead of withholding it', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     const text = `k=${AWS_KEY_SAMPLE}`;
     runtime.setState(POLICY_KEY, { ...DEFAULT_REDACTION_POLICY, maxInputChars: text.length });
     const value = (await fireBashResult(runtime, { text })) as { text?: string };
@@ -103,7 +112,7 @@ describe('tool-result gate: scanning limits and policy failure', () => {
   it('denies when the policy cannot be read (fail closed)', async () => {
     const runtime = new MockRuntime();
     runtime.poisonState('secret-guard', 'policy');
-    runtime.load(register);
+    load(runtime)(register);
     const value = (await fireBashResult(runtime, { text: 'hello' })) as { deny?: string };
     expect(value.deny).toMatch(/fail closed|redaction failed/);
   });

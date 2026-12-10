@@ -12,13 +12,22 @@
 // still import only their own files. Every plugin's vitest config aliases
 // 'claude-code' to the same shim, so all four run on an identical runtime.
 import { describe, expect, it } from 'vitest';
-import { MockRuntime } from '@agentic-sdlc-kit/mod-sdk';
+import { MockRuntime, type RegisterFn } from '@agentic-sdlc-kit/mod-sdk';
 import { register as sdlcGuard } from '../hooks/register';
 import { register as secretGuard } from '../../secret-guard/hooks/register';
 import { register as modelRouter } from '../../model-router/hooks/register';
 import { register as runObserver } from '../../run-observer/hooks/register';
 import { DEFAULT_REDACTION_POLICY } from '../../secret-guard/policies/detect';
 import { DEFAULT_POLICY } from '../../model-router/policies/default-policy';
+
+// The plugins' register() is typed against the OFFICIAL claude-code
+// declarations (vendored in .claude-plugin/types); MockRuntime.load is typed
+// against mod-sdk's mirror of them. The shapes match at runtime — the names
+// don't, to tsc — so bridge the nominal gap once, here.
+const loadMod =
+  (rt: MockRuntime) =>
+  (fn: (on: never) => void): void =>
+    rt.load(fn as RegisterFn);
 
 // Fake credential shapes; none is a real key.
 const AWS_KEY = 'AKIAIOSFODNNN7EXAMPLE';
@@ -31,7 +40,7 @@ const OBSERVER_FIRST: Mod[] = ['run-observer', 'model-router', 'secret-guard', '
 
 function load(order: Mod[] = GUARDS_FIRST): MockRuntime {
   const runtime = new MockRuntime();
-  for (const name of order) runtime.load(REGISTER[name]);
+  for (const name of order) loadMod(runtime)(REGISTER[name]);
   return runtime;
 }
 
@@ -129,7 +138,7 @@ describe('four Mods in one runtime', () => {
   it('model-router keeps an explicit subagent model next to the other Mods', async () => {
     const runtime = new MockRuntime();
     runtime.setState({ plugin: 'model-router', key: 'policy' }, { ...DEFAULT_POLICY, suggestOnly: false });
-    for (const name of GUARDS_FIRST) runtime.load(REGISTER[name]);
+    for (const name of GUARDS_FIRST) loadMod(runtime)(REGISTER[name]);
     const result = await runtime.fire('agent.spawn', { name: 'editor', description: 'fix a typo', model: 'opus' });
     expect(result.terminalEvent).toEqual({ name: 'editor', description: 'fix a typo', model: 'opus' });
   });

@@ -6,9 +6,18 @@
 // $.process.run resolves queued results; a hook error runs the chained
 // .catch (fail closed).
 import { describe, expect, it } from 'vitest';
-import { MockRuntime } from '@agentic-sdlc-kit/mod-sdk';
+import { MockRuntime, type RegisterFn } from '@agentic-sdlc-kit/mod-sdk';
 import { register } from '../hooks/register';
 import { DEFAULT_REDACTION_POLICY } from '../policies/detect';
+
+// The plugins' register() is typed against the OFFICIAL claude-code
+// declarations (vendored in .claude-plugin/types); MockRuntime.load is typed
+// against mod-sdk's mirror of them. The shapes match at runtime — the names
+// don't, to tsc — so bridge the nominal gap once, here.
+const load =
+  (rt: MockRuntime) =>
+  (fn: (on: never) => void): void =>
+    rt.load(fn as RegisterFn);
 
 // Real-shaped (but fake) samples for detection. None of these are valid
 // credentials.
@@ -19,13 +28,13 @@ const SLACK_TOKEN_SAMPLE = 'xoxb-1234567890abcdefghijklmnop';
 describe('secret-guard register', () => {
   it('registers three gated tool.call handlers plus the result redactor', () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     expect(runtime.registrationCount('tool.call')).toBe(4);
   });
 
   it('denies a Write of a file containing an AWS access key', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     const result = await runtime.fire('tool.call', {
       tool: 'Write',
       file_path: 'config.env',
@@ -39,7 +48,7 @@ describe('secret-guard register', () => {
 
   it('denies an Edit whose new_string adds a GitHub token', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     const result = await runtime.fire('tool.call', {
       tool: 'Edit',
       file_path: 'scripts/deploy.sh',
@@ -53,7 +62,7 @@ describe('secret-guard register', () => {
 
   it('forwards a Write of clean content', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     const result = await runtime.fire('tool.call', {
       tool: 'Write',
       file_path: 'README.md',
@@ -65,7 +74,7 @@ describe('secret-guard register', () => {
 
   it('scans the staged diff before a git commit and denies a secret in it', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     runtime.queueProcessResults({
       stdout: `+password = "${AWS_KEY_SAMPLE}"\n`,
       exitCode: 0,
@@ -82,7 +91,7 @@ describe('secret-guard register', () => {
 
   it('forwards a git commit whose staged diff is clean', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     runtime.queueProcessResults({ stdout: '+const x = 1;\n', exitCode: 0 });
     const result = await runtime.fire('tool.call', {
       tool: 'Bash',
@@ -94,7 +103,7 @@ describe('secret-guard register', () => {
 
   it('fails closed when the staged diff cannot be read', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     runtime.queueProcessResults({ stdout: '', stderr: 'fatal: not a git repository', exitCode: 128 });
     const result = await runtime.fire('tool.call', {
       tool: 'Bash',
@@ -106,7 +115,7 @@ describe('secret-guard register', () => {
 
   it('fails closed when the unpushed commits cannot be read', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     runtime.queueProcessResults({ stdout: '', stderr: 'fatal: not a git repository', exitCode: 128 });
     const result = await runtime.fire('tool.call', { tool: 'Bash', command: 'git push origin' });
     expect((result.value as { deny?: string }).deny).toMatch(/could not read the locally reachable commit history/);
@@ -114,7 +123,7 @@ describe('secret-guard register', () => {
 
   it('does not run git for a non-git Bash command', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     const result = await runtime.fire('tool.call', {
       tool: 'Bash',
       command: 'ls -la',
@@ -125,7 +134,7 @@ describe('secret-guard register', () => {
 
   it('redacts secrets from a tool result the model would read', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     runtime.setHostResult({
       text: `config: ${SLACK_TOKEN_SAMPLE} and ${AWS_KEY_SAMPLE}`,
       isError: false,
@@ -143,7 +152,7 @@ describe('secret-guard register', () => {
 
   it('leaves a denied tool result untouched (no double handling)', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     runtime.setHostResult({ deny: 'refused by a later hook' });
     const result = await runtime.fire('tool.call', { tool: 'Bash', command: 'cat .env' });
     expect(result.value).toEqual({ deny: 'refused by a later hook' });
@@ -153,7 +162,7 @@ describe('secret-guard register', () => {
     const runtime = new MockRuntime();
     // Poison the policy key: getPolicy throws inside the Write hook.
     runtime.poisonState('secret-guard', 'policy');
-    runtime.load(register);
+    load(runtime)(register);
     const result = await runtime.fire('tool.call', {
       tool: 'Write',
       file_path: 'x.txt',
@@ -165,7 +174,7 @@ describe('secret-guard register', () => {
 
   it('denies a commit when the staged diff is too large to scan (never unscanned)', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     runtime.setState(
       { plugin: 'secret-guard', key: 'policy' },
       { ...DEFAULT_REDACTION_POLICY, maxInputChars: 64 },
@@ -178,7 +187,7 @@ describe('secret-guard register', () => {
 
   it('withholds a tool result too large to scan instead of passing it through', async () => {
     const runtime = new MockRuntime();
-    runtime.load(register);
+    load(runtime)(register);
     runtime.setState(
       { plugin: 'secret-guard', key: 'policy' },
       { ...DEFAULT_REDACTION_POLICY, maxInputChars: 64 },
@@ -200,7 +209,7 @@ describe('secret-guard register', () => {
     it('denies commits whose git global options can redirect the scan context', async () => {
       for (const command of ['git -C sub commit -m x', 'git -c user.name=x commit -m x', 'cd sub && git commit -m x']) {
         const runtime = new MockRuntime();
-        runtime.load(register);
+        load(runtime)(register);
         const result = await fire(runtime, command);
         expect((result.value as { deny?: string }).deny, command).toMatch(/repository context or push target scope cannot be verified/);
         expect(runtime.getProcessCalls()).toEqual([]);
@@ -209,7 +218,7 @@ describe('secret-guard register', () => {
 
     it('does not scan quoted text that merely mentions git push', async () => {
       const runtime = new MockRuntime();
-      runtime.load(register);
+      load(runtime)(register);
       const result = await fire(runtime, 'echo "git push"');
       expect(result.forwarded).toBe(true);
       expect(runtime.getProcessCalls()).toEqual([]);
@@ -217,7 +226,7 @@ describe('secret-guard register', () => {
 
     it('scans tracked working-tree changes too when the commit stages them (-a)', async () => {
       const runtime = new MockRuntime();
-      runtime.load(register);
+      load(runtime)(register);
       runtime.queueProcessResults({ stdout: '' }, { stdout: secretDiff });
       const result = await fire(runtime, 'git commit -am "x"');
       expect((result.value as { deny?: string }).deny).toMatch(/working-tree changes being committed contain/);
@@ -229,7 +238,7 @@ describe('secret-guard register', () => {
 
     it('scans local commit history across refs before a push', async () => {
       const runtime = new MockRuntime();
-      runtime.load(register);
+      load(runtime)(register);
       runtime.queueProcessResults({ stdout: secretDiff });
       const result = await fire(runtime, 'git push origin');
       expect((result.value as { deny?: string }).deny).toMatch(/locally reachable commit history contain/);
@@ -249,7 +258,7 @@ describe('secret-guard register', () => {
       'export GIT_DIR=/tmp/other/.git && git push',
     ])('denies unsupported push scope without running a misleading scan: %s', async (command) => {
       const runtime = new MockRuntime();
-      runtime.load(register);
+      load(runtime)(register);
       const result = await fire(runtime, command);
       expect((result.value as { deny?: string }).deny).toMatch(/target scope cannot be verified|repository context or push target scope cannot be verified/i);
       expect(runtime.getProcessCalls()).toEqual([]);
@@ -257,7 +266,7 @@ describe('secret-guard register', () => {
 
     it('forwards a push whose unpushed commits are clean', async () => {
       const runtime = new MockRuntime();
-      runtime.load(register);
+      load(runtime)(register);
       runtime.queueProcessResults({ stdout: '+const x = 1;\n' });
       const result = await fire(runtime, 'git push');
       expect(result.forwarded).toBe(true);
@@ -266,7 +275,7 @@ describe('secret-guard register', () => {
 
     it('denies a push when the unpushed history is too large to scan', async () => {
       const runtime = new MockRuntime();
-      runtime.load(register);
+      load(runtime)(register);
       runtime.setState(
         { plugin: 'secret-guard', key: 'policy' },
         { ...DEFAULT_REDACTION_POLICY, maxInputChars: 64 },
@@ -278,7 +287,7 @@ describe('secret-guard register', () => {
 
     it('scans a commit and a push chained in one command', async () => {
       const runtime = new MockRuntime();
-      runtime.load(register);
+      load(runtime)(register);
       runtime.queueProcessResults({ stdout: '+ok\n' }, { stdout: secretDiff });
       const result = await fire(runtime, 'git commit -m x && git push');
       expect((result.value as { deny?: string }).deny).toMatch(/locally reachable commit history contain/);
@@ -288,7 +297,7 @@ describe('secret-guard register', () => {
   describe('ignorePaths: write-side allow is explicit and logged (SEC-04)', () => {
     it('forwards a Write to an ignored path but logs that it was NOT scanned', async () => {
       const runtime = new MockRuntime();
-      runtime.load(register);
+      load(runtime)(register);
       runtime.setState(
         { plugin: 'secret-guard', key: 'policy' },
         { ...DEFAULT_REDACTION_POLICY, ignorePaths: ['fixtures/x.sample'] },
@@ -311,7 +320,7 @@ describe('secret-guard register', () => {
 
     it('still denies a git commit whose staged diff touches an ignored path (git is never exempt)', async () => {
       const runtime = new MockRuntime();
-      runtime.load(register);
+      load(runtime)(register);
       runtime.setState(
         { plugin: 'secret-guard', key: 'policy' },
         { ...DEFAULT_REDACTION_POLICY, ignorePaths: ['fixtures/x.sample'] },

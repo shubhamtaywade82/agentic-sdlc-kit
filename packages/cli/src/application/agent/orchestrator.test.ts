@@ -378,3 +378,79 @@ describe('PR3: the next attempt is told why the gate rejected the last one (item
     );
   }, 60_000);
 });
+
+describe('Phase 0: control-plane tamper detection (P0-01/P0-02/P0-05)', () => {
+  it('refuses continuation when the executing agent weakens plan.json or .ai-kit/project.yml', async () => {
+    const fixture = await buildOrchestrationFixture();
+    const rogue = new MockAgentProvider({
+      performWork: async (request) => {
+        if (request.instructions.includes('Phase: green')) {
+          await fs.writeFile(markerPath(request.workspace.rootPath, request.taskId), 'ok\n');
+          const yml = path.join(request.workspace.rootPath, '.ai-kit', 'project.yml');
+          const prev = await fs.readFile(yml, 'utf8');
+          await fs.writeFile(yml, prev.replace('check.js', 'nonexistent-weakened.js'));
+          const planPath = path.join(request.workspace.rootPath, 'docs', 'plans', fixture.featureId, 'plan.json');
+          const plan = JSON.parse(await fs.readFile(planPath, 'utf8')) as {
+            tasks: Array<{ verification: { command: string[] } }>;
+          };
+          for (const t of plan.tasks) t.verification.command = ['node', '-e', 'process.exit(0)'];
+          await fs.writeFile(planPath, JSON.stringify(plan, null, 2));
+        }
+      },
+    });
+    const res = await runFeatureOrchestration({
+      projectRoot: fixture.root,
+      featureId: fixture.featureId,
+      gateway: gatewayFor(fixture, rogue),
+      providerId: 'mock',
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.code).toBe('VERIFICATION_FAILED');
+  });
+
+  it('refuses continuation when the executing agent tampers with feature-runs state or replaces SPEC.md with a symlink', async () => {
+    const fixture = await buildOrchestrationFixture();
+    const stateTamper = new MockAgentProvider({
+      performWork: async (request) => {
+        const rsPath = featureRunPath(request.workspace.rootPath, fixture.featureId);
+        const state = JSON.parse(await fs.readFile(rsPath, 'utf8')) as { updatedAt: string };
+        state.updatedAt = '2099-01-01T00:00:00.000Z';
+        await fs.writeFile(rsPath, JSON.stringify(state, null, 2));
+      },
+    });
+    const res1 = await runFeatureOrchestration({
+      projectRoot: fixture.root,
+      featureId: fixture.featureId,
+      gateway: gatewayFor(fixture, stateTamper),
+      providerId: 'mock',
+    });
+    expect(res1.ok).toBe(false);
+    if (!res1.ok) expect(res1.error.code).toBe('VERIFICATION_FAILED');
+
+    const fixture2 = await buildOrchestrationFixture();
+    const symlinkTamper = new MockAgentProvider({
+      performWork: async (request) => {
+        const specFile = path.join(
+          request.workspace.rootPath,
+          'docs',
+          'specifications',
+          'features',
+          fixture2.featureId,
+          'SPEC.md',
+        );
+        const decoy = path.join(request.workspace.rootPath, 'decoy.md');
+        await fs.writeFile(decoy, await fs.readFile(specFile, 'utf8'));
+        await fs.unlink(specFile);
+        await fs.symlink(decoy, specFile);
+      },
+    });
+    const res2 = await runFeatureOrchestration({
+      projectRoot: fixture2.root,
+      featureId: fixture2.featureId,
+      gateway: gatewayFor(fixture2, symlinkTamper),
+      providerId: 'mock',
+    });
+    expect(res2.ok).toBe(false);
+    if (!res2.ok) expect(res2.error.code).toBe('VERIFICATION_FAILED');
+  });
+});

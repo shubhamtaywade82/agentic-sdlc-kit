@@ -91,6 +91,24 @@ describe('appendJournalEvent', () => {
     expect(text).toContain('[REDACTED');
   });
 
+  it('recursively redacts secret strings inside nested objects and arrays', async () => {
+    const root = await tempRoot();
+    const token = `ghp_${'abcdefghijklmnopqrstuvwxyz1234567890'}`;
+    const res = await appendJournalEvent(root, {
+      featureId: 'FEATURE-001',
+      kind: 'phase.failed',
+      actor: ACTOR,
+      payload: {
+        metadata: { nested: token },
+        outputs: [{ header: `Authorization: Bearer ${token}` }],
+      },
+    });
+    expect(res.ok).toBe(true);
+    const text = await fs.readFile(journalPath(root, 'FEATURE-001'), 'utf8');
+    expect(text).not.toContain(token);
+    expect(text).toContain('[REDACTED');
+  });
+
   it('never throws on IO failure (observability must not block the workflow)', async () => {
     // A FILE where the journal DIRECTORY should be forces mkdir to fail.
     const root = await tempRoot();

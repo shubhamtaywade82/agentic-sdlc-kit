@@ -33,16 +33,17 @@ describe('DryRunVerificationRunner', () => {
       expect(skipped.length).toBe(4); // test, lint, typecheck, build
       for (const c of skipped) {
         expect(c.command).toBeDefined();
+        expect(c.required).toBe(true);
       }
     }
   });
 
-  it('INVARIANT: skipped checks do not promote the report to `failed`', async () => {
+  it('INVARIANT: skipped required checks block the report (never passed or failed)', async () => {
     const r = await new DryRunVerificationRunner().run(profile);
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.status).not.toBe('failed');
-      expect(r.value.status).toBe('passed'); // because architecture check passed
+      expect(r.value.status).toBe('blocked');
     }
   });
 

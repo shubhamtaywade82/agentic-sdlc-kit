@@ -69,13 +69,40 @@ describe('rollupReportStatus', () => {
       ]),
     ).toBe('blocked');
   });
-  it("returns 'passed' when checks are passed + skipped (no failed, no blocked)", () => {
+  it("returns 'blocked' when checks are passed + skipped on a required check", () => {
     expect(
       rollupReportStatus([
         baseCheck({ status: 'passed' }),
         baseCheck({ id: 'x', status: 'skipped' }),
       ]),
+    ).toBe('blocked');
+  });
+  it("returns 'passed' when checks are passed + explicitly optional skipped", () => {
+    expect(
+      rollupReportStatus([
+        baseCheck({ status: 'passed' }),
+        baseCheck({ id: 'x', status: 'skipped', required: false }),
+      ]),
     ).toBe('passed');
+  });
+  it("rejects VerificationReportSchema when declared status contradicts check statuses", () => {
+    const emptyPassed = VerificationReportSchema.safeParse({
+      schemaVersion: 1,
+      runId: 'RUN-002',
+      status: 'passed',
+      checks: [],
+    });
+    const skippedPassed = VerificationReportSchema.safeParse({
+      schemaVersion: 1,
+      runId: 'RUN-003',
+      status: 'passed',
+      checks: [
+        baseCheck({ status: 'passed' }),
+        baseCheck({ id: 'x', status: 'skipped' }),
+      ],
+    });
+    expect(emptyPassed.success).toBe(false);
+    expect(skippedPassed.success).toBe(false);
   });
   it("returns 'blocked' when there are no checks", () => {
     expect(rollupReportStatus([])).toBe('blocked');

@@ -47,6 +47,8 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import {
   assessRecovery,
+  captureControlPlaneDigests,
+  captureRunStateDigest,
   finalizeFeatureRun,
   formatRecoveryInstruction,
   getFeatureRunState,
@@ -56,6 +58,8 @@ import {
   runTddPhase,
   startFeatureRun,
   validateFeatureId,
+  verifyControlPlaneDigests,
+  type ControlPlaneDigests,
   type FeatureRunState,
 } from '@agentic-sdlc-kit/core';
 import type { StoredAgentExecution } from './execution-store.js';
@@ -101,6 +105,8 @@ export interface OrchestrationState {
   executions: OrchestrationExecutionLink[];
   /** Honest record of orchestration-level events (workspace recreated, …). */
   notes: string[];
+  /** Host-anchored SHA-256 digests of worktree control-plane files. */
+  controlPlaneDigests?: ControlPlaneDigests;
 }
 
 export interface OrchestrationTaskSummary {
@@ -188,7 +194,7 @@ async function saveOrchestrationState(
 ): Promise<void> {
   const target = orchestrationPath(projectRoot, state.featureId);
   await fs.mkdir(path.dirname(target), { recursive: true });
-  const tmp = `${target}.tmp`;
+  const tmp = `${target}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(state, null, 2) + '\n', 'utf8');
   await fs.rename(tmp, target);
 }
@@ -374,6 +380,13 @@ export async function runFeatureOrchestration(
     });
     if (!startRes.ok) return startRes;
     runStateRes = { ok: true, value: startRes.value };
+    delete state.controlPlaneDigests;
+  }
+  if (!state.controlPlaneDigests) {
+    const digestsRes = await captureControlPlaneDigests(worktreeRoot, opts.featureId);
+    if (!digestsRes.ok) return digestsRes;
+    state.controlPlaneDigests = digestsRes.value;
+    await saveOrchestrationState(opts.projectRoot, state);
   }
 
   const ctxRes = await loadWorktreeContext(worktreeRoot, opts.featureId);
@@ -420,6 +433,11 @@ export async function runFeatureOrchestration(
     if (opts.signal?.aborted) {
       aborted = true;
       break;
+    }
+    const preCheck = await verifyControlPlaneDigests(worktreeRoot, opts.featureId, state.controlPlaneDigests!);
+    if (!preCheck.ok) {
+      await persistState('phase_gate_rejected');
+      return preCheck;
     }
     const current = await getFeatureRunState(worktreeRoot, opts.featureId);
     if (!current.ok) return current;
@@ -516,6 +534,12 @@ export async function runFeatureOrchestration(
     const execution: StoredAgentExecution = execRes.value;
     await persistState('running');
 
+    const postExecCheck = await verifyControlPlaneDigests(worktreeRoot, opts.featureId, state.controlPlaneDigests!);
+    if (!postExecCheck.ok) {
+      await persistState('phase_gate_rejected');
+      return postExecCheck;
+    }
+
     if (execution.status !== 'completed') {
       // Agent claims are not evidence — and a non-completed execution is
       // a terminal outcome for this invocation. Record and report honestly.
@@ -532,6 +556,13 @@ export async function runFeatureOrchestration(
       phase,
       actor: { kind: 'kit' },
     });
+    const nextRunDigest = await captureRunStateDigest(worktreeRoot, opts.featureId);
+    if (!nextRunDigest.ok) {
+      await persistState('failed');
+      return nextRunDigest;
+    }
+    state.controlPlaneDigests!.runState = nextRunDigest.value;
+    await persistState('running');
     if (!gateRes.ok) {
       gateErrorMessage = gateRes.error.message;
       await persistState('phase_gate_rejected');
@@ -562,7 +593,12 @@ export async function runFeatureOrchestration(
     );
   }
 
-  // All tasks complete → final whole-profile verification (same as Mode 2).
+  // All tasks complete → verify control plane one last time, then finalize.
+  const preFinalizeCheck = await verifyControlPlaneDigests(worktreeRoot, opts.featureId, state.controlPlaneDigests!);
+  if (!preFinalizeCheck.ok) {
+    await persistState('phase_gate_rejected');
+    return preFinalizeCheck;
+  }
   progress('All tasks complete — running final verification');
   const finalizeRes = await finalizeFeatureRun({
     featureId: opts.featureId,

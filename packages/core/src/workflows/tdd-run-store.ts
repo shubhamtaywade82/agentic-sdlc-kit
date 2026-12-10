@@ -9,6 +9,7 @@
 // State lives at .ai-kit/state/feature-runs/<featureId>.json and is
 // written atomically (tmp file + rename), like all kit state.
 
+import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
@@ -74,7 +75,7 @@ export async function saveFeatureRunState(
   // written in the current (v2) format; pre-existing v1 records are kept
   // verbatim and remain subject to the fail-closed Red gate.
   const normalized: FeatureRunState = { ...state, schemaVersion: FEATURE_RUN_SCHEMA_VERSION };
-  const tmp = `${target}.tmp`;
+  const tmp = `${target}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(normalized, null, 2) + '\n', 'utf8');
   await fs.rename(tmp, target);
 }
@@ -97,13 +98,91 @@ export async function loadFeatureRunState(
       };
     }
     return { ok: true, value: raw };
-  } catch {
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return {
+        ok: false,
+        error: Errors.contractInvalid(
+          `No feature run state found for ${featureId} at ${target} — ` +
+            `start one with \`kit feature ${featureId} start\``,
+        ),
+      };
+    }
     return {
       ok: false,
-      error: Errors.contractInvalid(
-        `No feature run state found for ${featureId} at ${target} — ` +
-          `start one with \`kit feature ${featureId} start\``,
-      ),
+      error: Errors.internal(`Corrupted feature run state at ${target}: ${(err as Error).message}`),
     };
   }
+}
+
+export interface ControlPlaneDigests {
+  readonly spec: string;
+  readonly plan: string;
+  readonly profile: string;
+  runState: string;
+}
+
+function controlPlaneTargets(projectRoot: string, featureId: string): Record<keyof ControlPlaneDigests, string> {
+  return {
+    spec: path.join(projectRoot, 'docs', 'specifications', 'features', featureId, 'SPEC.md'),
+    plan: path.join(projectRoot, 'docs', 'plans', featureId, 'plan.json'),
+    profile: path.join(projectRoot, '.ai-kit', 'project.yml'),
+    runState: featureRunPath(projectRoot, featureId),
+  };
+}
+
+async function digestControlFile(absPath: string, allowAbsent: boolean): Promise<Result<string>> {
+  try {
+    const stat = await fs.lstat(absPath);
+    if (stat.isSymbolicLink()) {
+      return { ok: false, error: Errors.verificationFailed(`Control-plane symlink refused: ${absPath}`) };
+    }
+    const data = await fs.readFile(absPath);
+    return { ok: true, value: createHash('sha256').update(data).digest('hex') };
+  } catch (err) {
+    if (allowAbsent && (err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return { ok: true, value: 'ABSENT' };
+    }
+    return { ok: false, error: Errors.verificationFailed(`Control-plane read failed (${absPath}): ${(err as Error).message}`) };
+  }
+}
+
+export async function captureRunStateDigest(projectRoot: string, featureId: string): Promise<Result<string>> {
+  return digestControlFile(featureRunPath(projectRoot, featureId), false);
+}
+
+export async function captureControlPlaneDigests(
+  projectRoot: string,
+  featureId: string,
+): Promise<Result<ControlPlaneDigests>> {
+  const targets = controlPlaneTargets(projectRoot, featureId);
+  const spec = await digestControlFile(targets.spec, false);
+  if (!spec.ok) return spec;
+  const plan = await digestControlFile(targets.plan, false);
+  if (!plan.ok) return plan;
+  const profile = await digestControlFile(targets.profile, true);
+  if (!profile.ok) return profile;
+  const runState = await digestControlFile(targets.runState, false);
+  if (!runState.ok) return runState;
+  return { ok: true, value: { spec: spec.value, plan: plan.value, profile: profile.value, runState: runState.value } };
+}
+
+export async function verifyControlPlaneDigests(
+  projectRoot: string,
+  featureId: string,
+  expected: ControlPlaneDigests,
+): Promise<Result<true>> {
+  const actual = await captureControlPlaneDigests(projectRoot, featureId);
+  if (!actual.ok) return actual;
+  for (const key of ['spec', 'plan', 'profile', 'runState'] as const) {
+    if (actual.value[key] !== expected[key]) {
+      return {
+        ok: false,
+        error: Errors.verificationFailed(
+          `Control-plane tampering detected: '${key}' changed outside Kit transitions`,
+        ),
+      };
+    }
+  }
+  return { ok: true, value: true };
 }

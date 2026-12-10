@@ -4,6 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { scaffoldGreenfieldApp } from './app-workflow.js';
+import { scaffoldSpecification } from '../specification/scaffolder.js';
+import { startFeatureRun } from './feature-workflow.js';
+import { featureRunPath } from './tdd-run-store.js';
 
 describe('scaffoldGreenfieldApp (M8)', () => {
   it('scaffolds a complete greenfield application repository', async () => {
@@ -22,6 +25,41 @@ describe('scaffoldGreenfieldApp (M8)', () => {
         const adrStat = await fs.stat(res.value.adrPath);
         expect(adrStat.isFile()).toBe(true);
       }
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses to overwrite a corrupted feature run state file in startFeatureRun', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-corrupt-run-'));
+    try {
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        'schemaVersion: 1\nname: x\nstack: [node-typescript]\ncommands:\n  test:\n    - [node, -e, process.exit(0)]\n',
+      );
+      await scaffoldSpecification({
+        id: 'FEATURE-001',
+        title: 'Corrupt State Guard',
+        targetDir: path.join(tmp, 'docs', 'specifications', 'features'),
+      });
+      await fs.mkdir(path.join(tmp, 'docs', 'plans', 'FEATURE-001'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, 'docs', 'plans', 'FEATURE-001', 'plan.json'),
+        JSON.stringify({
+          featureId: 'FEATURE-001',
+          tasks: [{ id: 'TASK-001', description: 'd', acceptanceCriteria: ['ACC-001'], verification: { command: ['node', '-e', 'process.exit(0)'], expectedStatus: 'passed' }, dependencies: [], likelyFiles: ['a.ts'], estimatedScope: 's', risk: 'low' }],
+          edges: [],
+          verticalSlices: [['TASK-001']],
+        }),
+      );
+      const runPath = featureRunPath(tmp, 'FEATURE-001');
+      await fs.mkdir(path.dirname(runPath), { recursive: true });
+      await fs.writeFile(runPath, '{corrupted json', 'utf8');
+      const res = await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: tmp });
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.error.message).toContain('Corrupted');
+      expect(await fs.readFile(runPath, 'utf8')).toBe('{corrupted json');
     } finally {
       await fs.rm(tmp, { recursive: true, force: true });
     }

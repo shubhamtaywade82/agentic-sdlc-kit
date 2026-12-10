@@ -23,25 +23,38 @@ export const VERIFICATION_REPORT_SCHEMA_VERSION = 1 as const;
 export const CheckSchema = z.object({
   id: z.string(),
   status: CheckStatusSchema,
+  // Omitted defaults to required: only explicitly optional checks may be skipped in a passed report.
+  required: z.boolean().optional(),
   command: z.array(z.string()).optional(),
   durationMs: z.number().int().nonnegative().optional(),
   evidence: z.array(z.string()).optional(),
   errors: z.array(z.string()).optional(),
 });
 
-export const VerificationReportSchema = z.object({
-  schemaVersion: z.literal(VERIFICATION_REPORT_SCHEMA_VERSION),
-  runId: z.string(),
-  commitSha: z
-    .string()
-    .regex(/^[0-9a-f]{40}$/)
-    .optional(),
-  status: z.enum(['passed', 'failed', 'blocked']),
-  checks: z.array(CheckSchema),
-  // Per-rule detail for the engineering constitution (ADR-0023). Absent when
-  // the project has no constitution.
-  rules: z.array(RuleResultSchema).optional(),
-});
+export const VerificationReportSchema = z
+  .object({
+    schemaVersion: z.literal(VERIFICATION_REPORT_SCHEMA_VERSION),
+    runId: z.string(),
+    commitSha: z
+      .string()
+      .regex(/^[0-9a-f]{40}$/)
+      .optional(),
+    status: z.enum(['passed', 'failed', 'blocked']),
+    checks: z.array(CheckSchema),
+    // Per-rule detail for the engineering constitution (ADR-0023). Absent when
+    // the project has no constitution.
+    rules: z.array(RuleResultSchema).optional(),
+  })
+  .superRefine((report, ctx) => {
+    const expected = rollupReportStatus(report.checks);
+    if (report.status !== expected) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `report status '${report.status}' contradicts rollup status '${expected}'`,
+        path: ['status'],
+      });
+    }
+  });
 
 export type Check = z.infer<typeof CheckSchema>;
 export type VerificationReport = z.infer<typeof VerificationReportSchema>;
@@ -49,18 +62,18 @@ export type VerificationReport = z.infer<typeof VerificationReportSchema>;
 /**
  * Roll up check statuses into the report status.
  *
-//   - Any `failed` check → report `failed`.
-//   - Any `blocked` check (and no failed) → report `blocked`.
-//   - Otherwise → `passed`.
-//
-// A `skipped` check NEVER promotes a report to `passed` on its own; if
-// every check is `skipped`, the report is `blocked` (we could not safely
-// verify anything). This is a contract invariant, not a convenience.
+ * - Empty checks -> `blocked`.
+ * - Any `failed` check -> `failed`.
+ * - Any `blocked` check -> `blocked`.
+ * - Any skipped required check (`required !== false`) -> `blocked`.
+ * - All checks skipped -> `blocked`.
+ * - Otherwise -> `passed`.
  */
 export function rollupReportStatus(checks: ReadonlyArray<Check>): VerificationReport['status'] {
   if (checks.length === 0) return 'blocked';
   if (checks.some((c) => c.status === 'failed')) return 'failed';
   if (checks.some((c) => c.status === 'blocked')) return 'blocked';
+  if (checks.some((c) => c.status === 'skipped' && c.required !== false)) return 'blocked';
   if (checks.every((c) => c.status === 'skipped')) return 'blocked';
   return 'passed';
 }

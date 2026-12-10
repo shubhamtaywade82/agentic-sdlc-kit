@@ -1,0 +1,65 @@
+{
+  "featureId": "HARD-001",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Enforce required-check semantics in rollupReportStatus and VerificationReportSchema superRefine",
+      "acceptanceCriteria": [
+        "ACC-001: Required skipped checks yield 'blocked' and VerificationReportSchema rejects contradictory status values"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/contracts",
+          "exec",
+          "vitest",
+          "run",
+          "src/verification/report.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/contracts/src/verification/report.ts",
+        "packages/contracts/src/verification/report.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Align DryRunVerificationRunner and core verification tests with honest blocked rollup when commands are skipped",
+      "acceptanceCriteria": [
+        "ACC-002: DryRunVerificationRunner yields 'blocked' when configured commands are skipped"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/verification/runner.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/verification/runner.ts",
+        "packages/core/src/verification/runner.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "DryRunVerificationRunner in core imports rollupReportStatus from contracts"
+    }
+  ],
+  "verticalSlices": [["TASK-001"], ["TASK-002"]]
+}

@@ -1,0 +1,68 @@
+{
+  "featureId": "HARD-004",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Implement bounded recursive journal payload redaction for nested objects and arrays",
+      "acceptanceCriteria": [
+        "ACC-001: Tokens inside nested objects and arrays are redacted before hashing and persisting"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/journal.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/workflows/journal.ts",
+        "packages/core/src/workflows/journal.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Preserve corrupt feature-run files in startFeatureRun, use unique atomic temp names, and sync AGENTS.md versions",
+      "acceptanceCriteria": [
+        "ACC-002: startFeatureRun fails closed on corrupt run state without overwriting the file"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/workflows.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/workflows/tdd-run-store.ts",
+        "packages/core/src/workflows/feature-workflow.ts",
+        "packages/core/src/workflows/feature-workflow.test.ts",
+        "packages/cli/src/application/agent/orchestrator.ts",
+        "AGENTS.md"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "feature-workflow uses journalredaction when emitting workflow events"
+    }
+  ],
+  "verticalSlices": [["TASK-001"], ["TASK-002"]]
+}

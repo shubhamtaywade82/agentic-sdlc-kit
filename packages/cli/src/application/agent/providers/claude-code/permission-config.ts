@@ -112,6 +112,24 @@ const NETWORK_TOOLS: readonly string[] = ['WebFetch', 'WebSearch'];
 /** Always denied: subagents would multiply an execution beyond its bounds. */
 const ALWAYS_DENIED: readonly string[] = ['Task'];
 
+/** Control-plane paths an executing agent may never mutate even inside a writable worktree. */
+const PROTECTED_CONTROL_SUBPATHS: readonly string[] = [
+  '.ai-kit/**',
+  'docs/plans/**',
+  'docs/specifications/**',
+];
+
+function controlPlaneDenyRules(writablePaths: readonly string[]): string[] {
+  const rules: string[] = [];
+  for (const target of writablePaths) {
+    const clean = target.replace(/\/+$/, '');
+    for (const sub of PROTECTED_CONTROL_SUBPATHS) {
+      for (const tool of WRITE_TOOLS) rules.push(`${tool}(${clean}/${sub})`);
+    }
+  }
+  return rules;
+}
+
 function has(list: readonly AgentCapability[], value: AgentCapability): boolean {
   return list.includes(value);
 }
@@ -140,13 +158,14 @@ export function deriveClaudeCodePermissionConfig(
   // repository.read -> observation tools
   if (has(granted, 'repository.read')) allowed.push(...READ_TOOLS);
 
-  // repository.write -> file mutation tools, SCOPED to writablePaths
+  // repository.write -> file mutation tools, SCOPED to writablePaths (control plane excluded)
   if (has(granted, 'repository.write')) {
     for (const tool of EDIT_RULE_TOOLS) {
       for (const target of permissions.writablePaths) {
         allowed.push(`${tool}(${target}/**)`);
       }
     }
+    disallowed.push(...controlPlaneDenyRules(permissions.writablePaths));
   }
 
   // git.* / process.* -> Bash prefix rules from the single mapping table

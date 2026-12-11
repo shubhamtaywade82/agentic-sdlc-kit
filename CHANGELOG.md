@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.24.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.23.0...v1.24.0) (2026-12-11)
+
+
+### Features
+
+* **verify:** stop-hook quality gate — feedback loop, progress digests, skip-if-unchanged (PORT-2, ADR-0034) ([c5c6ae0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c5c6ae0b2a41121ebd0d098205f54d97faaa9f65))
+* **verify:** stop-hook quality gate — feedback loop, progress digests, skip-if-unchanged (PORT-2, ADR-0034) ([902086d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/902086d53ad9ce95fd25c7e91d900192e163584a))
+
+
+### Bug Fixes
+
+* **ci:** vendor ci-agent review-output fix ([88332a7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/88332a74dd94065d28f025672781a49f51ac7306))
+* **ci:** vendor ci-agent review-output fix ([49778e2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/49778e2cb07ac7493a96138b3b406af8d0384b65))
+* **plugin:** classic hooks.json wraps matchers under "hooks"; lint fixes ([0d9a895](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0d9a8959c2297f4ea3503e894ee1f9f653c103ec))
+
 ## [1.23.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.22.1...v1.23.0) (2026-12-11)
 
 

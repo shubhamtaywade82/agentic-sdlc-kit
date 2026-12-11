@@ -8,7 +8,6 @@
 // state that emptiness explicitly.
 
 declare module 'claude-code' {
-  interface PluginState {
-    // stop-gate: no state keys — the classic Stop hook runs out-of-process.
-  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- stop-gate adds no state keys: the classic Stop hook runs out-of-process (see plugins/stop-gate/README.md)
+  interface PluginState {}
 }

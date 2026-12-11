@@ -109,7 +109,7 @@ README so it is impossible to miss.
 ### 4.1 The container driver: what it gives, and what it does not (roadmap Phase 8)
 
 `kit verify --isolated` with a declared `.ai-kit/execution.yml` container
-profile (ADR-0033) executes verification commands inside a container with:
+profile (ADR-0034) executes verification commands inside a container with:
 
 - a read-only root filesystem, all Linux capabilities dropped,
   `no-new-privileges`, and a pids limit;
@@ -138,7 +138,7 @@ What this is NOT:
   does not remove it.
 - Not a reaper guarantee: on timeout the kit kills the container CLI client;
   Docker does not forward signals to non-TTY containers, so a container can
-  outlive a timed-out client (documented in ADR-0033; the driver does not
+  outlive a timed-out client (documented in ADR-0034; the driver does not
   claim otherwise).
 - Not a default: isolation is opt-in (`kind: host` remains the default) and
   its overhead is unmeasured until the #46 benchmark exists.

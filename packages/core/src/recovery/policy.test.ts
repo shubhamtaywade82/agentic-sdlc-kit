@@ -105,7 +105,18 @@ describe('assessRecovery', () => {
     const result = assessRecovery({ phase: 'red', records });
     expect(result.hint).toBeNull();
     expect(result.exhausted).toBe(true);
-    expect(result.stopReason).toMatch(/exhausted/);
+    // PORT-5: three IDENTICAL failures report the specific gap, not the
+    // bare cap — the more honest stop reason when both rules fire.
+    expect(result.stopReason).toMatch(/Stuck on the same failure gap/);
+  });
+
+  it('stops at the cap with the exhausted reason when the failures differ', () => {
+    const disc = () => attempt('red', 'failed', 'discovery', 'test runner found no tests to execute');
+    const comp = () => attempt('red', 'failed', 'compilation', 'compilation or parse failure before tests could run');
+    const result = assessRecovery({ phase: 'red', records: [comp(), disc(), comp()] });
+    expect(result.hint).toBeNull();
+    expect(result.exhausted).toBe(true);
+    expect(result.stopReason).toMatch(/attempts exhausted/);
   });
 
   it('feeds back a green assertion failure', () => {
@@ -166,3 +177,132 @@ describe('formatRecoveryInstruction', () => {
     expect(line).toMatch(/compilation/);
   });
 });
+
+// ---------------------------------------------------------------------------
+// PORT-5 (ADR-0037): gap/attempt memory — the identical-gap stuck rule,
+// the hint's gap fields, and the replay text in formatRecoveryInstruction.
+// ---------------------------------------------------------------------------
+
+describe('assessRecovery: gap memory (PORT-5)', () => {
+  const REASON = 'compilation or parse failure before tests could run';
+  const comp = (phase: TddPhase = 'red') =>
+    attempt(phase, 'failed', 'compilation', REASON);
+  it('carries the gap identity on the hint when v2 metadata exists', () => {
+    const hint = hintOf('red', [comp()]);
+    expect(hint.gapId).toBeDefined();
+    expect(hint.gapVerdict).toBe('first');
+    expect(hint.gapAttempts).toBe(1);
+    expect(hint.gapHistory).toEqual([hint.gapId]);
+  });
+
+  it('reports progress when the failure mode changed', () => {
+    // dep is a STOP classification — use two feedback classifications.
+    const disc = (phase: TddPhase = 'red') =>
+      attempt(phase, 'failed', 'discovery', 'test runner found no tests to execute');
+    const hint = hintOf('red', [comp(), disc()]);
+    expect(hint.gapVerdict).toBe('progress');
+    expect(hint.gapAttempts).toBe(1);
+    expect(hint.gapHistory).toHaveLength(2);
+  });
+
+  it('reports stuck on the second identical gap but still offers feedback', () => {
+    const hint = hintOf('red', [comp(), comp()]);
+    expect(hint.gapVerdict).toBe('stuck');
+    expect(hint.gapAttempts).toBe(2);
+  });
+
+  it('withdraws feedback on the THIRD identical gap with a stuck stop reason', () => {
+    const result = assessRecovery({ phase: 'red', records: [comp(), comp(), comp()] });
+    expect(result.hint).toBeNull();
+    expect(result.exhausted).toBe(true);
+    expect(result.stopReason).toMatch(/Stuck on the same failure gap/);
+    expect(result.stopReason).toMatch(/3 consecutive red attempts/);
+  });
+
+  it('withdraws at the attempt cap with the cap reason when gaps differ (progress)', () => {
+    const disc = (phase: TddPhase = 'red') =>
+      attempt(phase, 'failed', 'discovery', 'test runner found no tests to execute');
+    // comp → disc → comp — three attempts: the cap fires, and because
+    // the third attempt repeats the FIRST gap, this is also not a
+    // consecutive streak. The cap reason is the honest one here.
+    const result = assessRecovery({ phase: 'red', records: [comp(), disc(), comp()] });
+    expect(result.hint).toBeNull();
+    expect(result.stopReason).toMatch(/attempts exhausted/);
+  });
+
+  it('oscillation across the cap reports the cap honestly', () => {
+    const disc = (phase: TddPhase = 'red') =>
+      attempt(phase, 'failed', 'discovery', 'test runner found no tests to execute');
+    // comp → disc → comp: an A→B→A window AND three attempts. The cap
+    // fires and the honest reason is the bare cap (the gaps differ, so
+    // 'stuck' would be a lie). The pure oscillation verdict over gap
+    // history is pinned in gap.test.ts — at 3 attempts the policy can
+    // never emit it, which is exactly the cap's job.
+    const result = assessRecovery({ phase: 'red', records: [comp(), disc(), comp()] });
+    expect(result.hint).toBeNull();
+    expect(result.stopReason).toMatch(/attempts exhausted/);
+  });
+
+  it('keeps feedback when attempts hit different gaps (progress is not stuck)', () => {
+    const disc = (phase: TddPhase = 'red') =>
+      attempt(phase, 'failed', 'discovery', 'test runner found no tests to execute');
+    // Two DIFFERENT gaps in red: under the global cap, still feedback.
+    const hint = hintOf('red', [comp(), disc()]);
+    expect(hint).toBeDefined();
+    expect(hint.gapVerdict).toBe('progress');
+  });
+
+  it('pre-v2 records never trigger the stuck rule (no honest gap id)', () => {
+    const pre = () => attempt('red', 'failed', null);
+    const result = assessRecovery({ phase: 'red', records: [pre(), pre(), pre()] });
+    // Pre-v2 records classify as unclassified -> a BLOCKED stop (the
+    // kit refuses to guess), never the gap-stuck withdrawal.
+    expect(result.hint).toBeNull();
+    expect(result.exhausted).toBe(false);
+    expect(result.stopReason).toMatch(/Blocked:/);
+    expect(result.stopReason).not.toMatch(/Stuck on the same failure gap/);
+  });
+});
+
+describe('formatRecoveryInstruction: replay text (PORT-5)', () => {
+  const REASON = 'compilation or parse failure before tests could run';
+  const comp = (phase: TddPhase = 'red') =>
+    attempt(phase, 'failed', 'compilation', REASON);
+  const disc = (phase: TddPhase = 'red') =>
+    attempt(phase, 'failed', 'discovery', 'test runner found no tests to execute');
+
+  it('adds no gap text when the hint has no gap identity', () => {
+    // A pre-v2 record stops before any hint exists, so this path is
+    // only reachable for hints without gap fields — synthesize one.
+    const text = formatRecoveryInstruction({
+      classification: 'compilation',
+      action: 'feedback',
+      reason: REASON,
+      attempt: 1,
+      maxAttempts: 3,
+    });
+    expect(text).not.toContain('gap');
+    expect(text).toContain('Previous attempt 1 of 3');
+  });
+
+  it('lists previously seen gaps as never-repeat instructions', () => {
+    const hint = hintOf('red', [comp(), disc()]);
+    const text = formatRecoveryInstruction(hint);
+    expect(text).toContain('already produced these failure modes');
+    expect(text).toContain('Do not repeat');
+  });
+
+  it('marks a changed failure mode as progress', () => {
+    const hint = hintOf('red', [comp(), disc()]);
+    const text = formatRecoveryInstruction(hint);
+    expect(text).toContain('failure mode CHANGED');
+  });
+
+  it('names a repeated attempt against the same gap', () => {
+    const hint = hintOf('red', [comp(), comp()]);
+    const text = formatRecoveryInstruction(hint);
+    expect(text).toMatch(/Attempt 2 against the same failure gap/);
+    expect(text).toContain('take a different angle');
+  });
+});
+

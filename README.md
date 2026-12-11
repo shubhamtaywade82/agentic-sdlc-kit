@@ -274,7 +274,9 @@ kit stop-gate          # report mode: verdict + progress + capped feedback
 kit stop-gate --stop-hook  # Claude Code Stop-hook JSON (used by the plugin)
 ```
 
-Every `kit next` answer carries its budget (PORT-4): wall-clock elapsed against the profile's `budgets.runMinutes` ceiling (default 120) plus the current phase's attempt count — with economy-mode text at 70% of the ceiling ("smallest useful change") and final text at 90% ("one smallest change or stop"). The thresholds are fixed policy; only the ceiling is configurable:
+Every `kit next` answer carries its budget (PORT-4): wall-clock elapsed against the profile's `budgets.runMinutes` ceiling (default 120) plus the current phase's attempt count — with economy-mode text at 70% of the ceiling ("smallest useful change") and final text at 90% ("one smallest change or stop"). Recovery hints carry gap memory (PORT-5): every rejected attempt gets a stable gap id — a hash over the phase, the failure classification, and the kit's own reason text (never raw output) — so the hint can say which failure modes the phase already produced ("never repeat what was already tried"), name a changed failure mode as progress, and withdraw feedback with an honest "stuck on the same gap" escalation instead of a bare attempt count when three identical failures prove the approach is circling.
+
+The thresholds are fixed policy; only the ceiling is configurable:
 
 ```yaml
 budgets:

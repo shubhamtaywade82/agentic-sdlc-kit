@@ -352,7 +352,10 @@ describe('computeNextAction: recovery hint and advertised timeout (item 1)', () 
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.value.recoveryHint).toBeUndefined();
-    expect(res.value.blockingQuestions.join(' ')).toMatch(/exhausted/);
+    // PORT-5: three IDENTICAL compilation failures report the specific
+    // stuck gap — the more honest withdrawal than the bare cap.
+    expect(res.value.blockingQuestions.join(' ')).toMatch(/Stuck on the same failure gap/);
+    expect(res.value.blockingQuestions.join(' ')).toMatch(/human review needed/);
   });
 
   it('advertises the default timeout the runner enforces', async () => {

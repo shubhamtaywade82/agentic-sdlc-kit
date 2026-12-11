@@ -20,6 +20,7 @@
 import type { RecoveryHint } from '@agentic-sdlc-kit/contracts';
 import type { TddPhase, TddStepRecord } from '../tdd/cycle.js';
 import type { FailureClassification } from '../verification/classification.js';
+import { gapMemoryOf, gapCode } from './gap.js';
 
 export const MAX_RECOVERY_ATTEMPTS = 3;
 
@@ -141,6 +142,26 @@ export function assessRecovery(task: RecoveryTaskState): RecoveryAssessment {
   if (action === 'stop') {
     return { hint: null, stopReason: `Blocked: ${GUIDANCE[phase][classification]}`, exhausted: false };
   }
+  // PORT-5: identical-gap stuck detection. Three consecutive attempts
+  // against the SAME gap means the approaches are provably circling —
+  // feedback would only invite a fourth identical failure. Checked
+  // BEFORE the global attempt cap: at 3 attempts both rules withdraw,
+  // but the stuck message names the actual gap, which is the more
+  // honest stop reason. Different gaps are progress and fall through
+  // to the cap. Pre-v2 records (no gap identity) cannot trigger this:
+  // without an honest gap id, "stuck" would be a guess.
+  const memory = gapMemoryOf(failures);
+  if (memory.stuck && memory.current !== null) {
+    return {
+      hint: null,
+      stopReason:
+        `Stuck on the same failure gap (id ${gapCode(memory.current)}) for ` +
+        `${memory.currentStreak} consecutive ${phase} attempts — each attempt ` +
+        `failed the same way (classification: ${classification}). Repeating ` +
+        `the approach cannot succeed: human review needed`,
+      exhausted: true,
+    };
+  }
   if (failures.length >= MAX_RECOVERY_ATTEMPTS) {
     return {
       hint: null,
@@ -155,6 +176,16 @@ export function assessRecovery(task: RecoveryTaskState): RecoveryAssessment {
       reason: GUIDANCE[phase][classification],
       attempt: failures.length,
       maxAttempts: MAX_RECOVERY_ATTEMPTS,
+      // PORT-5 gap memory (present only when the latest attempt has an
+      // honest gap identity; pre-v2 records carry none).
+      ...(memory.current !== null
+        ? {
+            gapId: memory.current,
+            gapHistory: memory.history.slice(-6),
+            gapVerdict: memory.verdict,
+            gapAttempts: memory.currentStreak,
+          }
+        : {}),
     },
     stopReason: null,
     exhausted: false,
@@ -163,9 +194,42 @@ export function assessRecovery(task: RecoveryTaskState): RecoveryAssessment {
 
 /** The sentence added to the next attempt's instructions. Built only from the hint's fixed fields. */
 export function formatRecoveryInstruction(hint: RecoveryHint): string {
-  return (
+  const lines = [
     `Previous attempt ${hint.attempt} of ${hint.maxAttempts} was rejected by the evidence gate ` +
-    `(classification: ${hint.classification}). ${hint.reason} ` +
-    'Do not alter the verification command or weaken the test.'
-  );
+      `(classification: ${hint.classification}). ${hint.reason} ` +
+      'Do not alter the verification command or weaken the test.',
+  ];
+  // PORT-5 gap memory: replay what the phase already tried, so the next
+  // attempt cannot honestly repeat it. Every id is a hash over kit-chosen
+  // text, safe to quote; raw output never appears.
+  if (hint.gapId !== undefined) {
+    const seen = hint.gapHistory ?? [hint.gapId];
+    const other = [...new Set(seen)].filter((g) => g !== hint.gapId);
+    if (hint.gapVerdict === 'progress') {
+      lines.push(
+        `The failure mode CHANGED since the previous attempt (current gap ${gapCode(hint.gapId)}): ` +
+          'the new failure means the approach moved to a different problem, which is progress.',
+      );
+    }
+    if (hint.gapVerdict === 'oscillating') {
+      lines.push(
+        `OSCILLATION DETECTED: the last attempts alternated between two failure modes ` +
+          `(current gap ${gapCode(hint.gapId)}). The approach is circling — change strategy, ` +
+          'do not flip back to the previous approach.',
+      );
+    }
+    if (other.length > 0) {
+      lines.push(
+        `This phase already produced these failure modes: ${other.map(gapCode).join(', ')} ` +
+          `(current: ${gapCode(hint.gapId)}). Do not repeat an approach that already failed this way.`,
+      );
+    }
+    if (hint.gapAttempts !== undefined && hint.gapAttempts > 1) {
+      lines.push(
+        `Attempt ${hint.gapAttempts} against the same failure gap ${gapCode(hint.gapId)} — ` +
+          'the previous approaches to THIS gap did not resolve it; take a different angle.',
+      );
+    }
+  }
+  return lines.join(' ');
 }

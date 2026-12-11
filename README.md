@@ -257,6 +257,13 @@ kit stop-gate          # report mode: verdict + progress + capped feedback
 kit stop-gate --stop-hook  # Claude Code Stop-hook JSON (used by the plugin)
 ```
 
+Every `kit next` answer carries its budget (PORT-4): wall-clock elapsed against the profile's `budgets.runMinutes` ceiling (default 120) plus the current phase's attempt count — with economy-mode text at 70% of the ceiling ("smallest useful change") and final text at 90% ("one smallest change or stop"). The thresholds are fixed policy; only the ceiling is configurable:
+
+```yaml
+budgets:
+  runMinutes: 90   # the run wall-clock ceiling kit next budgets against
+```
+
 The session-start brief (PORT-12) opens every session with what the kit already knows — active runs, next invocations, blocking questions, the last verification, and the stop-gate record — through the Claude Code `session-brief` plugin:
 
 ```bash

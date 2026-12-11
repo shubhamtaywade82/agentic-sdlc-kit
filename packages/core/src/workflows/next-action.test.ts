@@ -7,11 +7,11 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { serializeProfileYaml } from '../project-profile/serializer.js';
+import { parseProfileFromYaml, serializeProfileYaml } from '../project-profile/serializer.js';
 import { scaffoldSpecification } from '../specification/scaffolder.js';
 import { computeNextAction, listFeatureRunStates } from './next-action.js';
 import { runTddPhase, startFeatureRun } from './feature-workflow.js';
-import { featureRunPath } from './tdd-run-store.js';
+import { featureRunPath, saveFeatureRunState } from './tdd-run-store.js';
 import { readJournal, verifyJournal, appendJournalEvent } from './journal.js';
 import { recordNextOffer } from './decision-trace.js';
 
@@ -448,5 +448,135 @@ describe('decision trace (item 3)', () => {
     expect(idA).not.toBe(idB);
     await runTddPhase({ ...red, projectRoot: first.root });
     expect(await idOf(first.root)).toBe(idA);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// PORT-4 (ADR-0036): budget ceilings ride with the protocol answer. The
+// wall-clock budget derives from the journal's workflow.started; the
+// economy text at 70%/90% is rendered by kit next, so the contract here
+// only carries the verdict. Absence is honest: no journal start, no budget.
+// ---------------------------------------------------------------------------
+
+describe('computeNextAction: budget (PORT-4, ADR-0036)', () => {
+  async function startRun(project: TestProject, startedMinutesAgo: number): Promise<void> {
+    // kit feature start writes the run state; then journal a start event
+    // at the chosen wall-clock offset through the kit's own append API.
+    await saveFeatureRunState(project.root, {
+      schemaVersion: 2,
+      featureId: 'FEATURE-001',
+      createdAt: new Date(Date.now() - startedMinutesAgo * 60_000).toISOString(),
+      updatedAt: new Date(Date.now() - startedMinutesAgo * 60_000).toISOString(),
+      tasks: {
+        'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] },
+      },
+    });
+    const res = await appendJournalEvent(project.root, {
+      featureId: 'FEATURE-001',
+      kind: 'workflow.started',
+      actor: { kind: 'kit' },
+      payload: {},
+      ts: new Date(Date.now() - startedMinutesAgo * 60_000).toISOString(),
+    });
+    if (!res.ok) throw new Error(res.error.message);
+  }
+
+  it('carries a normal budget early in a run', async () => {
+    const project = await setupProject();
+    try {
+      await startRun(project, 10);
+      const res = await computeNextAction({ projectRoot: project.root, featureId: 'FEATURE-001' });
+      expect(res.ok).toBe(true);
+      const action = res.value!;
+      expect(action.budget).toBeDefined();
+      expect(action.budget!.economy).toBe('normal');
+      expect(action.budget!.runMinutes).toBe(120); // default ceiling
+      expect(action.budget!.elapsedMinutes).toBe(10);
+      expect(action.budget!.usedRatio).toBeCloseTo(10 / 120, 5);
+      expect(action.budget!.phaseAttempts).toBe(0);
+      expect(action.budget!.phaseMaxAttempts).toBe(3);
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('reports economy at 70% of the ceiling and final at 90%', async () => {
+    const project = await setupProject();
+    try {
+      await startRun(project, 84); // 84/120 = 70% exactly
+      const at70 = await computeNextAction({ projectRoot: project.root, featureId: 'FEATURE-001' });
+      expect(at70.value!.budget!.economy).toBe('economy');
+
+      await startRun(project, 108); // 108/120 = 90% exactly (last start wins)
+      const at90 = await computeNextAction({ projectRoot: project.root, featureId: 'FEATURE-001' });
+      expect(at90.value!.budget!.economy).toBe('final');
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('uses the profile budgets.runMinutes ceiling when configured', async () => {
+    const project = await setupProject();
+    try {
+      const profilePath = path.join(project.root, '.ai-kit', 'project.yml');
+      const profile = parseProfileFromYaml(await fs.readFile(profilePath, 'utf8'));
+      expect(profile.ok).toBe(true);
+      if (profile.ok) {
+        await fs.writeFile(
+          profilePath,
+          serializeProfileYaml({ ...profile.value, budgets: { runMinutes: 15 } }),
+        );
+      }
+      await startRun(project, 10); // 10/15 = 67% -> normal; 11/15 = 73% -> economy
+      const res = await computeNextAction({ projectRoot: project.root, featureId: 'FEATURE-001' });
+      expect(res.value!.budget!.runMinutes).toBe(15);
+      expect(res.value!.budget!.economy).toBe('normal');
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('omits the budget when the journal has no start event (honest absence)', async () => {
+    const project = await setupProject();
+    try {
+      await saveFeatureRunState(project.root, {
+        schemaVersion: 2,
+        featureId: 'FEATURE-001',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        tasks: { 'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] } },
+      });
+      const res = await computeNextAction({ projectRoot: project.root, featureId: 'FEATURE-001' });
+      expect(res.ok).toBe(true);
+      expect(res.value!.budget).toBeUndefined();
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('counts the current phase attempts in the budget', async () => {
+    const project = await setupProject();
+    try {
+      await startRun(project, 10);
+      const opts = {
+        featureId: 'FEATURE-001',
+        projectRoot: project.root,
+        taskId: 'TASK-001',
+      } as const;
+      // A red run with an assertion failure ADVANCES red -> green (the
+      // test fails for the right reason). A green run with the marker
+      // still absent FAILS and the attempt stays in green — the current
+      // phase the budget must count.
+      await runTddPhase({ ...opts, phase: 'red' });
+      const afterRed = await computeNextAction({ projectRoot: project.root, featureId: 'FEATURE-001' });
+      expect(afterRed.value!.phase).toBe('green');
+      expect(afterRed.value!.budget!.phaseAttempts).toBe(0); // green: nothing tried yet
+      await runTddPhase({ ...opts, phase: 'green' }); // fails: marker absent
+      const res = await computeNextAction({ projectRoot: project.root, featureId: 'FEATURE-001' });
+      expect(res.value!.budget!.phaseAttempts).toBe(1);
+      expect(res.value!.recoveryHint).toBeDefined(); // same fact the recovery policy acts on
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
   });
 });

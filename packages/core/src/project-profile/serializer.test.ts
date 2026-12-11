@@ -301,6 +301,118 @@ describe('verification.strength (ADR-0022)', () => {
 // same fail-closed contract as every other profile section.
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// budgets section (PORT-4, ADR-0036): the run wall-clock ceiling.
+// Strict parse, round-trip, and hard errors on typos or out-of-range
+// values — the same fail-closed contract as every other profile
+// section. The 70%/90% economy thresholds are deliberately NOT
+// configurable keys.
+// ---------------------------------------------------------------------------
+
+describe('budgets section (PORT-4, ADR-0036)', () => {
+  const budgetsProfile: ProjectProfile = {
+    schemaVersion: 1,
+    name: 'budgets-app',
+    stack: ['node-typescript'],
+    commands: { test: [['node', '--test']] },
+    budgets: { runMinutes: 90 },
+  };
+
+  it('round-trips through serialize → parse', () => {
+    const res = parseProfileFromYaml(serializeProfileToYaml(budgetsProfile));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value).toEqual(budgetsProfile);
+  });
+
+  it('parses the documented hand-written form', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        "name: 'budgets-app'",
+        'stack:',
+        '  - node-typescript',
+        'commands:',
+        '  test:',
+        "    - ['node', '--test']",
+        'budgets:',
+        '  runMinutes: 45',
+      ].join('\n') + '\n',
+    );
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.budgets).toEqual({ runMinutes: 45 });
+  });
+
+  it('accepts an empty budgets overlay (defaults stay live)', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        "name: 'budgets-app'",
+        'stack:',
+        '  - node-typescript',
+        'commands:',
+        '  test:',
+        "    - ['node', '--test']",
+        'budgets: {}',
+      ].join('\n') + '\n',
+    );
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.budgets).toEqual({});
+  });
+
+  it('rejects an unsupported key under budgets', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        "name: 'budgets-app'",
+        'stack:',
+        '  - node-typescript',
+        'commands:',
+        '  test:',
+        "    - ['node', '--test']",
+        'budgets:',
+        '  economyThreshold: 0.5',
+      ].join('\n') + '\n',
+    );
+    expect(res.ok).toBe(false);
+  });
+
+  it('rejects a non-integer runMinutes', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        "name: 'budgets-app'",
+        'stack:',
+        '  - node-typescript',
+        'commands:',
+        '  test:',
+        "    - ['node', '--test']",
+        'budgets:',
+        '  runMinutes: 45.5',
+      ].join('\n') + '\n',
+    );
+    expect(res.ok).toBe(false);
+  });
+
+  it('rejects runMinutes outside 5..2880', () => {
+    for (const bad of ['3', '3000']) {
+      const res = parseProfileFromYaml(
+        [
+          'schemaVersion: 1',
+          "name: 'budgets-app'",
+          'stack:',
+          '  - node-typescript',
+          'commands:',
+          '  test:',
+          "    - ['node', '--test']",
+          'budgets:',
+          `  runMinutes: ${bad}`,
+        ].join('\n') + '\n',
+      );
+      expect(res.ok).toBe(false);
+    }
+  });
+});
+
 describe('stopGate section (PORT-2, ADR-0034)', () => {
   const stopGateProfile: ProjectProfile = {
     schemaVersion: 1,

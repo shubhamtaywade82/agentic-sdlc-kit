@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.22.1...v1.23.0) (2026-12-11)
+
+
+### Features
+
+* **core:** hash-lock acceptance criteria at grooming (PORT-1, ADR-0033) ([c87d986](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c87d986df0b0bf9d95de3dd565a6566c7875e5d0))
+
 ## [1.22.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.22.0...v1.22.1) (2026-12-11)
 
 

@@ -17,6 +17,16 @@
 # release-preflight fails closed when the tag does not match the package versions, when a version
 # already exists on npm, or when npm cannot answer. It runs in `verify`, before anything is published,
 # so a re-run after a partial publish stops there instead of publishing twice.
+#
+# Registry-side retries (2026-12-11): npm's transparency log had three outage windows in one day
+# (TLOG_CREATE_ENTRY_ERROR 500s — E500 from registry.npmjs.org at attestation time). Each publish
+# attempt that died mid-way needed a manual `release-please.yml` resume dispatch with
+# `resume=true` to finish. The per-tarball publish now retries transient registry failures:
+# 3 attempts, 60s apart. It retries ONLY registry-side 5xx/network errors (npm error codes
+# E500/E501/ENOTFOUND... or ECONNRESET), never auth, validation, or 403 responses, and never a
+# version-already-exists — those are real failures that must stop the run. A tarball that fails
+# all 3 attempts ends the run exactly as before; the resume dispatch remains the recovery path
+# for a longer outage.
 
 name: Publish
 
@@ -150,6 +160,42 @@ jobs:
             echo "::error::no verified tarballs; refusing to publish"
             exit 1
           fi
+          # Retry a tarball ONLY on registry-side transient errors (the 2026-12-11 tlog
+          # outages were TLOG_CREATE_ENTRY_ERROR 500s). npm prints "npm error code EXXX"
+          # lines; a 5xx from the registry surfaces as E500/E502/E503/E504, network
+          # hiccups as ECONNRESET/ETIMEDOUT/EAI_AGAIN/ENOTFOUND, and the tlog failure
+          # carries its own TLOG_CREATE_ENTRY_ERROR code. Everything else — auth
+          # (E401/E403), validation (E4xx), 409/EPUBLISHCONFLICT, EUSAGE — stops the
+          # run: those are real failures a retry cannot fix and must surface.
+          publish_one() {
+            local tarball="$1" attempt=1 out rc
+            while [ "$attempt" -le 3 ]; do
+              set +e
+              out=$(npm publish "./$tarball" --access public --provenance --ignore-scripts 2>&1)
+              rc=$?
+              set -e
+              if [ "$rc" -eq 0 ]; then
+                if [ "$attempt" -gt 1 ]; then echo "published $tarball on attempt $attempt"; fi
+                return 0
+              fi
+              if printf '%s' "$out" | grep -qE 'npm error code (E5[0-9][0-9]|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|ECONNREFUSED|TLOG_CREATE_ENTRY_ERROR)'; then
+                echo "npm registry-side error publishing $tarball (attempt $attempt/3):"
+                printf '%s\n' "$out" | grep -E 'npm error (code|message)' | head -4
+                if [ "$attempt" -lt 3 ]; then
+                  echo "retrying in 60s…"
+                  sleep 60
+                  attempt=$((attempt + 1))
+                  continue
+                fi
+              fi
+              # Not retryable (or attempts exhausted): show the full error and fail.
+              printf '%s\n' "$out"
+              return "$rc"
+            done
+            # Unreachable (the loop always returns), but a function must not
+            # fall off the end and inherit an unrelated status.
+            return 1
+          }
           for tarball in "${tarballs[@]}"; do
             if [ "$RESUME" = "true" ]; then
               # Name and version come from the tarball itself; only an exact match on npm skips it.
@@ -160,7 +206,7 @@ jobs:
               fi
             fi
             echo "publishing $tarball"
-            npm publish "./$tarball" --access public --provenance --ignore-scripts
+            publish_one "$tarball"
           done
 
   release-assets:

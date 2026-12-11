@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.28.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.27.0...v1.28.0) (2026-12-11)
+
+
+### Features
+
+* **core:** gap/attempt memory with stuck detection — stable gap IDs, never-repeat replay, oscillation naming (PORT-5, ADR-0037) ([d2c5be4](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d2c5be4fe0788642c0247a61b67eff698aabaa3d))
+* **core:** gap/attempt memory with stuck detection — stable gap IDs, never-repeat replay, oscillation naming (PORT-5, ADR-0037) ([d05e8f7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d05e8f7e1f77be80b89340fa009c1ff87cc0e379))
+
 ## [1.27.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.26.0...v1.27.0) (2026-12-11)
 
 

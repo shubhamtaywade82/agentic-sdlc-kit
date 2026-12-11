@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.25.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.24.0...v1.25.0) (2026-12-11)
+
+
+### Features
+
+* **context:** session-start brief — kit context --session + SessionStart hook (PORT-12, ADR-0035) ([bfbc7a0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/bfbc7a0c9f79354f8a27db21358b8ea71d06b1e4))
+* **context:** session-start brief — kit context --session + SessionStart hook (PORT-12, ADR-0035) ([368422b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/368422bc3fff4fefda4243f1767c8e173fc93292))
+
 ## [1.24.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.23.0...v1.24.0) (2026-12-11)
 
 

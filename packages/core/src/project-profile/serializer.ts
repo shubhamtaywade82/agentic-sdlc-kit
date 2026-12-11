@@ -41,6 +41,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'codeIntelligence',
   'review',
   'stopGate',
+  'budgets',
 ]);
 const COMMAND_CATEGORIES = new Set(['test', 'lint', 'typecheck', 'build']);
 const STRENGTH_SETTINGS_KEYS = new Set(['enabled', 'threshold', 'budgetMs', 'scope', 'gateMode']);
@@ -81,6 +82,17 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
       // Empty overlay: emit the empty mapping explicitly so the
       // round-trip preserves it (parse accepts `stopGate: {}`).
       lines[lines.length - 1] = 'stopGate: {}';
+    }
+  }
+
+  if (profile.budgets) {
+    lines.push('budgets:');
+    if (profile.budgets.runMinutes !== undefined) {
+      lines.push(`  runMinutes: ${profile.budgets.runMinutes}`);
+    } else {
+      // Empty overlay: emit the empty mapping explicitly so the
+      // round-trip preserves it (parse accepts `budgets: {}`).
+      lines[lines.length - 1] = 'budgets: {}';
     }
   }
 
@@ -257,6 +269,50 @@ function parseStopGateSection(
     i++;
   }
   return { stopGate: { ...(build !== undefined ? { build } : {}) }, next: i };
+}
+
+/**
+ * budgets: (PORT-4, ADR-0036) — an optional overlay whose only key is
+ * `runMinutes: <int 5..2880>`. An empty section ({}) is valid and keeps
+ * the default 120-minute run budget. The economy thresholds (70%/90%)
+ * are fixed policy and deliberately not configurable here.
+ */
+function parseBudgetsSection(
+  lines: readonly { readonly raw: string; readonly lineNo: number; readonly indent: number }[],
+): { budgets: { runMinutes?: number }; next: number } {
+  let runMinutes: number | undefined;
+  let i = 0;
+  while (i < lines.length) {
+    const { raw, lineNo } = lines[i]!;
+    const line = stripComment(raw).trim();
+    const indent = raw.length - raw.trimStart().length;
+    if (!line) {
+      i++;
+      continue;
+    }
+    if (indent === 0) break;
+    const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+    if (!kv || kv[1] !== 'runMinutes' || indent !== 2) {
+      throw new ProfileParseError(
+        `line ${lineNo}: unsupported key under budgets: (expected runMinutes, got "${kv?.[1] ?? line}")`,
+      );
+    }
+    const rawValue = (kv[2] ?? '').trim();
+    const parsed = Number(rawValue);
+    if (!/^-?\d+$/.test(rawValue) || !Number.isInteger(parsed)) {
+      throw new ProfileParseError(
+        `line ${lineNo}: runMinutes must be a whole number of minutes, got "${rawValue}"`,
+      );
+    }
+    if (parsed < 5 || parsed > 2880) {
+      throw new ProfileParseError(
+        `line ${lineNo}: runMinutes must be between 5 and 2880 minutes, got ${parsed}`,
+      );
+    }
+    runMinutes = parsed;
+    i++;
+  }
+  return { budgets: { ...(runMinutes !== undefined ? { runMinutes } : {}) }, next: i };
 }
 
 
@@ -496,6 +552,7 @@ function parseYamlLines(yaml: string): {
   codeIntelligence?: NonNullable<ProjectProfile['codeIntelligence']>;
   review?: NonNullable<ProjectProfile['review']>;
   stopGate?: NonNullable<ProjectProfile['stopGate']>;
+  budgets?: NonNullable<ProjectProfile['budgets']>;
 } {
   let schemaVersion = 1;
   let name = 'unnamed';
@@ -509,6 +566,7 @@ function parseYamlLines(yaml: string): {
   let codeIntelligence: NonNullable<ProjectProfile['codeIntelligence']> | undefined;
   let review: NonNullable<ProjectProfile['review']> | undefined;
   let stopGate: NonNullable<ProjectProfile['stopGate']> | undefined;
+  let budgets: NonNullable<ProjectProfile['budgets']> | undefined;
 
   let inCommands = false;
   let currentCategory: keyof ProjectProfile['commands'] | null = null;
@@ -640,6 +698,17 @@ function parseYamlLines(yaml: string): {
         );
         stopGate = parsed.stopGate;
         idx += parsed.next;
+      } else if (key === 'budgets') {
+        if (rest && rest !== '{}') {
+          throw new ProfileParseError(
+            `line ${lineNo}: expected "budgets:" or "budgets: {}" but got "${rest}"`,
+          );
+        }
+        const parsed = parseBudgetsSection(
+          lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+        );
+        budgets = parsed.budgets;
+        idx += parsed.next;
       }
       continue;
     }
@@ -734,6 +803,7 @@ function parseYamlLines(yaml: string): {
     ...(codeIntelligence !== undefined ? { codeIntelligence } : {}),
     ...(review !== undefined ? { review } : {}),
     ...(stopGate !== undefined ? { stopGate } : {}),
+    ...(budgets !== undefined ? { budgets } : {}),
   };
 }
 

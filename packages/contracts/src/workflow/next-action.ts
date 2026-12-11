@@ -85,6 +85,49 @@ export const NextActionConstraintsSchema = z.object({
 export type NextActionConstraints = z.infer<typeof NextActionConstraintsSchema>;
 
 /**
+ * Budget ceilings surfaced with every protocol answer (PORT-4, ADR-0036).
+ * Every field is DERIVED from state the kit already persists — journal
+ * event timestamps and phase attempts — never from a measurement the
+ * kit cannot honestly make. There is no token proxy in this kit, so
+ * there is no token field.
+ */
+export const NextActionBudgetSchema = z.object({
+  /**
+   * Wall-clock elapsed for this run so far, from the journal's
+   * `workflow.started` timestamp to now, in whole minutes.
+   */
+  elapsedMinutes: z.number().int().nonnegative(),
+  /** The run's wall-clock ceiling in whole minutes (profile `budgets.runMinutes`, default 120). */
+  runMinutes: z.number().int().positive(),
+  /** elapsedMinutes / runMinutes, rounded to 3 decimal places. */
+  usedRatio: z.number().min(0).max(1),
+  /**
+   * Economy mode derived from usedRatio: 'normal' below 70%,
+   * 'economy' at 70%..89% ("smallest useful change"), 'final' at 90%+
+   * ("one smallest change or stop"). The thresholds are fixed policy,
+   * not profile knobs — a budget the agent can negotiate upward is not
+   * a ceiling.
+   */
+  economy: z.enum(['normal', 'economy', 'final']),
+  /**
+   * Phase attempts already recorded for the current task+phase
+   * (passed and failed attempts both count: each ran a command).
+   */
+  phaseAttempts: z.number().int().nonnegative(),
+  /** The per-phase attempt ceiling the recovery policy enforces (3). */
+  phaseMaxAttempts: z.number().int().positive(),
+});
+export type NextActionBudget = z.infer<typeof NextActionBudgetSchema>;
+
+/** The economy-mode instruction the kit appends at 70%+ (PORT-4). Fixed text, like recovery guidance. */
+export const ECONOMY_MODE_INSTRUCTIONS = {
+  economy:
+    'ECONOMY MODE: the run has consumed at least 70% of its wall-clock budget. Make the smallest useful change that satisfies the current phase, and skip optional work.',
+  final:
+    'FINAL BUDGET: the run has consumed at least 90% of its wall-clock budget. Make ONE smallest change that satisfies the current phase, or stop and report where the work stands. Do not start new scope.',
+} as const;
+
+/**
  * Feedback for an attempt the evidence gate rejected. Its text is fixed
  * guidance chosen by the kit, never stored or captured output, so it is
  * safe to place in an agent's instructions.
@@ -132,5 +175,11 @@ export const NextActionSchema = z.object({
   /** Present only when the last attempt was rejected and feedback is still offered. */
   recoveryHint: RecoveryHintSchema.optional(),
   constraints: NextActionConstraintsSchema,
+  /**
+   * Budget ceilings for this run (PORT-4, ADR-0036). Present on every
+   * action for a run with a journal; absent for feature.start, where
+   * the run has not begun and there is nothing to budget.
+   */
+  budget: NextActionBudgetSchema.optional(),
 });
 export type NextAction = z.infer<typeof NextActionSchema>;

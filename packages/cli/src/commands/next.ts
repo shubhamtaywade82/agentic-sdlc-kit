@@ -19,7 +19,7 @@
 
 import path from 'node:path';
 import { computeNextAction, listFeatureRunStates, recordNextOffer } from '@agentic-sdlc-kit/core';
-import type { NextAction } from '@agentic-sdlc-kit/contracts';
+import { ECONOMY_MODE_INSTRUCTIONS, type NextAction } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 function fail(ctx: CommandContext, message: string): CommandResult {
@@ -107,6 +107,16 @@ function formatHuman(action: NextAction): string {
   if (action.advisoryLessons.length > 0) {
     lines.push('Advisory lessons (advice only, never authority):');
     for (const lesson of action.advisoryLessons) lines.push(`  - ${lesson.summary}`);
+  }
+  // PORT-4: budget ceilings ride with the answer; economy text at 70%/90%.
+  if (action.budget) {
+    const b = action.budget;
+    lines.push(
+      `Budget: ${b.elapsedMinutes}/${b.runMinutes} min used (${Math.round(b.usedRatio * 100)}%), ` +
+        `phase attempts ${b.phaseAttempts}/${b.phaseMaxAttempts}`,
+    );
+    if (b.economy === 'economy') lines.push(ECONOMY_MODE_INSTRUCTIONS.economy);
+    if (b.economy === 'final') lines.push(ECONOMY_MODE_INSTRUCTIONS.final);
   }
   return lines.join('\n') + '\n';
 }

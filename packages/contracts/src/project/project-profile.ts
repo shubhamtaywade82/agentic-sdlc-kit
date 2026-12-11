@@ -115,6 +115,22 @@ export const StopGateSettingsSchema = z
   .strict();
 export type StopGateSettings = z.infer<typeof StopGateSettingsSchema>;
 
+/**
+ * Budget settings overlay (PORT-4, ADR-0036). Optional, absent by
+ * default: `runMinutes` bounds a feature run's wall-clock budget — the
+ * ceiling `kit next` derives its economy-mode text from. Only the
+ * ceiling is configurable; the 70%/90% economy thresholds are fixed
+ * policy, not knobs (a budget the agent can negotiate upward is not a
+ * ceiling).
+ */
+export const BudgetsSettingsSchema = z
+  .object({
+    /** Whole minutes for one feature run's wall-clock budget (default 120). */
+    runMinutes: z.number().int().min(5).max(2880).optional(),
+  })
+  .strict();
+export type BudgetsSettings = z.infer<typeof BudgetsSettingsSchema>;
+
 /** Release contract section (ADR-ECO-006). */
 export const ReleaseSettingsSectionSchema = z
   .object({
@@ -155,6 +171,9 @@ export const ProjectProfileSchema = z
     // Optional stop-gate settings (PORT-2): build opt-in for the
     // stop-time check set. Absent keeps the default check set.
     stopGate: StopGateSettingsSchema.optional(),
+    // Optional budget settings (PORT-4): the run wall-clock ceiling.
+    // Absent keeps the default 120-minute budget.
+    budgets: BudgetsSettingsSchema.optional(),
   })
   .strict();
 

@@ -106,6 +106,43 @@ sandbox underneath.
 This limitation is documented in ADR-0009 and repeated in every Mod's
 README so it is impossible to miss.
 
+### 4.1 The container driver: what it gives, and what it does not (roadmap Phase 8)
+
+`kit verify --isolated` with a declared `.ai-kit/execution.yml` container
+profile (ADR-0034) executes verification commands inside a container with:
+
+- a read-only root filesystem, all Linux capabilities dropped,
+  `no-new-privileges`, and a pids limit;
+- the workspace as the ONLY bind mount, and `/tmp` as `noexec` tmpfs;
+- no ambient environment — nothing is passed in unless a future increment
+  passes it explicitly, so credentials do not cross into the container;
+- CPU, memory, and timeout caps (the timeout is the stricter of the command
+  bound and the profile's `timeoutSeconds`);
+- an image pinned by digest — the contract refuses anything else;
+- network `none` by default.
+
+Fail-closed rules (each refusal is a message, an exit code, and no run):
+
+- a required profile whose runtime is unreachable never runs on the host
+  (`kit doctor` fails the same way);
+- `kit verify --isolated` refuses a missing, invalid, or host-only profile,
+  and never falls back to the host for any reason;
+- `network: allowlist` is refused until a real enforcement driver exists:
+  the argv would use a plain bridge network (unrestricted egress), which
+  would silently weaken the declared policy.
+
+What this is NOT:
+
+- Not a kernel sandbox: kernel-level attacks and a malicious image are out of
+  scope; digest pinning moves trust to the registry serving the digest, it
+  does not remove it.
+- Not a reaper guarantee: on timeout the kit kills the container CLI client;
+  Docker does not forward signals to non-TTY containers, so a container can
+  outlive a timed-out client (documented in ADR-0034; the driver does not
+  claim otherwise).
+- Not a default: isolation is opt-in (`kind: host` remains the default) and
+  its overhead is unmeasured until the #46 benchmark exists.
+
 ## 5. Secret handling (M11 detailed; M0 baseline here)
 
 - The kit MUST NOT log full secret values.

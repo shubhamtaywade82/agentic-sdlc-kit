@@ -4,7 +4,7 @@
 // Deterministic verification runner executing configured test, lint, and typecheck commands.
 // `--strength` additionally runs the optional mutation-score stage (ADR-0022).
 // `--isolated` routes every command through the container driver declared in
-// .ai-kit/execution.yml (issue #49 / ADR-0033) and fails closed when isolation
+// .ai-kit/execution.yml (issue #49 / ADR-0034) and fails closed when isolation
 // cannot be had.
 
 import { promises as fs } from 'node:fs';
@@ -79,7 +79,7 @@ export const verifyCommand: Command = {
       return { exitCode: 1, message: msg };
     }
 
-    // --isolated (issue #49 / ADR-0033): fail closed BEFORE the runner starts.
+    // --isolated (issue #49 / ADR-0034): fail closed BEFORE the runner starts.
     // Every early exit is a refusal, never a silent host run.
     let isolation;
     if (isIsolated) {
@@ -219,7 +219,7 @@ function formatHelp(): string {
     '              budgeted by verification.strength.budgetMs; exit 1 when',
     '              gateMode enforce and below threshold',
     '  --isolated  Run every command inside the container declared by',
-    '              .ai-kit/execution.yml (ADR-0033); fails closed when the',
+    '              .ai-kit/execution.yml (ADR-0034); fails closed when the',
     '              runtime is unreachable or the profile cannot be enforced',
     '  --help      Show this message',
     '',

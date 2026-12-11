@@ -1,0 +1,13 @@
+{
+  "description": "session-brief: the classic SessionStart command hook (PORT-12). Runs `kit context --session`; per the official contract, plain stdout on SessionStart becomes model context. A missing kit or any failure emits nothing — a broken brief never blocks a session start.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "kit",
+        "args": ["context", "--session"],
+        "timeout": 60
+      }
+    ]
+  }
+}

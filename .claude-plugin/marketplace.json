@@ -31,6 +31,11 @@
       "description": "Stop-hook quality gate: when Claude stops, run test/lint/typecheck via kit stop-gate, feed the capped failures back to the model, digest failures (identical = stuck, different = progress), and skip when the tree fingerprint is unchanged."
     },
     {
+      "name": "session-brief",
+      "source": "./plugins/session-brief",
+      "description": "Session-start context injection: on SessionStart, run kit context --session so the model begins with active feature runs, next invocations, blocking questions, recovery feedback, advisory lessons, the last verification, and the stop-gate record. Bounded, advisory, fail-soft."
+    },
+    {
       "name": "sdlc-controller",
       "source": "./mods/sdlc-controller",
       "description": "Entry point for SDLC workflows in Claude Code. Maps /agentic feature|fix|app intents to agentic-sdlc-kit workflow starts via sdlc-bridge."

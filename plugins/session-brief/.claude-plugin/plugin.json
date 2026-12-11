@@ -1,0 +1,10 @@
+{
+  "name": "session-brief",
+  "version": "0.9.1",
+  "types": "./contract.d.ts",
+  "description": "Session-start context injection (PORT-12): on SessionStart, run `kit context --session` and let its stdout become the model's first context — active feature runs with next invocations, blocking questions, recovery feedback, advisory lessons, the last verification, and the stop-gate record. Bounded and advisory; unreadable sections degrade to notes.",
+  "author": {
+    "name": "Agentic SDLC Kit"
+  },
+  "license": "MIT"
+}

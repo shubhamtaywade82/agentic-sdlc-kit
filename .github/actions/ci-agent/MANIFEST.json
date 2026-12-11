@@ -1,7 +1,7 @@
 {
   "source": "shubhamtaywade82/ci-agent",
   "sourcePath": "action/",
-  "pinnedSha": "57a301a91ba6aefa2136a7066bab888b0107be98",
+  "pinnedSha": "8f512a2b932018ee6ae296a80ae097afcfc5715d",
   "vendoredAt": "SEC-01 (deep-audit round 4): workflows consume this vendored copy, not the external repo; refreshed for the review-output fix (hidden/minimized ledger)",
   "files": {
     "README.md": "9c32d3dec9fd568caa9f2ea7771870529cbd3127a318b5a8d00a9fffb86c06ab",

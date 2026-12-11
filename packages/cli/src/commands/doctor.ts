@@ -14,11 +14,9 @@ import {
   decideExecution,
   parseExecutionProfile,
   parseProfileFromYaml,
+  probeContainerRuntime,
   resolveStateRoot,
-  runtimeProbeArgv,
-  type RuntimeProbe,
 } from '@agentic-sdlc-kit/core';
-import type { ExecutionProfile } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../application/version.js';
 import { checkHygiene } from './doctor-hygiene.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
@@ -121,32 +119,10 @@ async function checkExecution(
   const parsed = parseExecutionProfile(text);
   if (!parsed.ok)
     return { msg: `execution profile invalid: ${parsed.error}`, status: 'FAIL', failed: true };
-  const probe = await probeRuntime(parsed.value);
+  const probe = await probeContainerRuntime(parsed.value);
   const decision = decideExecution(parsed.value, probe);
   if (!decision.ok) return { msg: decision.reason, status: 'FAIL', failed: true };
   return { msg: decision.reason, status: 'ok', failed: false };
-}
-
-async function probeRuntime(profile: ExecutionProfile): Promise<RuntimeProbe | null> {
-  if (profile.kind !== 'container') return null;
-  const { execFile } = await import('node:child_process');
-  const { promisify } = await import('node:util');
-  const argv = runtimeProbeArgv(profile.container.runtime);
-  try {
-    const { stdout } = await promisify(execFile)(argv[0] as string, argv.slice(1), {
-      timeout: 15_000,
-    });
-    return {
-      reachable: stdout.trim().length > 0,
-      detail: `daemon ${stdout.trim() || 'returned no version'}`,
-    };
-  } catch (cause) {
-    return {
-      reachable: false,
-      detail:
-        cause instanceof Error ? (cause.message.split('\n')[0] ?? 'probe failed') : 'probe failed',
-    };
-  }
 }
 
 async function findExecutable(name: string): Promise<string | null> {

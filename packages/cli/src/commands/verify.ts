@@ -1,20 +1,27 @@
 // packages/cli/src/commands/verify.ts
 //
-// `kit verify [path] [--dry-run] [--json] [--strength]`.
+// `kit verify [path] [--dry-run] [--json] [--strength] [--isolated]`.
 // Deterministic verification runner executing configured test, lint, and typecheck commands.
 // `--strength` additionally runs the optional mutation-score stage (ADR-0022).
+// `--isolated` routes every command through the container driver declared in
+// .ai-kit/execution.yml (issue #49 / ADR-0033) and fails closed when isolation
+// cannot be had.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
   applyConstitution,
+  decideExecution,
   evaluateConstitution,
+  parseExecutionProfile,
   parseProfileYaml,
   ProcessVerificationRunner,
   appendLearningEvent,
   learningEventFromReport,
+  probeContainerRuntime,
   recordLastVerify,
   runStrengthCheck,
+  type IsolationRequest,
 } from '@agentic-sdlc-kit/core';
 import {
   DEFAULT_STRENGTH_SETTINGS,
@@ -38,6 +45,7 @@ export const verifyCommand: Command = {
     const isJson = ctx.argv.includes('--json');
     const isDryRun = ctx.argv.includes('--dry-run');
     const withStrength = ctx.argv.includes('--strength');
+    const isIsolated = ctx.argv.includes('--isolated');
     const targetArg = ctx.argv.find((a) => !a.startsWith('-'));
     const targetRoot = path.resolve(ctx.cwd, targetArg ?? '.');
     const profilePath = path.join(targetRoot, '.ai-kit', 'project.yml');
@@ -71,8 +79,24 @@ export const verifyCommand: Command = {
       return { exitCode: 1, message: msg };
     }
 
+    // --isolated (issue #49 / ADR-0033): fail closed BEFORE the runner starts.
+    // Every early exit is a refusal, never a silent host run.
+    let isolation;
+    if (isIsolated) {
+      const isoRes = await resolveIsolation(targetRoot);
+      if (typeof isoRes === 'string') {
+        ctx.stderr(`kit verify --isolated: ${isoRes}\n`);
+        return { exitCode: 1, message: isoRes };
+      }
+      isolation = isoRes;
+    }
+
     const runner = new ProcessVerificationRunner();
-    const repRes = await runner.run(profileRes.value, { cwd: targetRoot, dryRun: isDryRun });
+    const repRes = await runner.run(profileRes.value, {
+      cwd: targetRoot,
+      dryRun: isDryRun,
+      ...(isolation ? { isolation } : {}),
+    });
     if (!repRes.ok) {
       ctx.stderr(`kit verify: runner error: ${repRes.error.message}\n`);
       return { exitCode: 1, message: repRes.error.message };
@@ -183,7 +207,7 @@ function formatStrengthSummary(strength: StrengthEvidence): string {
 
 function formatHelp(): string {
   return [
-    'Usage: kit verify [path] [--dry-run] [--json] [--strength]',
+    'Usage: kit verify [path] [--dry-run] [--json] [--strength] [--isolated]',
     '',
     'Execute deterministic verification checks configured in .ai-kit/project.yml.',
     'Commands run with shell: false and bounded timeouts.',
@@ -194,7 +218,46 @@ function formatHelp(): string {
     '  --strength  Additionally run the mutation-score stage (ADR-0022);',
     '              budgeted by verification.strength.budgetMs; exit 1 when',
     '              gateMode enforce and below threshold',
+    '  --isolated  Run every command inside the container declared by',
+    '              .ai-kit/execution.yml (ADR-0033); fails closed when the',
+    '              runtime is unreachable or the profile cannot be enforced',
     '  --help      Show this message',
     '',
   ].join('\n');
+}
+
+/**
+ * Resolve --isolated into an IsolationRequest, or a refusal message (string).
+ * Every branch of this function is a deliberate fail-closed decision.
+ */
+async function resolveIsolation(
+  targetRoot: string,
+): Promise<IsolationRequest | string> {
+  const executionPath = path.join(targetRoot, '.ai-kit', 'execution.yml');
+  let text: string;
+  try {
+    text = await fs.readFile(executionPath, 'utf8');
+  } catch {
+    return (
+      `--isolated requires an execution profile at ${executionPath} declaring ` +
+      'kind: container (host execution is the default; isolation is opt-in)'
+    );
+  }
+  const parsed = parseExecutionProfile(text);
+  if (!parsed.ok) return `execution profile invalid: ${parsed.error}`;
+  if (parsed.value.kind !== 'container') {
+    return 'the execution profile declares host execution; --isolated requires kind: container';
+  }
+  const probe = await probeContainerRuntime(parsed.value);
+  const decision = decideExecution(parsed.value, probe);
+  if (!decision.ok) return decision.reason;
+  // The flag is an explicit demand for isolation: even an advisory profile
+  // (requireIsolation: false) does not fall back to the host under --isolated.
+  if (decision.mode !== 'container') {
+    return (
+      `the ${parsed.value.container.runtime} runtime is unavailable (${probe?.detail ?? 'not probed'}); ` +
+      '--isolated demands a container, refusing to run on the host'
+    );
+  }
+  return { profile: parsed.value, workspace: targetRoot, decision };
 }

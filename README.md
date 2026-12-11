@@ -267,6 +267,19 @@ The session-start brief (PORT-12) opens every session with what the kit already 
 kit context --session   # the brief the SessionStart hook injects
 ```
 
+The stop-hook quality gate (PORT-2) runs the same checks when the agent stops — through the Claude Code `stop-gate` plugin, failures feed back to the model as one message, identical failures are named stuck, and an unchanged tree is skipped:
+
+```bash
+kit stop-gate          # report mode: verdict + progress + capped feedback
+kit stop-gate --stop-hook  # Claude Code Stop-hook JSON (used by the plugin)
+```
+
+The session-start brief (PORT-12) opens every session with what the kit already knows — active runs, next invocations, blocking questions, the last verification, and the stop-gate record — through the Claude Code `session-brief` plugin:
+
+```bash
+kit context --session   # the brief the SessionStart hook injects
+```
+
 ### 7. Memory & Self-Evolution (CLSE)
 
 Hierarchical memory store and Continuous Learning & Self-Evolution engine:

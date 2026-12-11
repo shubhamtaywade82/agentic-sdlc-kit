@@ -1,0 +1,10 @@
+{
+  "name": "stop-gate",
+  "version": "0.9.1",
+  "types": "./contract.d.ts",
+  "description": "Stop-hook quality gate (PORT-2): when Claude stops, run the project's test/lint/typecheck via `kit stop-gate --stop-hook`, feed the capped failure output back as the block reason, digest failures (identical = stuck, different = progress), and skip when the tree+commands fingerprint is unchanged.",
+  "author": {
+    "name": "Agentic SDLC Kit"
+  },
+  "license": "MIT"
+}

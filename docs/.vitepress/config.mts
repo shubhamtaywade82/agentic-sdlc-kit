@@ -107,6 +107,8 @@ export default defineConfig({
           { text: 'ADR-0030: Learned rules graduate only on a hold-out bench delta, and retire on sustained regression', link: '/adr/ADR-0030-learned-rule-graduation' },
           { text: 'ADR-0031: Project agent memory plane has one authority, derived search, and opt-in embeddings', link: '/adr/ADR-0031-project-agent-memory-plane' },
           { text: 'ADR-0032: First-Class Evidence-Gated Code Review', link: '/adr/ADR-0032-first-class-code-review' },
+          { text: 'ADR-0033: Hash-locked acceptance criteria with a human-only re-lock', link: '/adr/ADR-0033-acceptance-criteria-hash-lock' },
+          { text: 'ADR-0034: Stop-hook quality gate', link: '/adr/ADR-0034-stop-hook-quality-gate' },
           { text: 'ADR-ECO-001: Canonical repository ownership', link: '/adr/ADR-ECO-001-canonical-repository-ownership' },
           { text: 'ADR-ECO-002: CI Agent consolidation into the standalone product', link: '/adr/ADR-ECO-002-ci-agent-consolidation' },
           { text: 'ADR-ECO-003: Kit / Agentic Mods boundary', link: '/adr/ADR-ECO-003-kit-mods-boundary' },

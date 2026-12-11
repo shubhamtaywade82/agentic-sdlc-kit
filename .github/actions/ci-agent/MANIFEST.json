@@ -1,12 +1,12 @@
 {
   "source": "shubhamtaywade82/ci-agent",
   "sourcePath": "action/",
-  "pinnedSha": "8f512a2b932018ee6ae296a80ae097afcfc5715d",
-  "vendoredAt": "SEC-01 (deep-audit round 4): workflows consume this vendored copy, not the external repo; refreshed for the review-output fix (hidden/minimized ledger)",
+  "pinnedSha": "21df1bca0443122fd29921aba221f272b9241624",
+  "vendoredAt": "SEC-01 (deep-audit round 4): workflows consume this vendored copy, not the external repo; refreshed for the review-output fix (hidden/minimized ledger) and the inline-anchor fix (absolute new-file line numbers)",
   "files": {
     "README.md": "9c32d3dec9fd568caa9f2ea7771870529cbd3127a318b5a8d00a9fffb86c06ab",
     "action.yml": "e2cffc896a1225b6b3267f20cd2d3a5bead89f7b2856d3dd0fa607252bda1930",
-    "dist/index.js": "c2babb0f679cf116f138bb46e6da717926a41dce0a63bc444b2c182aa518f378",
+    "dist/index.js": "4720395f75945a396be72a430e11de4b1369819f4e89fc32515a266a1f01c5ac",
     "examples/README.md": "5988ff2739fa110f625ba8c955aed515f61335c4eeab93a1f8bed1d686683dcb",
     "examples/bun.yml": "fafcd18efe5ca28ff7457b305010e74786150b7b579bc835b70e94a43887260e",
     "examples/cargo.yml": "ef107477586e3b62fe4c2da166f3e9d8fa131b0552f77d9b846fa40d84692443",

@@ -210,6 +210,17 @@ describe('describeContractViolation', () => {
         after: 'expect(1).toBe(2)',
       }),
     ).toContain('a.test.ts:1');
+    // An empty 'after' (nothing occupies the base line now) is rendered as
+    // an explicit absence, never a dangling "now: ".
+    expect(
+      describeContractViolation({
+        kind: 'changed-assertion',
+        path: 'a.test.ts',
+        line: 7,
+        before: 'expect(1).toBe(1)',
+        after: '',
+      }),
+    ).toContain('a.test.ts:7');
     expect(
       describeContractViolation({ kind: 'compatibility-changed', factId: 'F1', missing: ['x'], added: [] }),
     ).toContain('F1');

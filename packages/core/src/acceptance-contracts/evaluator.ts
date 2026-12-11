@@ -95,10 +95,15 @@ async function checkProtectedFile(
     const baseAssertions = extractAssertionLines(baseText);
     const workAssertions = extractAssertionLines(workText);
     const workSet = new Set(workAssertions.map((a) => a.text));
-    for (let i = 0; i < baseAssertions.length; i += 1) {
-      const before = baseAssertions[i]!;
+    for (const before of baseAssertions) {
       if (!workSet.has(before.text)) {
-        const after = workAssertions[i]?.text ?? '';
+        // 'after' must be line-aligned, never index-aligned: a deleted or
+        // inserted assertion shifts every index, so workAssertions[i] would
+        // be an unrelated line — an intact, shifted assertion would be
+        // reported as the replacement for one that is simply gone. What
+        // occupies the base line NOW (or nothing, when nothing does) is
+        // the honest 'now' for a message that already names that line.
+        const after = workAssertions.find((a) => a.line === before.line)?.text ?? '';
         violations.push({
           kind: 'changed-assertion',
           path,

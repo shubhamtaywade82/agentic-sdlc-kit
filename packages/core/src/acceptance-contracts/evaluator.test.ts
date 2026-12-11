@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AcceptanceContract } from '@agentic-sdlc-kit/contracts';
+import type { AcceptanceContract, ContractViolation } from '@agentic-sdlc-kit/contracts';
 import { evaluateContracts, type ContractSnapshotReader } from './evaluator.js';
 
 const BASE_SHA = '1111111111111111111111111111111111111111';
@@ -96,11 +96,104 @@ describe('evaluateContracts (S1 protected acceptance contracts)', () => {
 
     const verdict = await evaluateContracts([CONTRACT], reader);
     expect(verdict.status).toBe('needs-approval');
-    expect(verdict.violations.some((v) => v.kind === 'changed-assertion')).toBe(true);
+    const changed = verdict.violations.filter(
+      (v): v is Extract<ContractViolation, { kind: 'changed-assertion' }> =>
+        v.kind === 'changed-assertion',
+    );
+    // In-place weakening: 'after' is the weakened text at the same line.
+    expect(changed).toEqual([
+      {
+        kind: 'changed-assertion',
+        path: 'test/export.test.ts',
+        line: 2,
+        before: 'expect(x).toEqual(2);',
+        after: 'expect(x).toBeDefined();',
+      },
+    ]);
     expect(verdict.violations).toContainEqual({
       kind: 'unapproved-contract-edit',
       path: 'test/export.test.ts',
     });
+  });
+
+  it('reports what occupies the base line after a deletion shifts the file (never a positional neighbor)', async () => {
+    // Base holds two assertions; the work deletes the first it-block
+    // entirely, so the surviving second block moves up — line 2 now holds
+    // the second assertion, and 'after' says exactly that: what line 2
+    // holds NOW. (Index alignment reported the same string here only by
+    // coincidence of deletion; the pinned semantics is line-occupancy.)
+    const base =
+      'it("first", () => {\n  expect(a).toEqual(1);\n});\n' +
+      'it("second", () => {\n  expect(b).toEqual(2);\n});\n';
+    const work = 'it("second", () => {\n  expect(b).toEqual(2);\n});\n';
+    const reader = makeReader({
+      baseFiles: { 'test/export.test.ts': base },
+      workFiles: { 'test/export.test.ts': work },
+      extract: { 'config/export.json': ['id', 'email'] },
+    });
+
+    const verdict = await evaluateContracts([CONTRACT], reader);
+    const changed = verdict.violations.filter(
+      (v): v is Extract<ContractViolation, { kind: 'changed-assertion' }> =>
+        v.kind === 'changed-assertion',
+    );
+    expect(changed).toEqual([
+      {
+        kind: 'changed-assertion',
+        path: 'test/export.test.ts',
+        line: 2,
+        before: 'expect(a).toEqual(1);',
+        after: 'expect(b).toEqual(2);',
+      },
+    ]);
+    expect(verdict.violations).toContainEqual({
+      kind: 'deleted-example',
+      path: 'test/export.test.ts',
+      name: 'first',
+    });
+  });
+
+  it('never claims a later assertion as the replacement when an assertion is deleted and another weakened (index-alignment lie)', async () => {
+    // Base holds two assertions; the work blanks the first (a comment
+    // line keeps the second block at the same line) and weakens the
+    // second in place. Index alignment reported the weakened second as
+    // the FIRST's replacement (workAssertions[0]) and '' for the second
+    // — both lies. Line alignment reports the truth for each line.
+    const base =
+      'it("first", () => {\n  expect(a).toEqual(1);\n});\n' +
+      'it("second", () => {\n  expect(b).toEqual(2);\n});\n';
+    const work =
+      'it("first", () => {\n  // gone\n});\n' +
+      'it("second", () => {\n  expect(b).toBeDefined();\n});\n';
+    const reader = makeReader({
+      baseFiles: { 'test/export.test.ts': base },
+      workFiles: { 'test/export.test.ts': work },
+      extract: { 'config/export.json': ['id', 'email'] },
+    });
+
+    const verdict = await evaluateContracts([CONTRACT], reader);
+    const changed = verdict.violations.filter(
+      (v): v is Extract<ContractViolation, { kind: 'changed-assertion' }> =>
+        v.kind === 'changed-assertion',
+    );
+    // Line 2 holds no assertion now; line 5 holds the weakened text —
+    // each 'after' says only what its own base line holds now.
+    expect(changed).toEqual([
+      {
+        kind: 'changed-assertion',
+        path: 'test/export.test.ts',
+        line: 2,
+        before: 'expect(a).toEqual(1);',
+        after: '',
+      },
+      {
+        kind: 'changed-assertion',
+        path: 'test/export.test.ts',
+        line: 5,
+        before: 'expect(b).toEqual(2);',
+        after: 'expect(b).toBeDefined();',
+      },
+    ]);
   });
 
   it('fails with compatibility-changed when an expected contract field changes', async () => {

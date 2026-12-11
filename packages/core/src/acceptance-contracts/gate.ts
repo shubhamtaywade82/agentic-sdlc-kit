@@ -126,7 +126,9 @@ export function describeContractViolation(v: ContractViolation): string {
     case 'deleted-example':
       return `protected test example removed in ${v.path}: "${v.name}"`;
     case 'changed-assertion':
-      return `assertion changed in ${v.path}:${v.line} — was: ${v.before} / now: ${v.after}`;
+      return v.after
+        ? `assertion changed in ${v.path}:${v.line} — was: ${v.before} / now: ${v.after}`
+        : `assertion no longer present at ${v.path}:${v.line} — was: ${v.before} (nothing occupies the line now)`;
     case 'compatibility-changed':
       return `compatibility fact '${v.factId}' changed — missing: [${v.missing.join(', ')}], added: [${v.added.join(', ')}]`;
     case 'unapproved-contract-edit':

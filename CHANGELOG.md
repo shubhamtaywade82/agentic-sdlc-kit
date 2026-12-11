@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.25.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.25.0...v1.25.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ci:** vendor ci-agent inline-anchor fix ([304474a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/304474a42109cb30b59248321e8787521ea23048))
+* **ci:** vendor ci-agent inline-anchor fix ([5ff9cec](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5ff9cecd5340cc37a7e06f0a3fa0bacc574afbd6))
+
 ## [1.25.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.24.0...v1.25.0) (2026-12-11)
 
 

@@ -10,7 +10,7 @@
 //   - `network: allowlist` is NOT runnable today: containerRunArgv maps it to
 //     a plain bridge network, which allows ALL outbound traffic — running that
 //     while the profile promises allowedHosts would be a silently weaker
-//     profile. Refused until a real enforcement driver exists (ADR-0033).
+//     profile. Refused until a real enforcement driver exists (ADR-0034).
 
 import type { ContainerIsolation, ExecutionProfile } from '@agentic-sdlc-kit/contracts';
 import { containerRunArgv } from '../execution/container-argv.js';
@@ -51,7 +51,7 @@ export function planExecution(request: IsolationRequest | undefined): ExecutionP
         `network allowlist is declared (${isolation.allowedHosts.join(', ') || 'no hosts'}) but the ` +
         'enforcement driver does not exist yet: the container would run with unrestricted bridge ' +
         'networking. Refusing rather than silently weakening the profile — use network: none until ' +
-        'the allowlist driver lands (ADR-0033).',
+        'the allowlist driver lands (ADR-0034).',
     };
   }
   return { ok: true, kind: 'container', isolation, workspace: request.workspace };

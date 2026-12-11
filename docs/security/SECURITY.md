@@ -48,7 +48,7 @@ See `ARCHITECTURE.md` §4. In summary:
 | Production database mutation | Require explicit authorization.                          | No              |
 | Git force push               | Require approval.                                        | No              |
 | Release / deploy             | Require release gate.                                    | No              |
-| Secret / config modification | Apply sensitive-file policy.                              | No              |
+| Secret / config modification | Apply sensitive-file policy.                             | No              |
 | Dependency removal           | Review impact; require approval if transitive count > N. | No              |
 
 `require-approval` is the default for anything not explicitly allowed. The

@@ -1,0 +1,256 @@
+// packages/core/src/context/session-brief.test.ts
+//
+// PORT-12: the session brief composer — active runs from real run
+// state + next actions, verification + stop-gate records, fail-soft
+// sections, and the bounded render.
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { SESSION_BRIEF_CHAR_CAP, composeSessionBrief, renderSessionBrief } from './session-brief.js';
+import { readStopGateRecord, stopGateRecordPath } from '../verification/stop-gate.js';
+
+/** A minimal repo with a profile; run state is written per test. */
+async function setupProject(profileYaml?: string): Promise<string> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-session-brief-'));
+  await fs.mkdir(path.join(root, '.ai-kit', 'state', 'feature-runs'), { recursive: true });
+  const yaml =
+    profileYaml ??
+    [
+      'schemaVersion: 1',
+      "name: 'brief-test'",
+      'stack:',
+      '  - node',
+      'commands:',
+      '  test:',
+      "    - ['node', '--test']",
+    ].join('\n');
+  await fs.writeFile(path.join(root, '.ai-kit', 'project.yml'), `${yaml}\n`);
+  return root;
+}
+
+/** The exact run-state shape tdd-run-store persists (schema v2). */
+async function writeRunState(root: string, featureId: string, updatedAt: string): Promise<void> {
+  const state = {
+    schemaVersion: 2,
+    featureId,
+    createdAt: updatedAt,
+    updatedAt,
+    tasks: {
+      'TASK-001': {
+        taskId: 'TASK-001',
+        phase: 'red',
+        records: [],
+      },
+    },
+  };
+  await fs.writeFile(
+    path.join(root, '.ai-kit', 'state', 'feature-runs', `${featureId}.json`),
+    `${JSON.stringify(state, null, 2)}\n`,
+  );
+  // computeNextAction fail-closes without a loadable plan (ADR-0021:
+  // run state and plan must not diverge), so the fixture writes the
+  // matching minimal plan — the same shape `kit feature start` records.
+  await fs.mkdir(path.join(root, 'docs', 'plans', featureId), { recursive: true });
+  await fs.writeFile(
+    path.join(root, 'docs', 'plans', featureId, 'plan.json'),
+    `${JSON.stringify(
+      {
+        featureId,
+        tasks: [
+          {
+            id: 'TASK-001',
+            description: 'fixture task',
+            acceptanceCriteria: ['ACC-001: fixture acceptance criterion'],
+            verification: { command: ['node', '--test'], expectedStatus: 'passed' },
+            dependencies: [],
+            likelyFiles: [],
+            estimatedScope: 's',
+            risk: 'low',
+          },
+        ],
+        edges: [],
+        verticalSlices: [],
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
+
+describe('composeSessionBrief (PORT-12)', () => {
+  it('is honest when nothing exists: no runs, no records, profile name from the profile', async () => {
+    const root = await setupProject();
+    try {
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      const brief = res.value!;
+      expect(brief.project.name).toBe('brief-test');
+      expect(brief.runs).toEqual([]);
+      expect(brief.verification).toBeNull();
+      expect(brief.stopGate).toBeNull();
+      const text = renderSessionBrief(brief);
+      expect(text).toContain('kit session brief — brief-test');
+      expect(text).toContain('No active feature runs');
+      expect(text).toContain('none recorded');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('falls back to the directory name when no profile exists', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-brief-noprofile-'));
+    try {
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      expect(res.value!.project.name).toBe(path.basename(root));
+      expect(res.value!.project.stacks).toEqual([]);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('lists an active run with its next invocation from the run state', async () => {
+    const root = await setupProject();
+    try {
+      await writeRunState(root, 'FEATURE-001', '2026-12-11T10:00:00.000Z');
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      const brief = res.value!;
+      expect(brief.runs.length).toBe(1);
+      const run = brief.runs[0]!;
+      expect(run.featureId).toBe('FEATURE-001');
+      expect(run.requiredAction).toBe('task.red');
+      expect(run.taskId).toBe('TASK-001');
+      expect(run.nextInvocation).toContain('kit feature');
+      const text = renderSessionBrief(brief);
+      expect(text).toContain('FEATURE-001');
+      expect(text).toContain('task.red');
+      expect(text).toContain('TASK-001');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('orders multiple runs newest-updated first', async () => {
+    const root = await setupProject();
+    try {
+      await writeRunState(root, 'FEATURE-001', '2026-12-10T10:00:00.000Z');
+      await writeRunState(root, 'FEATURE-002', '2026-12-11T10:00:00.000Z');
+      const res = await composeSessionBrief(root);
+      expect(res.value!.runs.map((r) => r.featureId)).toEqual(['FEATURE-002', 'FEATURE-001']);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('degrades a corrupted run state to a note, keeps the rest of the brief', async () => {
+    const root = await setupProject();
+    try {
+      await writeRunState(root, 'FEATURE-001', '2026-12-11T10:00:00.000Z');
+      await fs.writeFile(
+        path.join(root, '.ai-kit', 'state', 'feature-runs', 'BAD.json'),
+        '{ not json',
+      );
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      // listFeatureRunStates skips unreadable files; GOOD still surfaces.
+      expect(res.value!.runs.map((r) => r.featureId)).toEqual(['FEATURE-001']);
+      const text = renderSessionBrief(res.value!);
+      expect(text).toContain('FEATURE-001');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('surfaces the last verification status', async () => {
+    const root = await setupProject();
+    try {
+      const report = {
+        schemaVersion: 1,
+        runId: 'run-1',
+        status: 'failed',
+        checks: [
+          { id: 'test', status: 'failed', command: ['node', '--test'], errors: ['boom'] },
+        ],
+      };
+      await fs.mkdir(path.join(root, '.ai-kit', 'state'), { recursive: true });
+      await fs.writeFile(
+        path.join(root, '.ai-kit', 'state', 'last-verify.json'),
+        `${JSON.stringify(report, null, 2)}\n`,
+      );
+      const res = await composeSessionBrief(root);
+      expect(res.value!.verification?.status).toBe('failed');
+      expect(renderSessionBrief(res.value!)).toContain('Last kit verify: failed');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('surfaces the stop-gate record: failing attempts and stuck escalation', async () => {
+    const root = await setupProject();
+    try {
+      await fs.mkdir(path.dirname(stopGateRecordPath(root)), { recursive: true });
+      await fs.writeFile(
+        stopGateRecordPath(root),
+        `${JSON.stringify(
+          {
+            schemaVersion: 1,
+            fingerprint: 'f'.repeat(64),
+            outputDigest: 'd'.repeat(64),
+            at: '2026-12-11T09:00:00.000Z',
+            attempts: 3,
+            passed: false,
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      const res = await composeSessionBrief(root);
+      expect(res.value!.stopGate).toEqual({
+        passed: false,
+        attempts: 3,
+        at: '2026-12-11T09:00:00.000Z',
+        progress: null,
+      });
+      const text = renderSessionBrief(res.value!);
+      expect(text).toContain('Stop gate: last stop left checks failing (attempt 3');
+      const rec = await readStopGateRecord(root);
+      expect(rec.ok).toBe(true);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('notes an unreadable stop-gate record instead of failing', async () => {
+    const root = await setupProject();
+    try {
+      await fs.mkdir(path.dirname(stopGateRecordPath(root)), { recursive: true });
+      await fs.writeFile(stopGateRecordPath(root), 'not json');
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      expect(res.value!.stopGate).toBeNull();
+      expect(res.value!.notes.length).toBeGreaterThan(0);
+      expect(res.value!.notes[0]).toContain('stop-gate record unreadable');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('caps the rendered brief at SESSION_BRIEF_CHAR_CAP chars (tail preserved)', async () => {
+    const root = await setupProject();
+    try {
+      // Many runs with long blocking questions overflow the cap.
+      for (let i = 1; i <= 5; i++) {
+        await writeRunState(root, `FEATURE-00${i}`, `2026-12-0${i}T10:00:00.000Z`);
+      }
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      const text = renderSessionBrief(res.value!);
+      expect(text.length).toBeLessThanOrEqual(SESSION_BRIEF_CHAR_CAP + 60);
+      expect(text).toContain('kit session brief');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+});

@@ -49,8 +49,8 @@ Claude Code discovers plugins via `.claude-plugin/plugin.json` and `hooks/hooks.
 kit install --profile full-sdlc --stack node-typescript
 ```
 
-This links `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`, and
-`stop-gate` into
+This links `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`,
+`stop-gate`, and `session-brief` into
 your project's `.claude/plugins/` directory. Each plugin's `hooks/hooks.json`
 declares `./register.ts` — the TypeScript source, committed in the repository —
 resolved relative to the `hooks/` directory exactly as the Claude Code plugin
@@ -231,7 +231,7 @@ jobs:
 
 | Host Environment        | Configuration File            | Primary Interaction                     | Active Guards                                                |
 | :---------------------- | :---------------------------- | :-------------------------------------- | :----------------------------------------------------------- |
-| **Claude Code**         | `.claude/plugins/`            | CLI via Bash tool & Native Hooks        | `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`, `stop-gate` |
+| **Claude Code**         | `.claude/plugins/`            | CLI via Bash tool & Native Hooks        | `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`, `stop-gate`, `session-brief` |
 | **Cursor / Cursor CLI** | `.cursor/rules/`, `AGENTS.md` | Terminal execution via Agent / Composer | Pre-commit / Terminal verification                           |
 | **Antigravity (AGY)**   | `~/.gemini/skills/`           | Agent `run_command` tool calls          | Deterministic `kit verify` gating                            |
 | **GitHub Actions**      | `.github/workflows/`          | Subprocess CI gate on PRs               | Blocks non-compliant PR merges                               |
@@ -245,7 +245,7 @@ through the kit's own CLI driver, so it proves the protocol, not each vendor's a
 
 | Host | Instruction surface (default scope) | MCP config written | Runtime hooks (Tier A) | Install tested | Driven by the real host in CI |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic Stop hook: `stop-gate`) | Yes | No (plugin manifests are validated in CI) |
+| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | No (plugin manifests are validated in CI) |
 | Codex | `~/.codex/AGENTS.md` block (user) | No | No | Yes | No |
 | Cursor | `.cursor/rules/sdlc.mdc` (project) | `.cursor/mcp.json` | No | Yes | No |
 | Antigravity (AGY) | `~/.gemini/skills/agentic-sdlc-kit/` (user) | Yes | No | Yes | No |

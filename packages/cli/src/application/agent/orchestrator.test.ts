@@ -148,11 +148,14 @@ describe('PR3 acceptance: full feature lifecycle through the mock provider', () 
     });
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    // Untracked markers are the agent's whole footprint on the branch.
+    // Untracked markers are the agent's whole footprint on the branch,
+    // plus the criteria lock `start` wrote beside the plan (ADR-0033) —
+    // a committed artifact of the run, part of the honest diff.
     const status = await exec('git', ['status', '--porcelain'], { cwd: res.value.worktreePath });
     expect(status.stdout.split('\n').filter(Boolean).sort()).toEqual([
       '?? .done-TASK-001',
       '?? .done-TASK-002',
+      `?? docs/plans/${fixture.featureId}/criteria-lock.json`,
     ]);
   });
 });

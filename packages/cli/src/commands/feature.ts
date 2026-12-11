@@ -20,6 +20,7 @@ import path from 'node:path';
 import {
   finalizeFeatureRun,
   getFeatureRunState,
+  readCriteriaLock,
   runStrengthPhase,
   runTddPhase,
   startFeatureRun,
@@ -141,20 +142,33 @@ async function runStart(
 ): Promise<CommandResult> {
   const res = await startFeatureRun({ featureId, projectRoot: root, actor });
   if (!res.ok) return fail(ctx, res.error.message);
+  // The grooming lock (ADR-0033) is a headline fact of the run: surface
+  // its hash so drift refusals later are legible. Best effort — a
+  // missing/unreadable lock never hides a started run.
+  const lockRes = await readCriteriaLock(root, featureId);
+  const lockLine =
+    lockRes.ok && lockRes.value
+      ? `Acceptance criteria locked (${lockRes.value.entries.length} task(s), hash ` +
+        `${lockRes.value.lockHash.slice(0, 8)}…) — editing them mid-run requires ` +
+        `\`kit accept-changes ${featureId}\` (human-only).`
+      : '';
   if (isJson) {
     ctx.stdout(JSON.stringify(res.value, null, 2) + '\n');
+    if (lockLine) ctx.stderr(lockLine + '\n');
     return { exitCode: 0 };
   }
   const taskIds = Object.keys(res.value.tasks);
   const first = taskIds[0] ?? 'none';
-  ctx.stdout(
-    [
-      `TDD run started for ${featureId} (${taskIds.length} task(s)).`,
-      `Next: write the failing test for ${first}, then run:`,
-      `  kit feature ${featureId} red ${first}`,
-      '',
-    ].join('\n'),
+  const lines = [
+    `TDD run started for ${featureId} (${taskIds.length} task(s)).`,
+  ];
+  if (lockLine) lines.push(lockLine);
+  lines.push(
+    `Next: write the failing test for ${first}, then run:`,
+    `  kit feature ${featureId} red ${first}`,
+    '',
   );
+  ctx.stdout(lines.join('\n'));
   return { exitCode: 0 };
 }
 
@@ -455,7 +469,8 @@ function formatHelp(): string {
     'completion until every task has a complete Red -> Green -> Refactor evidence chain.',
     '',
     'Actions:',
-    '  start                validate spec/plan and initialize the run state',
+    '  start                validate spec/plan, lock acceptance criteria, and',
+    '                       initialize the run state (ADR-0033 lock)',
     '  red <task-id>        run verification: it MUST fail (test targets new behavior)',
     '  green <task-id>      run verification: it MUST pass (after implementing)',
     '  refactor <task-id>   run verification: it MUST pass (behavior preserved)',
@@ -481,6 +496,10 @@ function formatHelp(): string {
     '  1  verification or orchestration failed',
     '  3  blocked: no agent provider configured (AGENT_PROVIDER_NOT_CONFIGURED)',
     '     or the run is waiting for a required approval',
+    '',
+    'Editing acceptance criteria after start:',
+    '  Phase and finalize gates refuse a plan that drifted from its criteria',
+    '  lock. A human accepts deliberate changes: `kit accept-changes <id>`.',
     '',
   ].join('\n');
 }

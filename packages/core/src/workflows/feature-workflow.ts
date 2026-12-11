@@ -34,6 +34,7 @@ import { FileSystemRepositoryScanner } from '../discovery/repository-scanner.js'
 import { loadSpecification } from '../specification/parser.js';
 import { checkReuseDecisions } from '../specification/validator.js';
 import { loadPlan } from '../planning/parser.js';
+import { enforceCriteriaLock, ensureCriteriaLock } from '../planning/criteria-lock.js';
 import { TddSession, type TddStepRecord, type TddStepVerification } from '../tdd/cycle.js';
 import { runStrengthCheck, type StrengthExecutor } from '../tdd/strength.js';
 import { enforceFeatureContracts } from '../acceptance-contracts/gate.js';
@@ -349,6 +350,20 @@ export async function startFeatureRun(
     .then(() => true, () => false);
   if (hasCorruptFile) return existing;
 
+  // Grooming (PORT-1, ADR-0033): lock the plan's acceptance criteria
+  // before any evidence exists. Every later phase and the finalize gate
+  // compare the plan against this lock; drift refuses until a human
+  // re-locks with `kit accept-changes`. A pre-existing lock is honored
+  // (idempotent start) but only when it matches the plan AND the journal.
+  const actor = opts.actor ?? { kind: 'human' };
+  const lockRes = await ensureCriteriaLock(
+    opts.projectRoot,
+    opts.featureId,
+    ctxRes.value.plan,
+    actor,
+  );
+  if (!lockRes.ok) return lockRes;
+
   const now = new Date().toISOString();
   const state: FeatureRunState = {
     schemaVersion: FEATURE_RUN_SCHEMA_VERSION,
@@ -364,12 +379,31 @@ export async function startFeatureRun(
   await journal(opts.projectRoot, {
     featureId: opts.featureId,
     kind: 'workflow.started',
-    actor: opts.actor ?? { kind: 'human' },
+    actor,
     payload: {
       taskCount: ctxRes.value.executionOrder.length,
       executionOrder: [...ctxRes.value.executionOrder],
     },
   });
+  // The lock's own hash goes on the record the moment grooming creates
+  // it: the phase gates refuse a lock whose hash the journal never saw
+  // (an unjournaled lock is exactly the rewrite only `kit accept-changes`
+  // may perform). `created: false` means the journal already carries it.
+  if (lockRes.value.created) {
+    await journal(opts.projectRoot, {
+      featureId: opts.featureId,
+      kind: 'criteria.locked',
+      actor,
+      payload: {
+        lockHash: lockRes.value.lock.lockHash,
+        taskCount: lockRes.value.lock.entries.length,
+        criteriaCount: lockRes.value.lock.entries.reduce(
+          (sum, e) => sum + e.criteria.length,
+          0,
+        ),
+      },
+    });
+  }
   return { ok: true, value: state };
 }
 
@@ -430,6 +464,17 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
       ),
     };
   }
+
+  // Criteria lock gate (PORT-1, ADR-0033): evidence may only be recorded
+  // against the acceptance criteria locked when the run started — a
+  // plan edited mid-run (criteria text, added or removed tasks) refuses
+  // until a human accepts the change.
+  const lockCheck = await enforceCriteriaLock(
+    opts.projectRoot,
+    opts.featureId,
+    planRes.value.plan,
+  );
+  if (!lockCheck.ok) return lockCheck;
 
   // Real verification only: a dry run cannot produce Red/Green evidence.
   const runner = new ProcessVerificationRunner();
@@ -590,6 +635,15 @@ export async function runStrengthPhase(
     };
   }
 
+  // Criteria lock gate (PORT-1, ADR-0033): strength certifies a suite
+  // built against locked criteria; drift refuses first.
+  const lockCheck = await enforceCriteriaLock(
+    opts.projectRoot,
+    opts.featureId,
+    planRes.value.plan,
+  );
+  if (!lockCheck.ok) return lockCheck;
+
   const settings = {
     enabled: true,
     threshold: opts.overrides?.threshold ?? configured?.threshold ?? 60,
@@ -652,6 +706,12 @@ export async function finalizeFeatureRun(
   const ctxRes = await loadFeatureContext(opts);
   if (!ctxRes.ok) return ctxRes;
   const { profile, spec, plan, executionOrder } = ctxRes.value;
+
+  // Criteria lock gate (PORT-1, ADR-0033): completion certifies evidence
+  // against the criteria locked at grooming — the plan may not have
+  // changed behind the run's back on the way out either.
+  const lockCheck = await enforceCriteriaLock(opts.projectRoot, opts.featureId, plan);
+  if (!lockCheck.ok) return lockCheck;
 
   const stateRes = await loadFeatureRunState(opts.projectRoot, opts.featureId);
   if (!stateRes.ok) return tddEvidenceMissing(opts.featureId, executionOrder);

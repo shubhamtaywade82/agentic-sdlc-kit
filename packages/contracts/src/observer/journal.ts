@@ -57,6 +57,18 @@ export const JournalEventKindSchema = z.enum([
   'review.analyzed',
   'review.resolved',
   'review.finalized',
+  /**
+   * `kit feature <id> start` locked the plan's acceptance criteria
+   * (PORT-1). `payload.lockHash` is the lock's own hash; the phase and
+   * finalize gates refuse a lock whose hash the journal never recorded.
+   */
+  'criteria.locked',
+  /**
+   * A human accepted deliberately changed acceptance criteria via
+   * `kit accept-changes` and re-locked them (PORT-1). Carries
+   * `payload.previousLockHash` and the new `payload.lockHash`.
+   */
+  'criteria.accepted',
 ]);
 export type JournalEventKind = z.infer<typeof JournalEventKindSchema>;
 

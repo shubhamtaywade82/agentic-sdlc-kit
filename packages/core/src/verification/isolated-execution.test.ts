@@ -6,7 +6,7 @@
 // refused, never silently weakened.
 import { describe, expect, it } from 'vitest';
 import type { ContainerIsolation, ExecutionProfile } from '@agentic-sdlc-kit/contracts';
-import { decideExecution } from '../execution/isolation-check.js';
+import { decideExecution, type IsolationDecision } from '../execution/isolation-check.js';
 import { planExecution } from './isolated-execution.js';
 
 const DIGEST = 'b'.repeat(64);
@@ -86,6 +86,20 @@ describe('planExecution', () => {
     if (!plan.ok) {
       expect(plan.reason).toContain('allowlist');
       expect(plan.reason).toContain('Refusing');
+    }
+  });
+
+  it('a decision mode the planner does not know is refused, never guessed', () => {
+    // A mode outside 'host' | 'container' — a future contract value or a
+    // foreign caller. The planner must fail closed rather than assume that
+    // anything unknown means container (or host).
+    const profile = containerProfile();
+    const decision = { ok: true, mode: 'hypervisor', reason: 'unknown mode' } as unknown as IsolationDecision;
+    const plan = planExecution({ profile, workspace: '/w', decision });
+    expect(plan.ok).toBe(false);
+    if (!plan.ok) {
+      expect(plan.reason).toContain('unknown isolation decision mode');
+      expect(plan.reason).toContain('hypervisor');
     }
   });
 });

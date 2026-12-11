@@ -27,7 +27,9 @@ the profile, and `kit verify` had no way to opt in. This ADR records the wiring 
    `tmpfs /tmp` noexec, digest-pinned image) — and executes through the same settlement machinery
    as host commands: `shell: false`, one process group, bounded output. The effective timeout is
    `min(command timeout, profile timeoutSeconds)`. The report records the **configured** command
-   and an `isolation:` evidence line, so a report always says where its evidence ran.
+   and an `isolation:` evidence line, so a report always says where its evidence ran. A
+   task-targeted `runCommand` result carries the same line as its `isolation` field, so Red
+   evidence says where it ran too.
 3. **`kit verify --isolated` fails closed in every branch.** No execution profile → refuse. Host
    profile → refuse. Invalid profile → refuse with the parse error. Unreachable runtime → refuse
    (`Refusing to run on the host`). Advisory profiles (`requireIsolation: false`) do **not** fall

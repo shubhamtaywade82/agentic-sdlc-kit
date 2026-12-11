@@ -68,6 +68,12 @@ export interface ProcessResult {
   readonly classification: FailureClassification | null;
   /** Short human-readable derivation, recorded with the evidence. */
   readonly reason: string;
+  /**
+   * WHERE the command ran (issue #49): the same `isolation:` evidence line
+   * the report path records — `isolation: container (...)` or the advisory
+   * fallback note. Present only when an isolation request shaped the run.
+   */
+  readonly isolation?: string;
 }
 
 function toProcessResult(outcome: CommandOutcome): ProcessResult {
@@ -104,6 +110,15 @@ const DEFAULT_MAX_OUTPUT_BYTES = 10 * 1024 * 1024; // 10 MB
 
 /** Per-command timeout when nothing overrides it. */
 export const DEFAULT_COMMAND_TIMEOUT_MS = 180_000;
+
+/**
+ * One monotonic counter for every container the runner names, shared by the
+ * report path (`run`) and the task-targeted path (`runCommand`): commands
+ * that land in the same millisecond still get distinct `--name` values, so
+ * concurrent runners cannot collide (a name collision is a hard container
+ * error, not a retry).
+ */
+let containerSequence = 0;
 
 /**
  * The timeout the runner enforces. The protocol advertises the same value
@@ -247,7 +262,11 @@ export class ProcessVerificationRunner implements VerificationRunner {
       return { ok: false, error: Errors.verificationFailed(plan.reason) };
     }
     const outcome = await this.executeRouted(cmd, plan, cwd, timeoutMs, maxOutputBytes);
-    return { ok: true, value: toProcessResult(outcome) };
+    const value = toProcessResult(outcome);
+    // Issue #49 review follow-up: task-targeted Red evidence says WHERE it
+    // ran, with the same evidence line the report path records.
+    const [isolation] = isolationEvidence(plan);
+    return { ok: true, value: isolation !== undefined ? { ...value, isolation } : value };
   }
 
   async run(
@@ -273,7 +292,6 @@ export class ProcessVerificationRunner implements VerificationRunner {
       'build',
     ];
 
-    let sequence = 0;
     const stamp = Date.now();
     for (const cat of categories) {
       const cmds = profile.commands[cat] ?? [];
@@ -285,13 +303,12 @@ export class ProcessVerificationRunner implements VerificationRunner {
         const outcome =
           plan.kind === 'container'
             ? await this.exec(
-                containerCommand(plan.isolation, plan.workspace, cmd, sequence, stamp).argv,
+                containerCommand(plan.isolation, plan.workspace, cmd, containerSequence++, stamp).argv,
                 cwd,
                 clampTimeout(timeoutMs, plan.isolation.timeoutSeconds * 1_000),
                 maxOutputBytes,
               )
             : await this.exec(cmd, cwd, timeoutMs, maxOutputBytes);
-        sequence += 1;
         checks.push({
           id: cat,
           status: outcome.status,
@@ -326,7 +343,7 @@ export class ProcessVerificationRunner implements VerificationRunner {
         plan.isolation,
         plan.workspace,
         cmd,
-        0,
+        containerSequence++,
         Date.now(),
       );
       return this.exec(argv, cwd, clampTimeout(timeoutMs, profileTimeoutMs), maxOutputBytes);

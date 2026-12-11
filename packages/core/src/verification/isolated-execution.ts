@@ -38,6 +38,19 @@ export function planExecution(request: IsolationRequest | undefined): ExecutionP
     // Advisory fallback: allowed, and the report must say it happened.
     return { ok: true, kind: 'host', note: request.decision.reason };
   }
+  // The mode is an OPEN set at runtime: a future contract value or a foreign
+  // caller can arrive here, and the planner refuses what it does not
+  // recognize rather than assume "not host means container" (fail-closed).
+  // The closed union in IsolationDecision is the compile-time view only.
+  const mode: string = request.decision.mode;
+  if (mode !== 'container') {
+    return {
+      ok: false,
+      reason:
+        `internal: unknown isolation decision mode '${mode}' — ` +
+        'refusing to run rather than guess where commands would execute',
+    };
+  }
   // A container-mode decision on a non-container profile is a caller bug:
   // refuse rather than read a field that is not there.
   if (request.profile.kind !== 'container') {

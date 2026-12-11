@@ -35,12 +35,14 @@ describe('stop-gate plugin manifest', () => {
   it('declares a Stop command hook in exec form with a bounded timeout', async () => {
     const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
       description?: unknown;
-      Stop?: unknown;
+      hooks?: { Stop?: unknown };
     };
     expect(typeof manifest.description).toBe('string');
     expect(manifest.description).not.toBe('');
-    expect(Array.isArray(manifest.Stop)).toBe(true);
-    const entries = manifest.Stop as CommandHook[];
+    // Classic hooks.json grammar (what `claude plugin validate` enforces):
+    // event matchers live under the `hooks` key, per event name.
+    expect(Array.isArray(manifest.hooks?.Stop)).toBe(true);
+    const entries = manifest.hooks!.Stop as CommandHook[];
     expect(entries.length).toBe(1);
     const hook = entries[0]!;
     expect(hook.type).toBe('command');

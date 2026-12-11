@@ -35,7 +35,7 @@ interface TestProject {
  * workflow fixtures. The marker simulates the agent fixing the work
  * between stop attempts.
  */
-async function setupProject(buildOptIn = false): Promise<TestProject> {
+async function setupProject(): Promise<TestProject> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-stop-gate-'));
   await execFileAsync('git', ['init', '-q'], { cwd: root });
   await execFileAsync('git', ['config', 'user.email', 'test@example.com'], { cwd: root });

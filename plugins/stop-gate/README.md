@@ -3,6 +3,10 @@
 Stop-hook quality gate for the Agentic SDLC Kit (PORT-2 of the
 cursor-kit synthesis; ADR-0034).
 
+```bash
+/plugin install stop-gate --marketplace shubhamtaywade82/agentic-sdlc-kit
+```
+
 ## What it does
 
 When Claude finishes responding (the Stop event), this plugin runs the

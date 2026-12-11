@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.28.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.28.0...v1.28.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ci:** retry npm publish per-tarball on registry-side transient errors ([4a6c6cb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4a6c6cb9cb5a4a2b8b8701c01514aa101c52d82a))
+* **ci:** retry npm publish per-tarball on registry-side transient errors ([dc6a67f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/dc6a67f6cd8aca0d94b06555a3277401289ec1ee))
+
 ## [1.28.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.27.0...v1.28.0) (2026-12-11)
 
 

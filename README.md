@@ -257,6 +257,12 @@ kit stop-gate          # report mode: verdict + progress + capped feedback
 kit stop-gate --stop-hook  # Claude Code Stop-hook JSON (used by the plugin)
 ```
 
+The session-start brief (PORT-12) opens every session with what the kit already knows — active runs, next invocations, blocking questions, the last verification, and the stop-gate record — through the Claude Code `session-brief` plugin:
+
+```bash
+kit context --session   # the brief the SessionStart hook injects
+```
+
 ### 7. Memory & Self-Evolution (CLSE)
 
 Hierarchical memory store and Continuous Learning & Self-Evolution engine:

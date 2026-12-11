@@ -1,0 +1,15 @@
+{
+  "id": "session-brief",
+  "version": "0.9.1",
+  "hooks": [
+    "SessionStart"
+  ],
+  "apiAccess": [],
+  "filesystemAccess": [],
+  "networkAccess": false,
+  "processExecution": true,
+  "modifiesPrompts": false,
+  "modifiesToolCalls": false,
+  "modifiesModels": false,
+  "learningAutonomyLevel": "L0"
+}

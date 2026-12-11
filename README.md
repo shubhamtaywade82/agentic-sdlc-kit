@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 40 commands covering the complete SDLC:
+The kit provides 41 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -177,6 +177,18 @@ kit feature FEATURE-001 verify --dry-run
 
 Completion is blocked until every task has a persisted, complete
 Red(failed) $\to$ Green(passed) $\to$ Refactor(passed) evidence chain.
+
+**Acceptance-criteria lock (ADR-0033).** `kit feature <id> start`
+hash-locks the plan's acceptance criteria into
+`docs/plans/<id>/criteria-lock.json`. Every phase and the finalize gate
+refuse a plan that drifted from the lock — a task or criterion cannot be
+redefined mid-run while the run keeps collecting evidence against it.
+Deliberate changes are a human decision:
+
+```bash
+kit accept-changes FEATURE-001 --preview  # show the criteria diff, write nothing
+kit accept-changes FEATURE-001             # human-only re-lock (agents are refused)
+```
 
 Any host with terminal access (Cursor, AGY, CI) can drive the same
 loop through the host-driven agent protocol (ADR-0021) — one bounded,
@@ -461,7 +473,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (40 commands)
+│   ├── cli/                  # `kit` command-line interface (41 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

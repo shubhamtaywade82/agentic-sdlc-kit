@@ -38,6 +38,8 @@ describe('contracts barrel', () => {
   it('exports the planning surface', () => {
     expect(typeof contracts.TaskSchema).toBe('object');
     expect(typeof contracts.ImplementationPlanSchema).toBe('object');
+    expect(typeof contracts.CriteriaLockSchema).toBe('object');
+    expect(contracts.CRITERIA_LOCK_SCHEMA_VERSION).toBe(1);
   });
 
   it('exports the verification surface', () => {

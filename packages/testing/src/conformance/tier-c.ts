@@ -252,16 +252,18 @@ export async function runTierCConformanceTrace(
 }
 
 /**
- * The golden journal for a clean run: one started, one finalized, and per
- * task one recorded verdict per phase. Each protocol offer is recorded when
- * it changes (`next.offered`), so every state the host is offered appears
- * once, right before the verdict that answers it. The offers are part of the
+ * The golden journal for a clean run: one started, one criteria lock
+ * (grooming, ADR-0033), one finalized, and per task one recorded verdict
+ * per phase. Each protocol offer is recorded when it changes
+ * (`next.offered`), so every state the host is offered appears once,
+ * right before the verdict that answers it. The offers are part of the
  * golden record: a conforming host's `kit next` calls produce them.
  * Rejected/failed attempts are legal in real runs (they are auditable
- * evidence); the golden trace is the happy path a host must reproduce exactly.
+ * evidence); the golden trace is the happy path a host must reproduce
+ * exactly.
  */
 export function expectedJournalKinds(taskIds: readonly string[]): string[] {
-  const kinds: string[] = ['workflow.started'];
+  const kinds: string[] = ['workflow.started', 'criteria.locked'];
   for (const _taskId of taskIds) {
     // red, green and refactor are each offered, then answered by a verdict.
     kinds.push(

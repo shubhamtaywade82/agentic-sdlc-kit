@@ -7,6 +7,7 @@ import { makeHelpCommand } from '../commands/help.js';
 import { versionCommand } from '../commands/version.js';
 import { doctorCommand } from '../commands/doctor.js';
 import { quickCheckCommand } from '../commands/quick-check.js';
+import { acceptChangesCommand } from '../commands/accept-changes.js';
 import { stateRootCommand } from '../commands/state-root.js';
 import { inspectCommand } from '../commands/inspect.js';
 import { initCommand } from '../commands/init.js';
@@ -70,6 +71,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('validate-spec')) registry.register(validateSpecCommand);
   if (!registry.get('elicit')) registry.register(elicitCommand);
   if (!registry.get('validate-plan')) registry.register(validatePlanCommand);
+  if (!registry.get('accept-changes')) registry.register(acceptChangesCommand);
   if (!registry.get('verify')) registry.register(verifyCommand);
   if (!registry.get('rules')) registry.register(rulesCommand);
   if (!registry.get('onboard')) registry.register(onboardCommand);

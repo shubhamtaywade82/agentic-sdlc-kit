@@ -8,6 +8,7 @@ export * from './inspect.js';
 export * from './init.js';
 export * from './validate-spec.js';
 export * from './validate-plan.js';
+export * from './accept-changes.js';
 export * from './verify.js';
 export * from './rules.js';
 export * from './onboard.js';

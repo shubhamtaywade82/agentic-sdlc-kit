@@ -8,6 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { serializeProfileYaml } from '../project-profile/serializer.js';
+import { acceptCriteriaChanges } from '../planning/criteria-lock.js';
+import { readJournal } from './journal.js';
 import { scaffoldSpecification } from '../specification/scaffolder.js';
 import {
   finalizeFeatureRun,
@@ -1027,6 +1029,168 @@ describe('finalize strength gate (gateMode enforce, ADR-0022)', () => {
       });
       expect(res.ok).toBe(true);
       if (res.ok) expect(res.value.status).toBe('passed');
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('acceptance-criteria lock (PORT-1, ADR-0033)', () => {
+  const lockPath = (root: string): string =>
+    path.join(root, 'docs', 'plans', 'FEATURE-001', 'criteria-lock.json');
+
+  /** Rewrite a task's acceptanceCriteria in the on-disk plan. */
+  async function patchTaskCriteria(
+    root: string,
+    taskId: string,
+    criteria: readonly string[],
+  ): Promise<void> {
+    const planPath = path.join(root, 'docs', 'plans', 'FEATURE-001', 'plan.json');
+    const plan = JSON.parse(await fs.readFile(planPath, 'utf8')) as {
+      tasks: Array<{ id: string; acceptanceCriteria: string[] }>;
+    };
+    const task = plan.tasks.find((t) => t.id === taskId);
+    if (!task) throw new Error(`task ${taskId} not found in plan fixture`);
+    task.acceptanceCriteria = [...criteria];
+    await fs.writeFile(planPath, JSON.stringify(plan, null, 2));
+  }
+
+  it('start locks the criteria and journals criteria.locked', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: project.root });
+
+      const lock = JSON.parse(await fs.readFile(lockPath(project.root), 'utf8')) as {
+        entries: Array<{ taskId: string; criteria: string[] }>;
+        lockHash: string;
+      };
+      expect(lock.entries.map((e) => e.taskId)).toEqual(['TASK-001']);
+      expect(lock.entries[0]?.criteria).toEqual(['TASK-001 works']);
+
+      const journal = await readJournal(project.root, 'FEATURE-001');
+      expect(journal.ok).toBe(true);
+      if (journal.ok) {
+        const locked = journal.value.find((e) => e.kind === 'criteria.locked');
+        expect(locked?.payload['lockHash']).toBe(lock.lockHash);
+        // Grooming order: the run state (workflow.started) comes first,
+        // then the lock's own hash goes on the record.
+        expect(journal.value.map((e) => e.kind)).toEqual([
+          'workflow.started',
+          'criteria.locked',
+        ]);
+      }
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses phase evidence after the plan drifts from the lock', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const base = { featureId: 'FEATURE-001', projectRoot: project.root };
+      await startFeatureRun(base);
+      await patchTaskCriteria(project.root, 'TASK-001', [
+        'TASK-001 works',
+        'easier criteria the agent prefers',
+      ]);
+
+      const red = await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'red' });
+      expect(red.ok).toBe(false);
+      if (!red.ok) {
+        expect(red.error.message).toContain('drift refused');
+        expect(red.error.message).toContain('accept-changes');
+      }
+      // No evidence was recorded for the drifted plan.
+      const state = await getFeatureRunState(project.root, 'FEATURE-001');
+      expect(state.ok && state.value.tasks['TASK-001']?.records).toHaveLength(0);
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses finalize on drift even with a complete evidence chain', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const base = { featureId: 'FEATURE-001', projectRoot: project.root };
+      await startFeatureRun(base);
+      await completeTask(project, 'TASK-001');
+      await patchTaskCriteria(project.root, 'TASK-001', ['TASK-001 works differently']);
+
+      const res = await finalizeFeatureRun(base);
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error.message).toContain('drift refused');
+        expect(res.error.message).toContain('TASK-001');
+      }
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('a human acceptance re-locks and the run completes again', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const base = { featureId: 'FEATURE-001', projectRoot: project.root };
+      await startFeatureRun(base);
+      const before = JSON.parse(await fs.readFile(lockPath(project.root), 'utf8')) as {
+        lockHash: string;
+      };
+
+      await patchTaskCriteria(project.root, 'TASK-001', [
+        'TASK-001 works',
+        'a deliberate extra criterion',
+      ]);
+      expect((await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'red' })).ok).toBe(false);
+
+      // The agent cannot accept its own drift.
+      const agentAccept = await acceptCriteriaChanges({
+        projectRoot: project.root,
+        featureId: 'FEATURE-001',
+        actor: { kind: 'agent', host: 'claude-code' },
+      });
+      expect(agentAccept.ok).toBe(false);
+
+      // The human can.
+      const accepted = await acceptCriteriaChanges({
+        projectRoot: project.root,
+        featureId: 'FEATURE-001',
+        actor: { kind: 'human' },
+      });
+      expect(accepted.ok).toBe(true);
+      if (accepted.ok) {
+        expect(accepted.value.previousLockHash).toBe(before.lockHash);
+        expect(accepted.value.lockHash).not.toBe(before.lockHash);
+        expect(accepted.value.report.join('\n')).toContain('+ a deliberate extra criterion');
+      }
+
+      const journal = await readJournal(project.root, 'FEATURE-001');
+      expect(journal.ok && journal.value.some((e) => e.kind === 'criteria.accepted')).toBe(true);
+
+      // The run continues and completes against the accepted criteria.
+      await completeTask(project, 'TASK-001');
+      const res = await finalizeFeatureRun(base);
+      expect(res.ok).toBe(true);
+      if (res.ok) expect(res.value.status).toBe('passed');
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('re-start honors the existing lock and cannot launder drift', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const base = { featureId: 'FEATURE-001', projectRoot: project.root };
+      await startFeatureRun(base);
+      await patchTaskCriteria(project.root, 'TASK-001', ['weakened criterion']);
+
+      // Simulate the run state being deleted (the laundering attempt):
+      // a fresh start must still refuse — the lock is the residue.
+      await fs.rm(featureRunPath(project.root, 'FEATURE-001'), { force: true });
+      const restart = await startFeatureRun(base);
+      expect(restart.ok).toBe(false);
+      if (!restart.ok) {
+        expect(restart.error.message).toContain('previous run locked');
+      }
     } finally {
       await fs.rm(project.root, { recursive: true, force: true });
     }

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.22.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.22.0...v1.22.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ci:** skip AI autofix when the failed run has no live PR to attach to ([48f035f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/48f035f058f81c480b6e1c313b9a3fec38e318cf))
+* **core:** evaluator reports a line-aligned 'after' for changed assertions ([0623b73](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0623b7304fa19430fad67859b69b0dc61d54d61b))
+
 ## [1.22.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.21.0...v1.22.0) (2026-12-10)
 
 

@@ -515,7 +515,7 @@ Enforced by `scripts/check-architecture.ts` in CI:
 - [`docs/architecture/AGENTIC_MODS_MARKETPLACE.md`](docs/architecture/AGENTIC_MODS_MARKETPLACE.md) — Marketplace layering rules for mods, cockpit, and the sdlc-bridge.
 - [`docs/mods/MOD_DEVELOPMENT.md`](docs/mods/MOD_DEVELOPMENT.md) — How to author, declare, and register a new mod.
 - [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) — Monorepo design, boundaries, and invariants.
-- [`docs/workflows/WORKFLOWS.md`](docs/docs/workflows/WORKFLOWS.md) — State machine specifications for feature, app, fix, and refactor.
+- [`docs/workflows/WORKFLOWS.md`](docs/workflows/WORKFLOWS.md) — State machine specifications for feature, app, fix, and refactor.
 - [`docs/product/PRODUCT.md`](docs/product/PRODUCT.md) — Vision, target personas, and non-goals.
 - [`docs/security/SECURITY.md`](docs/security/SECURITY.md) — Threat model, security boundaries, and redaction rules.
 - [`docs/adr/`](docs/adr/) — Architecture Decision Records (ADR-0001 through ADR-0031, plus the ADR-ECO ecosystem series).

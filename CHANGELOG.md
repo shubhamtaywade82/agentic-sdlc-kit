@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.26.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.25.1...v1.26.0) (2026-12-11)
+
+
+### Features
+
+* **core:** budget ceilings in the NextAction protocol — economy-mode text at 70%/90% (PORT-4, ADR-0036) ([6f8b9c2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6f8b9c243e58d937beea452e122a0e3b344e1eaa))
+* **core:** budget ceilings in the NextAction protocol — economy-mode text at 70%/90% (PORT-4, ADR-0036) ([7a81e70](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7a81e703a86338211007aa1a7f442ac63a66aa11))
+
 ## [1.25.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.25.0...v1.25.1) (2026-12-11)
 
 

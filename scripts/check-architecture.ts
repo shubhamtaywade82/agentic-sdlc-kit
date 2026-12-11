@@ -104,6 +104,11 @@ const PACKAGES: ReadonlyArray<Pkg> = [
     dir: path.join(ROOT, 'plugins/run-observer'),
     allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/mod-sdk'],
   },
+  {
+    name: 'plugin-stop-gate',
+    dir: path.join(ROOT, 'plugins/stop-gate'),
+    allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/mod-sdk'],
+  },
   // Stub packages (scaffold, not yet wired): registered so drift is
   // visible — they import nothing from siblings today, and the gate
   // keeps it that way until they are wired for real (ARCH-03).

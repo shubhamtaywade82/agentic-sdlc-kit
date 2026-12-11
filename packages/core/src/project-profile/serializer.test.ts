@@ -294,3 +294,92 @@ describe('verification.strength (ADR-0022)', () => {
     if (parsed.ok) expect(parsed.value).toEqual(profile);
   });
 });
+
+// ---------------------------------------------------------------------------
+// stopGate section (PORT-2, ADR-0034): build opt-in for the stop-time
+// check set. Strict parse, round-trip, and hard errors on typos — the
+// same fail-closed contract as every other profile section.
+// ---------------------------------------------------------------------------
+
+describe('stopGate section (PORT-2, ADR-0034)', () => {
+  const stopGateProfile: ProjectProfile = {
+    schemaVersion: 1,
+    name: 'stop-gate-app',
+    stack: ['node-typescript'],
+    commands: { test: [['node', '--test']] },
+    stopGate: { build: true },
+  };
+
+  it('round-trips through serialize → parse', () => {
+    const res = parseProfileFromYaml(serializeProfileToYaml(stopGateProfile));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value).toEqual(stopGateProfile);
+  });
+
+  it('parses the documented hand-written form', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        'name: hand-written',
+        'stack: [node-typescript]',
+        'commands: {}',
+        'stopGate:',
+        '  build: true',
+      ].join('\n'),
+    );
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.stopGate).toEqual({ build: true });
+  });
+
+  it('round-trips an empty overlay as stopGate: {}', () => {
+    const profile: ProjectProfile = {
+      schemaVersion: 1,
+      name: 'empty-overlay',
+      stack: ['node-typescript'],
+      commands: {},
+      stopGate: {},
+    };
+    const yaml = serializeProfileToYaml(profile);
+    expect(yaml).toContain('stopGate: {}');
+    const parsed = parseProfileFromYaml(yaml);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.value).toEqual(profile);
+  });
+
+  it('keeps profiles without the section unchanged (optional, absent by default)', () => {
+    const res = parseProfileFromYaml(serializeProfileToYaml(sampleProfile));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.stopGate).toBeUndefined();
+  });
+
+  it('hard-errors on an unknown stopGate key (fail closed, with line number)', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        'name: typo',
+        'stack: [node-typescript]',
+        'commands: {}',
+        'stopGate:',
+        '  build: true',
+        '  buld: false',
+      ].join('\n'),
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.message).toContain('buld');
+  });
+
+  it('hard-errors on a non-boolean build value', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        'name: typo',
+        'stack: [node-typescript]',
+        'commands: {}',
+        'stopGate:',
+        '  build: maybe',
+      ].join('\n'),
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.message).toContain('build');
+  });
+});

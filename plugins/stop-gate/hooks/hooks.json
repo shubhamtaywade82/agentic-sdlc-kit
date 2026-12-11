@@ -1,0 +1,11 @@
+{
+  "description": "stop-gate: the classic Stop command hook (PORT-2). When Claude stops, run `kit stop-gate --stop-hook` and let its JSON decide — block with the capped failure feedback while checks fail, stay silent when they pass, are skipped, or the kit is missing (fail open: a broken gate never holds the session hostage).",
+  "Stop": [
+    {
+      "type": "command",
+      "command": "kit",
+      "args": ["stop-gate", "--stop-hook"],
+      "timeout": 600
+    }
+  ]
+}

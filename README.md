@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 41 commands covering the complete SDLC:
+The kit provides 42 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -248,6 +248,13 @@ Executes configured test, lint, typecheck, and build steps in isolated process e
 
 ```bash
 kit verify
+```
+
+The stop-hook quality gate (PORT-2) runs the same checks when the agent stops — through the Claude Code `stop-gate` plugin, failures feed back to the model as one message, identical failures are named stuck, and an unchanged tree is skipped:
+
+```bash
+kit stop-gate          # report mode: verdict + progress + capped feedback
+kit stop-gate --stop-hook  # Claude Code Stop-hook JSON (used by the plugin)
 ```
 
 ### 7. Memory & Self-Evolution (CLSE)
@@ -473,7 +480,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (41 commands)
+│   ├── cli/                  # `kit` command-line interface (42 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

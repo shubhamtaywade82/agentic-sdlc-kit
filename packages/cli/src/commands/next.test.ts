@@ -201,9 +201,15 @@ describe('kit journal', () => {
       kind: string;
       actor: { kind: string; host?: string };
     }>;
-    expect(events).toHaveLength(1);
+    // start (agent-declared) locks the acceptance criteria first thing
+    // (ADR-0033): workflow.started, then criteria.locked.
+    expect(events).toHaveLength(2);
     expect(events[0]?.kind).toBe('workflow.started');
-    expect(events[0]?.actor).toEqual({ kind: 'agent', host: 'cursor' });
+    expect(events[1]?.kind).toBe('criteria.locked');
+    expect(events.map((e) => e.actor)).toEqual([
+      { kind: 'agent', host: 'cursor' },
+      { kind: 'agent', host: 'cursor' },
+    ]);
   });
 
   it('verifies an intact chain (exit 0)', async () => {

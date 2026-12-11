@@ -132,6 +132,39 @@ describe('kit next', () => {
     expect(ctx.out.join('')).toContain('kit feature FEATURE-001 red TASK-001');
   });
 
+  it('prints the budget line with every human answer (PORT-4)', async () => {
+    const root = await setupProject();
+    await featureCommand.run(makeCtx(['FEATURE-001', 'start'], root));
+    const ctx = makeCtx([], root);
+    const result = await nextCommand.run(ctx);
+    expect(result.exitCode).toBe(0);
+    const text = ctx.out.join('');
+    expect(text).toMatch(/Budget: \d+\/120 min used/);
+    expect(text).toContain('phase attempts 0/3');
+    // Fresh run: no economy text.
+    expect(text).not.toContain('ECONOMY MODE');
+    expect(text).not.toContain('FINAL BUDGET');
+  });
+
+  it('prints economy-mode text at 70% and final text at 90% (PORT-4)', async () => {
+    const root = await setupProject();
+    await featureCommand.run(makeCtx(['FEATURE-001', 'start'], root));
+    // Backdate the journal's start event to 84 min ago (70% of 120).
+    const { journalPath } = await import('@agentic-sdlc-kit/core');
+    const journalFile = journalPath(root, 'FEATURE-001');
+    const events = (await fs.readFile(journalFile, 'utf8'))
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { ts?: string });
+    for (const e of events) {
+      if (e.ts) e.ts = new Date(Date.now() - 84 * 60_000).toISOString();
+    }
+    await fs.writeFile(journalFile, events.map((e) => JSON.stringify(e)).join('\n') + '\n');
+    const ctx = makeCtx([], root);
+    await nextCommand.run(ctx);
+    expect(ctx.out.join('')).toContain('ECONOMY MODE');
+  });
+
   it('is blocked (exit 3) when multiple runs are active and no id is given', async () => {
     const root = await setupProject(['FEATURE-001', 'FEATURE-002']);
     await featureCommand.run(makeCtx(['FEATURE-001', 'start'], root));

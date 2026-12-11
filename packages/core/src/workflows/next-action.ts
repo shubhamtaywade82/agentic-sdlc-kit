@@ -39,6 +39,8 @@ import path from 'node:path';
 import {
   Errors,
   type NextAction,
+  type NextActionBudget,
+  type ProjectProfile,
   type Result,
   NEXT_ACTION_SCHEMA_VERSION,
 } from '@agentic-sdlc-kit/contracts';
@@ -46,6 +48,7 @@ import { constitutionLessons } from '../constitution/lessons.js';
 import { loadPlan } from '../planning/parser.js';
 import { assessRecovery } from '../recovery/policy.js';
 import { resolveCommandTimeoutMs } from '../verification/process-runner.js';
+import type { TddPhase, TddStepRecord } from '../tdd/cycle.js';
 import { readJournal } from './journal.js';
 import {
   featureRunPath,
@@ -54,6 +57,8 @@ import {
   type FeatureRunState,
 } from './tdd-run-store.js';
 import { computeReviewNextAction } from './review/review-next-action.js';
+import { computeBudget } from './budget.js';
+import { parseProfileYaml } from '../project-profile/index.js';
 import { reviewRunPath } from './review/review-run-store.js';
 
 /** Output bound advertised to hosts; matches ProcessVerificationRunner's default. */
@@ -94,6 +99,34 @@ async function journalRecordsPassedFinalize(
  * actionable protocol state, and the start command will surface any
  * spec/plan problems when it actually runs.
  */
+/**
+ * Read the profile for the run-budget ceiling. Soft on purpose: a missing
+ * or invalid profile yields null and the budget falls back to the default
+ * 120-minute ceiling — the profile problems are the phase commands' to
+ * fail closed on, not the protocol answer's.
+ */
+async function readProfileForBudget(projectRoot: string): Promise<ProjectProfile | null> {
+  try {
+    const yaml = await fs.readFile(path.join(projectRoot, '.ai-kit', 'project.yml'), 'utf8');
+    const parsed = parseProfileYaml(yaml);
+    return parsed.ok ? parsed.value : null;
+  } catch {
+    return null;
+  }
+}
+
+// PORT-4: budget ceilings ride with the protocol answer. Absent when the
+// journal cannot establish a start time (honest) — never a zero guess.
+async function budgetFor(
+  projectRoot: string,
+  featureId: string,
+  profile: ProjectProfile | null,
+  records: readonly TddStepRecord[] | null,
+  phase: TddPhase | null,
+): Promise<NextActionBudget | null> {
+  return computeBudget(projectRoot, featureId, profile, records, phase);
+}
+
 export async function computeNextAction(opts: NextActionOptions): Promise<Result<NextAction>> {
   const idCheck = validateFeatureId(opts.featureId);
   if (!idCheck.ok) return idCheck;
@@ -158,6 +191,11 @@ export async function computeNextAction(opts: NextActionOptions): Promise<Result
 
   if (nextTaskId === undefined) {
     const completed = await journalRecordsPassedFinalize(opts.projectRoot, opts.featureId);
+    // PORT-4: run-level actions carry the budget too — finalize is the
+    // last place economy text matters (an over-budget run should wrap
+    // up, not sprawl). No task/phase scope; the run as a whole.
+    const budgetProfile = await readProfileForBudget(opts.projectRoot);
+    const runBudget = await budgetFor(opts.projectRoot, opts.featureId, budgetProfile, null, null);
     if (completed) {
       return {
         ok: true,
@@ -170,6 +208,7 @@ export async function computeNextAction(opts: NextActionOptions): Promise<Result
           nextInvocation: `kit feature ${opts.featureId} status`,
           blockingQuestions: [],
           advisoryLessons: [],
+          ...(runBudget !== null ? { budget: runBudget } : {}),
           constraints: {
             timeoutMs: resolveCommandTimeoutMs(),
             maxOutputBytes: DEFAULT_MAX_OUTPUT_BYTES,
@@ -188,6 +227,7 @@ export async function computeNextAction(opts: NextActionOptions): Promise<Result
         nextInvocation: `kit feature ${opts.featureId} verify`,
         blockingQuestions: [],
         advisoryLessons: [],
+        ...(runBudget !== null ? { budget: runBudget } : {}),
         constraints: {
           timeoutMs: resolveCommandTimeoutMs(),
           maxOutputBytes: DEFAULT_MAX_OUTPUT_BYTES,
@@ -224,6 +264,14 @@ export async function computeNextAction(opts: NextActionOptions): Promise<Result
     };
   }
   const recovery = assessRecovery(taskState);
+  const profileForBudget = await readProfileForBudget(opts.projectRoot);
+  const budget = await budgetFor(
+    opts.projectRoot,
+    opts.featureId,
+    profileForBudget,
+    taskState.records,
+    phase,
+  );
   const command =
     taskDef.verification && taskDef.verification.command.length > 0
       ? [...taskDef.verification.command]
@@ -246,6 +294,7 @@ export async function computeNextAction(opts: NextActionOptions): Promise<Result
       blockingQuestions: recovery.stopReason === null ? [] : [recovery.stopReason],
       advisoryLessons: lessons.value,
       ...(recovery.hint !== null ? { recoveryHint: recovery.hint } : {}),
+      ...(budget !== null ? { budget } : {}),
       constraints: {
         timeoutMs: resolveCommandTimeoutMs(),
         maxOutputBytes: DEFAULT_MAX_OUTPUT_BYTES,

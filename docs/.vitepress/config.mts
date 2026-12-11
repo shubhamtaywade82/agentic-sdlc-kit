@@ -111,6 +111,7 @@ export default defineConfig({
           { text: 'ADR-0034: Stop-hook quality gate', link: '/adr/ADR-0034-stop-hook-quality-gate' },
           { text: 'ADR-0035: Session-start context injection', link: '/adr/ADR-0035-session-start-context-injection' },
           { text: 'ADR-0036: Budget ceilings in NextAction', link: '/adr/ADR-0036-budget-ceilings-in-next-action' },
+          { text: 'ADR-0037: Gap/attempt memory with stuck detection', link: '/adr/ADR-0037-gap-attempt-memory' },
           { text: 'ADR-ECO-001: Canonical repository ownership', link: '/adr/ADR-ECO-001-canonical-repository-ownership' },
           { text: 'ADR-ECO-002: CI Agent consolidation into the standalone product', link: '/adr/ADR-ECO-002-ci-agent-consolidation' },
           { text: 'ADR-ECO-003: Kit / Agentic Mods boundary', link: '/adr/ADR-ECO-003-kit-mods-boundary' },

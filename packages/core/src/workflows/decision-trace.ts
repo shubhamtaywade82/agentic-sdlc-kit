@@ -53,6 +53,10 @@ export async function recordNextOffer(projectRoot: string, action: NextAction): 
       nextInvocation: action.nextInvocation,
       recoveryClassification: action.recoveryHint?.classification ?? null,
       recoveryAttempt: action.recoveryHint?.attempt ?? null,
+      // PORT-5: the gap verdict rides the offer trace so a run's gap
+      // history is auditable from the journal without re-deriving it.
+      recoveryGapVerdict: action.recoveryHint?.gapVerdict ?? null,
+      recoveryGapCode: action.recoveryHint?.gapId ? action.recoveryHint.gapId.slice(0, 12) : null,
     },
   });
 }

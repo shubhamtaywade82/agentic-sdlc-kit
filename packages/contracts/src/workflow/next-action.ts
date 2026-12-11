@@ -147,6 +147,36 @@ export const RecoveryHintSchema = z.object({
   /** The failed attempt this hint reports, counted within the current phase (1-based). */
   attempt: z.number().int().positive(),
   maxAttempts: z.number().int().positive(),
+  /**
+   * PORT-5 (ADR-0037): stable identity of the gap this attempt failed
+   * against — sha256 over the phase, the failure classification, and the
+   * kit's own fixed reason text. Two attempts that failed the same way
+   * in the same phase share a gap id; a new failure mode is a new gap
+   * (and moving between gaps is progress, not repetition). Present
+   * whenever the attempt carries task-targeted verification metadata
+   * (schema v2 records); pre-v2 records have no classification, so
+   * they carry no gap identity.
+   */
+  gapId: z.string().min(1).optional(),
+  /**
+   * Distinct gap ids this phase has already seen, oldest first,
+   * including the current one (PORT-5). "Never repeat what was already
+   * tried" is grounded in this list: each id marks a failure mode the
+   * agent's approach already produced.
+   */
+  gapHistory: z.array(z.string().min(1)).max(6).optional(),
+  /**
+   * The gap-level verdict for the current phase (PORT-5):
+   * - 'first'      — the first attempt against this gap;
+   * - 'progress'   — the gap differs from the previous attempt's gap
+   *                  (the agent reached a new failure mode);
+   * - 'stuck'      — the same gap recurred;
+   * - 'oscillating' — the last three attempts alternated between two
+   *                  gaps (A → B → A): the approach is circling.
+   */
+  gapVerdict: z.enum(['first', 'progress', 'stuck', 'oscillating']).optional(),
+  /** Consecutive attempts against the CURRENT gap, this one included (PORT-5). */
+  gapAttempts: z.number().int().positive().optional(),
 });
 export type RecoveryHint = z.infer<typeof RecoveryHintSchema>;
 

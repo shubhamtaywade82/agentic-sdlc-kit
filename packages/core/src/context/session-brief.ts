@@ -64,8 +64,10 @@ export function renderSessionBrief(brief: SessionBrief): string {
       lines.push(`- ${run.featureId}: ${run.requiredAction}${scope} → \`${run.nextInvocation}\``);
       for (const q of run.blockingQuestions) lines.push(`  BLOCKED on a human: ${q}`);
       if (run.recoveryHint) {
+        const hint = run.recoveryHint;
+        const gap = hint.gapVerdict !== undefined ? `, gap ${hint.gapVerdict}` : '';
         lines.push(
-          `  last attempt rejected (${run.recoveryHint.classification}, attempt ${run.recoveryHint.attempt}/${run.recoveryHint.maxAttempts}): ${run.recoveryHint.reason}`,
+          `  last attempt rejected (${hint.classification}, attempt ${hint.attempt}/${hint.maxAttempts}${gap}): ${hint.reason}`,
         );
       }
       for (const lesson of run.advisoryLessons) {

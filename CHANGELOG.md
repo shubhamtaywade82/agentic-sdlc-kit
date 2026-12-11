@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.26.0...v1.27.0) (2026-12-11)
+
+
+### Features
+
+* **core:** route verification commands through the container isolation driver (issue [#49](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/49), first increment) ([c9ab4b2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c9ab4b2b1cf44de9915751dd7b1395ba1da76a4c))
+
 ## [1.26.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.25.1...v1.26.0) (2026-12-11)
 
 

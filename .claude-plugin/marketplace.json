@@ -26,6 +26,11 @@
       "description": "Bounded run telemetry"
     },
     {
+      "name": "stop-gate",
+      "source": "./plugins/stop-gate",
+      "description": "Stop-hook quality gate: when Claude stops, run test/lint/typecheck via kit stop-gate, feed the capped failures back to the model, digest failures (identical = stuck, different = progress), and skip when the tree fingerprint is unchanged."
+    },
+    {
       "name": "sdlc-controller",
       "source": "./mods/sdlc-controller",
       "description": "Entry point for SDLC workflows in Claude Code. Maps /agentic feature|fix|app intents to agentic-sdlc-kit workflow starts via sdlc-bridge."

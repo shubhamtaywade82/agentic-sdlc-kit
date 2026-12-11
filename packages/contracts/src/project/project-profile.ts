@@ -103,6 +103,18 @@ export const VerificationSettingsSectionSchema = z
   .strict();
 export type VerificationSettingsSection = z.infer<typeof VerificationSettingsSectionSchema>;
 
+/**
+ * Stop-gate settings overlay (PORT-2, ADR-0034). Optional, absent by
+ * default: the stop gate runs test/lint/typecheck; `build: true` opts
+ * the (usually slower) build command into the stop-time check set.
+ */
+export const StopGateSettingsSchema = z
+  .object({
+    build: z.boolean().optional(),
+  })
+  .strict();
+export type StopGateSettings = z.infer<typeof StopGateSettingsSchema>;
+
 /** Release contract section (ADR-ECO-006). */
 export const ReleaseSettingsSectionSchema = z
   .object({
@@ -140,6 +152,9 @@ export const ProjectProfileSchema = z
     codeIntelligence: CodeIntelligenceConfigSchema.optional(),
     // Optional first-class code review policy (opt-in required: false by default).
     review: ReviewSettingsSectionSchema.optional(),
+    // Optional stop-gate settings (PORT-2): build opt-in for the
+    // stop-time check set. Absent keeps the default check set.
+    stopGate: StopGateSettingsSchema.optional(),
   })
   .strict();
 

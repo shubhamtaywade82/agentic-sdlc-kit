@@ -40,6 +40,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'reuseDecisions',
   'codeIntelligence',
   'review',
+  'stopGate',
 ]);
 const COMMAND_CATEGORIES = new Set(['test', 'lint', 'typecheck', 'build']);
 const STRENGTH_SETTINGS_KEYS = new Set(['enabled', 'threshold', 'budgetMs', 'scope', 'gateMode']);
@@ -71,6 +72,17 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
   if (profile.codeIntelligence) lines.push(...codeIntelligenceLines(profile.codeIntelligence));
 
   if (profile.review) lines.push(...reviewSectionLines(profile.review));
+
+  if (profile.stopGate) {
+    lines.push('stopGate:');
+    if (profile.stopGate.build !== undefined) {
+      lines.push(`  build: ${profile.stopGate.build}`);
+    } else {
+      // Empty overlay: emit the empty mapping explicitly so the
+      // round-trip preserves it (parse accepts `stopGate: {}`).
+      lines[lines.length - 1] = 'stopGate: {}';
+    }
+  }
 
   if (profile.constitution) {
     lines.push('constitution:');
@@ -214,6 +226,37 @@ function parseRequiredFlagSection(
     throw new ProfileParseError(`${section}: must set required: true or required: false`);
   }
   return { flag: { required }, next: i };
+}
+
+/**
+ * stopGate: (PORT-2, ADR-0034) — an optional overlay whose only key is
+ * `build: true|false`. An empty section ({}) is valid and keeps the
+ * default check set (test/lint/typecheck, no build).
+ */
+function parseStopGateSection(
+  lines: readonly { readonly raw: string; readonly lineNo: number; readonly indent: number }[],
+): { stopGate: { build?: boolean }; next: number } {
+  let build: boolean | undefined;
+  let i = 0;
+  while (i < lines.length) {
+    const { raw, lineNo } = lines[i]!;
+    const line = stripComment(raw).trim();
+    const indent = raw.length - raw.trimStart().length;
+    if (!line) {
+      i++;
+      continue;
+    }
+    if (indent === 0) break;
+    const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+    if (!kv || kv[1] !== 'build' || indent !== 2) {
+      throw new ProfileParseError(
+        `line ${lineNo}: unsupported key under stopGate: (expected build, got "${kv?.[1] ?? line}")`,
+      );
+    }
+    build = parseStrictBoolean(kv[2] ?? '', lineNo, 'build');
+    i++;
+  }
+  return { stopGate: { ...(build !== undefined ? { build } : {}) }, next: i };
 }
 
 
@@ -452,6 +495,7 @@ function parseYamlLines(yaml: string): {
   verification?: NonNullable<ProjectProfile['verification']>;
   codeIntelligence?: NonNullable<ProjectProfile['codeIntelligence']>;
   review?: NonNullable<ProjectProfile['review']>;
+  stopGate?: NonNullable<ProjectProfile['stopGate']>;
 } {
   let schemaVersion = 1;
   let name = 'unnamed';
@@ -464,6 +508,7 @@ function parseYamlLines(yaml: string): {
   let reuseDecisions: NonNullable<ProjectProfile['reuseDecisions']> | undefined;
   let codeIntelligence: NonNullable<ProjectProfile['codeIntelligence']> | undefined;
   let review: NonNullable<ProjectProfile['review']> | undefined;
+  let stopGate: NonNullable<ProjectProfile['stopGate']> | undefined;
 
   let inCommands = false;
   let currentCategory: keyof ProjectProfile['commands'] | null = null;
@@ -584,6 +629,17 @@ function parseYamlLines(yaml: string): {
         if (key === 'constitution') constitution = parsed.flag;
         else reuseDecisions = parsed.flag;
         idx += parsed.next;
+      } else if (key === 'stopGate') {
+        if (rest && rest !== '{}') {
+          throw new ProfileParseError(
+            `line ${lineNo}: expected "stopGate:" or "stopGate: {}" but got "${rest}"`,
+          );
+        }
+        const parsed = parseStopGateSection(
+          lines.slice(idx + 1).map((e) => ({ raw: e.raw, lineNo: e.lineNo, indent: e.indent })),
+        );
+        stopGate = parsed.stopGate;
+        idx += parsed.next;
       }
       continue;
     }
@@ -677,6 +733,7 @@ function parseYamlLines(yaml: string): {
     ...(reuseDecisions !== undefined ? { reuseDecisions } : {}),
     ...(codeIntelligence !== undefined ? { codeIntelligence } : {}),
     ...(review !== undefined ? { review } : {}),
+    ...(stopGate !== undefined ? { stopGate } : {}),
   };
 }
 

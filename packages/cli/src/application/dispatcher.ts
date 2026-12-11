@@ -7,6 +7,7 @@ import { makeHelpCommand } from '../commands/help.js';
 import { versionCommand } from '../commands/version.js';
 import { doctorCommand } from '../commands/doctor.js';
 import { quickCheckCommand } from '../commands/quick-check.js';
+import { stopGateCommand } from '../commands/stop-gate.js';
 import { acceptChangesCommand } from '../commands/accept-changes.js';
 import { stateRootCommand } from '../commands/state-root.js';
 import { inspectCommand } from '../commands/inspect.js';
@@ -65,6 +66,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('version')) registry.register(versionCommand);
   if (!registry.get('doctor')) registry.register(doctorCommand);
   if (!registry.get('quick-check')) registry.register(quickCheckCommand);
+  if (!registry.get('stop-gate')) registry.register(stopGateCommand);
   if (!registry.get('state-root')) registry.register(stateRootCommand);
   if (!registry.get('inspect')) registry.register(inspectCommand);
   if (!registry.get('init')) registry.register(initCommand);

@@ -19,15 +19,22 @@ import {
 } from './classification.js';
 import { runToSettlement, type RunOutcome } from './process-run.js';
 import type { VerificationRunOptions, VerificationRunner } from './runner.js';
+import { containerCommand, planExecution, type ExecutionPlan, type IsolationRequest } from './isolated-execution.js';
 
 export interface ProcessRunOptions extends VerificationRunOptions {
   cwd?: string;
   timeoutMs?: number;
   /** Maximum bytes of stdout/stderr to accumulate before truncating. Default: 10 MB. */
   maxOutputBytes?: number;
+  /**
+   * Execution isolation (roadmap Phase 8, issue #49): when present, commands
+   * route through the container driver per the profile's decision. Absent →
+   * host execution, exactly as before (isolation is opt-in).
+   */
+  isolation?: IsolationRequest;
 }
 
-interface CommandOutcome {
+export interface CommandOutcome {
   readonly status: CheckStatus;
   readonly exitCode: number | null;
   readonly durationMs: number;
@@ -157,8 +164,31 @@ function toCommandOutcome(run: RunOutcome): CommandOutcome {
   };
 }
 
+/** How one command is executed: the module seam tests inject a fake through. */
+export type CommandExecutor = (
+  cmd: readonly string[],
+  cwd: string,
+  timeoutMs: number,
+  maxOutputBytes: number,
+) => Promise<CommandOutcome>;
+
+/** The timeout the runner enforces when isolation caps it below the command bound. */
+function clampTimeout(commandTimeoutMs: number, profileTimeoutMs: number): number {
+  return Math.min(commandTimeoutMs, profileTimeoutMs);
+}
+
+/** The evidence line that says WHERE the command ran. One per check. */
+function isolationEvidence(plan: ReturnType<typeof planExecution>): string[] {
+  if (!plan.ok) return [];
+  if (plan.kind === 'container') {
+    const image = plan.isolation.image;
+    return [`isolation: container (runtime=${plan.isolation.runtime}, image=${image})`];
+  }
+  return plan.note ? [`isolation: advisory fallback to host (${plan.note})`] : [];
+}
+
 function executeProcess(
-  cmd: string[],
+  cmd: readonly string[],
   cwd: string,
   timeoutMs: number,
   maxOutputBytes: number,
@@ -179,12 +209,21 @@ function executeProcess(
 }
 
 export class ProcessVerificationRunner implements VerificationRunner {
+  private readonly exec: CommandExecutor;
+
+  constructor(exec: CommandExecutor = executeProcess) {
+    this.exec = exec;
+  }
+
   /**
    * Execute ONE task-targeted verification command (argv array, shell: false,
    * scoped cwd, bounded timeout and output) and return a structured,
    * classified result. Used by the TDD phase gate (ADR-0018 P1) so that
    * Red evidence is bound to the task's own verification, not the whole
    * project profile. NEVER throws; failures are carried in the result.
+   *
+   * With `opts.isolation`, the command routes through the container driver
+   * (issue #49): a refused plan fails closed — no host execution.
    */
   async runCommand(
     cmd: readonly string[],
@@ -203,7 +242,11 @@ export class ProcessVerificationRunner implements VerificationRunner {
     const cwd = opts.cwd ?? process.cwd();
     const timeoutMs = opts.timeoutMs ?? resolveCommandTimeoutMs();
     const maxOutputBytes = opts.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES;
-    const outcome = await executeProcess([...cmd], cwd, timeoutMs, maxOutputBytes);
+    const plan = planExecution(opts.isolation);
+    if (!plan.ok) {
+      return { ok: false, error: Errors.verificationFailed(plan.reason) };
+    }
+    const outcome = await this.executeRouted(cmd, plan, cwd, timeoutMs, maxOutputBytes);
     return { ok: true, value: toProcessResult(outcome) };
   }
 
@@ -214,6 +257,13 @@ export class ProcessVerificationRunner implements VerificationRunner {
     const cwd = opts.cwd ?? process.cwd();
     const timeoutMs = opts.timeoutMs ?? resolveCommandTimeoutMs();
     const maxOutputBytes = opts.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES;
+    const plan = planExecution(opts.isolation);
+    if (!plan.ok) {
+      // Fail closed before ANY command executes (issue #49): a refused
+      // isolation plan must not degrade into a host run.
+      return { ok: false, error: Errors.verificationFailed(plan.reason) };
+    }
+    const isoNote = isolationEvidence(plan);
     const checks: Check[] = [];
 
     const categories: ReadonlyArray<keyof ProjectProfile['commands']> = [
@@ -223,6 +273,8 @@ export class ProcessVerificationRunner implements VerificationRunner {
       'build',
     ];
 
+    let sequence = 0;
+    const stamp = Date.now();
     for (const cat of categories) {
       const cmds = profile.commands[cat] ?? [];
       for (const cmd of cmds) {
@@ -230,14 +282,23 @@ export class ProcessVerificationRunner implements VerificationRunner {
           checks.push({ id: cat, status: 'skipped', required: true, command: cmd });
           continue;
         }
-        const outcome = await executeProcess(cmd, cwd, timeoutMs, maxOutputBytes);
+        const outcome =
+          plan.kind === 'container'
+            ? await this.exec(
+                containerCommand(plan.isolation, plan.workspace, cmd, sequence, stamp).argv,
+                cwd,
+                clampTimeout(timeoutMs, plan.isolation.timeoutSeconds * 1_000),
+                maxOutputBytes,
+              )
+            : await this.exec(cmd, cwd, timeoutMs, maxOutputBytes);
+        sequence += 1;
         checks.push({
           id: cat,
           status: outcome.status,
           required: true,
           command: cmd,
           durationMs: outcome.durationMs,
-          evidence: outcome.output ? [outcome.output.slice(-2000)] : [],
+          evidence: [...isoNote, ...(outcome.output ? [outcome.output.slice(-2000)] : [])],
         });
       }
     }
@@ -250,5 +311,26 @@ export class ProcessVerificationRunner implements VerificationRunner {
       ...(opts.commitSha ? { commitSha: opts.commitSha } : {}),
     };
     return { ok: true, value: report };
+  }
+
+  /** One command, routed per the plan: host argv as-is, or the container argv. */
+  private async executeRouted(
+    cmd: readonly string[],
+    plan: ExecutionPlan,
+    cwd: string,
+    timeoutMs: number,
+    maxOutputBytes: number,
+  ): Promise<CommandOutcome> {
+    if (plan.ok && plan.kind === 'container') {
+      const { argv, profileTimeoutMs } = containerCommand(
+        plan.isolation,
+        plan.workspace,
+        cmd,
+        0,
+        Date.now(),
+      );
+      return this.exec(argv, cwd, clampTimeout(timeoutMs, profileTimeoutMs), maxOutputBytes);
+    }
+    return this.exec(cmd, cwd, timeoutMs, maxOutputBytes);
   }
 }

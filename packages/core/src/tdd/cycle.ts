@@ -35,6 +35,25 @@ export interface TddStepRecord {
    * history reads as legacy, a broken or mixed chain reads as tampering.
    */
   readonly recordHash?: string;
+  /**
+   * NEMESIS T1.4: the commit and the canonical diff fingerprint the
+   * check judged. Stamped by the phase driver from the task's planned
+   * relevant files; absent on pre-T1.4 records, which are stale for
+   * completion (fail closed) but are never rewritten.
+   */
+  readonly headSha?: string;
+  readonly diffFingerprint?: string;
+  /** NEMESIS §9.3: the check's verdict, distinct from the phase status. */
+  readonly result?: 'PASS' | 'FAIL';
+  /** Pointer to the durable artifact holding the check's output. */
+  readonly outputReference?: string;
+}
+
+/** Where and against what a check ran (NEMESIS T1.4). */
+export interface TddEvidenceBinding {
+  readonly headSha: string;
+  readonly diffFingerprint: string;
+  readonly outputReference: string;
 }
 
 /** How a phase step was actually verified: the task's own command, its
@@ -55,6 +74,26 @@ export interface TddStepVerification {
 export interface TddSessionSnapshot {
   readonly phase: TddPhase;
   readonly records: readonly TddStepRecord[];
+}
+
+/**
+ * Fields every new record carries: the verdict, plus the binding when
+ * the caller judged real files (NEMESIS §9.3/§9.4).
+ */
+function recordEvidence(outcome: {
+  status: 'passed' | 'failed';
+  binding?: TddEvidenceBinding;
+}): Pick<TddStepRecord, 'result' | 'headSha' | 'diffFingerprint' | 'outputReference'> {
+  return {
+    result: outcome.status === 'passed' ? 'PASS' : 'FAIL',
+    ...(outcome.binding
+      ? {
+          headSha: outcome.binding.headSha,
+          diffFingerprint: outcome.binding.diffFingerprint,
+          outputReference: outcome.binding.outputReference,
+        }
+      : {}),
+  };
 }
 
 export class TddSession {
@@ -91,11 +130,13 @@ export class TddSession {
     status: 'passed' | 'failed';
     evidence?: string;
     verification?: TddStepVerification;
+    binding?: TddEvidenceBinding;
   }): void {
     this.records.push({
       phase: this.phase,
       status: outcome.status,
       timestamp: new Date().toISOString(),
+      ...recordEvidence(outcome),
       ...(outcome.evidence !== undefined ? { evidence: outcome.evidence } : {}),
       ...(outcome.verification !== undefined ? { verification: outcome.verification } : {}),
     });
@@ -146,12 +187,14 @@ export class TddSession {
     status: 'passed' | 'failed';
     evidence?: string;
     verification?: TddStepVerification;
+    binding?: TddEvidenceBinding;
   }): Result<TddPhase> {
     const timestamp = new Date().toISOString();
     this.records.push({
       phase: this.phase,
       status: outcome.status,
       timestamp,
+      ...recordEvidence(outcome),
       ...(outcome.evidence !== undefined ? { evidence: outcome.evidence } : {}),
       ...(outcome.verification !== undefined ? { verification: outcome.verification } : {}),
     });

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-001",
+  "lockedAt": "2026-12-12T09:40:51.773Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-005: the spec digest and the ADR exist at their canonical paths"
+      ],
+      "criteriaHash": "1a78f83784ca7e984c84c0aeaa074f62fefd1fab496ee50d465688e38f31b249"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-001: gated transitions block without their gates and never move the stage",
+        "ACC-002: invalid gates and incomplete target context block; valid gates plus context advance"
+      ],
+      "criteriaHash": "638524176bdb0dd12c53249815dec71e56228b38ac3acedb8dad9eb0d448692c"
+    },
+    {
+      "taskId": "TASK-003",
+      "criteria": [
+        "ACC-003: evidence from another commit or diff cannot satisfy completion"
+      ],
+      "criteriaHash": "55d596142b5dc9efa35aac1747e7e755cfe2ae592789948e626a13a40b3b4655"
+    },
+    {
+      "taskId": "TASK-004",
+      "criteria": [
+        "ACC-004: corrupt or truncated run state yields controlled recovery and is not overwritten"
+      ],
+      "criteriaHash": "449bc196e99d53eb95f395598694db09df086e15134710d27e638abb0a2478a0"
+    }
+  ],
+  "lockHash": "d008841ef9e412453620dd84be762abd2e826d567855b661b8952642cea4ca6f"
+}

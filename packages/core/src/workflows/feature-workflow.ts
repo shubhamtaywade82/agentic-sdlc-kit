@@ -31,6 +31,7 @@ import {
   type VerificationReport,
 } from '@agentic-sdlc-kit/contracts';
 import { FileSystemRepositoryScanner } from '../discovery/repository-scanner.js';
+import { diffFingerprint, resolveHeadSha } from './evidence-binding.js';
 import { loadSpecification } from '../specification/parser.js';
 import { checkReuseDecisions } from '../specification/validator.js';
 import { loadPlan } from '../planning/parser.js';
@@ -281,6 +282,60 @@ function tddEvidenceMissing(featureId: string, taskIds: readonly string[]): Resu
 }
 
 /**
+ * Stamp a check with the commit and the canonical fingerprint of the
+ * task's planned files (NEMESIS §9.4). The output reference names the
+ * durable run-state artifact and the record index inside it.
+ */
+async function bindEvidence(
+  projectRoot: string,
+  featureId: string,
+  likelyFiles: readonly string[],
+  recordIndex: number,
+): Promise<Result<{ headSha: string; diffFingerprint: string; outputReference: string }>> {
+  const fingerprint = await diffFingerprint(projectRoot, likelyFiles);
+  if (!fingerprint.ok) return fingerprint;
+  const statePath = featureRunPath(projectRoot, featureId);
+  const relative = path.relative(projectRoot, statePath).split(path.sep).join('/');
+  const reference = `${relative.startsWith('../') ? statePath : relative}#record=${recordIndex}`;
+  return {
+    ok: true,
+    value: {
+      headSha: await resolveHeadSha(projectRoot),
+      diffFingerprint: fingerprint.value,
+      outputReference: reference,
+    },
+  };
+}
+
+/**
+ * NEMESIS §9.4: a completed task's final passing check must match the
+ * current content of its relevant files. A record without a binding
+ * (pre-T1.4) cannot prove freshness and is stale for completion; it is
+ * refused, never rewritten.
+ */
+async function findStaleTasks(
+  projectRoot: string,
+  plan: ImplementationPlan,
+  state: FeatureRunState,
+  executionOrder: readonly string[],
+): Promise<Result<readonly string[]>> {
+  const stale: string[] = [];
+  for (const id of executionOrder) {
+    const records = state.tasks[id]?.records ?? [];
+    const final = [...records].reverse().find((r) => r.phase === 'refactor' && r.status === 'passed');
+    if (!final || final.diffFingerprint === undefined) {
+      stale.push(id);
+      continue;
+    }
+    const taskDef = plan.tasks.find((t) => t.id === id);
+    const current = await diffFingerprint(projectRoot, taskDef?.likelyFiles ?? []);
+    if (!current.ok) return current;
+    if (current.value !== final.diffFingerprint) stale.push(id);
+  }
+  return { ok: true, value: stale };
+}
+
+/**
  * Audit the strength gate for finalize (ADR-0022). Returns the failing
  * tasks when `gateMode: enforce` and any completed task's latest
  * strength evidence does not clear the threshold (or is missing /
@@ -495,6 +550,18 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
   const evidence = evidenceFromProcessResult(result);
   const evidenceId = evidenceIdOf(taskDef.verification.command, result);
 
+  // NEMESIS T1.4: bind the verdict to the change it judged. Computed
+  // AFTER the command so the stamp describes the files as they stood
+  // when the check finished.
+  const bindingRes = await bindEvidence(
+    opts.projectRoot,
+    opts.featureId,
+    taskDef.likelyFiles,
+    task.records.length,
+  );
+  if (!bindingRes.ok) return bindingRes;
+  const binding = bindingRes.value;
+
   const session = new TddSession(opts.taskId, { phase: task.phase, records: task.records });
 
   // Red classification gate (ADR-0018 P1): a failed command establishes
@@ -504,7 +571,7 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
   // (real, auditable evidence) but do NOT advance the phase. Prefer a
   // false-negative Red over a false-positive Red.
   if (opts.phase === 'red' && status === 'failed' && result.classification !== 'assertion') {
-    session.recordRejected({ status, evidence, verification });
+    session.recordRejected({ status, evidence, verification, binding });
     task.phase = session.getCurrentPhase();
     task.records = [...session.getHistory()];
     state.updatedAt = new Date().toISOString();
@@ -520,6 +587,8 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
         reason: result.reason,
         evidence,
         evidenceId,
+        headSha: binding.headSha,
+        diffFingerprint: binding.diffFingerprint,
       },
     });
     return {
@@ -534,7 +603,7 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
     };
   }
 
-  const advanceRes = session.advance({ status, evidence, verification });
+  const advanceRes = session.advance({ status, evidence, verification, binding });
 
   // Persist the attempt either way: a failed phase attempt (e.g. Green
   // before the implementation actually works) is real, auditable evidence.
@@ -555,6 +624,8 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
       advancedTo: advanceRes.ok ? session.getCurrentPhase() : null,
       evidence,
       evidenceId,
+      headSha: binding.headSha,
+      diffFingerprint: binding.diffFingerprint,
     },
   });
 
@@ -721,6 +792,25 @@ export async function finalizeFeatureRun(
     return !task || task.phase !== 'completed' || !hasCompleteChain(task.records);
   });
   if (incomplete.length > 0) return tddEvidenceMissing(opts.featureId, incomplete);
+
+  // NEMESIS T1.4: green evidence from another tree state is not proof
+  // for the current change. Recompute each task's diff fingerprint and
+  // refuse completion when the relevant files moved after the final
+  // check (or the record predates binding and cannot prove freshness).
+  const stale = await findStaleTasks(opts.projectRoot, plan, stateRes.value, executionOrder);
+  if (!stale.ok) return stale;
+  if (stale.value.length > 0) {
+    return {
+      ok: false,
+      error: Errors.verificationFailed(
+        `Refusing completion for ${opts.featureId}: verification evidence is stale for ` +
+          `tasks [${stale.value.join(', ')}] — it was recorded against an older tree state ` +
+          `and the relevant files changed after the final check (or the record carries no ` +
+          `diff fingerprint). Re-run the task's red/green/refactor chain against the current ` +
+          `files (NEMESIS §9.4).`,
+      ),
+    };
+  }
 
   // WF-01(b): the state is the authority for phases, but it is written
   // by the same hand that could forge it — even hash-chained (#251),

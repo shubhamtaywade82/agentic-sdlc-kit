@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-010",
+  "lockedAt": "2026-12-12T17:01:08.229Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: healthy passthrough; corrupt+checkpoint restore with archive; corrupt+no-checkpoint refusal overwrites nothing; missing-main is not recovery"
+      ],
+      "criteriaHash": "e7ee5eeaff682ca52a90a5941b5a237dfd8e3517ee1ad95cfe958315165eaae1"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-002: checkpoint loss heals on the next save; stale checkpoint never shadows newer main; failed phase resumes at the exact phase"
+      ],
+      "criteriaHash": "751d3a0761b95b33e8c51c67501234ad07772879027441fe79512d0ff334710a"
+    }
+  ],
+  "lockHash": "2e641ec97408bf64e90c241781c1f9576970bd4c119f571bb2858e8ddda08ce6"
+}

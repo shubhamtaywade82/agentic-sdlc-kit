@@ -58,6 +58,13 @@ export const JournalEventKindSchema = z.enum([
   'review.resolved',
   'review.finalized',
   /**
+   * A human approved an exception to the Red requirement for a task
+   * (SPEC §7.6). `payload.approvedBy` / `payload.reason` carry the
+   * authorization; the chain audit reads the state, the journal proves
+   * the approval happened.
+   */
+  'red.exception',
+  /**
    * `kit feature <id> start` locked the plan's acceptance criteria
    * (PORT-1). `payload.lockHash` is the lock's own hash; the phase and
    * finalize gates refuse a lock whose hash the journal never recorded.

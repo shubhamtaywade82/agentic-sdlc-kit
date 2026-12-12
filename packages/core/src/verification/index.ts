@@ -1,3 +1,4 @@
+export * from './impact-selection.js';
 export * from './runner.js';
 export * from './process-runner.js';
 export * from './classification.js';

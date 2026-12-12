@@ -49,6 +49,7 @@ import {
   saveFeatureRunState,
   validateFeatureId,
   type FeatureRunState,
+  type RedException,
   type TaskRunState,
 } from './tdd-run-store.js';
 import { appendJournalEvent, type JournalAppendInput } from './journal.js';
@@ -249,13 +250,23 @@ function evidenceFromProcessResult(result: ProcessResult): string {
  * by the pre-v2 engine (no `verification` metadata) do not count —
  * their evidence is unclassified and therefore cannot establish Red.
  */
-function hasCompleteChain(records: readonly TddStepRecord[]): boolean {
+/**
+ * A complete chain is Red(failed, classified `assertion`) then
+ * Green(passed) then Refactor(passed), in order, each step verified by
+ * the task's own verification command (ADR-0018 P1) — or, with a
+ * recorded human-approved exception (SPEC §7.6), Green then Refactor:
+ * the exception substitutes for the missing Red, never for the other
+ * steps. Records written by the pre-v2 engine (no `verification`
+ * metadata) do not count — their evidence is unclassified and therefore
+ * cannot establish Red.
+ */
+export function hasCompleteChain(records: readonly TddStepRecord[], redException = false): boolean {
   const isQualifyingRed = (r: TddStepRecord): boolean =>
     r.phase === 'red' && r.status === 'failed' && r.verification?.classification === 'assertion';
   const isQualifyingPass = (r: TddStepRecord): boolean =>
     r.status === 'passed' && r.verification !== undefined && r.verification.classification === null;
 
-  let expectRed = true;
+  let expectRed = !redException;
   let stage: 'green' | 'refactor' = 'green';
   for (const r of records) {
     if (expectRed) {
@@ -270,8 +281,12 @@ function hasCompleteChain(records: readonly TddStepRecord[]): boolean {
   return false;
 }
 
-function tddEvidenceMissing(featureId: string, taskIds: readonly string[]): Result<never> {
-  return {
+/** The task's latest recorded red exception, if any (SPEC §7.6). */
+function hasRedException(task: TaskRunState | undefined): boolean {
+  return (task?.redExceptions?.length ?? 0) > 0;
+}
+
+function tddEvidenceMissing(featureId: string, taskIds: readonly string[]): Result<never> {  return {
     ok: false,
     error: Errors.verificationFailed(
       `TDD evidence missing for ${featureId}: tasks [${taskIds.join(', ')}] ` +
@@ -668,7 +683,7 @@ export async function runStrengthPhase(
       ),
     };
   }
-  if (task.phase !== 'completed' || !hasCompleteChain(task.records)) {
+  if (task.phase !== 'completed' || !hasCompleteChain(task.records, hasRedException(task))) {
     return {
       ok: false,
       error: Errors.contractInvalid(
@@ -789,7 +804,7 @@ export async function finalizeFeatureRun(
 
   const incomplete = executionOrder.filter((id) => {
     const task = stateRes.value.tasks[id];
-    return !task || task.phase !== 'completed' || !hasCompleteChain(task.records);
+    return !task || task.phase !== 'completed' || !hasCompleteChain(task.records, hasRedException(task));
   });
   if (incomplete.length > 0) return tddEvidenceMissing(opts.featureId, incomplete);
 
@@ -920,4 +935,70 @@ export async function runFeatureWorkflow(
   opts: FeatureWorkflowOptions,
 ): Promise<Result<FeatureRunReport>> {
   return finalizeFeatureRun(opts);
+}
+
+/** A human-approved exception to the Red requirement (SPEC §7.6). */
+export interface RedExceptionRequest {
+  readonly featureId: string;
+  readonly projectRoot: string;
+  readonly taskId: string;
+  readonly approvedBy: string;
+  readonly reason: string;
+  readonly actor?: JournalActor;
+}
+
+/**
+ * Record a human-approved exception to the Red requirement (SPEC §7.6):
+ * approver and reason are mandatory, the exception is appended to the
+ * task state (never rewritten), and the journal carries the event so
+ * the audit can see who authorized what, when.
+ */
+export async function recordRedException(
+  opts: RedExceptionRequest,
+): Promise<Result<FeatureRunState>> {
+  if (opts.approvedBy.trim() === '' || opts.reason.trim() === '') {
+    return {
+      ok: false,
+      error: Errors.contractInvalid(
+        'A red exception requires a non-empty approver and reason (SPEC §7.6) — ' +
+          `an unrecorded exception is a silent pass, which the gate refuses`,
+      ),
+    };
+  }
+
+  const stateRes = await loadFeatureRunState(opts.projectRoot, opts.featureId);
+  if (!stateRes.ok) return stateRes;
+  const state = stateRes.value;
+
+  const task = state.tasks[opts.taskId];
+  if (!task) {
+    return {
+      ok: false,
+      error: Errors.contractInvalid(
+        `Unknown task '${opts.taskId}' in feature run ${opts.featureId}`,
+      ),
+    };
+  }
+
+  const exception: RedException = {
+    approvedBy: opts.approvedBy,
+    reason: opts.reason,
+    recordedAt: new Date().toISOString(),
+  };
+  task.redExceptions = [...(task.redExceptions ?? []), exception];
+  state.updatedAt = exception.recordedAt;
+  await saveFeatureRunState(opts.projectRoot, state);
+
+  await journal(opts.projectRoot, {
+    featureId: opts.featureId,
+    taskId: opts.taskId,
+    kind: 'red.exception',
+    actor: opts.actor ?? { kind: 'human' },
+    payload: {
+      approvedBy: exception.approvedBy,
+      reason: exception.reason,
+      recordedAt: exception.recordedAt,
+    },
+  });
+  return { ok: true, value: state };
 }

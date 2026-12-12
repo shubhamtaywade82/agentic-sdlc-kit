@@ -40,6 +40,8 @@ export const PlanCheckSchema = z.object({
   id: identifier,
   argv: z.array(z.string().min(1)).min(1),
   cwd: z.string().min(1),
+  /** Ladder category (§9.2); `manual` is recorded distinctly from automated PASS. */
+  category: z.string().min(1).optional(),
   relevant_paths: z.array(z.string().min(1)).default([]),
   required: z.boolean().default(true),
   timeout_ms: z.number().int().positive(),

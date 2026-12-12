@@ -10,6 +10,7 @@
 //     written successfully.
 //   - The changeLog is append-only: a new entry is added on every save.
 
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
@@ -44,8 +45,10 @@ export async function saveApplicationWorkflow(
   };
   try {
     await fs.mkdir(path.dirname(target), { recursive: true });
-    // Write to a temp file then rename for atomicity.
-    const tmp = `${target}.tmp`;
+    // Unique tmp + rename (atomicity): the tmp name is unique per save, so
+    // two concurrent kit processes can never interleave their writes into
+    // one tmp path and persist a corrupt application persistence file.
+    const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(nextPersistence, null, 2) + '\n', 'utf8');
     await fs.rename(tmp, target);
     return { ok: true, value: target };

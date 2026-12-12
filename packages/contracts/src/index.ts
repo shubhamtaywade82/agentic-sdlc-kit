@@ -38,6 +38,9 @@ export * from './observer/index.js';
 
 // M14 stack packs + patterns surface:
 export * from './stack-pack/index.js';
+
+// Installed-pack lock (`.ai-kit/packs.lock.json`): pins each installed pack's digest.
+export * from './packs/lock.js';
 export * from './patterns/index.js';
 
 // M15 installer surface:

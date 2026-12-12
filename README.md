@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 45 commands covering the complete SDLC:
+The kit provides 46 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -432,6 +432,7 @@ Learning tool:
 
 The kit also consumes external MCP servers under its own policy, which is separate from this server. See [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) and `kit mcp servers`.
 
+
 Register the server with an MCP-capable host, for example in a project's `.mcp.json`:
 
 ```json
@@ -470,6 +471,12 @@ Code intelligence (`kit_code_*`), answered by the project's code-intelligence pr
 - `kit_code_context`: a bounded architecture pack for a feature, for planning a change.
 
 External gateway: `kit_external_list` shows the external MCP servers available to the project, with their tools and whether each needs approval; it shows names only. `kit_external_call` runs one granted tool through the broker, which enforces the grant, the approval and the execution record. Capabilities reserved for the kit's lifecycle, such as index refresh, are refused.
+
+### Project packs (digest-pinned)
+
+`kit packs install <dir>` copies a local pack directory to `.ai-kit/packs/<id>/` and pins its SHA-256 tree digest in `.ai-kit/packs.lock.json`. The install is refused unless the merged shipped-plus-installed pack set still loads with no new refusal. `kit packs list` re-digests every pin and exits non-zero on any drift. `kit packs remove <id>` drops the pin and the copy. A pack whose bytes no longer match its pin loads nothing, and the loader reports why.
+
+The pin proves the installed bytes match what was approved. It does not prove who wrote the lock: an agent with write access to `.ai-kit/` can rewrite both. Control-plane isolation is deferred (see `docs/roadmap/ECOSYSTEM-BACKLOG.md`).
 
 ## Claude Code Runtime Plugins (Mods)
 
@@ -577,7 +584,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (45 commands)
+│   ├── cli/                  # `kit` command-line interface (46 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

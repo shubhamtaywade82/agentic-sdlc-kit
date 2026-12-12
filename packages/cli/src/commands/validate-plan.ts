@@ -53,6 +53,7 @@ export const validatePlanCommand: Command = {
       ctx.stdout(JSON.stringify({ valid: true, ...res.value }, null, 2) + '\n');
     } else {
       ctx.stdout(formatSuccessSummary(res.value, lockRes.value));
+      for (const line of res.value.storyKindSummary) ctx.stdout(`  ${line}\n`);
     }
     return { exitCode: 0 };
   },

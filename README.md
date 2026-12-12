@@ -344,6 +344,14 @@ is declared as an agent host (--host/KIT_HOST) — the dispatcher
 enforces it before dispatch, and the sdlc-guard plugin asks the human
 when an agent tries the same call through Bash.
 
+Story kinds gate dynamically (ADR-0041): a plan declares storyKind
+(feature|bugfix|change|refactor|chore); validate-plan enforces the
+kind's evidence — a bugfix carries a root cause and an 8-file
+footprint cap, a change lists the tests whose expectation it changes,
+a refactor records the passing checks before the move. The criteria
+lock freezes the kind at grooming, so the gates cannot be relaxed
+mid-story.
+
 ---
 
 ## AI Assistant Slash Commands & Host Workflows

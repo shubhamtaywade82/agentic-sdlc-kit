@@ -42,6 +42,7 @@ import { importCommand } from '../commands/import.js';
 import { startCommand } from '../commands/start.js';
 import { optimizeCommand } from '../commands/optimize.js';
 import { nextCommand } from '../commands/next.js';
+import { dashboardCommand } from '../commands/dashboard.js';
 import { mcpCommand } from '../commands/mcp.js';
 import { codeIntelCommand } from '../commands/code-intelligence.js';
 import { journalCommand } from '../commands/journal.js';
@@ -100,6 +101,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('refactor')) registry.register(refactorCommand);
   if (!registry.get('optimize')) registry.register(optimizeCommand);
   if (!registry.get('next')) registry.register(nextCommand);
+  if (!registry.get('dashboard')) registry.register(dashboardCommand);
   if (!registry.get('code')) registry.register(codeCommand);
   if (!registry.get('journal')) registry.register(journalCommand);
   if (!registry.get('mcp')) registry.register(mcpCommand);

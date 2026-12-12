@@ -1,0 +1,26 @@
+{
+  "id": "sdlc-dashboard",
+  "version": "0.1.0",
+  "hooks": [
+    "session.start",
+    "command.run",
+    "ui.render",
+    "turn.complete"
+  ],
+  "apiAccess": [
+    "ui.open",
+    "ui.invalidate",
+    "command.register",
+    "clock.now",
+    "state.get",
+    "state.set",
+    "process.run"
+  ],
+  "filesystemAccess": [],
+  "networkAccess": false,
+  "processExecution": true,
+  "modifiesPrompts": false,
+  "modifiesToolCalls": false,
+  "modifiesModels": false,
+  "learningAutonomyLevel": "L0"
+}

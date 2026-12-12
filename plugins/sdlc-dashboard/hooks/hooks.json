@@ -1,0 +1,6 @@
+{
+  "description": "sdlc-dashboard hooks: register /sdlc-dashboard, draw the Pane from the kit snapshot, refresh after each turn once the pane has been opened.",
+  "modules": [
+    "./register.ts"
+  ]
+}

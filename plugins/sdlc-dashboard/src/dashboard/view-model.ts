@@ -1,0 +1,77 @@
+// plugins/sdlc-dashboard/src/dashboard/view-model.ts
+//
+// Builds the whole pane from state: tab strip, banner (empty / error /
+// partial snapshot) and the selected tab's sections. Pure: no element API.
+
+import type { DashboardSnapshot, RunSnapshot } from '../snapshot/types';
+import { selectedRunOf, TABS, type PaneState, type Tab } from '../pane/state';
+import { evidenceSections } from './evidence';
+import { line, statusLabel, statusTone, type Line, type Section } from './model';
+import { overviewSections } from './overview';
+import { tasksSections } from './tasks';
+import { workflowSections } from './workflow';
+
+export interface TabView {
+  readonly id: Tab;
+  readonly label: string;
+  readonly hotkey: string;
+  readonly active: boolean;
+}
+
+export interface PaneView {
+  readonly subtitle: string;
+  readonly tabs: readonly TabView[];
+  readonly banner: Line | null;
+  readonly sections: readonly Section[];
+}
+
+const LABELS: Record<Tab, string> = {
+  overview: 'Overview',
+  workflow: 'Workflow',
+  tasks: 'Tasks',
+  evidence: 'Evidence',
+};
+
+export function buildPaneView(state: PaneState): PaneView {
+  const snapshot = state.load.kind === 'ready' ? state.load.snapshot : null;
+  return {
+    subtitle: subtitleOf(snapshot),
+    tabs: TABS.map((id, index) => ({
+      id,
+      label: LABELS[id],
+      hotkey: String(index + 1),
+      active: id === state.tab,
+    })),
+    banner: bannerOf(state, snapshot),
+    sections: snapshot === null ? [] : sectionsFor(state.tab, snapshot, selectedRunOf(state)),
+  };
+}
+
+function subtitleOf(snapshot: DashboardSnapshot | null): string {
+  if (snapshot === null) return 'no snapshot read yet';
+  const repo = snapshot.repository;
+  const root = repo.root === null ? 'repository UNAVAILABLE' : repo.root.split('/').pop() ?? repo.root;
+  return `${root} · ${repo.branch ?? 'UNKNOWN'} · ${repo.headSha?.slice(0, 12) ?? 'UNKNOWN'}`;
+}
+
+function bannerOf(state: PaneState, snapshot: DashboardSnapshot | null): Line | null {
+  if (state.load.kind === 'empty') return line('UNKNOWN: no snapshot read yet (press r)', 'dim');
+  if (state.load.kind === 'error') return line(`UNAVAILABLE: ${state.load.message}`, 'fail');
+  if (snapshot === null) return null;
+  const degraded = [snapshot.repository.status, snapshot.runs.status].find((s) => s !== 'ok');
+  if (degraded === undefined) return null;
+  return line(`${statusLabel(degraded)}: part of the snapshot could not be read`, statusTone(degraded));
+}
+
+function sectionsFor(tab: Tab, snapshot: DashboardSnapshot, run: RunSnapshot | null): Section[] {
+  switch (tab) {
+    case 'overview':
+      return overviewSections(snapshot, run);
+    case 'workflow':
+      return workflowSections(run);
+    case 'tasks':
+      return tasksSections(run);
+    case 'evidence':
+      return evidenceSections(run);
+  }
+}

@@ -44,3 +44,5 @@ export * from './knowledge/namespace-store.js';
 
 // Continuous improvement, Phase 1 (deterministic findings). Namespaced to avoid name clashes.
 export * as improvement from './improvement/index.js';
+export * from './dashboard/run-snapshot.js';
+export * from './dashboard/review-snapshot.js';

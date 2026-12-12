@@ -139,6 +139,15 @@ describe('kit elicit', () => {
       expect((await elicitCommand.run(c)).exitCode).toBe(1);
       expect(await exists(exemption(dir.path))).toBe(false);
     });
+
+    it('refuses a second exemption and keeps the first one unchanged', async () => {
+      expect((await elicitCommand.run(ctxFor(['FEATURE-001', '--exempt', '--reason', 'first reason'], dir.path))).exitCode).toBe(0);
+      const first = await fs.readFile(exemption(dir.path), 'utf8');
+      const second = ctxFor(['FEATURE-001', '--exempt', '--reason', 'second reason'], dir.path);
+      expect((await elicitCommand.run(second)).exitCode).toBe(1);
+      expect(second.err.join('')).toMatch(/already exempt/);
+      expect(await fs.readFile(exemption(dir.path), 'utf8')).toBe(first);
+    });
   });
 
   it('never guesses without a TTY: reports pending questions and exits 1', async () => {

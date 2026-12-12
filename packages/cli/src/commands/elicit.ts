@@ -171,13 +171,16 @@ async function exempt(ctx: CommandContext, featureId: string): Promise<CommandRe
     return { exitCode: 1, message: 'reason required' };
   }
   const file = exemptionPath(ctx.cwd, featureId);
-  if (await fs.access(file).then(() => true, () => false)) {
+  const body = { schemaVersion: 1, featureId, reason, exemptedBy: 'human', exemptedAt: new Date().toISOString() };
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  try {
+    // 'wx' creates the file only if it is absent, so two concurrent exemptions cannot both succeed.
+    await fs.writeFile(file, JSON.stringify(body, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     ctx.stderr(`kit elicit: ${featureId} is already exempt (${file})\n`);
     return { exitCode: 1, message: 'already exempt' };
   }
-  const body = { schemaVersion: 1, featureId, reason, exemptedBy: 'human', exemptedAt: new Date().toISOString() };
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, JSON.stringify(body, null, 2) + '\n', 'utf8');
   ctx.stdout(`kit elicit: ${featureId} is exempt from clarification: ${reason}\n`);
   return { exitCode: 0 };
 }

@@ -1,4 +1,4 @@
-// NEMESIS T1.5 — corrupt state recovers through a verified checkpoint.
+// SPEC T1.5 — corrupt state recovers through a verified checkpoint.
 //
 // A corrupt authoritative file must not be reset to an empty run. The
 // explicit recovery path restores the exact checkpointed state, keeps
@@ -97,7 +97,7 @@ async function setupProject(): Promise<Project> {
   return { root, marker };
 }
 
-describe('NEMESIS T1.5 — controlled recovery', () => {
+describe('SPEC T1.5 — controlled recovery', () => {
   it('restores a corrupt state from its checkpoint, archives the corruption, and resumes', async () => {
     const project = await setupProject();
     try {

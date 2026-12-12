@@ -1,4 +1,4 @@
-// NEMESIS T1.4 — evidence must be bound to the change it judged.
+// SPEC T1.4 — evidence must be bound to the change it judged.
 //
 // The final passing check for a task must carry the head SHA and the
 // canonical diff fingerprint of the task's relevant files. If those
@@ -105,7 +105,7 @@ async function completeTask(project: BoundProject): Promise<void> {
   await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'refactor' });
 }
 
-describe('NEMESIS T1.4 — evidence freshness', () => {
+describe('SPEC T1.4 — evidence freshness', () => {
   it('stamps every check with a head SHA, diff fingerprint, result, and output reference', async () => {
     const project = await setupProject();
     try {

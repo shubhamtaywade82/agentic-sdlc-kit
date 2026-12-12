@@ -79,3 +79,6 @@ export * from './config/index.js';
 
 // First-class code review contracts:
 export * from './review/index.js';
+
+// Cross-repo control-plane contracts (ADR-0047; single fingerprint, CT-*):
+export * from './control-plane/index.js';

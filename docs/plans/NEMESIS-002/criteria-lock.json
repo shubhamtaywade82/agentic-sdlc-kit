@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-002",
+  "lockedAt": "2026-12-12T11:33:16.425Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: order-independence, DELETED marker, exact §9.4 digest; core staleness tests stay green"
+      ],
+      "criteriaHash": "a64be0fa3aba34239a59c753285085a339068b3b7c13a7c8ffdd805d8cf2c093"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-002: each schema accepts a valid payload and rejects an invalid one"
+      ],
+      "criteriaHash": "6be7cfaeb99e6f08fb5423c62e8a1fddbb655e4db2d9440d010fefb5caa92594"
+    },
+    {
+      "taskId": "TASK-003",
+      "criteria": [
+        "ACC-003: each port interface accepts a structurally compatible implementation"
+      ],
+      "criteriaHash": "24046d1b4db4d64d0896eddd03c0278a00e5391f68a63caa17ae71723f257587"
+    },
+    {
+      "taskId": "TASK-004",
+      "criteria": [
+        "ACC-004: ADR-0048 names the inventory, unique capabilities, and the retirement decision"
+      ],
+      "criteriaHash": "193c28a4617cb1974ab26c23631d8ae259f80f7a1f48367012a37abdcdded280"
+    },
+    {
+      "taskId": "TASK-005",
+      "criteria": [
+        "ACC-004: the mapping table is published and matches state-root resolution; ACC-001 (core) holds end to end"
+      ],
+      "criteriaHash": "e6eed6af3ad77d07b0ca1aef38915c57b280663288c48583e773fa1b1560ef6c"
+    }
+  ],
+  "lockHash": "e8f085dd46b4ff4c56766af7f26a1add6608c86eae13444ad5d26a57cfba760f"
+}

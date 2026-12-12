@@ -103,7 +103,7 @@ export async function saveFeatureRunState(
   const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(chained, null, 2) + '\n', 'utf8');
   await fs.rename(tmp, target);
-  // NEMESIS §13.4: the checkpoint mirrors the exact state that landed.
+  // SPEC §13.4: the checkpoint mirrors the exact state that landed.
   // Written after the authority file so a checkpoint never describes a
   // state the authoritative file does not contain.
   await writeFeatureRunCheckpoint(target, chained);

@@ -1,6 +1,6 @@
 // packages/contracts/src/application/application-gates.ts
 //
-// Gate result contract (NEMESIS v1.0.0 §6.4, T1.1).
+// Gate result contract (SPEC v1.0.0 §6.4, T1.1).
 //
 // A transition may only advance when the gate that guards it reports PASS
 // with evidence. A gate is never inferred from a stage's name or from an

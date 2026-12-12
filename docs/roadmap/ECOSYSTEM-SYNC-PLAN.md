@@ -266,3 +266,18 @@ npm view @nemesis-oss/npm-release-kit dist-tags --json
 # Kit test suite after any change to npm-release-kit
 npm test
 ```
+
+---
+
+## Amendment (2026-12-12): NEMESIS program alignment
+
+The cross-repository execution authority for ecosystem synchronization is now
+`docs/architecture/NEMESIS_PROGRAM.md` (NEMESIS-PROGRAM v1.0.0 + append-only
+amendments), which itself requires `NEMESIS_SPEC.md` v1.0.0 (§0–4 read first).
+This plan remains the audit/verification record for the infrastructure state
+observed on 2026-12-05; where the two documents describe future work, the
+PROGRAM's wave table, ownership registry (RP-*), dependency rules (DEP-*),
+consolidation directives (CD-*), and enforcement checks (ENF-*) govern.
+Per PROGRAM Amendment A-001, the shared contracts authority is the kit's
+existing published `@agentic-sdlc-kit/contracts` package; no
+`nemesis-contracts` repository will be created.

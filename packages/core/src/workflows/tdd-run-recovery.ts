@@ -1,6 +1,6 @@
 // packages/core/src/workflows/tdd-run-recovery.ts
 //
-// NEMESIS §13.3 — corrupt state is never silently reset. Recovery is an
+// SPEC §13.3 — corrupt state is never silently reset. Recovery is an
 // explicit operation: it restores the exact checkpointed state, keeps
 // the corrupt bytes for inspection, and refuses when no digest-verified
 // checkpoint exists.

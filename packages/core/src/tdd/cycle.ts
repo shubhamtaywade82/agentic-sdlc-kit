@@ -36,20 +36,20 @@ export interface TddStepRecord {
    */
   readonly recordHash?: string;
   /**
-   * NEMESIS T1.4: the commit and the canonical diff fingerprint the
+   * SPEC T1.4: the commit and the canonical diff fingerprint the
    * check judged. Stamped by the phase driver from the task's planned
    * relevant files; absent on pre-T1.4 records, which are stale for
    * completion (fail closed) but are never rewritten.
    */
   readonly headSha?: string;
   readonly diffFingerprint?: string;
-  /** NEMESIS §9.3: the check's verdict, distinct from the phase status. */
+  /** SPEC §9.3: the check's verdict, distinct from the phase status. */
   readonly result?: 'PASS' | 'FAIL';
   /** Pointer to the durable artifact holding the check's output. */
   readonly outputReference?: string;
 }
 
-/** Where and against what a check ran (NEMESIS T1.4). */
+/** Where and against what a check ran (SPEC T1.4). */
 export interface TddEvidenceBinding {
   readonly headSha: string;
   readonly diffFingerprint: string;
@@ -78,7 +78,7 @@ export interface TddSessionSnapshot {
 
 /**
  * Fields every new record carries: the verdict, plus the binding when
- * the caller judged real files (NEMESIS §9.3/§9.4).
+ * the caller judged real files (SPEC §9.3/§9.4).
  */
 function recordEvidence(outcome: {
   status: 'passed' | 'failed';

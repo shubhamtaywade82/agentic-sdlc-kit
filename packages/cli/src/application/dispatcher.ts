@@ -146,7 +146,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
       // when the invocation is declared as an agent host. Per-command
       // checks remain for direct subcommand calls; this is the belt.
       const sub = rest.find((a) => !a.startsWith('-')) ?? null;
-      const humanOnly = isHumanOnly(first, sub);
+      const humanOnly = isHumanOnly(first, sub, argv);
       const declared = resolveDeclaredActor(argv);
       if (humanOnly && declared.kind === 'agent') {
         const message = humanOnlyRefusal(humanOnly.what, `${first}${sub ? ' ' + sub : ''}`, declared.host ?? 'unknown');

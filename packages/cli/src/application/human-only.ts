@@ -38,10 +38,16 @@ export function resolveDeclaredActor(argv: ReadonlyArray<string>, env: NodeJS.Pr
  * The registry: every human-only (sub)command, one flat table both the
  * CLI and sdlc-guard read. `command` is the kit command, `sub` its
  * optional subcommand. A command with `sub: null` is human-only in full.
+ *
+ * `flag` makes a command human-only only when that flag is present
+ * (`kit elicit <ID> --exempt`). It is matched against the whole argv,
+ * never the first positional: the positional there is a feature id, so
+ * a `sub`-based rule can never see the flag. A flag entry ignores `sub`.
  */
 export interface HumanOnlyEntry {
   readonly command: string;
   readonly sub: string | null;
+  readonly flag?: string;
   readonly what: string;
 }
 
@@ -54,6 +60,7 @@ export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
   { command: 'tune', sub: 'reject', what: 'rejecting a tuning proposal is a human decision (ADR-0039)' },
   { command: 'tune', sub: 'keep', what: 'keeping a tuning change is a human decision (ADR-0039)' },
   { command: 'tune', sub: 'revert', what: 'reverting a tuning change is a human decision (ADR-0039)' },
+  { command: 'elicit', sub: null, flag: '--exempt', what: 'exempting a feature from clarification' },
 ];
 
 /** The exit-3 refusal message for a human-only decision by an agent host. */
@@ -66,10 +73,21 @@ export function humanOnlyRefusal(verb: string, id: string, host: string, extra =
 }
 
 /**
- * Does this (command, sub) pair need a human? The dispatcher calls
- * this before dispatching, so a future human-only subcommand inherits
- * the refusal and the exit-3 test for free.
+ * Does this invocation need a human? The dispatcher calls this before
+ * dispatching, so a future human-only subcommand or flag inherits the
+ * refusal and the exit-3 test for free. `argv` is the full argv: flag
+ * entries read it directly, and a required parameter means no caller can
+ * forget to pass it and silently disable the flag rules.
  */
-export function isHumanOnly(command: string, sub: string | null): HumanOnlyEntry | undefined {
-  return HUMAN_ONLY_REGISTRY.find((e) => e.command === command && (e.sub === null || e.sub === sub));
+export function isHumanOnly(
+  command: string,
+  sub: string | null,
+  argv: ReadonlyArray<string>,
+): HumanOnlyEntry | undefined {
+  return HUMAN_ONLY_REGISTRY.find((e) => e.command === command && entryApplies(e, sub, argv));
+}
+
+function entryApplies(e: HumanOnlyEntry, sub: string | null, argv: ReadonlyArray<string>): boolean {
+  if (e.flag !== undefined) return argv.includes(e.flag);
+  return e.sub === null || e.sub === sub;
 }

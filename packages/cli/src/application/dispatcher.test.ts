@@ -199,4 +199,46 @@ describe('human-only registry (PORT-10, ADR-0040)', () => {
     const res = await d.dispatch(ctx);
     expect(res.exitCode).toBe(3);
   });
+
+  describe('flag-gated entry: elicit --exempt', () => {
+    // `--exempt` is not the first positional: the feature id is. The
+    // registry must match on the flag itself, or the outer belt never fires.
+    it('refuses an agent-declared exemption before dispatch, exit 3, touching nothing', async () => {
+      const d = createDispatcher();
+      process.env['KIT_HOST'] = 'claude-code';
+      const ctx = makeCtx(['elicit', 'FEATURE-001', '--exempt', '--reason', 'predates the gate']);
+      const res = await d.dispatch(ctx);
+      expect(res.exitCode).toBe(3);
+      // The dispatcher's prefix is 'kit: '; the command's own refusal is 'kit elicit: '.
+      // Asserting the prefix proves the registry refused, not the command.
+      expect(ctx.err.join('')).toMatch(/^kit: HUMAN_ONLY/);
+      expect(res.command).toBe('elicit');
+    });
+
+    it('refuses regardless of where --host sits relative to the feature id', async () => {
+      const d = createDispatcher();
+      const ctx = makeCtx(['elicit', '--host', 'claude-code', 'FEATURE-001', '--exempt', '--reason', 'predates the gate']);
+      const res = await d.dispatch(ctx);
+      expect(res.exitCode).toBe(3);
+      expect(ctx.err.join('')).toMatch(/^kit: HUMAN_ONLY/);
+    });
+
+    it('lets a human reach the command; an invalid reason fails before any write', async () => {
+      const d = createDispatcher();
+      delete process.env['KIT_HOST'];
+      const ctx = makeCtx(['elicit', 'FEATURE-001', '--exempt', '--reason', 'x']);
+      const res = await d.dispatch(ctx);
+      expect(res.exitCode).toBe(1);
+      expect(ctx.err.join('')).not.toContain('HUMAN_ONLY');
+    });
+
+    it('leaves plain elicit (no --exempt) to an agent', async () => {
+      const d = createDispatcher();
+      process.env['KIT_HOST'] = 'claude-code';
+      const ctx = makeCtx(['elicit', 'FEATURE-001']);
+      const res = await d.dispatch(ctx);
+      expect(res.exitCode).not.toBe(3);
+      expect(ctx.err.join('')).not.toContain('HUMAN_ONLY');
+    });
+  });
 });

@@ -23,6 +23,11 @@ refusal at exit 3.
    sub) pairs, with the ADR each one enforces. `resolveDeclaredActor`
    (the --host/KIT_HOST → JournalActor logic) lives beside it — the
    single copy. All five commands now call the shared helper.
+   *Dated note (2026-12-12):* a row may carry `flag` instead of `sub`.
+   It matches when that flag is anywhere in the argv, because the first
+   positional is not always a subcommand: `elicit <ID> --exempt` has the
+   feature id there, so a `sub` row could never see the flag. `elicit`
+   `--exempt` is the first flag row; sdlc-guard mirrors it.
 
 2. **The dispatcher enforces it before dispatch**: a declared agent
    host never reaches a human-only command; the refusal (exit 3, the

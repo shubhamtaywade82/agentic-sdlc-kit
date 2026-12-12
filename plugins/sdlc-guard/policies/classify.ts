@@ -103,6 +103,25 @@ const KIT_HUMAN_ONLY: ReadonlyArray<readonly [string, string | null]> = [
   ['tune', 'keep'],
   ['tune', 'revert'],
 ];
+// Flag-gated entries (the `flag` field in the CLI registry): human-only only
+// when the flag appears anywhere in the argv, because the positional after
+// `elicit` is a feature id, not a subcommand.
+const KIT_HUMAN_ONLY_FLAGS: ReadonlyArray<readonly [string, string]> = [['elicit', '--exempt']];
+
+/** args[0] is the kit command; args[1], when a bare word, narrows it to a subcommand. */
+function isKitHumanOnly(args: string[]): boolean {
+  const [cmd, maybeSub] = args as [string | undefined, string | undefined];
+  if (cmd === undefined) return false;
+  if (KIT_HUMAN_ONLY_COMMANDS.has(cmd)) return true;
+  if (
+    maybeSub !== undefined &&
+    !maybeSub.startsWith('-') &&
+    KIT_HUMAN_ONLY.some((pair) => pair[0] === cmd && pair[1] === maybeSub)
+  ) {
+    return true;
+  }
+  return KIT_HUMAN_ONLY_FLAGS.some(([c, flag]) => c === cmd && args.includes(flag));
+}
 
 function classifyProgram(name: string, args: string[], production: boolean): ClassifiedAction[] {
   switch (name) {
@@ -135,26 +154,11 @@ function classifyProgram(name: string, args: string[], production: boolean): Cla
     case 'terraform':
       return ['apply', 'destroy'].includes(args[0] ?? '') ? [action('release.deploy', 'production')] : [];
     case 'kit':
-    case 'agentic-sdlc-kit': {
+    case 'agentic-sdlc-kit':
       // Human-only kit subcommands (PORT-10, ADR-0040): the CLI refuses a
       // declared agent host (exit 3); this guard is the outer belt, so an
       // agent running Bash cannot reach them without asking the human.
-      // args[0] is the command; args[1], when present and not a flag/value,
-      // narrows a command like tune/lesson to its human-only subcommand.
-      const [cmd, maybeSub] = args as [string | undefined, string | undefined];
-      if (cmd !== undefined && KIT_HUMAN_ONLY_COMMANDS.has(cmd)) {
-        return [action('kit.human-only', 'local')];
-      }
-      if (
-        cmd !== undefined &&
-        maybeSub !== undefined &&
-        !maybeSub.startsWith('-') &&
-        KIT_HUMAN_ONLY.some((pair) => pair[0] === cmd && pair[1] === maybeSub)
-      ) {
-        return [action('kit.human-only', 'local')];
-      }
-      return [];
-    }
+      return isKitHumanOnly(args) ? [action('kit.human-only', 'local')] : [];
     default:
       return [];
   }

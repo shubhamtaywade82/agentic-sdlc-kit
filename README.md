@@ -352,6 +352,12 @@ a refactor records the passing checks before the move. The criteria
 lock freezes the kind at grooming, so the gates cannot be relaxed
 mid-story.
 
+The near-clone gate (ADR-0042) warns at validation when a task's text
+names or collides with an existing symbol in the code-intelligence
+index — reuse beats rewrite, but the same idea written differently is
+legitimate, so these are warnings for the planner to look first, and
+the gate skips honestly when no index answers.
+
 ---
 
 ## AI Assistant Slash Commands & Host Workflows

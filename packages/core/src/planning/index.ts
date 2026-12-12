@@ -7,3 +7,4 @@ export * from './parser.js';
 export * from './import-tasks.js';
 export * from './criteria-lock.js';
 export * from './story-kind-gates.js';
+export * from './near-clone-gate.js';

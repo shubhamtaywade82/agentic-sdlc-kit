@@ -6,10 +6,13 @@
 import path from 'node:path';
 import {
   checkPlanDirCriteriaLock,
+  evaluateNearCloneGate,
   loadPlan,
   type CriteriaLockCheck,
   type PlanValidationResult,
 } from '@agentic-sdlc-kit/core';
+import { runWithProvider } from '../application/agent-tools/code-intelligence.js';
+import type { NearCloneResult } from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 export const validatePlanCommand: Command = {
@@ -49,11 +52,56 @@ export const validatePlanCommand: Command = {
       return { exitCode: 1, message: lockRes.error.message };
     }
 
+    // PORT-11 (ADR-0042): the near-clone gate — WARNINGS, never refusals.
+    // Name-level overlap between the plan's task texts and the symbol
+    // index, through the same runWithProvider the kit_code_* tools use,
+    // so disabled/unavailable/refused degrade to notes, not errors.
+    let nearClone: NearCloneResult | { status: string; reason: string } | undefined;
+    try {
+      const gateRes: { ok: boolean; value?: unknown } = await runWithProvider(
+        { projectRoot: path.resolve(ctx.cwd) },
+        async (provider, repoId) => evaluateNearCloneGate(res.value.plan, provider, await repoId()),
+      );
+      if (gateRes.ok) {
+        const wrapped = gateRes.value as { status?: string; result?: unknown; reason?: string };
+        if (wrapped.status === 'ok' && wrapped.result !== undefined) {
+          nearClone = wrapped.result as NearCloneResult;
+        } else if (wrapped.status !== undefined) {
+          nearClone = { status: wrapped.status, reason: wrapped.reason ?? '' };
+        }
+      }
+    } catch {
+      // The gate is advisory: any provider failure degrades to a note.
+    }
+
     if (isJson) {
-      ctx.stdout(JSON.stringify({ valid: true, ...res.value }, null, 2) + '\n');
+      ctx.stdout(
+        JSON.stringify(
+          nearClone !== undefined
+            ? { valid: true, ...res.value, nearClone }
+            : { valid: true, ...res.value },
+          null,
+          2,
+        ) + '\n',
+      );
     } else {
       ctx.stdout(formatSuccessSummary(res.value, lockRes.value));
       for (const line of res.value.storyKindSummary) ctx.stdout(`  ${line}\n`);
+      const gate =
+        nearClone !== undefined && 'ran' in nearClone ? nearClone : undefined;
+      const gateNote =
+        nearClone !== undefined && 'status' in nearClone
+          ? `near-clone gate: skipped — code intelligence is ${nearClone.status}${nearClone.reason ? ` (${nearClone.reason})` : ''}`
+          : undefined;
+      if (gateNote !== undefined) ctx.stdout(`  ${gateNote}\n`);
+      if (gate !== undefined) {
+        if (!gate.ran) {
+          ctx.stdout(`  near-clone gate: skipped — ${gate.skippedReason}\n`);
+        } else if (gate.findings.length === 0) {
+          ctx.stdout('  near-clone gate: no name overlap with the symbol index\n');
+        }
+        for (const f of gate.findings) ctx.stdout(`  near-clone WARNING: ${f.message}\n`);
+      }
     }
     return { exitCode: 0 };
   },

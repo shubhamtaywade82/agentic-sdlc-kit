@@ -15,6 +15,7 @@
 // the composer reads only files the kit itself wrote.
 
 import { z } from 'zod';
+import { BriefLessonSchema } from '../learning/protected-lesson.js';
 import { NextActionSchema } from '../workflow/next-action.js';
 
 export const SESSION_BRIEF_SCHEMA_VERSION = 1 as const;
@@ -70,6 +71,12 @@ export const SessionBriefSchema = z.object({
     .nullable(),
   /** The stop-gate attempt record, when one exists. */
   stopGate: SessionStopGateSchema.nullable(),
+  /**
+   * Active protected lessons (PORT-6, ADR-0038): human-activated
+   * corrections, severest first, at most MAX_ACTIVE_LESSONS_IN_BRIEF.
+   * Proposed lessons never appear here.
+   */
+  lessons: z.array(BriefLessonSchema),
   /** Non-fatal composition notes (e.g. a corrupted run skipped). */
   notes: z.array(z.string()),
 });

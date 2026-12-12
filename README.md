@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 42 commands covering the complete SDLC:
+The kit provides 43 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -300,6 +300,25 @@ kit memory "architecture invariants" --domain architecture
 # Run continuous learning distillation, hypothesis generation & benchmarks
 kit evolve
 ```
+
+Protected lessons (ADR-0038): a correction observed during a run is
+recorded as a *proposed* lesson — proposed lessons never influence
+behavior. A human activates the ones that hold:
+
+```bash
+kit lesson new --story FEATURE-001 --target rule --severity high \
+  --title "Abuse limits for email endpoints" --body lesson.md
+kit lesson recur L-20261212-001      # the same mistake happened again
+kit lesson candidates                 # recurred often; a human decides
+kit lesson activate L-20261212-001 --by Priya   # human-only (agents exit 3)
+kit lesson index                      # regenerate the review digest
+```
+
+Active lessons are injected into every new session's brief, severest
+first; the file and the human-decision trail must agree, or the lesson
+is treated as forged and ignored. Encoding a lesson into a real rule,
+skill, or config (`kit lesson encode --ref <artifact>`) stops the
+injection — the artifact carries it now.
 
 ---
 
@@ -512,7 +531,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (42 commands)
+│   ├── cli/                  # `kit` command-line interface (43 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

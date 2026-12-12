@@ -14,3 +14,4 @@ export * from './from-report.js';
 export * from './bench-delta.js';
 export * from './graduation.js';
 export * from './graduation-store.js';
+export * from './lesson-store.js';

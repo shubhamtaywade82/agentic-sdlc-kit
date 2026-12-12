@@ -22,6 +22,7 @@ import { contextCommand } from '../commands/context.js';
 import { codeCommand } from '../commands/code.js';
 import { auditCommand } from '../commands/audit.js';
 import { learningCommand } from '../commands/learning.js';
+import { lessonCommand } from '../commands/lesson.js';
 import { improveCommand } from '../commands/improve.js';
 import { benchCommand } from '../commands/bench.js';
 import { routingCommand } from '../commands/routing.js';
@@ -80,6 +81,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('context')) registry.register(contextCommand);
   if (!registry.get('audit')) registry.register(auditCommand);
   if (!registry.get('learning')) registry.register(learningCommand);
+  if (!registry.get('lesson')) registry.register(lessonCommand);
   if (!registry.get('improve')) registry.register(improveCommand);
   if (!registry.get('bench')) registry.register(benchCommand);
   if (!registry.get('routing')) registry.register(routingCommand);

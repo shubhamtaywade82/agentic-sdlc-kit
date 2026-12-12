@@ -1,4 +1,4 @@
-// NEMESIS T1.5 — run state is checkpointed and corruption fails closed.
+// SPEC T1.5 — run state is checkpointed and corruption fails closed.
 //
 // The run state is the authority for phase decisions, so a truncated or
 // edited file must never be mistaken for a fresh run. Every save writes
@@ -46,7 +46,7 @@ function digestOf(state: unknown): string {
   return createHash('sha256').update(JSON.stringify(state)).digest('hex');
 }
 
-describe('NEMESIS T1.5 — checkpoints and corruption', () => {
+describe('SPEC T1.5 — checkpoints and corruption', () => {
   it('writes a checkpoint whose digest verifies the saved state', async () => {
     const root = await tempRoot();
     try {

@@ -283,7 +283,7 @@ function tddEvidenceMissing(featureId: string, taskIds: readonly string[]): Resu
 
 /**
  * Stamp a check with the commit and the canonical fingerprint of the
- * task's planned files (NEMESIS §9.4). The output reference names the
+ * task's planned files (SPEC §9.4). The output reference names the
  * durable run-state artifact and the record index inside it.
  */
 async function bindEvidence(
@@ -308,7 +308,7 @@ async function bindEvidence(
 }
 
 /**
- * NEMESIS §9.4: a completed task's final passing check must match the
+ * SPEC §9.4: a completed task's final passing check must match the
  * current content of its relevant files. A record without a binding
  * (pre-T1.4) cannot prove freshness and is stale for completion; it is
  * refused, never rewritten.
@@ -550,7 +550,7 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
   const evidence = evidenceFromProcessResult(result);
   const evidenceId = evidenceIdOf(taskDef.verification.command, result);
 
-  // NEMESIS T1.4: bind the verdict to the change it judged. Computed
+  // SPEC T1.4: bind the verdict to the change it judged. Computed
   // AFTER the command so the stamp describes the files as they stood
   // when the check finished.
   const bindingRes = await bindEvidence(
@@ -793,7 +793,7 @@ export async function finalizeFeatureRun(
   });
   if (incomplete.length > 0) return tddEvidenceMissing(opts.featureId, incomplete);
 
-  // NEMESIS T1.4: green evidence from another tree state is not proof
+  // SPEC T1.4: green evidence from another tree state is not proof
   // for the current change. Recompute each task's diff fingerprint and
   // refuse completion when the relevant files moved after the final
   // check (or the record predates binding and cannot prove freshness).
@@ -807,7 +807,7 @@ export async function finalizeFeatureRun(
           `tasks [${stale.value.join(', ')}] — it was recorded against an older tree state ` +
           `and the relevant files changed after the final check (or the record carries no ` +
           `diff fingerprint). Re-run the task's red/green/refactor chain against the current ` +
-          `files (NEMESIS §9.4).`,
+          `files (SPEC §9.4).`,
       ),
     };
   }

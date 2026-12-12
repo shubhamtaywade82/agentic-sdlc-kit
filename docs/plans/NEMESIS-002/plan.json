@@ -1,0 +1,168 @@
+{
+  "featureId": "NEMESIS-002",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Move the canonical diff fingerprint into contracts (ENF-03) and rewire core to import it",
+      "acceptanceCriteria": [
+        "ACC-001: order-independence, DELETED marker, exact §9.4 digest; core staleness tests stay green"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/contracts",
+          "exec",
+          "vitest",
+          "run",
+          "src/control-plane/fingerprint.canonical.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/contracts/src/control-plane/fingerprint.ts",
+        "packages/contracts/src/control-plane/fingerprint.canonical.test.ts",
+        "packages/contracts/src/control-plane/index.ts",
+        "packages/core/src/workflows/evidence-binding.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Add the CT-02/CT-06 shared schemas to contracts",
+      "acceptanceCriteria": [
+        "ACC-002: each schema accepts a valid payload and rejects an invalid one"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/contracts",
+          "exec",
+          "vitest",
+          "run",
+          "src/control-plane/contracts.schemas.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/contracts/src/control-plane/schemas.ts",
+        "packages/contracts/src/control-plane/contracts.schemas.test.ts",
+        "packages/contracts/src/control-plane/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Add the CT-05 port interfaces to contracts",
+      "acceptanceCriteria": [
+        "ACC-003: each port interface accepts a structurally compatible implementation"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/contracts",
+          "exec",
+          "vitest",
+          "run",
+          "src/control-plane/ports.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/contracts/src/control-plane/ports.ts",
+        "packages/contracts/src/control-plane/ports.test.ts",
+        "packages/contracts/src/control-plane/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-004",
+      "description": "Record the CD-01 decision: tools/ci-agent inventory and retirement path",
+      "acceptanceCriteria": [
+        "ACC-004: ADR-0048 names the inventory, unique capabilities, and the retirement decision"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/control-plane-program.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-003"],
+      "likelyFiles": [
+        "docs/adr/ADR-0048-ci-consolidation-plan.md",
+        "packages/core/src/control-plane-program.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-005",
+      "description": "Record the CD-03 state-layout mapping and prove the core rewire end to end",
+      "acceptanceCriteria": [
+        "ACC-004: the mapping table is published and matches state-root resolution; ACC-001 (core) holds end to end"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/control-plane-program.test.ts",
+          "src/workflows/evidence.staleness.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-004"],
+      "likelyFiles": [
+        "docs/architecture/NEMESIS_STATE_LAYOUT.md",
+        "packages/core/src/control-plane-program.test.ts",
+        "packages/core/src/workflows/evidence-binding.ts",
+        "packages/core/src/workflows/evidence.staleness.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "schemas share the nemesis contracts module established by the fingerprint move"
+    },
+    {
+      "from": "TASK-002",
+      "to": "TASK-003",
+      "reason": "port interfaces reference the shared schemas"
+    },
+    {
+      "from": "TASK-003",
+      "to": "TASK-004",
+      "reason": "decision records close the wave before the final end-to-end proof"
+    },
+    {
+      "from": "TASK-004",
+      "to": "TASK-005",
+      "reason": "the last task proves the rewire end to end after the decisions land"
+    }
+  ],
+  "verticalSlices": [
+    ["TASK-001", "TASK-002", "TASK-003"],
+    ["TASK-004", "TASK-005"]
+  ]
+}

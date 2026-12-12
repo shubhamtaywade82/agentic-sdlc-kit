@@ -1,6 +1,6 @@
 // packages/core/src/workflows/tdd-run-checkpoint.ts
 //
-// NEMESIS §13.3/§13.4 — checkpoints beside the authoritative run state.
+// SPEC §13.3/§13.4 — checkpoints beside the authoritative run state.
 //
 // Every save writes a checkpoint containing the exact state and a digest
 // over it. The digest makes an edited checkpoint detectable; the state

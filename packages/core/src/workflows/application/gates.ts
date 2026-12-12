@@ -1,6 +1,6 @@
 // packages/core/src/workflows/application/gates.ts
 //
-// NEMESIS v1.0.0 §6.4 / T1.1 — the gates that guard application
+// SPEC v1.0.0 §6.4 / T1.1 — the gates that guard application
 // transitions and the validation that makes a missing gate fatal.
 //
 // The mapping is deliberately explicit: a stage may not inherit the

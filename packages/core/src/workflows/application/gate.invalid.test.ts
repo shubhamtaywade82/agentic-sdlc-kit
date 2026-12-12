@@ -1,4 +1,4 @@
-// NEMESIS T1.1 — an invalid gate is not a pass.
+// SPEC T1.1 — an invalid gate is not a pass.
 
 import { describe, expect, it } from 'vitest';
 import type {
@@ -92,7 +92,7 @@ function advance(
   return transition(inProgress(stage), 'advance', { now, gates, context: target });
 }
 
-describe('NEMESIS T1.1 — invalid gates', () => {
+describe('SPEC T1.1 — invalid gates', () => {
   it('blocks when the supplied gate is for a different transition', () => {
     expectBlocked(advance('intake', [gate('G-DISCOVERY')]), 'intake', ['G-INTAKE']);
   });

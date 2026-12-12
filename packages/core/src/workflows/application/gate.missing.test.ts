@@ -1,4 +1,4 @@
-// NEMESIS T1.1 — a missing gate must stop the transition, not be inferred.
+// SPEC T1.1 — a missing gate must stop the transition, not be inferred.
 
 import { describe, expect, it } from 'vitest';
 import type {
@@ -36,7 +36,7 @@ function expectBlocked(
   expect(result.value.blockedGateIds).toEqual(gateIds);
 }
 
-describe('NEMESIS T1.1 — missing gates', () => {
+describe('SPEC T1.1 — missing gates', () => {
   it('blocks start without G-PREFLIGHT', () => {
     const result = transition(createApplicationState('RUN-001', now), 'start', { now });
     expectBlocked(result, 'intake', ['G-PREFLIGHT']);

@@ -11,7 +11,7 @@
 //   - `revise` can only move to a prior stage (per revisableFrom()).
 //   - Revising does not change status (stays in_progress).
 //   - A gated transition without a valid PASS result moves to `blocked`
-//     and leaves the stage unchanged (NEMESIS T1.1).
+//     and leaves the stage unchanged (SPEC T1.1).
 
 import {
   Errors,

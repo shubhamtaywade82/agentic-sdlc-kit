@@ -1,0 +1,10 @@
+// packages/contracts/src/control-plane/index.ts
+//
+// Cross-repo control-plane contracts (ADR-0047): the single home for the
+// shared schemas, port interfaces, and the canonical fingerprint that
+// every control-plane repository imports. This package is the leaf — it
+// imports nothing from sibling packages.
+
+export * from './fingerprint.js';
+export * from './schemas.js';
+export * from './ports.js';

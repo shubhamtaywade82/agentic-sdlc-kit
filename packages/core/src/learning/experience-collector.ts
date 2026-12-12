@@ -5,6 +5,7 @@
 //
 // Persistence: the collector can load from and save to .ai-kit/state/experiences.json.
 
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
@@ -104,7 +105,9 @@ export class ExperienceCollector {
 
   /**
    * Persist all experience records to .ai-kit/state/experiences.json.
-   * Writes atomically (tmp file + rename).
+   * Writes atomically (unique tmp file + rename), the way execution-store documents it:
+   * the tmp name is unique per save so two concurrent kit processes can never interleave
+   * their writes into one tmp path and persist a corrupt experiences.json.
    */
   async saveToDisk(projectRoot: string): Promise<void> {
     const target = experiencesPath(projectRoot);
@@ -113,7 +116,7 @@ export class ExperienceCollector {
       schemaVersion: 1,
       records: this.records,
     };
-    const tmp = `${target}.tmp`;
+    const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8');
     await fs.rename(tmp, target);
   }

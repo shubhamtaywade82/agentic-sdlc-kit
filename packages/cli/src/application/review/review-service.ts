@@ -17,6 +17,7 @@ import {
   type ReviewRunState,
 } from '@agentic-sdlc-kit/contracts';
 import {
+  computeReviewContentFingerprint,
   finalizeReviewRun,
   loadReviewRunState,
   parseProfileFromYaml,
@@ -219,6 +220,9 @@ export async function collectReview(
   const profileRes = await readProfile(opts.projectRoot);
   if (!profileRes.ok) return profileRes;
   const profile = profileRes.value;
+  // Fingerprint before scanning: a scanner that touched a file cannot hide the change from verify.
+  const fingerprint = await computeReviewContentFingerprint(opts.projectRoot, loaded.value.revision);
+  if (!fingerprint.ok) return fingerprint;
   const scanners = opts.scanners ?? profile?.review?.scanners;
   const scanned = await runReviewScanners({
     projectRoot: opts.projectRoot,
@@ -234,6 +238,7 @@ export async function collectReview(
     runId: opts.runId,
     scannerRuns: scanned.scannerRuns,
     findings: scanned.findings,
+    contentFingerprint: fingerprint.value,
     ...(intelRes.value.provenance ? { codeIntelProvenance: intelRes.value.provenance } : {}),
     ...(opts.actor ? { actor: opts.actor } : {}),
   });
@@ -278,10 +283,16 @@ export async function verifyReview(
 ): Promise<Result<ReviewReport>> {
   const rev = await gitCmd(projectRoot, ['rev-parse', 'HEAD']);
   const currentRevision = rev.ok ? rev.value : 'NO_GIT_HEAD';
+  const loaded = await loadReviewRunState(projectRoot, runId);
+  if (!loaded.ok) return loaded;
+  // Recomputed against the pinned revision, so the content is judged as it is now.
+  const fingerprint = await computeReviewContentFingerprint(projectRoot, loaded.value.revision);
+  if (!fingerprint.ok) return fingerprint;
   return finalizeReviewRun({
     projectRoot,
     runId,
     currentRevision,
+    currentFingerprint: fingerprint.value,
     ...(actor ? { actor } : {}),
   });
 }

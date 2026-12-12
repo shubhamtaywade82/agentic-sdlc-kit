@@ -58,6 +58,15 @@ describe('agent tool surface', () => {
 
   it('supports kit_review_* workflow over agent tools', async () => {
     const root = await emptyProject();
+    // A review pins a git revision and fingerprints content against it, so the project must be a repository with a commit.
+    const { execFileSync } = await import('node:child_process');
+    const gitIn = (...args: string[]) =>
+      execFileSync('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { encoding: 'utf8' });
+    gitIn('init', '-q', '-b', 'main');
+    await fs.mkdir(path.join(root, 'src'), { recursive: true });
+    await fs.writeFile(path.join(root, 'src', 'app.ts'), 'export const x = 1;\n');
+    gitIn('add', '-A');
+    gitIn('commit', '-q', '-m', 'init');
     const collected = await callAgentTool(
       'kit_review_collect',
       { reviewId: 'REV-501', files: ['src/app.ts'] },

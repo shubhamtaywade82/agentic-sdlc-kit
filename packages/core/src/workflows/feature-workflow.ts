@@ -53,7 +53,7 @@ import {
 } from './tdd-run-store.js';
 import { appendJournalEvent, type JournalAppendInput } from './journal.js';
 import { refuseUnconfirmedEvidence } from './journal-reconciliation.js';
-import { journalRecordsPassedReview } from './review/review-next-action.js';
+import { reviewGateStatus } from './review/review-next-action.js';
 
 export interface FeatureWorkflowOptions {
   readonly featureId: string;
@@ -858,12 +858,12 @@ export async function finalizeFeatureRun(
   }
 
   if (profile.review?.required === true) {
-    const reviewed = await journalRecordsPassedReview(opts.projectRoot, opts.featureId);
-    if (!reviewed) {
+    const gate = await reviewGateStatus(opts.projectRoot, opts.featureId);
+    if (!gate.ok) {
       return {
         ok: false,
         error: Errors.verificationFailed(
-          `Review gate refused completion for ${opts.featureId}: run \`kit review ${opts.featureId} start\` through \`verify\` (profile sets review.required: true).`,
+          `Review gate refused completion for ${opts.featureId}: ${gate.reason} (profile sets review.required: true).`,
         ),
       };
     }

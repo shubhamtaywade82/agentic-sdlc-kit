@@ -29,6 +29,13 @@ function without(obj: object, key: string): object {
   return copy;
 }
 
+// The kit prints no task or phase for a run held for clarification. The JSON
+// round-trip drops undefined keys, so the document is what the pane reads.
+function heldRun(): unknown {
+  const held = { ...RUN, requiredAction: 'human.clarification', taskId: undefined, phase: undefined, blockingQuestions: ['Which broker account?'] };
+  return JSON.parse(JSON.stringify({ ...base, runs: { ...base.runs, items: [held] } }));
+}
+
 const cases: Array<[string, unknown]> = [
   ['valid document', base],
   ['schemaVersion 1 (refused by name in the pane)', { ...base, schemaVersion: 1 }],
@@ -55,6 +62,7 @@ const cases: Array<[string, unknown]> = [
   ['event window over 20 items', withRun({ events: { status: 'ok', items: Array.from({ length: 21 }, (_, i) => ({ ...RUN.events.items[0], seq: i + 1 })) } })],
   ['event carries a payload field', withRun({ events: { status: 'ok', items: [{ ...RUN.events.items[0], payload: { secret: 'x' } }] } })],
   ['null run item', { ...base, runs: { ...base.runs, items: [null] } }],
+  ['run held for human clarification', heldRun()],
   ['document is an array', []],
 ];
 
@@ -64,6 +72,11 @@ describe('snapshot mirror parity with the kit contract', () => {
       expect(isDashboardSnapshot(doc)).toBe(DashboardSnapshotSchema.safeParse(doc).success);
     });
   }
+
+  it('accepts a run held for human clarification, the action the kit emits', () => {
+    expect(DashboardSnapshotSchema.safeParse(heldRun()).success).toBe(true);
+    expect(isDashboardSnapshot(heldRun())).toBe(true);
+  });
 
   it('accepts the run-less document the kit prints outside a repository', () => {
     const doc = snapshotFixture({

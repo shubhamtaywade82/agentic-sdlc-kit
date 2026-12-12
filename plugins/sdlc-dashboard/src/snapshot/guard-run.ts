@@ -13,6 +13,7 @@ import {
 const ACTIONS = [
   'feature.start', 'task.red', 'task.green', 'task.refactor', 'feature.verify', 'run.completed',
   'review.start', 'review.collect', 'review.analyze', 'review.resolve', 'review.verify',
+  'human.clarification',
 ];
 const WORKFLOW = ['pending', 'in_progress', 'blocked', 'completed', 'failed'];
 const ANCHORS = ['match', 'absent', 'truncated'];

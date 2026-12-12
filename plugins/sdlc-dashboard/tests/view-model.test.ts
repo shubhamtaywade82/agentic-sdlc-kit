@@ -99,6 +99,22 @@ describe('workflow tab', () => {
     expect(buildPaneView(withRun(run, 'workflow')).sections[0]?.lines[0]?.text).toBe('review.collect: review stages are not in this view');
   });
 
+  it('shows a run held for human clarification as held, with the open question count', () => {
+    const run: RunSnapshot = {
+      ...RUN,
+      requiredAction: 'human.clarification',
+      taskId: undefined,
+      phase: undefined,
+      blockingQuestions: ['Which broker account?', 'Max loss per trade?'],
+      nextInvocation: 'kit elicit FEATURE-014',
+    };
+    const lines = buildPaneView(withRun(run, 'workflow')).sections[0]?.lines.map((l) => l.text);
+    expect(lines).toEqual([
+      'HELD         awaiting human clarification (2 blocking questions)',
+      'next     kit elicit FEATURE-014',
+    ]);
+  });
+
   it('a run-level action is shown without a fabricated task', () => {
     const run: RunSnapshot = { ...RUN, requiredAction: 'feature.verify', taskId: undefined, phase: undefined };
     expect(texts(buildPaneView(withRun(run, 'tasks')))).toContain('waiting on none (run-level action)');

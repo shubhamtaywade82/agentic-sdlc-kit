@@ -30,9 +30,6 @@
       "rails": 3,
       "rfe": 19
     },
-    "packages/cli/src/application/dispatcher.ts": {
-      "rails": 2
-    },
     "packages/cli/src/application/external-mcp/catalog.ts": {
       "rails": 2,
       "rfe": 20,
@@ -52,7 +49,7 @@
       "ruby": 2
     },
     "packages/cli/src/commands/host-mcp.ts": {
-      "rails": 5,
+      "rails": 4,
       "rfe": 2
     },
     "packages/cli/src/commands/host.ts": {
@@ -81,10 +78,6 @@
     },
     "packages/cli/src/commands/plugin-linker.ts": {
       "pnpm": 1
-    },
-    "packages/cli/src/commands/rails.ts": {
-      "rails": 35,
-      "rfe": 21
     },
     "packages/cli/src/commands/skills.ts": {
       "ruby": 2

@@ -1,0 +1,35 @@
+# packages/cli/packs/ruby-rails/pack.yml
+#
+# The first first-party stack pack (ADR-0045). It carries the Ruby on Rails
+# knowledge the generic code-intelligence command needs: which provider and
+# MCP server reach the graph, the policy setup recommends, the health call
+# the doctor makes, and the evidence that detects a Rails repository. The
+# generic core and CLI stay technology-neutral; this file is where the
+# technology lives.
+schemaVersion: 1
+id: ruby-rails
+name: Ruby on Rails
+description: Full-stack Rails with Active Record, service objects, RuboCop, and RSpec testing
+version: 1.0.0
+stacks: ['ruby-rails']
+aliases: ['rails-hotwire']
+kitCompatibility: '>=1.31.0'
+detection:
+  - stack: ruby-rails
+    requires:
+      exists: config/routes.rb
+commands:
+  test:
+    - argv: ['bundle', 'exec', 'rspec']
+  lint:
+    - argv: ['bundle', 'exec', 'rubocop']
+codeIntelligence:
+  provider: rails-flow-explorer
+  serverId: rails-flow-explorer
+  failOpen: true
+  requireFreshRevision: true
+  health:
+    tool: rfe_health
+    schemaVersion: '1.0'
+    okStatus: reachable
+    label: rails-ai-context

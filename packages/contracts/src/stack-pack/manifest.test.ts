@@ -45,7 +45,7 @@ const RAILS_PACK = {
       { when: 'minitest', argv: ['bin/rails', 'test'] },
     ],
   },
-  codeIntelligence: { provider: 'rails-flow-explorer' },
+  codeIntelligence: { provider: 'rails-flow-explorer', serverId: 'rails-flow-explorer' },
 };
 
 describe('StackPackManifestSchema ruleSets', () => {
@@ -222,7 +222,7 @@ describe('codeIntelligence contribution', () => {
   it('defaults optional to true', () => {
     const res = StackPackManifestSchema.parse({
       ...base,
-      codeIntelligence: { provider: 'rails-flow-explorer' },
+      codeIntelligence: { provider: 'rails-flow-explorer', serverId: 'rails-flow-explorer' },
     });
     expect(res.codeIntelligence?.optional).toBe(true);
   });
@@ -230,7 +230,7 @@ describe('codeIntelligence contribution', () => {
   it('rejects a provider id that is not kebab-case', () => {
     const res = StackPackManifestSchema.safeParse({
       ...base,
-      codeIntelligence: { provider: 'Rails Flow' },
+      codeIntelligence: { provider: 'Rails Flow', serverId: 'rails-flow-explorer' },
     });
     expect(res.success).toBe(false);
   });
@@ -238,8 +238,90 @@ describe('codeIntelligence contribution', () => {
   it('does not enumerate providers: an unknown id is rejected at load time by the registry, not here', () => {
     const res = StackPackManifestSchema.safeParse({
       ...base,
-      codeIntelligence: { provider: 'some-future-provider' },
+      codeIntelligence: { provider: 'some-future-provider', serverId: 'some-future-server' },
     });
     expect(res.success).toBe(true);
+  });
+
+  it('carries the client contract: server id, recommended policy, and the doctor health call', () => {
+    const res = StackPackManifestSchema.parse({
+      ...base,
+      codeIntelligence: {
+        provider: 'some-future-provider',
+        serverId: 'some-future-server',
+        failOpen: false,
+        requireFreshRevision: false,
+        health: {
+          tool: 'some_health_probe',
+          schemaVersion: '2.0',
+          okStatus: 'up',
+          label: 'some-runtime',
+        },
+      },
+    });
+    expect(res.codeIntelligence).toEqual({
+      provider: 'some-future-provider',
+      serverId: 'some-future-server',
+      failOpen: false,
+      requireFreshRevision: false,
+      health: {
+        tool: 'some_health_probe',
+        schemaVersion: '2.0',
+        okStatus: 'up',
+        label: 'some-runtime',
+      },
+      optional: true,
+    });
+  });
+
+  it('defaults the recommended policy when only the ids are given', () => {
+    const res = StackPackManifestSchema.parse({
+      ...base,
+      codeIntelligence: { provider: 'p', serverId: 's' },
+    });
+    expect(res.codeIntelligence?.failOpen).toBe(true);
+    expect(res.codeIntelligence?.requireFreshRevision).toBe(true);
+    expect(res.codeIntelligence?.health).toBeUndefined();
+  });
+
+  it('rejects an unknown key in the contribution, so a typo cannot silently drop the health call', () => {
+    const res = StackPackManifestSchema.safeParse({
+      ...base,
+      codeIntelligence: {
+        provider: 'p',
+        serverId: 's',
+        healt: { tool: 'some_health_probe' },
+      },
+    });
+    expect(res.success).toBe(false);
+  });
+
+  it('keeps MCP tool-name underscores in health.tool while rejecting other separators', () => {
+    const ok = StackPackManifestSchema.safeParse({
+      ...base,
+      codeIntelligence: {
+        provider: 'p',
+        serverId: 's',
+        health: { tool: 'rfe_health', schemaVersion: '1.0', okStatus: 'reachable', label: 'r' },
+      },
+    });
+    expect(ok.success).toBe(true);
+    const bad = StackPackManifestSchema.safeParse({
+      ...base,
+      codeIntelligence: {
+        provider: 'p',
+        serverId: 's',
+        health: { tool: 'Rfe Health!', schemaVersion: '1.0', okStatus: 'reachable', label: 'r' },
+      },
+    });
+    expect(bad.success).toBe(false);
+  });
+
+  it('rejects a contribution without a server id: the provider must name how it is reached', () => {
+    const res = StackPackManifestSchema.safeParse({
+      ...base,
+      codeIntelligence: { provider: 'p' },
+    });
+    expect(res.success).toBe(false);
   });
 });

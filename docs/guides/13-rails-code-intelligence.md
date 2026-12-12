@@ -33,19 +33,25 @@ commands, limits, tool grants and environment variable **names**. It never holds
 
 ## 3. Select the provider in a Rails project
 
+The command is generic (`kit codeintel`, ADR-0045): the Rails facts — provider and server ids,
+the recommended policy, the health call — arrive from the `ruby-rails` stack pack shipped with the
+CLI (`packages/cli/packs/ruby-rails/pack.yml`), which also detects a Rails repository by
+`config/routes.rb`. `kit rails setup` from earlier versions is `kit codeintel setup`.
+
 ```bash
 cd ~/projects/my-rails-app
 kit init .                            # only if .ai-kit/project.yml does not exist yet
-kit rails setup                       # adds a codeIntelligence section; never overwrites one
-kit rails doctor                      # checks every link, ending with a real rfe_health call
+kit codeintel setup                   # adds a codeIntelligence section; never overwrites one
+kit codeintel doctor                  # checks every link, ending with a real rfe_health call
+kit codeintel list                    # shows every contributed provider, and which are detected here
 ```
 
 `rfe_health` also checks the RFE contract version. The kit is tested against RFE schema `1.0`, and any other
 answer fails the doctor. To run the cross-repo acceptance check against a real `rfe-mcp` (Rails Flow Explorer on Node 24,
-on `PATH`), run `KIT_RFE_ACCEPTANCE=1 pnpm --filter @agentic-sdlc-kit/cli exec vitest run src/commands/rails-acceptance.test.ts`. Without the variable
+on `PATH`), run `KIT_RFE_ACCEPTANCE=1 pnpm --filter @agentic-sdlc-kit/cli exec vitest run src/commands/code-intelligence-acceptance.test.ts`. Without the variable
 the test is skipped.
 
-`kit rails setup` writes:
+`kit codeintel setup` writes:
 
 ```yaml
 codeIntelligence:

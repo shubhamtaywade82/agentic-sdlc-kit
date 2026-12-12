@@ -43,7 +43,7 @@ Each claim in the pasted research is marked. Only **verified** items may be used
 | Rails verification commands from repository contents (RSpec, Minitest, RuboCop) | `packages/core/src/project-profile/rails-commands.test.ts` | Exists. Invents no command when no framework is found. |
 | Stack, lint, entry point, migration, CI and agent-file detection | `packages/core/src/discovery/{stack-detector,conventions-detector,rails-detection}.ts` | Exists. Migrations are a boolean. |
 | RFE code-intelligence bridge | `packages/cli/src/application/code-intelligence/rfe-bridge.ts` | Exists. Tools: `rfe_search_feature`, `rfe_get_source`, `rfe_get_changed_impact`, `rfe_list_repositories`, `rfe_refresh_graph`. `failOpen` and `requireFreshRevision` are configurable. |
-| `kit rails setup` and `kit rails doctor` | `packages/cli/src/commands/rails.ts`, `docs/guides/13-rails-code-intelligence.md` | Exist. |
+| `kit codeintel setup` and `kit codeintel doctor` (formerly `kit rails`; generic, driven by the `ruby-rails` stack pack, ADR-0045) | `packages/cli/src/commands/code-intelligence.ts`, `docs/guides/13-rails-code-intelligence.md` | Exist. |
 | Managed AGENTS.md block with sha256 ownership trailer | `packages/core/src/host-instructions/managed.ts` | Exists. Whether the block body cites evidence is unverified. |
 | Evidence gate: records command exit codes with git fingerprints, invalidates on file change, blocks completion claims | `mods/evidence-gate/src/index.ts` | Exists. The header still says the mod-sdk helper is a stand-in. |
 | Change contract: objective, allowed and forbidden scopes; warns or blocks edits outside scope | `mods/change-contract/src/index.ts` | Exists. Scopes are paths. It does not inspect test contents. |

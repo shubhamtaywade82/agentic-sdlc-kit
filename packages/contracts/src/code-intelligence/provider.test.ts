@@ -4,10 +4,22 @@ import { ProjectProfileSchema } from '../project/project-profile.js';
 
 describe('code-intelligence contracts', () => {
   it('validates config defaults and optional project profile integration', () => {
+    // Neutral defaults (ADR-0045): no provider named means nothing is chosen; a named provider
+    // without a server reaches through the server of the same id (the common case).
     const cfg = CodeIntelligenceConfigSchema.parse({ provider: 'rails-flow-explorer' });
     expect(cfg.serverId).toBe('rails-flow-explorer');
     expect(cfg.failOpen).toBe(true);
     expect(cfg.requireFreshRevision).toBe(true);
+
+    const none = CodeIntelligenceConfigSchema.parse({});
+    expect(none.provider).toBe('none');
+    expect(none.serverId).toBe('none');
+
+    const explicit = CodeIntelligenceConfigSchema.parse({
+      provider: 'p',
+      serverId: 'other-server',
+    });
+    expect(explicit.serverId).toBe('other-server');
 
     const profile = ProjectProfileSchema.parse({
       schemaVersion: 1,
@@ -17,6 +29,16 @@ describe('code-intelligence contracts', () => {
       codeIntelligence: { provider: 'rails-flow-explorer' },
     });
     expect(profile.codeIntelligence?.provider).toBe('rails-flow-explorer');
+  });
+
+  it('accepts any kebab-case provider id: the profile does not enumerate providers (ADR-0045)', () => {
+    const cfg = CodeIntelligenceConfigSchema.parse({
+      provider: 'some-future-provider',
+      serverId: 'some-future-server',
+    });
+    expect(cfg.provider).toBe('some-future-provider');
+    expect(cfg.serverId).toBe('some-future-server');
+    expect(CodeIntelligenceConfigSchema.safeParse({ provider: 'Not Kebab' }).success).toBe(false);
   });
 
   it('validates TypedImpactAnalysis provenance and separated impact buckets', () => {

@@ -91,9 +91,32 @@ const CommandsSchema = z.strictObject({
 /**
  * The pack's contribution to code intelligence. The provider id is validated against the integration
  * registry at load time, not here, so an unknown id is reported as an error rather than accepted.
+ * The remaining fields are the provider's client contract: which external-MCP server reaches it, the
+ * policy `kit codeintel setup` recommends, and the health call the doctor makes. All of it is pack
+ * data, so the generic command never names a technology (ADR-0045).
  */
+const CodeIntelligenceHealthSchema = z.strictObject({
+  // The read-only tool the doctor calls through the broker, e.g. an MCP health probe. Underscores are
+  // allowed here and nowhere else in the schema because MCP tool names use them (rfe_health).
+  tool: z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/, 'lowercase letters, digits, hyphens or underscores'),
+  // The envelope contract version this kit was tested against. A different version fails the doctor
+  // rather than being read as if the payload still had the same shape.
+  schemaVersion: z.string().min(1).max(64),
+  // The provider status string that means reachable.
+  okStatus: z.string().min(1).max(64),
+  // Display label for the runtime behind the provider, used in doctor output.
+  label: z.string().min(1).max(64),
+});
+
 const CodeIntelligenceContributionSchema = z.strictObject({
   provider: KebabId,
+  // The external-MCP server the provider is reached through (kit mcp install <serverId>).
+  serverId: KebabId,
+  // The recommended failure policy setup writes; the user's own settings are never replaced.
+  failOpen: z.boolean().default(true),
+  requireFreshRevision: z.boolean().default(true),
+  // Without health the contribution installs, but the doctor has no health call to make.
+  health: CodeIntelligenceHealthSchema.optional(),
   // An optional provider that is unavailable is reported as unavailable, never as success.
   optional: z.boolean().default(true),
 });

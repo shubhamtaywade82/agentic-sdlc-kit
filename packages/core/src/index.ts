@@ -22,6 +22,7 @@ export * from './specification/index.js';
 export * from './planning/index.js';
 export * from './tdd/index.js';
 export * from './stacks/index.js';
+export * from './packs/index.js';
 export * from './learning/index.js';
 export * from './verification/index.js';
 export * from './acceptance-contracts/index.js';

@@ -6,6 +6,7 @@
 // Persistence: the store can load from and save to .ai-kit/state/memory.json.
 // This enables the learning loop to survive across sessions.
 
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
@@ -116,7 +117,9 @@ export class MemoryStore {
 
   /**
    * Persist all memory entries to .ai-kit/state/memory.json.
-   * Writes atomically (tmp file + rename).
+   * Writes atomically (unique tmp file + rename), the way execution-store documents it:
+   * the tmp name is unique per save so two concurrent kit processes can never interleave
+   * their writes into one tmp path and persist a corrupt memory.json.
    */
   async saveToDisk(projectRoot: string): Promise<void> {
     const target = memoryFilePath(projectRoot);
@@ -125,7 +128,7 @@ export class MemoryStore {
       schemaVersion: 1,
       entries: Array.from(this.entries.values()),
     };
-    const tmp = `${target}.tmp`;
+    const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8');
     await fs.rename(tmp, target);
   }

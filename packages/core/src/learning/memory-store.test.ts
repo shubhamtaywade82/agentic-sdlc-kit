@@ -6,7 +6,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { KitError, Result } from '@agentic-sdlc-kit/contracts';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryStore } from './memory-store.js';
 
 const validEntry = {
@@ -99,5 +99,40 @@ describe('MemoryStore.loadFromDisk (D2)', () => {
     await fs.mkdir(file);
     const error = errorOf(await new MemoryStore().loadFromDisk(root));
     expect(error.message).toContain(file);
+  });
+});
+
+describe('MemoryStore.saveToDisk (atomic write hygiene)', () => {
+  // The save must be atomic in the way execution-store documents ("unique tmp + rename"):
+  // a tmp file unique per save, in the target's directory (so the rename is a same-filesystem
+  // atomic move), leaving no tmp residue, and landing valid content. A shared tmp name lets
+  // two concurrent kit processes interleave their writeFile calls into one file and persist
+  // a corrupt memory.json that every later load then rejects.
+  it('uses a unique tmp file per save and lands valid content with no residue', async () => {
+    const first = new MemoryStore();
+    first.put(validEntry);
+    const second = new MemoryStore();
+    second.put(validEntry);
+    const spy = vi.spyOn(fs, 'rename');
+    let tmps: string[] = [];
+    try {
+      await first.saveToDisk(root);
+      await second.saveToDisk(root);
+      tmps = spy.mock.calls.map((call) => String(call[0]));
+    } finally {
+      spy.mockRestore();
+    }
+    expect(tmps).toHaveLength(2);
+    expect(new Set(tmps).size).toBe(2);
+    for (const tmp of tmps) {
+      expect(path.dirname(tmp)).toBe(path.dirname(file));
+    }
+    expect(await fs.readdir(path.dirname(file))).toEqual([path.basename(file)]);
+    const parsed = JSON.parse(await fs.readFile(file, 'utf8')) as {
+      schemaVersion: number;
+      entries: unknown[];
+    };
+    expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.entries).toHaveLength(1);
   });
 });

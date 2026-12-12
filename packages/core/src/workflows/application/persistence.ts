@@ -20,6 +20,7 @@ import {
   type ApplicationChangeLogEntry,
 } from '@agentic-sdlc-kit/contracts';
 import { kitStateRoot } from '../state-root.js';
+import { writeStateCheckpoint } from '../tdd-run-checkpoint.js';
 
 const STATE_FILE = 'state/application-workflow.json';
 
@@ -51,6 +52,20 @@ export async function saveApplicationWorkflow(
     const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(nextPersistence, null, 2) + '\n', 'utf8');
     await fs.rename(tmp, target);
+    // SPEC §6.3 rule 5: a transition that lands without a checkpoint is
+    // not a transition. The checkpoint failure fails the save even though
+    // the authoritative file already moved — the next save retries both.
+    try {
+      await writeStateCheckpoint(target, nextPersistence);
+    } catch (e) {
+      return {
+        ok: false,
+        error: Errors.artifactWriteDenied(
+          'failed to checkpoint the application workflow (transition not recorded)',
+          { cause: e instanceof Error ? e.message : String(e) },
+        ),
+      };
+    }
     return { ok: true, value: target };
   } catch (e) {
     return {

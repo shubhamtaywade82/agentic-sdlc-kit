@@ -29,7 +29,7 @@ export function findOnPath(name: string, pathValue: string): string | null {
 export interface KitMcpResolution {
   /** Null when `kit` itself is not on PATH, because the entry cannot name the kit without it. */
   readonly entry: McpServerEntry | null;
-  /** Runtime commands not found on PATH. The entry is still written, so `kit rails doctor` can report them. */
+  /** Runtime commands not found on PATH. The entry is still written, so `kit codeintel doctor` can report them. */
   readonly missing: readonly string[];
 }
 

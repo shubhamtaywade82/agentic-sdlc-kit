@@ -35,11 +35,11 @@ controls host behaviour only. It must not override engineering safety policy. [p
 
 ## 2. Current state of the application repository [verified]
 
-Running `kit inspect`, `kit init`, `kit rails setup` and `kit host install all` in a fresh Rails repository writes:
+Running `kit inspect`, `kit init`, `kit codeintel setup` and `kit host install all` in a fresh Rails repository writes:
 
 | Path                                                           | Class                         | Written by                    | Committed by default? |
 | -------------------------------------------------------------- | ----------------------------- | ----------------------------- | --------------------- |
-| `.ai-kit/project.yml`                                          | Durable project configuration | `kit init`, `kit rails setup` | Yes, intended         |
+| `.ai-kit/project.yml`                                          | Durable project configuration | `kit init`, `kit codeintel setup` | Yes, intended         |
 | `.ai-kit/constitution/rules/`                                  | Durable engineering rules     | `kit rules`, `kit onboard`    | Yes, intended         |
 | `.ai-kit/skills-manifest.json`                                 | Install record                | `kit skills`                  | To decide (D1)        |
 | `.ai-kit/state/feature-runs/`                                  | Ephemeral run state           | `kit feature`                 | No                    |
@@ -99,7 +99,7 @@ Resolution order: global defaults, then project overrides in `.ai-kit/project.ym
 **Current [verified]**
 
 - `kit workflow` does not exist. The feature workflow is `kit feature <ID> start`.
-- `kit rails setup` runs `kit init` when no profile exists, then adds `codeIntelligence` and
+- `kit codeintel setup` runs `kit init` when no profile exists, then adds `codeIntelligence` and
   `reuseDecisions.required: true` for Rails. Setup keeps an existing `codeIntelligence` section unchanged.
 - A mixed Rails and Node repository resolves Rails verification and code intelligence. Test and lint run the Rails
   commands first, then the Node commands. [PR #195]
@@ -140,7 +140,7 @@ Resolution order: global defaults, then project overrides in `.ai-kit/project.ym
 - AK-3: After `kit feature <ID> start` and a verified run, `git status` shows no ephemeral state.
 - AK-4: `kit doctor` reports the source of each resolved setting.
 - AK-5: A project override changes a setting, and a host setting cannot weaken a safety gate.
-- AK-6: `kit rails setup` works in a repository with no `.ai-kit/`.
+- AK-6: `kit codeintel setup` works in a repository with no `.ai-kit/`.
 - AK-7: The mixed Rails and Node profile keeps Rails code intelligence and Rails test commands. [covered by PR #195]
 
 ### 5.2 rails-flow-explorer (code intelligence)
@@ -255,7 +255,7 @@ The phases match the implementation sequence agreed in the review:
 One pinned Rails fixture with a frontend, RSpec and Minitest variants, and a `.rubocop.yml` variant:
 
 1. Install the global components from released versions.
-2. In a clean clone, run `kit doctor`, `kit inspect .`, `kit rails setup`. Nothing is installed into the repository.
+2. In a clean clone, run `kit doctor`, `kit inspect .`, `kit codeintel setup`. Nothing is installed into the repository.
 3. Start a feature in Claude Code, Cursor and AGY. Discovery runs through `kit_code_context`, and the Reuse Decisions
    check passes only with evidence rows.
 4. The implementation is verified by the Rails commands and the frontend commands.

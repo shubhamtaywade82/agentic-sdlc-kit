@@ -189,11 +189,17 @@ export type PathResult = z.infer<typeof PathResultSchema>;
 
 export const CodeIntelligenceConfigSchema = z
   .object({
-    provider: z.enum(['none', 'rails-flow-explorer']).default('none'),
+    // Any kebab-case provider id: the profile records which provider a stack pack contributed
+    // (ADR-0045), and the provider adapter registry — not this enum — decides which ids it can
+    // instantiate. A contributed id with no adapter fails closed at use time, never at parse time.
+    provider: z
+      .string()
+      .regex(/^[a-z][a-z0-9-]{0,39}$/, 'lowercase letters, digits and hyphens')
+      .default('none'),
     serverId: z
       .string()
       .regex(/^[a-z][a-z0-9-]{0,39}$/, 'lowercase letters, digits and hyphens')
-      .default('rails-flow-explorer'),
+      .default('none'),
     failOpen: z.boolean().default(true),
     requireFreshRevision: z.boolean().default(true),
   })

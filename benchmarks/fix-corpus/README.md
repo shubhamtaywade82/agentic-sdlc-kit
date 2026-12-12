@@ -56,7 +56,17 @@ index-based, so regenerating from the same history yields the same split.
 - **Source is written whole-file from the fix commit.** A file the fix deletes is not removed from the
   worktree during validation.
 - **The committed runner is a no-op** (`process.exit(0)`). `kit bench run` on this suite measures the
-  baseline: how acceptance scores an unchanged worktree. Replace `runner.argv` to measure an agent.
+  baseline: how acceptance scores an unchanged worktree. The committed baseline is load-bearing:
+  every task must fail acceptance at its parent commit (that is the corpus's guarantee), so the
+  no-op arm must keep failing acceptance; do not "fix" it.
+- **The agent arm** (BENCH, ADR-0044): `suite.agent.example.yml` + `runner/kit-agent.mjs`. The harness
+  delivers the task's ticket to the runner as `KIT_BENCH_TICKET` (env, not argv — prose in argv leaks
+  to `ps`), with `KIT_BENCH_TASK_ID` and `KIT_BENCH_WORKTREE`. The committed runner scaffolds the spec
+  and plan from the ticket and runs `kit feature run` — kit-orchestrated, provider via `AGENT_PROVIDER`.
+  Copy `suite.agent.example.yml` to `suite.agent.yml` (gitignored: it names YOUR runner), point
+  `runner.argv` at your agent, and run `kit bench run --suite <suite-dir>` with the copied suite.
+  The runner finishes, the overlay (the fix's own tests) is written, then deterministic acceptance
+  runs: the agent is graded on the worktree it leaves, never on what it prints.
 - **Validation does not run a model.** Both checks are deterministic. The corpus changes when the
   history changes, so the counts are whatever `derivation.json` records for the current history.
 

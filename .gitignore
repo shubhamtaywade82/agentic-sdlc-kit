@@ -56,3 +56,6 @@ benchmarks/fix-corpus/repo
 # OS
 Thumbs.db
 .omc
+
+# BENCH (issue #46): a copied agent arm names the host's runner and provider — never commit it
+benchmarks/fix-corpus/suite.agent.yml

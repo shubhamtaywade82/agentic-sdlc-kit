@@ -32,6 +32,15 @@ if (mode === 'fix') {
 }
 if (mode === 'slow') setTimeout(() => {}, 60000);
 if (mode === 'tamper') fs.writeFileSync('check.js', 'process.exit(0)');
+if (mode === 'echo-ticket') {
+  // BENCH (issue #46): the ticket must arrive as ENV, not argv (prose in argv
+  // leaks to ps). Echo all three delivered variables for the acceptance check.
+  fs.writeFileSync('ticket.json', JSON.stringify({
+    ticket: process.env.KIT_BENCH_TICKET,
+    taskId: process.env.KIT_BENCH_TASK_ID,
+    worktree: process.env.KIT_BENCH_WORKTREE,
+  }));
+}
 `;
 const CHECK = `process.exit(require('fs').existsSync('fixed.txt') ? 0 : 1);\n`;
 
@@ -231,3 +240,29 @@ describe('the interval', () => {
     expect(small && small.high - small.low).toBeGreaterThan(large ? large.high - large.low : 1);
   });
 });
+
+  it('delivers the task ticket to the runner as environment (BENCH, issue #46)', async () => {
+    const commit = await commitWithMode('echo-ticket');
+    // Acceptance: the runner must have written the env-delivered ticket verbatim.
+    await fs.writeFile(path.join(repo, 'check.js'), 'const fs=require("fs");const d=JSON.parse(fs.readFileSync("ticket.json","utf8"));process.exit(d.ticket==="fix the check" && d.taskId==="fix-echo" && typeof d.worktree==="string" ? 0 : 1);\n');
+    git(repo, ['add', '-A']);
+    git(repo, ['commit', '-q', '-m', 'echo-check']);
+    const checkCommit = git(repo, ['rev-parse', 'HEAD']);
+    // Overlay the check from the later commit (the grader's own check).
+    await fs.writeFile(
+      path.join(base, 'suite', 'tasks', 'fix-echo.yml'),
+      [
+        'schemaVersion: 1', 'id: fix-echo', 'title: echo', 'split: holdout', 'repository: repo',
+        `commit: '${commit}'`, 'ticket: fix the check', 'acceptance:', '  - [node, check.js]',
+        'overlay:', `  - commit: '${checkCommit}'`, '    path: check.js',
+        'budget:', '  timeoutMs: 4000', '',
+      ].join('\n'),
+    );
+    const out = ctx(['run', '--suite', path.join(base, 'suite'), '--json'], base);
+    const res = await benchCommand.run(out);
+    expect(res.exitCode).toBe(0);
+    const report = JSON.parse(out.out.join('')) as { runs: Array<{ task: string; outcome: string; reason: string }> };
+    const run = report.runs.find((r) => r.task === 'fix-echo');
+    expect(run).toBeDefined();
+    expect(run?.outcome).toBe('success');
+  });

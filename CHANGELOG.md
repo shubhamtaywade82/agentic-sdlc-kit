@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.32.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.31.0...v1.32.0) (2026-12-12)
+
+
+### Features
+
+* **core,cli,contracts:** first-party stack packs and the generic code-intelligence command (ARCH-11 tail, ADR-0045) ([0ad6bd2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0ad6bd2efe2e010cbbb812f4bb76a486c9e90e0e))
+* first-party stack packs and the generic code-intelligence command (ARCH-11 tail, ADR-0045) ([54b3ef5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/54b3ef5144e9466d960c1d1fc4afe12593cd855e))
+
+
+### Bug Fixes
+
+* **cli:** realpath the repository root before resolving pack evidence ([29a1fee](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/29a1feecce085dc61468ced198b4900c01678efa))
+* **contracts:** neutral serverId inference for hand-written codeIntelligence sections ([598478c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/598478ce0c3349fc87445546aa8617d603611d25))
+
 ## [1.31.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.30.0...v1.31.0) (2026-12-12)
 
 

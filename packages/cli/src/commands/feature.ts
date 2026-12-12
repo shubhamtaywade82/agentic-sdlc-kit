@@ -249,7 +249,7 @@ async function runStatus(
 }
 
 /**
- * `kit feature <id> recover` (NEMESIS §13.3): restore a corrupt run state
+ * `kit feature <id> recover` (SPEC §13.3): restore a corrupt run state
  * from its digest-verified checkpoint, preserving the corrupt bytes. When
  * no verified checkpoint exists it refuses and changes nothing.
  */

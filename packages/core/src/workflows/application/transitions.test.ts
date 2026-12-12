@@ -50,7 +50,29 @@ const REPORT: VerificationReport = {
 };
 
 const CONTEXTS: Record<ApplicationStage, ApplicationContext> = {
-  intake: { openDecisions: [] },
+  intake: {
+    taskContract: {
+      schemaVersion: 1,
+      id: 'NEM-intake-contract',
+      type: 'FEATURE',
+      title: 'Intake contract',
+      objective: 'The workflow enters with a contract',
+      acceptance_criteria: ['the contract validates'],
+      constraints: [],
+      non_goals: [],
+      autonomy: {
+        implementation: 'allowed',
+        local_tests: 'allowed',
+        git_commit: 'policy_controlled',
+        git_push: 'approval_required',
+        deployment: 'forbidden',
+      },
+      autonomy_ceiling: 'R2',
+      relevant_paths: [],
+      amendments: [],
+    },
+    openDecisions: [],
+  },
   discovery: { brief: 'brief', openDecisions: [] },
   requirements: { brief: 'brief', openDecisions: [] },
   architecture: { brief: 'brief', specification: SPEC, openDecisions: [] },
@@ -93,7 +115,11 @@ describe('createApplicationState', () => {
 describe('application transition', () => {
   it('start moves pending → in_progress at intake', () => {
     const s = createApplicationState('RUN-001', fixedClock);
-    const r = transition(s, 'start', { now: fixedClock, gates: [gate('G-PREFLIGHT')] });
+    const r = transition(s, 'start', {
+      now: fixedClock,
+      gates: [gate('G-PREFLIGHT')],
+      context: CONTEXTS.intake,
+    });
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.status).toBe('in_progress');

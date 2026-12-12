@@ -10,11 +10,14 @@
 // `architecture` stage without a `brief` and `requirements`).
 
 import { z } from 'zod';
+import { TaskContractSchema } from '../control-plane/task-contract.js';
 import { FeatureSpecificationSchema } from '../specification/specification.js';
 import { ImplementationPlanSchema } from '../planning/task.js';
 import { VerificationReportSchema } from '../verification/report.js';
 
 export const ApplicationContextSchema = z.object({
+  // Filled in during `intake` (the intake gate requires a valid contract):
+  taskContract: TaskContractSchema.optional(),
   // Filled in during `intake` and `discovery`:
   brief: z.string().optional(),
   // Filled in during `requirements`:

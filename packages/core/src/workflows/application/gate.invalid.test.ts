@@ -56,6 +56,29 @@ const REPORT: VerificationReport = {
 };
 
 const CONTEXT: Partial<Record<ApplicationStage, ApplicationContext>> = {
+  intake: {
+    taskContract: {
+      schemaVersion: 1,
+      id: 'NEM-intake-contract',
+      type: 'FEATURE',
+      title: 'Intake contract',
+      objective: 'The workflow enters with a contract',
+      acceptance_criteria: ['the contract validates'],
+      constraints: [],
+      non_goals: [],
+      autonomy: {
+        implementation: 'allowed',
+        local_tests: 'allowed',
+        git_commit: 'policy_controlled',
+        git_push: 'approval_required',
+        deployment: 'forbidden',
+      },
+      autonomy_ceiling: 'R2',
+      relevant_paths: [],
+      amendments: [],
+    },
+    openDecisions: [],
+  },
   discovery: { brief: 'brief', openDecisions: [] },
   requirements: { brief: 'brief', openDecisions: [] },
   architecture: { brief: 'brief', specification: SPEC, openDecisions: [] },
@@ -93,6 +116,35 @@ function advance(
 }
 
 describe('SPEC T1.1 — invalid gates', () => {
+  it('blocks start when the task contract is invalid (G-INTAKE predicate)', () => {
+    const contract = CONTEXT.intake?.taskContract;
+    expect(contract).toBeDefined();
+    if (!contract) return;
+    const invalid = { ...contract, id: 'TASK-1' } as typeof contract;
+    const result = transition(createApplicationState('RUN-001', now), 'start', {
+      now,
+      gates: [gate('G-PREFLIGHT')],
+      context: { taskContract: invalid, openDecisions: [] },
+    });
+    expectBlocked(result, 'intake', ['G-PREFLIGHT']);
+    if (result.ok) {
+      expect(result.value.blockedReason).toContain('task contract');
+    }
+  });
+
+  it('starts when the gate passes and the contract validates', () => {
+    const result = transition(createApplicationState('RUN-001', now), 'start', {
+      now,
+      gates: [gate('G-PREFLIGHT')],
+      context: CONTEXT.intake,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.status).toBe('in_progress');
+      expect(result.value.stage).toBe('intake');
+    }
+  });
+
   it('blocks when the supplied gate is for a different transition', () => {
     expectBlocked(advance('intake', [gate('G-DISCOVERY')]), 'intake', ['G-INTAKE']);
   });

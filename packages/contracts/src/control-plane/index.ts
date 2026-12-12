@@ -8,3 +8,4 @@
 export * from './fingerprint.js';
 export * from './schemas.js';
 export * from './ports.js';
+export * from './task-contract.js';

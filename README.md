@@ -381,7 +381,7 @@ After a one-time setup (`kit host install claude-code`), interact with your assi
 | **`/kit-fix`**     | `<BUG-ID> <expected vs actual behavior>`         | Executes disciplined defect fixing: captures a failing regression test as an assertion first before applying the minimal fix and verifying behavior preservation.                                         |
 | **`/kit-resume`**  | `<TICKET-ID>`                                    | Inspects the recorded run state and resumes an existing workflow from its current phase without restarting or discarding prior evidence.                                                                  |
 
-_(Note: Informational CLI commands like `kit refactor` and `kit optimize` provide guidance for corresponding AI assistant workflows `/kit:refactor` and `/kit:optimize`.)_
+_(Note: the informational CLI commands `kit refactor` and `kit optimize` print guidance for their workflows. Those workflows are not yet shipped as host slash commands.)_
 
 ### One-Time Host Setup (`kit host`)
 

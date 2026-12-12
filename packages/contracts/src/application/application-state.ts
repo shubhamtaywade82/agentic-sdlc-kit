@@ -2,7 +2,7 @@
 //
 // Application workflow state (M8 Phase A — M8-01, M8-02).
 //
-// The /kit:app workflow has a richer lifecycle than the generic feature
+// The app workflow (not yet a shipped host command) has a richer lifecycle than the generic feature
 // workflow because it covers product discovery, architecture, scaffolding,
 // and release — not just implementation. The state machine is defined
 // here; the transition table is in application-transitions.ts and is

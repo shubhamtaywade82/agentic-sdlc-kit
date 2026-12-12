@@ -50,13 +50,24 @@ export async function installPack(root: string, sourceDir: string): Promise<Outc
   const blocked = installBlocker(current, staged.dirName);
   if (blocked !== undefined) return refuse(blocked);
   const shipped = await readPackDirectory(SHIPPED_PACK_DIR);
+  if (shipped.diagnostics.length > 0) {
+    return refuse(`cannot judge the candidate: the shipped packs are not fully readable: ${describeDiagnostics(shipped.diagnostics)}`);
+  }
   const verdict = judgeCandidate(shipped.sources, current.sources, staged.source);
   if (!verdict.ok) return verdict;
+  if (!isLockableId(verdict.id)) {
+    return refuse(`${verdict.id} is not a valid pack id: kebab-case, at most ${MAX_ID_LENGTH} characters`);
+  }
   return writeInstall(root, staged, verdict.id);
 }
 
+/** An id the lock schema accepts. Admission checks the format but not the length, so both are checked here. */
+function isLockableId(id: string): boolean {
+  return PACK_ID.test(id) && id.length <= MAX_ID_LENGTH;
+}
+
 export async function removePack(root: string, id: string): Promise<Outcome<{ readonly id: string }>> {
-  if (!PACK_ID.test(id) || id.length > MAX_ID_LENGTH) return refuse(`invalid pack id "${id}"`);
+  if (!isLockableId(id)) return refuse(`invalid pack id "${id}"`);
   const lock = await readPackLock(root);
   if (!lock.ok) return refuse(`cannot remove ${id}: the lock is invalid: ${lock.message}`);
   if (!lock.lock.packs.some((p) => p.id === id)) return refuse(`${id} is not installed`);

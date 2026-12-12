@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INSTALLED_PACKS_RELATIVE, PACK_LOCK_RELATIVE, readPackTree } from '@agentic-sdlc-kit/core';
 import { installPack, listPacks, removePack } from './registry.js';
-import { loadPacks } from '../first-party-packs.js';
+import { loadPacks, SHIPPED_PACK_DIR } from '../first-party-packs.js';
 
 let scratch: string[] = [];
 let project: string;
@@ -117,6 +117,35 @@ describe('installPack', () => {
     expect(again.ok).toBe(false);
     if (again.ok) return;
     expect(again.message).toMatch(/already installed/);
+  });
+
+  it('refuses an id longer than the lock allows, before anything is left unpinned', async () => {
+    const id = 'a'.repeat(65);
+    const out = await installPack(project, await candidate(id));
+    expect(out.ok).toBe(false);
+    if (out.ok) return;
+    expect(out.message).toMatch(/not a valid pack id/);
+    expect(await exists(path.join(project, INSTALLED_PACKS_RELATIVE, id))).toBe(false);
+    expect((await listPacks(project)).entries).toEqual([]);
+  });
+
+  it('refuses an install while the shipped packs cannot be read, rather than judging against a partial set', async () => {
+    const realReaddir = fs.readdir.bind(fs);
+    const readdir = vi.spyOn(fs, 'readdir').mockImplementation((async (target: unknown, options?: unknown) => {
+      if (String(target) === SHIPPED_PACK_DIR) {
+        throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+      }
+      return realReaddir(target as string, options as never);
+    }) as typeof fs.readdir);
+    try {
+      const out = await installPack(project, await candidate('stack-pack'));
+      expect(out.ok).toBe(false);
+      if (out.ok) return;
+      expect(out.message).toMatch(/shipped packs are not fully readable/);
+      expect(await exists(path.join(project, INSTALLED_PACKS_RELATIVE, 'stack-pack'))).toBe(false);
+    } finally {
+      readdir.mockRestore();
+    }
   });
 
   it('refuses a candidate whose manifest id names an installed pack while its directory has another name', async () => {

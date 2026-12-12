@@ -116,7 +116,10 @@ describe('readInstalledPacks', () => {
     const read = await readInstalledPacks(root);
     expect(read.entries.map((e) => e.id)).toEqual(['stack-pack']);
     expect(read.diagnostics).toEqual([
-      expect.objectContaining({ refusal: 'unlocked-pack', message: expect.stringContaining('is not a directory') }),
+      expect.objectContaining({
+        refusal: 'unlocked-pack',
+        message: expect.stringContaining('"README.md" is in .ai-kit/packs but is not a directory'),
+      }),
     ]);
   });
 

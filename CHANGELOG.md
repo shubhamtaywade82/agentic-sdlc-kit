@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.31.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.30.0...v1.31.0) (2026-12-12)
+
+
+### Features
+
+* **bench:** the real agent arm — ticket delivery + kit-orchestrated runner (BENCH, ADR-0044) ([ca2a31e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ca2a31ec859a6364fd44415965c4a78cb87c7537))
+* campaign final batch — PORT-10/9/11/8, BENCH, ARCH-11 (ADRs 0040-0044) ([7fd1d31](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7fd1d31aab80f34e80dc8fb72b1ec1b9a622c484))
+* **cli:** human-only command registry — one list, dispatcher-enforced, guard-belted (PORT-10, ADR-0040) ([3777694](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3777694f4f32e2f1ae1ebe308615ae4d076a9c8e))
+* **core:** context packs per delegate — module cards with honest [STALE] (PORT-8, ADR-0043) ([79dfeac](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/79dfeacd6506f7bb36e497252b6c21a65cb21354))
+* **core:** near-clone gate at plan validation (PORT-11, ADR-0042) ([aa64d68](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/aa64d6861e6d5cb49bd261c229591b722675e7f6))
+* **core:** story kinds with dynamic gate sets (PORT-9, ADR-0041) ([cf454b6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cf454b658dd32e779529089bfc5ebbd9d55ad0eb))
+
 ## [1.30.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.29.0...v1.30.0) (2026-12-12)
 
 

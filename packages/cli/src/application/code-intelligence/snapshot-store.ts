@@ -11,7 +11,7 @@ import type {
   TypedImpactAnalysis,
 } from '@agentic-sdlc-kit/contracts';
 import { CodeIntelligenceSnapshotKindSchema } from '@agentic-sdlc-kit/contracts';
-import { kitStateRoot } from '../workflows/state-root.js';
+import { kitStateRoot } from '@agentic-sdlc-kit/core';
 
 const RUN_ID_PATTERN = /^[A-Za-z0-9._-]+$/;
 

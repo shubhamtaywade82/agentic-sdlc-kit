@@ -1,6 +1,6 @@
 // packages/cli/src/application/code-intelligence/rfe-bridge.ts
 //
-// Bridges @agentic-sdlc-kit/core's SDK-free RailsFlowExplorerProvider to the CLI's
+// Bridges the SDK-free flow-explorer provider (this directory) to the CLI's
 // ADR-0029 external-mcp tool broker (`callExternalTool`), keeping MCP SDK imports
 // strictly confined to packages/cli/src/application/external-mcp/.
 
@@ -10,13 +10,11 @@ import type {
   ProjectProfile,
 } from '@agentic-sdlc-kit/contracts';
 import { ExternalMcpServerSchema } from '@agentic-sdlc-kit/contracts';
-import {
-  RailsFlowExplorerProvider,
-  collectImpactSnapshot,
-  loadSpecification,
-  parseProfileYaml,
-  type StageIntelligenceOutcome,
-} from '@agentic-sdlc-kit/core';
+import { loadSpecification, parseProfileYaml } from '@agentic-sdlc-kit/core';
+// The Rails provider is stack-specific machinery: it lives in the CLI's
+// provider layer (ARCH-11, ADR-0023 P3 direction), not in the generic core.
+import { RailsFlowExplorerProvider } from './rails-flow-provider.js';
+import { collectImpactSnapshot, type StageIntelligenceOutcome } from './snapshot-store.js';
 import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';

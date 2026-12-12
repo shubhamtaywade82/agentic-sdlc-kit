@@ -6,7 +6,8 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { projectKey, writeCodeIntelligenceSnapshot } from '@agentic-sdlc-kit/core';
+import { projectKey } from '@agentic-sdlc-kit/core';
+import { writeCodeIntelligenceSnapshot } from '../application/code-intelligence/snapshot-store.js';
 import { stateRootCommand, stateRootReport } from './state-root.js';
 import type { CommandContext } from './types.js';
 

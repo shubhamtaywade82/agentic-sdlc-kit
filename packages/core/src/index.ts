@@ -25,6 +25,8 @@ export * from './stacks/index.js';
 export * from './packs/index.js';
 export * from './learning/index.js';
 export * from './verification/index.js';
+export * from './review/index.js';
+export * from './readiness/index.js';
 export * from './acceptance-contracts/index.js';
 export * from './recovery/index.js';
 export * from './scaffolding/index.js';

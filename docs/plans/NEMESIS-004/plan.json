@@ -1,0 +1,98 @@
+{
+  "featureId": "NEMESIS-004",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Publish the ST-* state-model mapping record and prove its anchors",
+      "acceptanceCriteria": [
+        "ACC-001: the record names all 12 workflow states and maps statuses; program-records test passes"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/control-plane-program.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "docs/architecture/NEMESIS_STATE_MODEL.md",
+        "packages/core/src/control-plane-program.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Consolidate transition-table legality into workflow.transitions.test.ts",
+      "acceptanceCriteria": [
+        "ACC-002: every legal mapped row advances; every illegal transition is impossible"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/application/workflow.transitions.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/workflows/application/workflow.transitions.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Generalize the checkpoint writer and checkpoint every application save",
+      "acceptanceCriteria": [
+        "ACC-003: a save writes a digest-verifying checkpoint; an edited checkpoint reads corrupt"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/application/persistence.checkpoint.test.ts",
+          "src/workflows/state.recovery.test.ts",
+          "src/workflows/recovery.resume.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/core/src/workflows/tdd-run-checkpoint.ts",
+        "packages/core/src/workflows/application/persistence.ts",
+        "packages/core/src/workflows/application/persistence.checkpoint.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "the legality tests cite the published mapping"
+    },
+    {
+      "from": "TASK-002",
+      "to": "TASK-003",
+      "reason": "checkpoint proof completes the transition contract after legality"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003"]]
+}

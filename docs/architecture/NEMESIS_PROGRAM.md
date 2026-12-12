@@ -403,3 +403,35 @@ Assumptions (agent MUST resolve by inventory, not guess): current contents of `a
 Validation at authoring: dependency DAG acyclic; 31/31 SPEC tasks covered by 37 execution rows; cross-wave handshake ordering valid; RFE import count 0.
 
 Revision rule: append-only amendments; any new repo, authority transfer, or RFE change requires an explicit amendment PR to this file before implementation.
+
+---
+
+## 13. Amendment A-001 (2026-12-12) — RP-01 owner is the kit's existing contracts package
+
+Decision: `nemesis-contracts` (the new repo proposed in §1.1) is **dropped** from this program.
+RP-01 (schemas, enums, IDs, fingerprint algorithm) is owned by `agentic-sdlc-kit/packages/contracts`,
+published as `@agentic-sdlc-kit/contracts` — an existing zero-dependency leaf, already enforced
+by the kit's architecture invariant "contracts imports nothing from sibling packages".
+
+Rationale: one contracts authority already exists. Creating a second published leaf to re-home
+it duplicates publishing infrastructure, splits versioning, and forces a consumer migration,
+with no capability gain. Downstream repos consume the already-published
+`@agentic-sdlc-kit/contracts` npm package; the kit remains the single versioning point
+(kit releases version contracts).
+
+Mapped consequences (normative):
+
+- DEP-01 (kit imports only contracts + Node builtins) is unchanged in effect: kit packages
+  import `@agentic-sdlc-kit/contracts` within the same repo.
+- DEP-02 becomes: `agent-memory-kit`, `ollama-sdk` (core), `ci-agent`, `agentic-rails-pack`
+  import ONLY the published `@agentic-sdlc-kit/contracts`. Adapter subpaths (`/adapter`) may
+  additionally import their own core.
+- CT-01..06 exports land in `packages/contracts` (typed subpaths may be added there; no new repo).
+- HS-01 becomes "the contracts surface is published in `@agentic-sdlc-kit/contracts`" via the
+  existing release channel (npm-release-kit). No new package identity.
+- ENF-02 (single schema source), ENF-03 (single fingerprint impl), ENF-04 (single enums) now
+  target the kit's contracts package as the sole definition site.
+- XT-C1 (contracts task) executes inside `agentic-sdlc-kit` and becomes the W1 entry row;
+  `XT-W1` (nemesis-workspace scaffold) remains optional developer tooling, not a W0 prerequisite.
+- Every other wave/handshake reference to `nemesis-contracts` reads as
+  `@agentic-sdlc-kit/contracts` from the effective handshakes onward.

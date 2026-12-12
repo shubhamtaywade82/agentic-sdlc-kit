@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.30.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.29.0...v1.30.0) (2026-12-12)
+
+
+### Features
+
+* **core:** guarded self-tuning loop — journal-derived scorecards, human-only decisions (PORT-7, ADR-0039) ([e600894](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e600894a27fd85ceaa8a257fda3bbfb8cee64d71))
+* **core:** guarded self-tuning loop — journal-derived scorecards, human-only decisions (PORT-7, ADR-0039) ([e0d8ffb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e0d8ffb6515bcc1d75163de7fe9d9736c868d81e))
+
 ## [1.29.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.28.1...v1.29.0) (2026-12-12)
 
 

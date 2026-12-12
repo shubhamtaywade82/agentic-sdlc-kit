@@ -10,6 +10,12 @@ import type { Tab } from '../pane/state';
 
 export interface ElementFactory<E> {
   column(children: readonly E[]): E;
+  /**
+   * The one region of the pane that scrolls. A narrow terminal gives the pane
+   * fewer rows than the sections need, so the header and Refresh stay put and
+   * the sections scroll inside this region instead of being clipped at its edge.
+   */
+  scroll(children: readonly E[]): E;
   row(children: readonly E[]): E;
   text(text: string, tone: Tone, bold?: boolean): E;
   button(options: { label: string; hotkey?: string; dimmed: boolean; onPress: () => void }): E;
@@ -26,11 +32,11 @@ export function renderPane<E>(f: ElementFactory<E>, view: PaneView, actions: Pan
       f.button({ label: t.label, hotkey: t.hotkey, dimmed: !t.active, onPress: () => actions.selectTab(t.id) }),
     ),
   );
-  const parts: E[] = [f.text(view.subtitle, 'dim'), tabs];
-  if (view.banner !== null) parts.push(lineElement(f, view.banner));
-  for (const section of view.sections) parts.push(sectionElement(f, section));
-  parts.push(f.button({ label: 'Refresh', hotkey: 'r', dimmed: false, onPress: actions.refresh }));
-  return f.column(parts);
+  const header: E[] = [f.text(view.subtitle, 'dim'), lineElement(f, view.live), tabs];
+  if (view.banner !== null) header.push(lineElement(f, view.banner));
+  const body = f.scroll(view.sections.map((section) => sectionElement(f, section)));
+  const refresh = f.button({ label: 'Refresh', hotkey: 'r', dimmed: false, onPress: actions.refresh });
+  return f.column([...header, body, refresh]);
 }
 
 function sectionElement<E>(f: ElementFactory<E>, section: Section): E {
@@ -38,5 +44,6 @@ function sectionElement<E>(f: ElementFactory<E>, section: Section): E {
 }
 
 function lineElement<E>(f: ElementFactory<E>, l: Line): E {
+  if (l.tone === 'active') return f.text(l.text, 'plain', true);
   return f.text(l.text, l.tone);
 }

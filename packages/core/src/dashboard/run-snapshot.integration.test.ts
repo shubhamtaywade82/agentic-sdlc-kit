@@ -12,9 +12,11 @@ import { scaffoldSpecification } from '../specification/scaffolder.js';
 import { serializeProfileYaml } from '../project-profile/serializer.js';
 import { runTddPhase, startFeatureRun } from '../workflows/feature-workflow.js';
 import { readJournal } from '../workflows/journal.js';
+import { featureRunPath } from '../workflows/tdd-run-store.js';
 import { collectRunSnapshots } from './run-snapshot.js';
+import { GOVERNANCE_KINDS } from './journal-snapshot.js';
 
-async function setupFeature(): Promise<{ root: string; marker: string }> {
+async function setupFeature(): Promise<{ root: string; marker: string; script: string }> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'run-snapshot-int-'));
   const marker = path.join(root, '.done');
   await fs.mkdir(path.join(root, '.git'), { recursive: true });
@@ -64,7 +66,7 @@ async function setupFeature(): Promise<{ root: string; marker: string }> {
     path.join(planDir, 'plan.json'),
     JSON.stringify({ featureId: 'FEATURE-001', tasks: [task('TASK-001')], edges: [], verticalSlices: [['TASK-001']] }, null, 2),
   );
-  return { root, marker };
+  return { root, marker, script };
 }
 
 describe('collectRunSnapshots over real kit records', () => {
@@ -103,5 +105,110 @@ describe('collectRunSnapshots over real kit records', () => {
     expect(run?.requiredAction).toBe('feature.verify');
     expect(run?.tasks.counts).toEqual({ total: 1, completed: 1, running: 0, pending: 0 });
     expect(run?.journal.anchor).toBe('match');
+  });
+});
+
+describe('run sections over real kit records (D2)', () => {
+  const opts = { featureId: 'FEATURE-001', taskId: 'TASK-001' } as const;
+
+  it('after red: the task is running, its red check is fresh and carries the verification record', async () => {
+    const { root, script } = await setupFeature();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await runTddPhase({ ...opts, projectRoot: root, phase: 'red' });
+    const task = (await collectRunSnapshots(root)).items[0]?.tasks.items[0];
+    expect(task).toMatchObject({
+      id: 'TASK-001',
+      description: 'Implement TASK-001',
+      dependencies: [],
+      blockedBy: [],
+      state: 'running',
+      // The state advances past a passed red gate, so the task now sits at green.
+      phase: 'green',
+      reason: null,
+      active: true,
+    });
+    const check = task?.checks[0];
+    expect(check).toMatchObject({ phase: 'red', freshness: 'fresh', command: ['node', script] });
+    expect(check?.exit).toEqual({ kind: 'nonzero', classification: expect.any(String) });
+    expect(check?.evidenceRef).toMatch(/FEATURE-001\.json#record=0$/);
+    expect(check?.diffFingerprint).toMatch(/^sha256:/);
+  });
+
+  it('after the full cycle: verified, with the completion-gating refactor check fresh', async () => {
+    const { root, marker } = await setupFeature();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await runTddPhase({ ...opts, projectRoot: root, phase: 'red' });
+    await fs.writeFile(marker, 'implemented\n', 'utf8');
+    await runTddPhase({ ...opts, projectRoot: root, phase: 'green' });
+    await runTddPhase({ ...opts, projectRoot: root, phase: 'refactor' });
+    const task = (await collectRunSnapshots(root)).items[0]?.tasks.items[0];
+    expect(task?.state).toBe('verified');
+    expect(task?.phase).toBe('completed');
+    expect(task?.checks.map((c) => c.phase)).toEqual(['red', 'green', 'refactor']);
+    expect(task?.checks.at(-1)?.freshness).toBe('fresh');
+  });
+
+  it('a planned file that changes after completion: the task is blocked as stale and every check against it reads stale', async () => {
+    const { root, marker } = await setupFeature();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await runTddPhase({ ...opts, projectRoot: root, phase: 'red' });
+    await fs.writeFile(marker, 'implemented\n', 'utf8');
+    await runTddPhase({ ...opts, projectRoot: root, phase: 'green' });
+    await runTddPhase({ ...opts, projectRoot: root, phase: 'refactor' });
+    await fs.mkdir(path.join(root, 'src'), { recursive: true });
+    await fs.writeFile(path.join(root, 'src', 'TASK-001.ts'), 'export {};\n', 'utf8');
+    const task = (await collectRunSnapshots(root)).items[0]?.tasks.items[0];
+    expect(task?.state).toBe('blocked');
+    expect(task?.reason).toContain('evidence stale');
+    expect(task?.checks.map((c) => c.freshness)).toEqual(['stale', 'stale', 'stale']);
+  });
+
+  it('checkpoint verifies and is in sync after a save; a state file edited outside the kit is partial, not in sync', async () => {
+    const { root } = await setupFeature();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    const saved = (await collectRunSnapshots(root)).items[0]?.checkpoint;
+    expect(saved).toMatchObject({ status: 'ok', inSync: true });
+    expect(typeof saved?.savedAt).toBe('string');
+
+    const statePath = featureRunPath(root, 'FEATURE-001');
+    const raw = JSON.parse(await fs.readFile(statePath, 'utf8')) as Record<string, unknown>;
+    raw.updatedAt = '2000-01-01T00:00:00.000Z';
+    await fs.writeFile(statePath, JSON.stringify(raw, null, 2), 'utf8');
+    const edited = (await collectRunSnapshots(root)).items[0]?.checkpoint;
+    expect(edited).toMatchObject({ status: 'partial', inSync: false });
+    expect(edited?.reason).toContain('changed outside the kit');
+  });
+
+  it('events: ordered by seq, ending at the journal tail, with identity fields only and no payload', async () => {
+    const { root, marker } = await setupFeature();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await runTddPhase({ ...opts, projectRoot: root, phase: 'red' });
+    await fs.writeFile(marker, 'implemented\n', 'utf8');
+    await runTddPhase({ ...opts, projectRoot: root, phase: 'green' });
+    const run = (await collectRunSnapshots(root)).items[0];
+    const journal = await readJournal(root, 'FEATURE-001');
+    if (!journal.ok) throw new Error(journal.error.message);
+    const seqs = run?.events.items.map((i) => i.seq) ?? [];
+    expect(seqs).toEqual([...seqs].sort((a, b) => a - b));
+    expect(run?.events.items.length).toBe(Math.min(20, journal.value.length));
+    expect(run?.events.items.at(-1)).toEqual({
+      seq: journal.value.at(-1)?.seq,
+      ts: journal.value.at(-1)?.ts,
+      kind: journal.value.at(-1)?.kind,
+      actorKind: journal.value.at(-1)?.actor.kind,
+      taskId: journal.value.at(-1)?.taskId ?? null,
+      hash: journal.value.at(-1)?.hash,
+    });
+    for (const item of run?.events.items ?? []) expect(Object.keys(item).sort()).toEqual(['actorKind', 'hash', 'kind', 'seq', 'taskId', 'ts']);
+  });
+
+  it('governance: only governance kinds, and partial because policy decisions are not persisted', async () => {
+    const { root } = await setupFeature();
+    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    const governance = (await collectRunSnapshots(root)).items[0]?.governance;
+    expect(governance?.status).toBe('partial');
+    expect(governance?.reason).toContain('not persisted');
+    expect(governance?.items.map((i) => i.kind)).toContain('criteria.locked');
+    expect(governance?.items.every((i) => GOVERNANCE_KINDS.has(i.kind))).toBe(true);
   });
 });

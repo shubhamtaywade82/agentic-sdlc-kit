@@ -1,27 +1,30 @@
 // packages/core/src/dashboard/run-snapshot.ts
 //
-// Read-only collection of feature-run snapshots for the dashboard. Every
-// value is derived from the same records the kit's own gates read:
-//   - the next action  -> computeNextAction (the protocol `kit next` uses)
-//   - task counts      -> the validated plan (total) and the run state (progress)
-//   - journal          -> verifyJournal (chain + tail anchor) and the last event
+// Read-only collection of feature-run snapshots for the dashboard. Every value
+// is derived from the records the kit's own gates read:
+//   - next action   -> computeNextAction (the protocol `kit next` uses)
+//   - tasks         -> the validated plan + the run state (checks, freshness)
+//   - checkpoint    -> readFeatureRunCheckpoint (digest-verified)
+//   - journal       -> verifyJournal (chain + tail anchor), bounded events, governance
 //
-// Nothing here writes. A run that cannot be read is reported as `partial`
-// with its reason; it is never silently dropped and never filled in.
+// Nothing here writes. A run that cannot be read is reported as `partial` with
+// its reason; it is never silently dropped and never filled in.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
   type RunSnapshot,
+  type RunTasksSnapshot,
   type SectionStatus,
   type TaskCounts,
-  type RunJournalSnapshot,
-  type RunTasksSnapshot,
+  type TaskSnapshot,
 } from '@agentic-sdlc-kit/contracts';
 import { loadPlan } from '../planning/parser.js';
 import { computeNextAction } from '../workflows/next-action.js';
 import { featureRunPath, loadFeatureRunState, type FeatureRunState } from '../workflows/tdd-run-store.js';
-import { readJournal, verifyJournal } from '../workflows/journal.js';
+import { buildCheckpointSnapshot } from './checkpoint-snapshot.js';
+import { buildJournalSections } from './journal-snapshot.js';
+import { buildTaskItems, type PlannedTask } from './task-snapshot.js';
 
 export interface RunSnapshotCollection {
   readonly status: SectionStatus;
@@ -76,8 +79,15 @@ async function buildRunSnapshot(projectRoot: string, featureId: string): Promise
 
   const stateRes = await loadFeatureRunState(projectRoot, featureId);
   const state = stateRes.ok ? stateRes.value : null;
-  const tasks = await buildTasks(projectRoot, featureId, state, stateRes.ok ? null : stateRes.error.message);
-  const journal = await buildJournal(projectRoot, featureId);
+  const tasks = await buildTasksSection(
+    projectRoot,
+    featureId,
+    state,
+    stateRes.ok ? null : stateRes.error.message,
+    action.taskId,
+  );
+  const checkpoint = await buildCheckpointSnapshot(projectRoot, featureId, state);
+  const sections = await buildJournalSections(projectRoot, featureId);
 
   return {
     ok: true,
@@ -90,38 +100,47 @@ async function buildRunSnapshot(projectRoot: string, featureId: string): Promise
       nextInvocation: action.nextInvocation,
       blockingQuestions: [...action.blockingQuestions],
       tasks,
-      journal,
+      checkpoint,
+      journal: sections.journal,
+      events: sections.events,
+      governance: sections.governance,
     },
   };
 }
 
-async function buildTasks(
+async function buildTasksSection(
   projectRoot: string,
   featureId: string,
   state: FeatureRunState | null,
   stateError: string | null,
+  activeTaskId: string | undefined,
 ): Promise<RunTasksSnapshot> {
   if (state === null) {
-    return { status: 'unavailable', reason: stateError ?? 'no run state', counts: null };
+    return { status: 'unavailable', reason: stateError ?? 'no run state', counts: null, items: [] };
   }
   const planRes = await loadPlan(path.join(projectRoot, 'docs', 'plans', featureId));
   if (!planRes.ok) {
-    // Progress from state is still real; only the plan-derived total is unknown.
+    // Progress from state is still real; only the plan-derived facts are unknown.
+    const items = await buildTaskItems(projectRoot, null, state, activeTaskId);
     return {
       status: 'partial',
       reason: `plan not loadable: ${planRes.error.message}`,
       counts: countFromState(Object.keys(state.tasks), state, null),
+      items,
     };
   }
-  const planIds = planRes.value.plan.tasks.map((t) => t.id);
-  return { status: 'ok', counts: countFromState(planIds, state, planIds.length) };
+  const planned: PlannedTask[] = planRes.value.plan.tasks.map((t) => ({
+    id: t.id,
+    description: t.description,
+    dependencies: t.dependencies,
+    likelyFiles: t.likelyFiles,
+  }));
+  const items: TaskSnapshot[] = await buildTaskItems(projectRoot, planned, state, activeTaskId);
+  const planIds = planned.map((t) => t.id);
+  return { status: 'ok', counts: countFromState(planIds, state, planIds.length), items };
 }
 
-function countFromState(
-  taskIds: readonly string[],
-  state: FeatureRunState,
-  total: number | null,
-): TaskCounts {
+function countFromState(taskIds: readonly string[], state: FeatureRunState, total: number | null): TaskCounts {
   let completed = 0;
   let running = 0;
   let pending = 0;
@@ -133,31 +152,6 @@ function countFromState(
     else pending += 1;
   }
   return { total, completed, running, pending: total === null ? null : pending };
-}
-
-async function buildJournal(projectRoot: string, featureId: string): Promise<RunJournalSnapshot> {
-  const verified = await verifyJournal(projectRoot, featureId);
-  if (!verified.ok) {
-    return {
-      status: 'unavailable',
-      reason: verified.error.message,
-      eventCount: null,
-      anchor: null,
-      lastEventKind: null,
-      lastEventAt: null,
-    };
-  }
-  const events = await readJournal(projectRoot, featureId);
-  const last = events.ok ? events.value[events.value.length - 1] : undefined;
-  const truncated = verified.value.anchor === 'truncated';
-  return {
-    status: truncated ? 'partial' : 'ok',
-    ...(truncated ? { reason: 'journal tail does not match the persisted anchor (possible truncation)' } : {}),
-    eventCount: verified.value.eventCount,
-    anchor: verified.value.anchor,
-    lastEventKind: last?.kind ?? null,
-    lastEventAt: last?.ts ?? null,
-  };
 }
 
 function isNotFound(err: unknown): boolean {

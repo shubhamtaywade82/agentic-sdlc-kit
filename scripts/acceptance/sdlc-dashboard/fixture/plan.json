@@ -1,0 +1,17 @@
+{
+  "featureId": "FEATURE-001",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Implement the acceptance target",
+      "acceptanceCriteria": ["TASK-001 works"],
+      "verification": { "command": ["node", "check.js"], "expectedStatus": "passed" },
+      "dependencies": [],
+      "likelyFiles": ["src/TASK-001.ts"],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

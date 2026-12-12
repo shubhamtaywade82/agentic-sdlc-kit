@@ -7,7 +7,8 @@
 
 import type { SectionStatus } from '../snapshot/types';
 
-export type Tone = 'pass' | 'fail' | 'warn' | 'dim' | 'plain';
+/** `active` marks the line the run is waiting on: drawn bold, so it stands out without a colour. */
+export type Tone = 'pass' | 'fail' | 'warn' | 'dim' | 'plain' | 'active';
 
 export interface Line {
   readonly text: string;

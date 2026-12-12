@@ -1,5 +1,5 @@
 {
-  "description": "sdlc-dashboard hooks: register /sdlc-dashboard, draw the Pane from the kit snapshot, refresh after each turn once the pane has been opened.",
+  "description": "sdlc-dashboard hooks: register /sdlc-dashboard, draw the pane from the kit snapshot, refresh it while open after kit runs, turns and subagent calls, and poll only while a feature run is in progress.",
   "modules": [
     "./register.ts"
   ]

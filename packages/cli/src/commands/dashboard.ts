@@ -1,13 +1,13 @@
 // packages/cli/src/commands/dashboard.ts
 //
 // `kit dashboard snapshot [--json]` — the read-only document the
-// sdlc-dashboard plugin renders. This command only assembles: workflow
-// facts come from core (collectRunSnapshots), git facts come from the
-// repository. It never writes state and never guesses a value.
+// sdlc-dashboard plugin renders. This command only assembles: workflow facts
+// come from core (collectRunSnapshots, collectReviewSnapshots), git facts come
+// from the repository. It never writes state and never guesses a value.
 
 import { execFileSync } from 'node:child_process';
 import { DASHBOARD_SNAPSHOT_SCHEMA_VERSION, type DashboardSnapshot, type RepositorySnapshot } from '@agentic-sdlc-kit/contracts';
-import { collectRunSnapshots } from '@agentic-sdlc-kit/core';
+import { collectReviewSnapshots, collectRunSnapshots } from '@agentic-sdlc-kit/core';
 import { resolveRepo } from './attach-git.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -51,6 +51,7 @@ export function readRepository(cwd: string): RepositorySnapshot {
 
 export async function buildDashboardSnapshot(cwd: string, now: Date): Promise<DashboardSnapshot> {
   const runs = await collectRunSnapshots(cwd);
+  const reviews = await collectReviewSnapshots(cwd);
   return {
     schemaVersion: DASHBOARD_SNAPSHOT_SCHEMA_VERSION,
     generatedAt: now.toISOString(),
@@ -60,6 +61,7 @@ export async function buildDashboardSnapshot(cwd: string, now: Date): Promise<Da
       ...(runs.reason !== undefined ? { reason: runs.reason } : {}),
       items: [...runs.items],
     },
+    reviews,
   };
 }
 
@@ -76,13 +78,23 @@ function formatHuman(snapshot: DashboardSnapshot): string {
     lines.push(`${run.featureId} (${run.status}): ${run.requiredAction} — ${progress}`);
     lines.push(`  next: ${run.nextInvocation}`);
   }
+  lines.push(...formatReviews(snapshot));
   return lines.join('\n') + '\n';
+}
+
+function formatReviews(snapshot: DashboardSnapshot): string[] {
+  const reviews = snapshot.reviews;
+  if (reviews.status !== 'ok') return [`reviews: ${reviews.status} — ${reviews.reason ?? ''}`];
+  if (reviews.items.length === 0) return ['reviews: none'];
+  return reviews.items.map(
+    (r) => `review ${r.runId} (${r.stage}): ${r.counts.confirmedOpen} confirmed open, ${r.counts.hypotheses} hypotheses`,
+  );
 }
 
 function formatHelp(): string {
   return [
     'kit dashboard snapshot [--json]',
-    '  Read-only snapshot of repository and feature-run state for the sdlc-dashboard plugin.',
+    '  Read-only snapshot of repository, feature-run and review state for the sdlc-dashboard plugin.',
     '  --json  print the versioned DashboardSnapshot document',
     '',
   ].join('\n');
@@ -90,7 +102,7 @@ function formatHelp(): string {
 
 export const dashboardCommand: Command = {
   name: 'dashboard',
-  summary: 'Read-only dashboard snapshot of repository and feature-run state.',
+  summary: 'Read-only dashboard snapshot of repository, feature-run and review state.',
   async run(ctx: CommandContext): Promise<CommandResult> {
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h') || ctx.argv.length === 0) {
       ctx.stdout(formatHelp());

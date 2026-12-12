@@ -1,7 +1,7 @@
 {
   "name": "sdlc-dashboard",
   "version": "0.1.0",
-  "types": "./contract.d.ts",
+  "types": "./types/index.d.ts",
   "description": "SDLC dashboard Mod: a native pane (/sdlc-dashboard) over the read-only kit dashboard snapshot. Renders real kit state only; unavailable values are shown as UNAVAILABLE, never filled in.",
   "author": {
     "name": "Agentic SDLC Kit"

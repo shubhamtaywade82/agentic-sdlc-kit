@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { choosePane, chooseRun, refreshPane, type PaneContext } from '../src/pane/controller';
 import { INITIAL_PANE, type PaneState } from '../src/pane/state';
 import type { ProcessOutput } from '../src/services/kit-client';
+import type { AgentInfoLike } from '../src/services/agents';
 import { RUN, snapshotFixture } from './fixtures';
 
-function harness(reply: () => Promise<ProcessOutput>) {
+function harness(reply: () => Promise<ProcessOutput>, agents: () => Promise<readonly AgentInfoLike[]> = async () => []) {
   let state: PaneState = INITIAL_PANE;
   let redraws = 0;
   const ctx: PaneContext = {
@@ -12,9 +13,11 @@ function harness(reply: () => Promise<ProcessOutput>) {
       read: async () => state,
       write: async (change) => {
         state = change(state);
+        return state;
       },
     },
     run: async () => reply(),
+    agents,
     now: async () => 1_000,
     redraw: () => {
       redraws += 1;
@@ -56,6 +59,15 @@ describe('pane controller', () => {
     release();
     await first;
     expect(h.state.load.kind).toBe('ready');
+  });
+
+  it('an agent listing that throws is an error beside a good kit snapshot, not an empty list', async () => {
+    const h = harness(good, async () => {
+      throw new Error('engine refused');
+    });
+    await refreshPane(h.ctx);
+    expect(h.state.load.kind).toBe('ready');
+    expect(h.state.agents).toEqual({ kind: 'error', message: 'agent list unavailable: engine refused', at: 1_000 });
   });
 
   it('tab and run selection change state and redraw', async () => {

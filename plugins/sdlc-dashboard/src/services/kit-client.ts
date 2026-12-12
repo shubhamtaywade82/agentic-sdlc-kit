@@ -39,10 +39,18 @@ export async function readDashboardSnapshot(run: ProcessRunner): Promise<KitRead
   } catch {
     return fail('kit dashboard snapshot printed output that is not JSON');
   }
+  // A v1 document lacks the run and review sections this pane draws; refuse it by name.
+  if (isObj(parsed) && parsed.schemaVersion === 1) {
+    return fail('snapshot is schema v1; this pane reads v2: update the kit');
+  }
   const violation = firstSnapshotViolation(parsed);
-  if (violation !== null) return fail(`snapshot does not match schema v1 at ${violation}`);
+  if (violation !== null) return fail(`snapshot does not match schema v2 at ${violation}`);
   // The guard above is the proof: every field it checks is the field the type names.
   return { ok: true, snapshot: parsed as DashboardSnapshot };
+}
+
+function isObj(value: unknown): value is { schemaVersion?: unknown } {
+  return typeof value === 'object' && value !== null;
 }
 
 function fail(message: string): KitReadResult {

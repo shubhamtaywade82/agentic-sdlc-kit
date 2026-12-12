@@ -77,6 +77,25 @@ export const SessionBriefSchema = z.object({
    * Proposed lessons never appear here.
    */
   lessons: z.array(BriefLessonSchema),
+  /**
+   * The tuning nudge (PORT-7, ADR-0039): proposals waiting on a human
+   * decision, and the applied change awaiting evaluation (the cursor
+   * kit's tuning-due nudge, from the kit's own proposal store). Empty
+   * when the loop is idle — nothing is fabricated.
+   */
+  tuning: z.object({
+    /** Proposed, awaiting a human apply/reject. */
+    pending: z.array(z.object({ id: z.string().min(1), title: z.string().min(1) })),
+    /** The applied change awaiting evaluation (at most one, by design). */
+    applied: z
+      .object({
+        id: z.string().min(1),
+        title: z.string().min(1),
+        metric: z.string().min(1),
+        appliedAt: z.string().min(1),
+      })
+      .nullable(),
+  }),
   /** Non-fatal composition notes (e.g. a corrupted run skipped). */
   notes: z.array(z.string()),
 });

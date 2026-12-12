@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 43 commands covering the complete SDLC:
+The kit provides 44 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -319,6 +319,23 @@ first; the file and the human-decision trail must agree, or the lesson
 is treated as forged and ignored. Encoding a lesson into a real rule,
 skill, or config (`kit lesson encode --ref <artifact>`) stops the
 injection — the artifact carries it now.
+
+Guarded self-tuning (ADR-0039): the kit scores its own TDD loops from
+its journals and proposes changes — a human decides every one:
+
+```bash
+kit tune analyze                    # the scorecard: journal-derived metrics + findings
+kit tune propose                    # findings -> proposals, capped (never auto-applied)
+kit tune apply T-20261212-001 --by Priya --ref PR #101   # human-only (agents exit 3)
+kit tune evaluate T-20261212-001    # baseline vs. after, with quality guardrails
+kit tune keep T-20261212-001 --by Priya   # or revert — both journaled
+```
+
+Findings are deterministic rules over journal events (attempts per
+task, first-pass rate, red rejections, review loops, blocked rate);
+a proposal never changes behavior until a human applies it, and the
+quality guardrails can veto an "improvement" that costs first-pass
+success or review cycles.
 
 ---
 
@@ -531,7 +548,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (43 commands)
+│   ├── cli/                  # `kit` command-line interface (44 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

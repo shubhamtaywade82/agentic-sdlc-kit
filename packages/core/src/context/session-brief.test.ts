@@ -90,6 +90,8 @@ describe('composeSessionBrief (PORT-12)', () => {
       expect(brief.verification).toBeNull();
       expect(brief.stopGate).toBeNull();
       expect(brief.lessons).toEqual([]);
+      expect(brief.tuning.pending).toEqual([]);
+      expect(brief.tuning.applied).toBeNull();
       const text = renderSessionBrief(brief);
       expect(text).toContain('kit session brief — brief-test');
       expect(text).toContain('No active feature runs');
@@ -351,6 +353,83 @@ describe('protected lessons in the brief (PORT-6)', () => {
       const brief = res.value!;
       expect(brief.lessons).toEqual([]);
       expect(brief.notes.some((n) => n.includes('active lessons unreadable'))).toBe(true);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('the tuning nudge in the brief (PORT-7)', () => {
+  async function writeProposal(root: string, proposal: Record<string, unknown>): Promise<void> {
+    const dir = path.join(root, '.ai-kit', 'state', 'tuning');
+    await fs.mkdir(dir, { recursive: true });
+    const existing = path.join(dir, 'proposals.json');
+    let list: unknown[] = [];
+    try {
+      list = JSON.parse(await fs.readFile(existing, 'utf8'));
+    } catch {
+      // absent -> empty
+    }
+    list.push(proposal);
+    await fs.writeFile(existing, JSON.stringify(list, null, 2) + '\n', 'utf8');
+  }
+
+  it('surfaces proposed proposals awaiting a human decision', async () => {
+    const root = await setupProject();
+    try {
+      await writeProposal(root, {
+        schemaVersion: 1, id: 'T-20261212-001', rule: 'R-ATTEMPTS', title: 'Phase attempts per task are high',
+        metric: 'attempts_per_task', severity: 'medium', target: 'task slicing', action: 'slice smaller',
+        evidence: ['3 completed runs'], status: 'proposed', createdAt: '2026-12-12T01:00:00Z',
+      });
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      const brief = res.value!;
+      expect(brief.tuning.pending).toHaveLength(1);
+      expect(brief.tuning.pending[0]!.id).toBe('T-20261212-001');
+      expect(brief.tuning.applied).toBeNull();
+      const text = renderSessionBrief(brief);
+      expect(text).toContain('Kit tuning (ADR-0039)');
+      expect(text).toContain('T-20261212-001 awaits a human decision');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('surfaces the one applied change awaiting evaluation', async () => {
+    const root = await setupProject();
+    try {
+      await writeProposal(root, {
+        schemaVersion: 1, id: 'T-20261212-002', rule: 'R-REVIEW', title: 'Review loops per run are high',
+        metric: 'review_loops_per_run', severity: 'medium', target: 'review feedback', action: 'feed findings into design',
+        evidence: ['3 completed runs'], status: 'applied', createdAt: '2026-12-12T01:00:00Z',
+        appliedAt: '2026-12-12T02:00:00Z', appliedBy: 'Priya', appliedRef: 'PR #101',
+        baseline: { attempts_per_task: 2.5 },
+      });
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      const brief = res.value!;
+      expect(brief.tuning.pending).toEqual([]);
+      expect(brief.tuning.applied?.id).toBe('T-20261212-002');
+      const text = renderSessionBrief(brief);
+      expect(text).toContain('applied 2026-12-12T02:00:00Z');
+      expect(text).toContain('evaluate on review_loops_per_run');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('degrades an unreadable tuning store to a note, never an error', async () => {
+    const root = await setupProject();
+    try {
+      const dir = path.join(root, '.ai-kit', 'state', 'tuning');
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(path.join(dir, 'proposals.json'), 'not json', 'utf8');
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      const brief = res.value!;
+      expect(brief.tuning.pending).toEqual([]);
+      expect(brief.notes.some((n) => n.includes('tuning proposals unreadable'))).toBe(true);
     } finally {
       await fs.rm(root, { recursive: true, force: true });
     }

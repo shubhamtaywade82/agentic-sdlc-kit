@@ -30,6 +30,7 @@ export * from './elicit.js';
 export * from './next.js';
 export * from './journal.js';
 export * from './lesson.js';
+export * from './tune.js';
 export * from './skills.js';
 export * from './attach.js';
 export * from './host.js';

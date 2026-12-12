@@ -50,6 +50,7 @@ describe('agent tool MCP server', () => {
       'kit_code_search',
       'kit_code_source',
       'kit_code_symbol',
+      'kit_ecosystem_status',
       'kit_external_call',
       'kit_external_list',
       'kit_learning_record',

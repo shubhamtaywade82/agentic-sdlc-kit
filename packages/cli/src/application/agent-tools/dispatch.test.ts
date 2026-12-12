@@ -53,7 +53,17 @@ describe('agent tool surface', () => {
       'kit_review_collect',
       'kit_review_findings',
       'kit_review_resolve',
+      'kit_ecosystem_status',
     ]);
+  });
+
+  it('answers kit_ecosystem_status with the ecosystem-status/1 snapshot and refuses any argument', async () => {
+    const root = await emptyProject();
+    const res = await callAgentTool('kit_ecosystem_status', {}, { projectRoot: root });
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value).toMatchObject({ schemaVersion: 1 });
+    const withArg = await callAgentTool('kit_ecosystem_status', { root: '/' }, { projectRoot: root });
+    expect(withArg.ok).toBe(false);
   });
 
   it('supports kit_review_* workflow over agent tools', async () => {

@@ -40,6 +40,7 @@ import {
 import { constitutionAdapters } from '../rule-adapters/index.js';
 import { callCodeIntelligenceTool } from './code-intelligence.js';
 import { callReviewTool } from './review-tools.js';
+import { callEcosystemTool } from './ecosystem-tools.js';
 import type { RegistryLocation } from '../external-mcp/index.js';
 import { externalCall, externalList } from './external-gateway.js';
 
@@ -242,6 +243,8 @@ export async function callAgentTool(
       case 'kit_review_findings':
       case 'kit_review_resolve':
         return await callReviewTool(name, input, ctx.projectRoot);
+      case 'kit_ecosystem_status':
+        return await callEcosystemTool(name, input, ctx.projectRoot);
       default:
         return await callCodeIntelligenceTool(name, input, ctx);
     }

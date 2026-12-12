@@ -413,7 +413,8 @@ Workflow tools:
 - `kit_review_status`: inspect the persisted state, scanner runs, and findings of a review run.
 - `kit_review_collect`: run deterministic scanners, structural checks, and code-intelligence provenance collection for a review run.
 - `kit_review_findings`: record independent standards/specification assessments and adjudicated findings for a review run.
-- `kit_review_resolve`: mark an open review finding as fixed or waived with an explicit waiver reason.
+- `kit_review_resolve`: mark an open review finding as fixed. Waiving is human-only: an agent's `waived` disposition is refused (`waiver.requires-human`).
+- `kit_ecosystem_status`: read-only report of how the kit is linked to memory, the user MCP registry and the Claude mod (`ecosystem-status/1`). It takes no argument and starts no server.
 
 Read-only context tools (`kit_rules_resolve`, `kit_rules_evaluate`, `kit_project_context`, `kit_rules_explain`, `kit_adr_search`, `kit_patterns_search`, `kit_verification_status`):
 

@@ -88,6 +88,18 @@ export const JournalEventKindSchema = z.enum([
    * `payload.from`, `payload.to`, `payload.by`, `payload.reason`.
    */
   'lesson.rejected',
+  /**
+   * A human decided a tuning proposal (PORT-7, ADR-0039):
+   * `tuning.applied` (carries `payload.proposalId`, `payload.by`,
+   * `payload.ref`, `payload.baseline`), `tuning.rejected`
+   * (`payload.proposalId`, `payload.by`, `payload.reason`),
+   * `tuning.kept` and `tuning.reverted` (`payload.proposalId`,
+   * `payload.by`). The journal is the tamper-evident tuning history.
+   */
+  'tuning.applied',
+  'tuning.rejected',
+  'tuning.kept',
+  'tuning.reverted',
 ]);
 export type JournalEventKind = z.infer<typeof JournalEventKindSchema>;
 

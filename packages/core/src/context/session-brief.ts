@@ -38,6 +38,7 @@ import {
 import { err, ok } from '@agentic-sdlc-kit/contracts';
 import { readLastVerify } from '../constitution/last-verify.js';
 import { activeProtectedLessons } from '../learning/lesson-store.js';
+import { readTuningProposals } from '../learning/tuning-store.js';
 import { readStopGateRecord } from '../verification/stop-gate.js';
 import { computeNextAction, listFeatureRunStates } from '../workflows/next-action.js';
 
@@ -102,6 +103,18 @@ export function renderSessionBrief(brief: SessionBrief): string {
     lines.push('Active lessons (human-activated corrections):');
     for (const lesson of brief.lessons) {
       lines.push(`- [${lesson.severity}] ${lesson.id}: ${lesson.summary}`);
+    }
+  }
+
+  if (brief.tuning.pending.length > 0 || brief.tuning.applied !== null) {
+    lines.push('Kit tuning (ADR-0039):');
+    for (const p of brief.tuning.pending) {
+      lines.push(`- proposal ${p.id} awaits a human decision (kit tune apply|reject): ${p.title}`);
+    }
+    if (brief.tuning.applied !== null) {
+      lines.push(
+        `- change ${brief.tuning.applied.id} (${brief.tuning.applied.title}) applied ${brief.tuning.applied.appliedAt}; evaluate on ${brief.tuning.applied.metric} after more completed runs`,
+      );
     }
   }
 
@@ -218,6 +231,30 @@ export async function composeSessionBrief(projectRoot: string): Promise<Result<S
     notes.push(`active lessons unreadable (${lessonRes.error.message})`);
   }
 
+  let tuning: SessionBrief['tuning'] = { pending: [], applied: null };
+  const tuningRes = await readTuningProposals(projectRoot);
+  if (tuningRes.ok) {
+    const proposed = tuningRes.value
+      .filter((p) => p.status === 'proposed')
+      .slice(0, 5)
+      .map((p) => ({ id: p.id, title: p.title }));
+    const applied = tuningRes.value.find((p) => p.status === 'applied');
+    tuning = {
+      pending: proposed,
+      applied:
+        applied === undefined
+          ? null
+          : {
+              id: applied.id,
+              title: applied.title,
+              metric: applied.metric,
+              appliedAt: applied.appliedAt ?? applied.createdAt,
+            },
+    };
+  } else {
+    notes.push(`tuning proposals unreadable (${tuningRes.error.message})`);
+  }
+
   return ok({
     schemaVersion: SESSION_BRIEF_SCHEMA_VERSION,
     project: profileRes.value,
@@ -225,6 +262,7 @@ export async function composeSessionBrief(projectRoot: string): Promise<Result<S
     verification,
     stopGate,
     lessons,
+    tuning,
     notes,
   });
 }

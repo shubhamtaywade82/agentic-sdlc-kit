@@ -10,3 +10,4 @@ export * from './engineering-lesson.js';
 export * from './learning-event.js';
 export * from './lifecycle.js';
 export * from './protected-lesson.js';
+export * from './tuning.js';

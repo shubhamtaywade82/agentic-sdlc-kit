@@ -38,10 +38,24 @@ const READABLE_SCHEMA_VERSIONS: readonly number[] = [1, FEATURE_RUN_SCHEMA_VERSI
 /** TDD phase of a single planned task within a feature run. */
 export type TaskTddPhase = 'red' | 'green' | 'refactor' | 'completed';
 
+/** A human-approved exception to the Red requirement (SPEC §7.6). */
+export interface RedException {
+  readonly approvedBy: string;
+  readonly reason: string;
+  readonly recordedAt: string;
+}
+
 export interface TaskRunState {
   readonly taskId: string;
   phase: TaskTddPhase;
   records: TddStepRecord[];
+  /**
+   * SPEC §7.6: recorded, human-approved exceptions to the Red
+   * requirement. The chain audit accepts green+refactor only when the
+   * latest one exists; a qualifying red makes them inert. Appended, never
+   * rewritten — the history is the audit trail.
+   */
+  redExceptions?: RedException[];
 }
 
 export interface FeatureRunState {

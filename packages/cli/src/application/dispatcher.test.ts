@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createDispatcher } from './dispatcher.js';
 import { VERSION } from './version.js';
 import type { CommandContext } from '../commands/types.js';
@@ -158,5 +158,45 @@ describe('documented command count', () => {
     const match = re.exec(readFileSync(path.join(root, file), 'utf8'));
     expect(match, `${file} must state the command count`).not.toBeNull();
     expect(Number(match![1])).toBe(size);
+  });
+});
+
+describe('human-only registry (PORT-10, ADR-0040)', () => {
+  afterEach(() => { delete process.env['KIT_HOST']; });
+
+  it('refuses a declared agent host before dispatch, exit 3, touching nothing', async () => {
+    const d = createDispatcher();
+    process.env['KIT_HOST'] = 'claude-code';
+    const ctx = makeCtx(['tune', 'apply', 'T-1', '--by', 'me', '--ref', 'PR#1']);
+    const res = await d.dispatch(ctx);
+    expect(res.exitCode).toBe(3);
+    expect(ctx.err.join('')).toContain('HUMAN_ONLY');
+    expect(res.command).toBe('tune');
+  });
+
+  it('accepts the same invocation from an undeclared (human) terminal', async () => {
+    const d = createDispatcher();
+    delete process.env['KIT_HOST'];
+    // The command itself runs (and fails its own validation for the fake
+    // id — the point is the registry did not refuse it).
+    const ctx = makeCtx(['tune', 'apply', 'T-1', '--by', 'me', '--ref', 'PR#1']);
+    const res = await d.dispatch(ctx);
+    expect(res.exitCode).not.toBe(3);
+  });
+
+  it('leaves agent-callable subcommands alone', async () => {
+    const d = createDispatcher();
+    process.env['KIT_HOST'] = 'claude-code';
+    const ctx = makeCtx(['tune', 'analyze']);
+    const res = await d.dispatch(ctx);
+    expect(res.exitCode).not.toBe(3);
+    expect(ctx.err.join('')).not.toContain('HUMAN_ONLY');
+  });
+
+  it('the --host flag declares an agent too', async () => {
+    const d = createDispatcher();
+    const ctx = makeCtx(['lesson', 'activate', 'L-1', '--by', 'me', '--host', 'cursor']);
+    const res = await d.dispatch(ctx);
+    expect(res.exitCode).toBe(3);
   });
 });

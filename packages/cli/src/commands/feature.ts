@@ -35,6 +35,7 @@ import {
 } from '../application/agent/index.js';
 import { collectFeatureImpactForRun } from '../application/code-intelligence/index.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
+import { resolveDeclaredActor } from '../application/human-only.js';
 
 const PHASES = ['red', 'green', 'refactor'] as const;
 type Phase = (typeof PHASES)[number];
@@ -60,15 +61,6 @@ function blocked(ctx: CommandContext, message: string): CommandResult {
  * the declaration. Undeclared invocations are recorded honestly as
  * humans, not guessed to be agents.
  */
-function resolveActor(argv: ReadonlyArray<string>): JournalActor {
-  const fromFlag = parseFlagValue(argv, '--host');
-  const host =
-    fromFlag ??
-    (process.env['KIT_HOST'] && process.env['KIT_HOST'].length > 0
-      ? process.env['KIT_HOST']
-      : undefined);
-  return host !== undefined ? { kind: 'agent', host } : { kind: 'human' };
-}
 
 export interface FeatureCommandOptions {
   /**
@@ -99,7 +91,7 @@ export function createFeatureCommand(opts: FeatureCommandOptions = {}): Command 
       const isJson = ctx.argv.includes('--json');
       const action = positional[1] ?? 'auto';
       const root = path.resolve(ctx.cwd, '.');
-      const actor = resolveActor(ctx.argv);
+      const actor = resolveDeclaredActor(ctx.argv);
 
       if (isPhase(action)) {
         return runPhase(ctx, root, featureId, action, positional[2], isJson, actor);

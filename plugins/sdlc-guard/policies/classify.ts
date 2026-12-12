@@ -91,6 +91,19 @@ function shortFlagLetters(args: string[]): Set<string> {
   return letters;
 }
 
+// Mirrors HUMAN_ONLY_REGISTRY in packages/cli/src/application/human-only.ts.
+// The sync test (plugins/sdlc-guard/tests) fails when they drift.
+const KIT_HUMAN_ONLY_COMMANDS = new Set(['accept-changes']);
+const KIT_HUMAN_ONLY: ReadonlyArray<readonly [string, string | null]> = [
+  ['feature', 'accept'],
+  ['lesson', 'activate'],
+  ['lesson', 'deactivate'],
+  ['tune', 'apply'],
+  ['tune', 'reject'],
+  ['tune', 'keep'],
+  ['tune', 'revert'],
+];
+
 function classifyProgram(name: string, args: string[], production: boolean): ClassifiedAction[] {
   switch (name) {
     case 'rm':
@@ -121,6 +134,27 @@ function classifyProgram(name: string, args: string[], production: boolean): Cla
       return ['install', 'upgrade', 'uninstall'].includes(args[0] ?? '') ? [action('release.deploy', 'production')] : [];
     case 'terraform':
       return ['apply', 'destroy'].includes(args[0] ?? '') ? [action('release.deploy', 'production')] : [];
+    case 'kit':
+    case 'agentic-sdlc-kit': {
+      // Human-only kit subcommands (PORT-10, ADR-0040): the CLI refuses a
+      // declared agent host (exit 3); this guard is the outer belt, so an
+      // agent running Bash cannot reach them without asking the human.
+      // args[0] is the command; args[1], when present and not a flag/value,
+      // narrows a command like tune/lesson to its human-only subcommand.
+      const [cmd, maybeSub] = args as [string | undefined, string | undefined];
+      if (cmd !== undefined && KIT_HUMAN_ONLY_COMMANDS.has(cmd)) {
+        return [action('kit.human-only', 'local')];
+      }
+      if (
+        cmd !== undefined &&
+        maybeSub !== undefined &&
+        !maybeSub.startsWith('-') &&
+        KIT_HUMAN_ONLY.some((pair) => pair[0] === cmd && pair[1] === maybeSub)
+      ) {
+        return [action('kit.human-only', 'local')];
+      }
+      return [];
+    }
     default:
       return [];
   }

@@ -31,8 +31,9 @@ import {
   recordRecurrence,
   transitionLesson,
 } from '@agentic-sdlc-kit/core';
-import type { JournalActor, LessonStatus, LessonTarget } from '@agentic-sdlc-kit/contracts';
+import type { LessonStatus, LessonTarget } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
+import { resolveDeclaredActor } from '../application/human-only.js';
 
 const HELP = `Usage: kit lesson <subcommand> [options]
 
@@ -58,17 +59,6 @@ const TARGETS: ReadonlyArray<string> = ['rule', 'skill', 'subagent', 'hook', 'mc
 const SEVERITIES: ReadonlyArray<string> = ['low', 'medium', 'high'];
 
 /** Mirrors accept-changes.ts: the host DECLARES itself; undeclared is human. */
-function resolveActor(argv: ReadonlyArray<string>): JournalActor {
-  const i = argv.indexOf('--host');
-  const fromFlag = i >= 0 ? argv[i + 1] : undefined;
-  const host =
-    fromFlag && !fromFlag.startsWith('-')
-      ? fromFlag
-      : process.env['KIT_HOST'] && process.env['KIT_HOST'].length > 0
-        ? process.env['KIT_HOST']
-        : undefined;
-  return host !== undefined ? { kind: 'agent', host } : { kind: 'human' };
-}
 
 function fail(ctx: CommandContext, message: string, exitCode = 1): CommandResult {
   ctx.stderr(`kit lesson: ${message}\n`);
@@ -245,7 +235,7 @@ async function subTransition(
 ): Promise<CommandResult> {
   const by = flag(ctx.argv, '--by');
   if (by === undefined) return fail(ctx, `${verb} needs --by <your name> (the human making the decision)`, 2);
-  const actor = resolveActor(ctx.argv);
+  const actor = resolveDeclaredActor(ctx.argv);
   if (actor.kind !== 'human') {
     return blocked(ctx, HUMAN_ONLY(verb, id));
   }

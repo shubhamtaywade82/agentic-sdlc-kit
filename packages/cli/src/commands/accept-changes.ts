@@ -14,21 +14,10 @@
 
 import path from 'node:path';
 import { acceptCriteriaChanges } from '@agentic-sdlc-kit/core';
-import type { JournalActor } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
+import { resolveDeclaredActor } from '../application/human-only.js';
 
 /** Mirrors feature.ts: the host DECLARES itself; undeclared is human. */
-function resolveActor(argv: ReadonlyArray<string>): JournalActor {
-  const i = argv.indexOf('--host');
-  const fromFlag = i >= 0 ? argv[i + 1] : undefined;
-  const host =
-    fromFlag && !fromFlag.startsWith('-')
-      ? fromFlag
-      : process.env['KIT_HOST'] && process.env['KIT_HOST'].length > 0
-        ? process.env['KIT_HOST']
-        : undefined;
-  return host !== undefined ? { kind: 'agent', host } : { kind: 'human' };
-}
 
 function fail(ctx: CommandContext, message: string): CommandResult {
   ctx.stderr(`kit accept-changes: ${message}\n`);
@@ -60,7 +49,7 @@ export const acceptChangesCommand: Command = {
       return fail(ctx, 'missing required feature identifier (e.g. FEATURE-001)');
     }
 
-    const actor = resolveActor(ctx.argv);
+    const actor = resolveDeclaredActor(ctx.argv);
     if (actor.kind !== 'human') {
       return blocked(
         ctx,

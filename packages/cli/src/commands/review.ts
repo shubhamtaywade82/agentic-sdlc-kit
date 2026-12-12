@@ -7,7 +7,6 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
   ReviewFindingSchema,
-  type JournalActor,
   type ReviewFinding,
 } from '@agentic-sdlc-kit/contracts';
 import { loadReviewRunState } from '@agentic-sdlc-kit/core';
@@ -22,17 +21,13 @@ import {
 
 const TARGET_KINDS = new Set<string>(['branch', 'uncommitted', 'staged', 'commit']);
 import type { Command, CommandContext, CommandResult } from './types.js';
+import { resolveDeclaredActor } from '../application/human-only.js';
 
 function optValue(argv: readonly string[], flag: string): string | undefined {
   const idx = argv.indexOf(flag);
   if (idx === -1) return undefined;
   const val = argv[idx + 1];
   return val && !val.startsWith('--') ? val : undefined;
-}
-
-function resolveActor(argv: readonly string[]): JournalActor {
-  const host = optValue(argv, '--host') ?? process.env['KIT_HOST']?.trim();
-  return host ? { kind: 'agent', host } : { kind: 'human' };
 }
 
 function fail(ctx: CommandContext, msg: string, code = 1): CommandResult {
@@ -86,7 +81,7 @@ async function handleStart(ctx: CommandContext, runId: string, isJson: boolean):
     ...(headRef ? { headRef } : {}),
     ...(files ? { files } : {}),
     ...(specPath ? { specPath } : {}),
-    actor: resolveActor(ctx.argv),
+    actor: resolveDeclaredActor(ctx.argv),
   });
   if (!res.ok) return fail(ctx, res.error.message);
   return emit(ctx, res.value, isJson, `Review ${runId} started (stage: ${res.value.stage}, files: ${res.value.files.length}).`);
@@ -103,7 +98,7 @@ async function handleCollect(ctx: CommandContext, runId: string, isJson: boolean
   const res = await collectReview({
     projectRoot: path.resolve(ctx.cwd),
     runId,
-    actor: resolveActor(ctx.argv),
+    actor: resolveDeclaredActor(ctx.argv),
     ...(scanners !== undefined ? { scanners } : {}),
   });
   if (!res.ok) return fail(ctx, res.error.message);
@@ -125,7 +120,7 @@ async function handleAnalyze(ctx: CommandContext, runId: string, isJson: boolean
     standardsAssessment: optValue(ctx.argv, '--standards') ?? 'Standards reviewed.',
     specificationAssessment: optValue(ctx.argv, '--spec-assessment') ?? 'No specification provided.',
     findings,
-    actor: resolveActor(ctx.argv),
+    actor: resolveDeclaredActor(ctx.argv),
   });
   if (!res.ok) return fail(ctx, res.error.message);
   return emit(ctx, res.value, isJson, `Analysis recorded for ${runId} (stage: ${res.value.stage}).`);
@@ -151,14 +146,14 @@ async function handleResolve(
     findingId,
     disposition: isWaive ? 'waived' : 'fixed',
     ...(reason ? { waiverReason: reason } : {}),
-    actor: resolveActor(ctx.argv),
+    actor: resolveDeclaredActor(ctx.argv),
   });
   if (!res.ok) return fail(ctx, res.error.message);
   return emit(ctx, res.value, isJson, `Finding ${findingId} marked ${isWaive ? 'waived' : 'fixed'}.`);
 }
 
 async function handleVerify(ctx: CommandContext, runId: string, isJson: boolean): Promise<CommandResult> {
-  const res = await verifyReview(path.resolve(ctx.cwd), runId, resolveActor(ctx.argv));
+  const res = await verifyReview(path.resolve(ctx.cwd), runId, resolveDeclaredActor(ctx.argv));
   if (!res.ok) return fail(ctx, res.error.message);
   return emit(ctx, res.value, isJson, `Review ${runId} PASSED (findings: ${res.value.findings.length}).`);
 }

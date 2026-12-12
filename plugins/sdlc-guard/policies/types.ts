@@ -22,7 +22,9 @@ export type ActionCategory =
   | 'shell.unparsed'
   // Release / deploy:
   | 'release.publish'
-  | 'release.deploy';
+  | 'release.deploy'
+  // Kit human-only commands (PORT-10, ADR-0040):
+  | 'kit.human-only';
 
 export type ActionImpact = 'local' | 'shared-branch' | 'production';
 
@@ -58,6 +60,7 @@ const DESTRUCTIVE_CATEGORIES: ReadonlyArray<ActionCategory> = [
   'shell.remote-exec',
   'shell.unparsed',
   'release.publish',
+  'kit.human-only',
   'release.deploy',
 ];
 

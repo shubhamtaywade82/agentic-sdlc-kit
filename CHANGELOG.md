@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.0.0...v2.1.0) (2026-12-12)
+
+
+### Features
+
+* **ecosystem:** linking slice — review integrity, clarification gate, cross-host commands, packs ([d8dee99](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d8dee99cc605e7dc5d0e06deb1ee84d43943061a))
+
 ## [2.0.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.32.1...v2.0.0) (2026-12-12)
 
 

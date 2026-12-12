@@ -358,6 +358,13 @@ index — reuse beats rewrite, but the same idea written differently is
 legitimate, so these are warnings for the planner to look first, and
 the gate skips honestly when no index answers.
 
+Context packs brief each delegate (ADR-0043): module cards record a
+module's purpose, its public API worth reusing and its gotchas, sealed
+with the hash of the files they describe; `kit context --pack` renders
+one task's criteria, likely files and cards, marking `[STALE]` the
+moment a described file drifts — the pack never hides a stale card,
+and never invents a missing one.
+
 ---
 
 ## AI Assistant Slash Commands & Host Workflows

@@ -7,6 +7,7 @@
 // dropped: a diagnostic means the pack directory is broken and the caller must say so.
 
 import path from 'node:path';
+import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   createRepoView,
@@ -41,7 +42,12 @@ export interface ShippedPackLoad {
 /** Loads the shipped packs and resolves them against the repository at `root`. */
 export async function loadShippedPacks(root: string): Promise<ShippedPackLoad> {
   const { packs, diagnostics } = await loadPackDirectory(SHIPPED_PACK_DIR, VERSION);
-  const resolved = await resolvePacks(packs, createRepoView(root));
+  // createRepoView requires a realpath: a symlinked root would match nothing, because resolved
+  // paths would not start with the unresolved root (macOS tempdirs are symlinked this way, and
+  // so are user checkouts under symlinked paths). A root that does not exist resolves to itself
+  // and matches nothing, which is the correct answer for it.
+  const realRoot = await fs.realpath(root).catch(() => root);
+  const resolved = await resolvePacks(packs, createRepoView(realRoot));
   return { packs, resolved, diagnostics };
 }
 

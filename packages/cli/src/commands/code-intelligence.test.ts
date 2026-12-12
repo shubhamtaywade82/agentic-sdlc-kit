@@ -53,6 +53,31 @@ describe('the shipped pack directory', () => {
       await fs.rm(project, { recursive: true, force: true });
     }
   });
+
+  it('detects through a symlinked root: realpath the repository before resolving evidence', async () => {
+    // macOS tempdirs (/var -> /private/var) and user checkouts under symlinked paths hand the
+    // loader an unresolved root; createRepoView would then match nothing. The loader must
+    // realpath the root first (CI caught this on macos; this test pins it on linux too).
+    const real = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-codeintel-real-'));
+    const linked = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-codeintel-link-'));
+    try {
+      await fs.rm(linked, { recursive: true });
+      await fs.symlink(real, linked);
+      await fs.mkdir(path.join(real, 'config'), { recursive: true });
+      await fs.writeFile(path.join(real, 'config', 'routes.rb'), '');
+      const load = await loadShippedPacks(linked);
+      const rails = contributingPacks(load).find(
+        (c) => c.contribution.provider === 'rails-flow-explorer',
+      );
+      expect(rails).toBeDefined();
+      expect(load.resolved.detected.some((d) => rails && d.packId === rails.pack.manifest.id)).toBe(
+        true,
+      );
+    } finally {
+      await fs.rm(real, { recursive: true, force: true });
+      await fs.rm(linked, { force: true });
+    }
+  });
 });
 
 describe('kit codeintel setup and doctor', () => {

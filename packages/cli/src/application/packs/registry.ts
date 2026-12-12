@@ -61,10 +61,14 @@ export async function removePack(root: string, id: string): Promise<Outcome<{ re
   if (!lock.ok) return refuse(`cannot remove ${id}: the lock is invalid: ${lock.message}`);
   if (!lock.lock.packs.some((p) => p.id === id)) return refuse(`${id} is not installed`);
   // Drop the pin first. If the directory removal then fails, the leftover directory is unlocked and loads nothing.
-  await writePackLock(root, {
-    schema: lock.lock.schema,
-    packs: lock.lock.packs.filter((p) => p.id !== id),
-  });
+  try {
+    await writePackLock(root, {
+      schema: lock.lock.schema,
+      packs: lock.lock.packs.filter((p) => p.id !== id),
+    });
+  } catch (error) {
+    return refuse(`cannot remove ${id}: the lock could not be written, so the pack is unchanged: ${errorText(error)}`);
+  }
   try {
     await fs.rm(path.join(root, INSTALLED_PACKS_RELATIVE, id), { recursive: true, force: true });
   } catch (error) {

@@ -3,7 +3,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   INSTALLED_PACKS_RELATIVE,
   PACK_LOCK_RELATIVE,
@@ -209,6 +209,22 @@ describe('writePackLock / readPackLock', () => {
     expect(back.lock.packs.map((p) => p.id)).toEqual(['alpha', 'zeta']);
     const entries = await fs.readdir(path.join(root, '.ai-kit'));
     expect(entries).toEqual(['packs.lock.json']);
+  });
+
+  it('gives each lock write its own temp file, so two writes in one process never share a temp name', async () => {
+    const root = await tempRoot();
+    const writes = vi.spyOn(fs, 'writeFile');
+    try {
+      await Promise.all([
+        writePackLock(root, { schema: 'packs-lock/1', packs: [] }),
+        writePackLock(root, { schema: 'packs-lock/1', packs: [] }),
+      ]);
+      const temps = writes.mock.calls.map((call) => String(call[0])).filter((p) => p.endsWith('.tmp'));
+      expect(temps).toHaveLength(2);
+      expect(new Set(temps).size).toBe(2);
+    } finally {
+      writes.mockRestore();
+    }
   });
 
   it('reads a missing lock as an empty lock, not as an error', async () => {

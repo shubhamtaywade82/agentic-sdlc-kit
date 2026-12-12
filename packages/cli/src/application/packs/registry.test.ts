@@ -165,6 +165,24 @@ describe('removePack', () => {
     }
   });
 
+  it('refuses a removal whose lock write fails, and leaves the pack installed and pinned', async () => {
+    await installPack(project, await candidate('stack-pack'));
+    const write = vi
+      .spyOn(fs, 'writeFile')
+      .mockRejectedValueOnce(Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }));
+    try {
+      const out = await removePack(project, 'stack-pack');
+      expect(out.ok).toBe(false);
+      if (out.ok) return;
+      expect(out.message).toMatch(/lock could not be written, so the pack is unchanged/);
+      expect(out.message).toMatch(/EACCES/);
+      expect(await exists(path.join(project, INSTALLED_PACKS_RELATIVE, 'stack-pack'))).toBe(true);
+      expect((await listPacks(project)).entries).toEqual([expect.objectContaining({ id: 'stack-pack' })]);
+    } finally {
+      write.mockRestore();
+    }
+  });
+
   it('deletes the copy and its lock entry', async () => {
     const src = await candidate('stack-pack');
     await installPack(project, src);

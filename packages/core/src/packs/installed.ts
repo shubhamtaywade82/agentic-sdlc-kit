@@ -6,6 +6,7 @@
 // refused as unlocked. This proves the installed bytes match the lock. It does not prove who wrote the lock: an
 // agent that can write `.ai-kit/` can rewrite both. That gap is control-plane isolation, recorded as deferred.
 
+import { randomUUID } from 'node:crypto';
 import { promises as fs, type Dirent } from 'node:fs';
 import path from 'node:path';
 import {
@@ -67,7 +68,8 @@ export async function writePackLock(root: string, lock: PackLock): Promise<void>
     packs: [...valid.packs].sort((a, b) => compareText(a.id, b.id)),
   };
   await fs.mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
+  // Per-write name: two writes in one process must not share a temp file, or the second rename finds nothing.
+  const temp = `${file}.${process.pid}.${randomUUID()}.tmp`;
   await fs.writeFile(temp, `${JSON.stringify(sorted, null, 2)}\n`);
   await fs.rename(temp, file);
 }

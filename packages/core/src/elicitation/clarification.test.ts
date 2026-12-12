@@ -9,7 +9,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clarificationStatus, elicitationRecordPath, exemptionPath } from './clarification.js';
+import { clarificationStatus, elicitationRecordPath, exemptionPath, readQuestionStacks } from './clarification.js';
 import { startFeatureRun } from '../workflows/feature-workflow.js';
 
 const FEATURE = 'FEATURE-001';
@@ -184,6 +184,19 @@ describe('clarification gate', () => {
     const res = await clarificationStatus(root, FEATURE);
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error.message).toMatch(/project\.yml/);
+  });
+
+  it('fails closed without throwing when the profile has no stack field, since the schema requires one', async () => {
+    const noStack = profileYaml('ruby-rails').replace(/stack:\n {2}- ruby-rails\n/, '');
+    expect(noStack).not.toMatch(/stack:/);
+    await fs.mkdir(path.join(root, '.ai-kit'), { recursive: true });
+    await fs.writeFile(path.join(root, '.ai-kit', 'project.yml'), noStack);
+    const status = await clarificationStatus(root, FEATURE);
+    expect(status.ok).toBe(false);
+    if (!status.ok) expect(status.error.code).toBe('PROFILE_INVALID');
+    const stacks = await readQuestionStacks(root);
+    expect(stacks.ok).toBe(false);
+    if (!stacks.ok) expect(stacks.error.code).toBe('PROFILE_INVALID');
   });
 
   it('refuses feature start while blocked, before it reads the plan', async () => {

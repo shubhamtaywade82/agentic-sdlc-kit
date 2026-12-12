@@ -65,7 +65,11 @@ export async function removePack(root: string, id: string): Promise<Outcome<{ re
     schema: lock.lock.schema,
     packs: lock.lock.packs.filter((p) => p.id !== id),
   });
-  await fs.rm(path.join(root, INSTALLED_PACKS_RELATIVE, id), { recursive: true, force: true });
+  try {
+    await fs.rm(path.join(root, INSTALLED_PACKS_RELATIVE, id), { recursive: true, force: true });
+  } catch (error) {
+    return refuse(`${id} is unpinned, but its directory could not be deleted: ${errorText(error)}`);
+  }
   return { ok: true, id };
 }
 

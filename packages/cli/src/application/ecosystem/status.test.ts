@@ -1,7 +1,10 @@
 // packages/cli/src/application/ecosystem/status.test.ts
 import { describe, expect, it } from 'vitest';
 import { ECOSYSTEM_STATUS_SCHEMA_VERSION, EcosystemStatusSchema } from '@agentic-sdlc-kit/contracts';
-import { buildEcosystemStatus, formatEcosystemStatus, type RegisteredServer } from './status.js';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { buildEcosystemStatus, formatEcosystemStatus, pathProbe, type RegisteredServer } from './status.js';
 
 type Registry = { ok: true; servers: readonly RegisteredServer[] } | { ok: false; error: string };
 
@@ -97,6 +100,22 @@ describe('buildEcosystemStatus under failing probes', () => {
       present: false,
       detail: expect.stringContaining('ENOENT while reading registry'),
     });
+  });
+});
+
+describe('pathProbe', () => {
+  it('finds an executable on PATH, and does not count a file without the execute bit', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-pathprobe-'));
+    try {
+      await fs.writeFile(path.join(dir, 'tool-exec'), '#!/bin/sh\n', { mode: 0o755 });
+      await fs.writeFile(path.join(dir, 'tool-plain'), 'data\n', { mode: 0o644 });
+      const probe = pathProbe({ PATH: dir });
+      expect(await probe('tool-exec')).toBe(true);
+      expect(await probe('tool-plain')).toBe(false);
+      expect(await probe('tool-absent')).toBe(false);
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

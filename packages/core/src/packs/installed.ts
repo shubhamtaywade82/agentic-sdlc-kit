@@ -6,7 +6,7 @@
 // refused as unlocked. This proves the installed bytes match the lock. It does not prove who wrote the lock: an
 // agent that can write `.ai-kit/` can rewrite both. That gap is control-plane isolation, recorded as deferred.
 
-import { promises as fs } from 'node:fs';
+import { promises as fs, type Dirent } from 'node:fs';
 import path from 'node:path';
 import {
   PACK_LOCK_SCHEMA,
@@ -190,25 +190,31 @@ async function unlockedDirectories(
   pins: readonly PackLockEntry[],
 ): Promise<PackDiagnostic[]> {
   const base = path.join(root, INSTALLED_PACKS_RELATIVE);
-  let names: string[];
+  let entries: Dirent[];
   try {
-    // A plain file cannot be a pack. Directories and symlinks can, so an unpinned one is reported.
-    names = (await fs.readdir(base, { withFileTypes: true }))
-      .filter((e) => e.isDirectory() || e.isSymbolicLink())
-      .map((e) => e.name);
+    entries = await fs.readdir(base, { withFileTypes: true });
   } catch (error) {
     if (isNotFound(error)) return [];
     return [{ source: base, refusal: 'unreadable', message: errorText(error) }];
   }
   const pinned = new Set(pins.map((p) => p.id));
-  return names
-    .filter((name) => !pinned.has(name))
-    .sort(compareText)
-    .map((name) => ({
-      source: path.join(base, name),
-      refusal: 'unlocked-pack' as const,
-      message: `"${name}" is in ${INSTALLED_PACKS_RELATIVE} but ${PACK_LOCK_RELATIVE} does not pin it`,
-    }));
+  return entries
+    .filter((e) => !pinned.has(e.name))
+    .sort((a, b) => compareText(a.name, b.name))
+    .map((e) => unlockedDiagnostic(base, e));
+}
+
+/**
+ * Every unpinned entry is reported, so nothing in the installed tree goes unseen. Only a directory or symlink can
+ * be a pack; a plain file is named as not a pack and loads nothing.
+ */
+function unlockedDiagnostic(base: string, entry: Dirent): PackDiagnostic {
+  const source = path.join(base, entry.name);
+  const message =
+    entry.isDirectory() || entry.isSymbolicLink()
+      ? `"${entry.name}" is in ${INSTALLED_PACKS_RELATIVE} but ${PACK_LOCK_RELATIVE} does not pin it`
+      : `"${entry.name}" is in ${INSTALLED_PACKS_RELATIVE} but is not a directory; a pack is a directory`;
+  return { source, refusal: 'unlocked-pack', message };
 }
 
 function isNotFound(error: unknown): boolean {

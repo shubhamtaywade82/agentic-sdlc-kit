@@ -109,13 +109,15 @@ describe('readInstalledPacks', () => {
     expect(read.sources).toEqual([]);
   });
 
-  it('ignores a stray plain file in the installed directory: a file cannot be a pack', async () => {
+  it('reports a stray plain file in the installed directory as not a pack, and loads nothing from it', async () => {
     const root = await tempRoot();
     await install(root, 'stack-pack', { 'pack.yml': MANIFEST });
     await writeFiles(path.join(root, INSTALLED_PACKS_RELATIVE), { 'README.md': 'notes\n' });
     const read = await readInstalledPacks(root);
-    expect(read.diagnostics).toEqual([]);
     expect(read.entries.map((e) => e.id)).toEqual(['stack-pack']);
+    expect(read.diagnostics).toEqual([
+      expect.objectContaining({ refusal: 'unlocked-pack', message: expect.stringContaining('is not a directory') }),
+    ]);
   });
 
   it('refuses an installed directory the lock does not pin', async () => {

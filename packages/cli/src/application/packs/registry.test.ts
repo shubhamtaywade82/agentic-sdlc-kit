@@ -3,7 +3,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INSTALLED_PACKS_RELATIVE, PACK_LOCK_RELATIVE, readPackTree } from '@agentic-sdlc-kit/core';
 import { installPack, listPacks, removePack } from './registry.js';
 import { loadPacks } from '../first-party-packs.js';
@@ -119,13 +119,22 @@ describe('installPack', () => {
     expect(again.message).toMatch(/already installed/);
   });
 
-  it('refuses a candidate whose manifest id duplicates an installed pack under another directory name', async () => {
+  it('refuses a candidate whose manifest id names an installed pack while its directory has another name', async () => {
     expect((await installPack(project, await candidate('alpha'))).ok).toBe(true);
     const renamed = await candidate('beta', manifest('alpha'));
     const out = await installPack(project, renamed);
     expect(out.ok).toBe(false);
     expect(await exists(path.join(project, INSTALLED_PACKS_RELATIVE, 'beta'))).toBe(false);
     expect((await listPacks(project)).entries.map((e) => e.id)).toEqual(['alpha']);
+  });
+
+  it('refuses a same-named candidate while the installed pack of that name has changed bytes', async () => {
+    expect((await installPack(project, await candidate('alpha'))).ok).toBe(true);
+    await fs.writeFile(path.join(project, INSTALLED_PACKS_RELATIVE, 'alpha', 'assets', 'guide.md'), 'edited\n');
+    const out = await installPack(project, await candidate('alpha'));
+    expect(out.ok).toBe(false);
+    if (out.ok) return;
+    expect(out.message).toMatch(/already installed/);
   });
 
   it('refuses to write over a lock it cannot parse, so corrupt state is not silently replaced', async () => {
@@ -139,6 +148,23 @@ describe('installPack', () => {
 });
 
 describe('removePack', () => {
+  it('reports a removal the disk refuses as a refusal, not a throw, and leaves the leftover unpinned', async () => {
+    await installPack(project, await candidate('stack-pack'));
+    const rm = vi.spyOn(fs, 'rm').mockRejectedValueOnce(Object.assign(new Error('EBUSY: resource busy'), { code: 'EBUSY' }));
+    try {
+      const out = await removePack(project, 'stack-pack');
+      expect(out.ok).toBe(false);
+      if (out.ok) return;
+      expect(out.message).toMatch(/EBUSY/);
+      expect(await exists(path.join(project, INSTALLED_PACKS_RELATIVE, 'stack-pack'))).toBe(true);
+      const listed = await listPacks(project);
+      expect(listed.entries).toEqual([]);
+      expect(listed.diagnostics).toEqual([expect.objectContaining({ refusal: 'unlocked-pack' })]);
+    } finally {
+      rm.mockRestore();
+    }
+  });
+
   it('deletes the copy and its lock entry', async () => {
     const src = await candidate('stack-pack');
     await installPack(project, src);

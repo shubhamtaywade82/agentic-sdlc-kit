@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.29.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.28.1...v1.29.0) (2026-12-12)
+
+
+### Features
+
+* **core:** protected lesson lifecycle — human-only activation, trail-proof injection (PORT-6, ADR-0038) ([20e503b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/20e503b641e14835fcaf205acf119e1fc2434a0a))
+* **core:** protected lesson lifecycle — human-only activation, trail-proof injection (PORT-6, ADR-0038) ([e9e563a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e9e563a4f0c763bc3fb982cec4670025bdeed5a4))
+
+
+### Bug Fixes
+
+* **learning:** unique tmp names for memory and experience atomic writes ([a3e6169](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a3e616948d4ef098e2ae34692d382da4c19bbbf1))
+* **learning:** unique tmp names for memory and experience atomic writes ([68a24ab](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/68a24abce5fef9a55fd9d89dc83a8f8c71e1c9fb)), closes [#277](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/277)
+* **workflows:** unique tmp name for the application persistence store ([94a0eaf](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/94a0eafac2cf1d0e8f64fc0c9fbf544babf3bbc7))
+* **workflows:** unique tmp name for the application persistence store ([cfd7504](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cfd7504b09ba2d5dd35d9d9aad3e98396cc09aa5))
+
 ## [1.28.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.28.0...v1.28.1) (2026-12-11)
 
 

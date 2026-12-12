@@ -11,10 +11,41 @@ import { describe, expect, it } from 'vitest';
 import { scaffoldSpecification } from '../specification/scaffolder.js';
 import { serializeProfileYaml } from '../project-profile/serializer.js';
 import { runTddPhase, startFeatureRun } from '../workflows/feature-workflow.js';
+import {
+  applicableQuestions, elicitationRecordPath, emptyRecord, QUESTION_BANK, recordAnswer,
+  type ElicitationRecord, type QuestionStack,
+} from '../elicitation/index.js';
 import { readJournal } from '../workflows/journal.js';
 import { featureRunPath } from '../workflows/tdd-run-store.js';
 import { collectRunSnapshots } from './run-snapshot.js';
 import { GOVERNANCE_KINDS } from './journal-snapshot.js';
+
+// The clarification gate refuses a feature whose blocking questions have no user
+// answer, and a scaffolded feature has none. The fixture answers them through the
+// engine's own recordAnswer, as a person's `kit elicit` would, so the run starts
+// through the gate rather than around it.
+async function answerBlockingQuestions(root: string): Promise<void> {
+  const stacks: readonly QuestionStack[] = ['node-typescript'];
+  const blocking = applicableQuestions(QUESTION_BANK, stacks).filter((q) => q.blocking);
+  const now = new Date('2026-12-12T09:00:00.000Z');
+  let record: ElicitationRecord = emptyRecord('FEATURE-001');
+  for (const question of blocking) {
+    const value = question.options[0] ?? 'answered by the integration fixture';
+    const next = recordAnswer(record, QUESTION_BANK, question.id, value, 'user', now);
+    if (!next.ok) throw new Error(`fixture answer rejected for ${question.id}: ${JSON.stringify(next.error)}`);
+    record = next.record;
+  }
+  const file = elicitationRecordPath(root, 'FEATURE-001');
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, JSON.stringify(record, null, 2), 'utf8');
+}
+
+// A refused start writes no run state, so every later assertion would read an
+// empty snapshot. Failing here names the gate instead.
+async function startRun(root: string): Promise<void> {
+  const started = await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+  expect(started, 'feature start must pass the clarification gate').toMatchObject({ ok: true });
+}
 
 async function setupFeature(): Promise<{ root: string; marker: string; script: string }> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'run-snapshot-int-'));
@@ -50,6 +81,7 @@ async function setupFeature(): Promise<{ root: string; marker: string; script: s
     title: 'Dashboard snapshot',
     targetDir: path.join(root, 'docs', 'specifications', 'features'),
   });
+  await answerBlockingQuestions(root);
   const planDir = path.join(root, 'docs', 'plans', 'FEATURE-001');
   await fs.mkdir(planDir, { recursive: true });
   const task = (id: string) => ({
@@ -72,7 +104,7 @@ async function setupFeature(): Promise<{ root: string; marker: string; script: s
 describe('collectRunSnapshots over real kit records', () => {
   it('after start: task.red, plan total 1, nothing completed, journal chain verified', async () => {
     const { root } = await setupFeature();
-    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await startRun(root);
 
     const result = await collectRunSnapshots(root);
     expect(result.status).toBe('ok');
@@ -95,7 +127,7 @@ describe('collectRunSnapshots over real kit records', () => {
   it('after every phase of the only task: feature.verify with the task completed', async () => {
     const { root, marker } = await setupFeature();
     const opts = { featureId: 'FEATURE-001', projectRoot: root, taskId: 'TASK-001' } as const;
-    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await startRun(root);
     await runTddPhase({ ...opts, phase: 'red' });
     await fs.writeFile(marker, 'implemented\n', 'utf8');
     await runTddPhase({ ...opts, phase: 'green' });
@@ -113,7 +145,7 @@ describe('run sections over real kit records (D2)', () => {
 
   it('after red: the task is running, its red check is fresh and carries the verification record', async () => {
     const { root, script } = await setupFeature();
-    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await startRun(root);
     await runTddPhase({ ...opts, projectRoot: root, phase: 'red' });
     const task = (await collectRunSnapshots(root)).items[0]?.tasks.items[0];
     expect(task).toMatchObject({
@@ -136,7 +168,7 @@ describe('run sections over real kit records (D2)', () => {
 
   it('after the full cycle: verified, with the completion-gating refactor check fresh', async () => {
     const { root, marker } = await setupFeature();
-    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await startRun(root);
     await runTddPhase({ ...opts, projectRoot: root, phase: 'red' });
     await fs.writeFile(marker, 'implemented\n', 'utf8');
     await runTddPhase({ ...opts, projectRoot: root, phase: 'green' });
@@ -150,7 +182,7 @@ describe('run sections over real kit records (D2)', () => {
 
   it('a planned file that changes after completion: the task is blocked as stale and every check against it reads stale', async () => {
     const { root, marker } = await setupFeature();
-    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await startRun(root);
     await runTddPhase({ ...opts, projectRoot: root, phase: 'red' });
     await fs.writeFile(marker, 'implemented\n', 'utf8');
     await runTddPhase({ ...opts, projectRoot: root, phase: 'green' });
@@ -165,7 +197,7 @@ describe('run sections over real kit records (D2)', () => {
 
   it('checkpoint verifies and is in sync after a save; a state file edited outside the kit is partial, not in sync', async () => {
     const { root } = await setupFeature();
-    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await startRun(root);
     const saved = (await collectRunSnapshots(root)).items[0]?.checkpoint;
     expect(saved).toMatchObject({ status: 'ok', inSync: true });
     expect(typeof saved?.savedAt).toBe('string');
@@ -181,7 +213,7 @@ describe('run sections over real kit records (D2)', () => {
 
   it('events: ordered by seq, ending at the journal tail, with identity fields only and no payload', async () => {
     const { root, marker } = await setupFeature();
-    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await startRun(root);
     await runTddPhase({ ...opts, projectRoot: root, phase: 'red' });
     await fs.writeFile(marker, 'implemented\n', 'utf8');
     await runTddPhase({ ...opts, projectRoot: root, phase: 'green' });
@@ -204,7 +236,7 @@ describe('run sections over real kit records (D2)', () => {
 
   it('governance: only governance kinds, and partial because policy decisions are not persisted', async () => {
     const { root } = await setupFeature();
-    await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+    await startRun(root);
     const governance = (await collectRunSnapshots(root)).items[0]?.governance;
     expect(governance?.status).toBe('partial');
     expect(governance?.reason).toContain('not persisted');

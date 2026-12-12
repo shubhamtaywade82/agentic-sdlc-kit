@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.32.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.32.0...v1.32.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **ci:** vendor ci-agent quote-check fix ([df1f1c9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/df1f1c9203b24e4c10fe6be12cfa09f57a8efb7a))
+* **ci:** vendor ci-agent quote-check fix ([37bf882](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/37bf8827fa5e51d53def1f768b086dcd745320ce))
+
 ## [1.32.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.31.0...v1.32.0) (2026-12-12)
 
 

@@ -1,0 +1,68 @@
+{
+  "featureId": "NEMESIS-006",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Ownership map + concurrent-conflict detection with the ancestry rule",
+      "acceptanceCriteria": [
+        "ACC-001: cycles rejected; independent overlap rejected; dependent overlap accepted; map matches likelyFiles; reports carry path and owners"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/planning/dag.ownership.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/planning/ownership.ts",
+        "packages/core/src/planning/dag.ownership.test.ts",
+        "packages/core/src/planning/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Wire ownership conflicts into plan validation (G-PLAN disjointness)",
+      "acceptanceCriteria": [
+        "ACC-002: overlapping independent plans fail validation with a POL-12 message; existing validator tests stay green"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/planning/dag.ownership.test.ts",
+          "src/planning/planning.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/planning/validator.ts",
+        "packages/core/src/planning/dag.ownership.test.ts",
+        "packages/core/src/planning/planning.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "validation consumes the conflict report"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

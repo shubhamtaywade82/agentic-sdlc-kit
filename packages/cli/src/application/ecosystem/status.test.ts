@@ -56,6 +56,50 @@ describe('buildEcosystemStatus', () => {
   });
 });
 
+describe('buildEcosystemStatus under failing probes', () => {
+  const throwing = (message: string) => async () => {
+    throw new Error(message);
+  };
+
+  it('reports a launcher whose PATH probe throws as missing, with the reason, and still builds the snapshot', async () => {
+    const status = await buildEcosystemStatus({
+      kitVersion: '1.31.0',
+      root: '/repo',
+      probes: { onPath: throwing('EIO: probe failed'), registry: async () => servers() },
+    });
+    const memory = status.components.find((c) => c.id === 'agent-memory-kit');
+    expect(memory).toMatchObject({ present: false, source: 'path' });
+    expect(memory?.detail).toContain('could not be checked: EIO: probe failed');
+  });
+
+  it('reports a registered server whose PATH probe throws as missing, not as a crash', async () => {
+    const status = await buildEcosystemStatus({
+      kitVersion: '1.31.0',
+      root: '/repo',
+      probes: {
+        onPath: async (name: string) => {
+          if (name === 'mcp-a') throw new Error('EACCES');
+          return false;
+        },
+        registry: async () => servers({ id: 'server-a', enabled: true, command: 'mcp-a' }),
+      },
+    });
+    expect(status.components.find((c) => c.id === 'server-a')).toMatchObject({ present: false });
+  });
+
+  it('reports a registry whose read throws as the mcp-registry missing component', async () => {
+    const status = await buildEcosystemStatus({
+      kitVersion: '1.31.0',
+      root: '/repo',
+      probes: { onPath: async () => true, registry: throwing('ENOENT while reading registry') },
+    });
+    expect(status.components.find((c) => c.id === 'mcp-registry')).toMatchObject({
+      present: false,
+      detail: expect.stringContaining('ENOENT while reading registry'),
+    });
+  });
+});
+
 describe('formatEcosystemStatus', () => {
   it('prints the header and one line per component', async () => {
     const status = await buildEcosystemStatus(input([], servers()));

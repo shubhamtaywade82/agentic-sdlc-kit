@@ -135,8 +135,12 @@ async function writeInstall(root: string, staged: Staged, id: string): Promise<O
 }
 
 async function copyFiles(dest: string, files: readonly PackFile[]): Promise<void> {
+  const root = path.resolve(dest) + path.sep;
   for (const file of files) {
     const target = path.join(dest, ...file.path.split('/'));
+    // readPackTree names entries from readdir, so no path can escape today. This keeps the copy inside the
+    // destination if that ever changes; the caller's rollback handles the throw.
+    if (!path.resolve(target).startsWith(root)) throw new Error(`${file.path} resolves outside the install directory`);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, file.bytes, { flag: 'wx' });
   }

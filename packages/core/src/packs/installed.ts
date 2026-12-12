@@ -192,7 +192,10 @@ async function unlockedDirectories(
   const base = path.join(root, INSTALLED_PACKS_RELATIVE);
   let names: string[];
   try {
-    names = (await fs.readdir(base, { withFileTypes: true })).map((e) => e.name);
+    // A plain file cannot be a pack. Directories and symlinks can, so an unpinned one is reported.
+    names = (await fs.readdir(base, { withFileTypes: true }))
+      .filter((e) => e.isDirectory() || e.isSymbolicLink())
+      .map((e) => e.name);
   } catch (error) {
     if (isNotFound(error)) return [];
     return [{ source: base, refusal: 'unreadable', message: errorText(error) }];

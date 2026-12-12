@@ -119,6 +119,15 @@ describe('installPack', () => {
     expect(again.message).toMatch(/already installed/);
   });
 
+  it('refuses a candidate whose manifest id duplicates an installed pack under another directory name', async () => {
+    expect((await installPack(project, await candidate('alpha'))).ok).toBe(true);
+    const renamed = await candidate('beta', manifest('alpha'));
+    const out = await installPack(project, renamed);
+    expect(out.ok).toBe(false);
+    expect(await exists(path.join(project, INSTALLED_PACKS_RELATIVE, 'beta'))).toBe(false);
+    expect((await listPacks(project)).entries.map((e) => e.id)).toEqual(['alpha']);
+  });
+
   it('refuses to write over a lock it cannot parse, so corrupt state is not silently replaced', async () => {
     const src = await candidate('stack-pack');
     await fs.mkdir(path.join(project, '.ai-kit'), { recursive: true });

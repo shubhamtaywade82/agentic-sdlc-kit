@@ -52,18 +52,30 @@ export async function buildEcosystemStatus(input: EcosystemInput): Promise<Ecosy
   });
 }
 
+/** The outcome of one PATH check. A probe that throws could not run, so the component is missing, with the reason. */
+interface PathCheck {
+  readonly present: boolean;
+  readonly note: string;
+}
+
+type RegistryRead = Awaited<ReturnType<EcosystemProbes['registry']>>;
+
+async function checkOnPath(probes: EcosystemProbes, name: string): Promise<PathCheck> {
+  try {
+    const present = await probes.onPath(name);
+    return { present, note: present ? `${name} is on PATH` : `${name} is not on PATH` };
+  } catch (error) {
+    return { present: false, note: `${name} could not be checked: ${errorText(error)}` };
+  }
+}
+
 async function launcherComponent(id: string, launcher: string, probes: EcosystemProbes): Promise<EcosystemComponent> {
-  const present = await probes.onPath(launcher);
-  return {
-    id,
-    present,
-    source: 'path',
-    detail: present ? `${launcher} is on PATH` : `${launcher} is not on PATH`,
-  };
+  const check = await checkOnPath(probes, launcher);
+  return { id, present: check.present, source: 'path', detail: check.note };
 }
 
 async function registryComponents(probes: EcosystemProbes): Promise<EcosystemComponent[]> {
-  const registry = await probes.registry();
+  const registry = await readRegistry(probes);
   if (!registry.ok) {
     return [{ id: 'mcp-registry', present: false, source: 'user-registry', detail: registry.error }];
   }
@@ -71,15 +83,22 @@ async function registryComponents(probes: EcosystemProbes): Promise<EcosystemCom
     registry.servers
       .filter((s) => s.enabled)
       .map(async (s) => {
-        const present = await probes.onPath(s.command);
-        return {
-          id: s.id,
-          present,
-          source: 'user-registry',
-          detail: present ? `registered; ${s.command} is on PATH` : `registered; ${s.command} is not on PATH`,
-        };
+        const check = await checkOnPath(probes, s.command);
+        return { id: s.id, present: check.present, source: 'user-registry', detail: `registered; ${check.note}` };
       }),
   );
+}
+
+async function readRegistry(probes: EcosystemProbes): Promise<RegistryRead> {
+  try {
+    return await probes.registry();
+  } catch (error) {
+    return { ok: false, error: `cannot read user MCP registry: ${errorText(error)}` };
+  }
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /** Probes PATH by scanning its directories. It checks existence and the execute bit only; it never runs the file. */

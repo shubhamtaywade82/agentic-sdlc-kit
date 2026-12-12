@@ -120,7 +120,17 @@ async function prepare(task: BenchTask, setting: TaskSetting): Promise<Verdict |
 async function runAgent(task: BenchTask, setting: TaskSetting): Promise<RunResult> {
   const { repo, worktree, started, budgetMs } = setting;
   const [file = '', ...args] = setting.runnerArgv;
-  const runner = await runToSettlement(file, args, worktree, budgetMs, MAX_OUTPUT);
+  // BENCH (issue #46): the task's ticket is the agent's input. Delivered as
+  // environment, not argv — a ticket is prose (up to 4000 chars per the task
+  // schema), and argv would leak it into every `ps` on the box. The runner
+  // may also want to know the worktree it owns (KIT_BENCH_WORKTREE), though
+  // it is the cwd already.
+  const runnerEnv = {
+    KIT_BENCH_TICKET: task.ticket,
+    KIT_BENCH_TASK_ID: task.id,
+    KIT_BENCH_WORKTREE: worktree,
+  };
+  const runner = await runToSettlement(file, args, worktree, budgetMs, MAX_OUTPUT, runnerEnv);
   const runnerFacts = { spawnError: runner.spawnError !== undefined, timedOut: runner.timedOut, exitCode: runner.exitCode };
   const stdout = { text: runner.stdout, truncated: runner.truncated };
   const runnerPassed = runner.spawnError === undefined && !runner.timedOut && runner.exitCode === 0;

@@ -6,6 +6,7 @@
 // See docs/contracts/CONTRACTS.md §5.
 
 import { z } from 'zod';
+import { StoryKindPlanFieldsSchema } from './story-kind.js';
 
 export const TaskScopeSchema = z.enum(['xs', 's', 'm', 'l', 'xl']);
 export const RiskLevelSchema = z.enum(['low', 'medium', 'high']);
@@ -37,6 +38,10 @@ export const ImplementationPlanSchema = z.object({
   tasks: z.array(TaskSchema),
   edges: z.array(DependencyEdgeSchema),
   verticalSlices: z.array(z.array(z.string())),
+  // PORT-9 (ADR-0041): the declared story kind and its evidence fields.
+  // Optional so pre-kind plans stay valid; validatePlan runs the kind
+  // gates only when storyKind is declared.
+  ...StoryKindPlanFieldsSchema.partial().shape,
 });
 
 export type Task = z.infer<typeof TaskSchema>;

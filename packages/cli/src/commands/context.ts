@@ -13,7 +13,15 @@
 // session already knows what the kit knows.
 
 import path from 'node:path';
-import { composeSessionBrief, projectContext, renderSessionBrief } from '@agentic-sdlc-kit/core';
+import {
+  cardFreshness,
+  composeContextPack,
+  composeSessionBrief,
+  listModuleCards,
+  projectContext,
+  renderContextPack,
+  renderSessionBrief,
+} from '@agentic-sdlc-kit/core';
 import type { ProjectContext } from '@agentic-sdlc-kit/contracts';
 import { ProjectContextSchema } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
@@ -52,14 +60,75 @@ export const contextCommand: Command = {
         [
           'Usage: kit context [--files a,b] [--stack s,t] [--json]',
           '       kit context --session [--json]',
+          '       kit context --pack <task-id> --feature <id> [--json]',
+          '       kit context --cards [--json]',
           '',
           'Default: task-scoped project context for the given files (read-only).',
           '--session: the session-start brief (PORT-12) — active feature runs',
           '  with their next invocations, blocking questions, recovery feedback,',
           '  advisory lessons, the last verification, and the stop-gate record.',
           '  Bounded, advisory, and fail-soft: unreadable sections degrade to notes.',
+          '--pack: the delegate briefing (PORT-8) — the acceptance criteria',
+          '  of one task, its likely files, and module cards with their freshness',
+          '  verdicts ([STALE] cards ride along, marked — never hidden).',
+          '--cards: the module card store with fresh/stale verdicts per card.',
         ].join('\n') + '\n',
       );
+      return { exitCode: 0 };
+    }
+
+    // Cards mode (PORT-8): the module card store with honest verdicts.
+    if (ctx.argv.includes('--cards')) {
+      const cards = await listModuleCards(path.resolve(ctx.cwd));
+      if (!cards.ok) {
+        ctx.stderr(`kit context: ${cards.error.message}\n`);
+        return { exitCode: 1, message: cards.error.message };
+      }
+      const isJson = ctx.argv.includes('--json');
+      if (isJson) {
+        ctx.stdout(`${JSON.stringify(cards.value, null, 2)}\n`);
+        return { exitCode: 0 };
+      }
+      if (cards.value.length === 0) {
+        ctx.stdout('no module cards recorded (write cards as JSON under .ai-kit/state/context-pack/cards/)\n');
+        return { exitCode: 0 };
+      }
+      const withVerdicts = await Promise.all(
+        cards.value.map(async (card) => ({ card, packed: await cardFreshness(path.resolve(ctx.cwd), card) })),
+      );
+      for (const { packed } of withVerdicts) {
+        const mark = packed.freshness === 'fresh' ? 'fresh' : `[${packed.freshness.toUpperCase()}]`;
+        ctx.stdout(`${mark.padEnd(16)} ${packed.module}  (${packed.files.length} files, written ${packed.writtenAt})\n`);
+        if (packed.changedFiles.length > 0) ctx.stdout(`                 changed: ${packed.changedFiles.slice(0, 5).join(', ')}\n`);
+      }
+      return { exitCode: 0 };
+    }
+
+    // Pack mode (PORT-8): the delegate briefing for one task.
+    const packFlag = ctx.argv.indexOf('--pack');
+    if (packFlag >= 0) {
+      const taskId = ctx.argv[packFlag + 1];
+      if (taskId === undefined || taskId.startsWith('-')) {
+        ctx.stderr('kit context: --pack needs a task id\n');
+        return { exitCode: 2, message: '--pack needs a task id' };
+      }
+      const fIdx = ctx.argv.indexOf('--feature');
+      const featureId = fIdx >= 0 ? ctx.argv[fIdx + 1] : undefined;
+      if (featureId === undefined || featureId.startsWith('-')) {
+        ctx.stderr('kit context: --pack needs --feature <feature-id>\n');
+        return { exitCode: 2, message: '--pack needs --feature <id>' };
+      }
+      const res = await composeContextPack({
+        projectRoot: path.resolve(ctx.cwd),
+        featureId,
+        taskId,
+      });
+      if (!res.ok) {
+        ctx.stderr(`kit context: ${res.error.message}\n`);
+        return { exitCode: 1, message: res.error.message };
+      }
+      const isJson = ctx.argv.includes('--json');
+      ctx.stdout(isJson ? `${JSON.stringify(res.value, null, 2)}\n` : `${renderContextPack(res.value)}\n`);
       return { exitCode: 0 };
     }
 

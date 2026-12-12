@@ -10,9 +10,11 @@ import {
   ImplementationPlanSchema,
   type ImplementationPlan,
   type Result,
+  type StoryKindGateFinding,
 } from '@agentic-sdlc-kit/contracts';
 import { topologicalSort, type DagAnalysis } from './dag.js';
 import { analyzeVerificationTargeting, type TargetingFinding } from './targeting.js';
+import { evaluateStoryKindGates } from './story-kind-gates.js';
 
 export interface PlanValidationResult {
   readonly plan: ImplementationPlan;
@@ -24,6 +26,13 @@ export interface PlanValidationResult {
    * not tied to the task's likelyFiles.
    */
   readonly targetingWarnings: ReadonlyArray<TargetingFinding>;
+  /**
+   * PORT-9 (ADR-0041): the story-kind gate findings. Non-empty fails
+   * validation (a plan missing its kind's evidence is not a plan yet);
+   * the summary lines surface in the success output.
+   */
+  readonly storyKindFindings: ReadonlyArray<StoryKindGateFinding>;
+  readonly storyKindSummary: ReadonlyArray<string>;
 }
 
 function checkTaskReferences(plan: ImplementationPlan): string[] {
@@ -95,12 +104,29 @@ export function validatePlan(candidate: unknown): Result<PlanValidationResult> {
     };
   }
 
+  // PORT-9 (ADR-0041): the story-kind gate set — footprints, caps and
+  // the kind's evidence, checked here so an unevidenced kind cannot
+  // start a run. Findings refuse validation; the summary reports the
+  // frozen numbers on success.
+  const kindGates = evaluateStoryKindGates(plan);
+  if (kindGates.findings.length > 0) {
+    return {
+      ok: false,
+      error: Errors.planInvalid(
+        `Story-kind gates failed (${kindGates.kind}): ` +
+          kindGates.findings.map((f) => f.message).join('; '),
+      ),
+    };
+  }
+
   return {
     ok: true,
     value: {
       plan,
       analysis: dagResult.value,
       targetingWarnings: targeting.filter((f) => f.severity === 'warning'),
+      storyKindFindings: kindGates.findings,
+      storyKindSummary: kindGates.summary,
     },
   };
 }

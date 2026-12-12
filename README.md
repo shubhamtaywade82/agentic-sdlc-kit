@@ -337,6 +337,34 @@ a proposal never changes behavior until a human applies it, and the
 quality guardrails can veto an "improvement" that costs first-pass
 success or review cycles.
 
+Human-only commands are one registry (ADR-0040): accept-changes,
+feature accept, lesson activate/deactivate, and tune
+apply/reject/keep/revert are refused with exit 3 when the invocation
+is declared as an agent host (--host/KIT_HOST) — the dispatcher
+enforces it before dispatch, and the sdlc-guard plugin asks the human
+when an agent tries the same call through Bash.
+
+Story kinds gate dynamically (ADR-0041): a plan declares storyKind
+(feature|bugfix|change|refactor|chore); validate-plan enforces the
+kind's evidence — a bugfix carries a root cause and an 8-file
+footprint cap, a change lists the tests whose expectation it changes,
+a refactor records the passing checks before the move. The criteria
+lock freezes the kind at grooming, so the gates cannot be relaxed
+mid-story.
+
+The near-clone gate (ADR-0042) warns at validation when a task's text
+names or collides with an existing symbol in the code-intelligence
+index — reuse beats rewrite, but the same idea written differently is
+legitimate, so these are warnings for the planner to look first, and
+the gate skips honestly when no index answers.
+
+Context packs brief each delegate (ADR-0043): module cards record a
+module's purpose, its public API worth reusing and its gotchas, sealed
+with the hash of the files they describe; `kit context --pack` renders
+one task's criteria, likely files and cards, marking `[STALE]` the
+moment a described file drifts — the pack never hides a stale card,
+and never invents a missing one.
+
 ---
 
 ## AI Assistant Slash Commands & Host Workflows

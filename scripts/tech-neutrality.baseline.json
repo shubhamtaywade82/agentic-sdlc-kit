@@ -17,8 +17,17 @@
     "packages/cli/src/application/code-intelligence/index.ts": {
       "rfe": 1
     },
+    "packages/cli/src/application/code-intelligence/rails-flow-mapping.ts": {
+      "rails": 6,
+      "rfe": 11
+    },
+    "packages/cli/src/application/code-intelligence/rails-flow-provider.ts": {
+      "rails": 8,
+      "rfe": 16,
+      "ruby": 1
+    },
     "packages/cli/src/application/code-intelligence/rfe-bridge.ts": {
-      "rails": 1,
+      "rails": 3,
       "rfe": 19
     },
     "packages/cli/src/application/dispatcher.ts": {
@@ -79,18 +88,6 @@
     },
     "packages/cli/src/commands/skills.ts": {
       "ruby": 2
-    },
-    "packages/core/src/code-intelligence/index.ts": {
-      "rails": 1
-    },
-    "packages/core/src/code-intelligence/rails-flow-mapping.ts": {
-      "rails": 6,
-      "rfe": 11
-    },
-    "packages/core/src/code-intelligence/rails-flow-provider.ts": {
-      "rails": 8,
-      "rfe": 16,
-      "ruby": 1
     },
     "packages/core/src/discovery/stack-detector.ts": {
       "minitest": 3,

@@ -23,6 +23,7 @@ import { codeCommand } from '../commands/code.js';
 import { auditCommand } from '../commands/audit.js';
 import { learningCommand } from '../commands/learning.js';
 import { lessonCommand } from '../commands/lesson.js';
+import { humanOnlyRefusal, isHumanOnly, resolveDeclaredActor } from './human-only.js';
 import { tuneCommand } from '../commands/tune.js';
 import { improveCommand } from '../commands/improve.js';
 import { benchCommand } from '../commands/bench.js';
@@ -137,6 +138,17 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
         return { exitCode: 1, command: first, message: 'unknown command' };
       }
       const rest = argv.filter((a) => a !== first);
+      // Human-only registry (PORT-10, ADR-0040): refuse BEFORE dispatch
+      // when the invocation is declared as an agent host. Per-command
+      // checks remain for direct subcommand calls; this is the belt.
+      const sub = rest.find((a) => !a.startsWith('-')) ?? null;
+      const humanOnly = isHumanOnly(first, sub);
+      const declared = resolveDeclaredActor(argv);
+      if (humanOnly && declared.kind === 'agent') {
+        const message = humanOnlyRefusal(humanOnly.what, `${first}${sub ? ' ' + sub : ''}`, declared.host ?? 'unknown');
+        ctx.stderr(`kit: ${message}\n`);
+        return { exitCode: 3, command: first, message };
+      }
       // Dispatch first: `kit <cmd> --help` reaches the command, whose own
       // help handler prints per-command usage. Fallback: if a help flag was
       // passed but the command wrote nothing to stdout (no per-command

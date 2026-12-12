@@ -60,9 +60,16 @@ export function runToSettlement(
   cwd: string,
   timeoutMs: number,
   maxOutputBytes: number,
+  /**
+   * Extra environment entries for the child (BENCH, issue #46: the task's
+   * ticket reaches the agent runner as KIT_BENCH_TICKET). The parent env is
+   * always inherited; these are merged over it. Values are strings the CALLER
+   * chose — never command output, never secrets the kit read.
+   */
+  extraEnv: Readonly<Record<string, string>> = {},
 ): Promise<RunOutcome> {
   return new Promise<RunOutcome>((resolve) => {
-    new CommandRun(file, args, cwd, maxOutputBytes, resolve).start(timeoutMs);
+    new CommandRun(file, args, cwd, maxOutputBytes, resolve, extraEnv).start(timeoutMs);
   });
 }
 
@@ -83,8 +90,14 @@ class CommandRun {
     cwd: string,
     maxOutputBytes: number,
     done: (outcome: RunOutcome) => void,
+    extraEnv: Readonly<Record<string, string>> = {},
   ) {
-    this.child = spawn(file, [...args], { cwd, shell: false, detached: DETACH_GROUP });
+    this.child = spawn(file, [...args], {
+      cwd,
+      shell: false,
+      detached: DETACH_GROUP,
+      env: { ...process.env, ...extraEnv },
+    });
     this.stdout = new ByteBudget(maxOutputBytes);
     this.stderr = new ByteBudget(maxOutputBytes);
     this.done = done;

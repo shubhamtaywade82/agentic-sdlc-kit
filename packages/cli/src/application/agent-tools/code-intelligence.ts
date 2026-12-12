@@ -1,6 +1,6 @@
 // packages/cli/src/application/agent-tools/code-intelligence.ts
 //
-// The kit_code_* tools: the assistant's view of the Rails codebase. Each call reads the project's
+// The kit_code_* tools: the assistant's view of the indexed codebase. Each call reads the project's
 // code-intelligence profile and reaches the provider through the external broker, so the grant and
 // the execution record apply to every call. An unconfigured project answers `disabled`. A provider
 // that cannot answer answers `unavailable`, unless the profile sets failOpen to false: then the call
@@ -21,7 +21,8 @@ import {
   KitCodeSymbolInputSchema,
   type ProjectProfile,
 } from '@agentic-sdlc-kit/contracts';
-import { parseProfileFromYaml, type RailsFlowExplorerProvider } from '@agentic-sdlc-kit/core';
+import { parseProfileFromYaml } from '@agentic-sdlc-kit/core';
+import type { RailsFlowExplorerProvider } from '../code-intelligence/rails-flow-provider.js';
 import {
   createCodeIntelligenceProvider,
   type CreatedCodeIntelligence,

@@ -3,11 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CodeIntelligenceToolCaller } from '@agentic-sdlc-kit/contracts';
+import { RailsFlowExplorerProvider } from './rails-flow-provider.js';
 import {
-  RailsFlowExplorerProvider,
   collectImpactSnapshot,
   readCodeIntelligenceSnapshot,
-} from './index.js';
+} from './snapshot-store.js';
 
 function makeFakeCaller(revision = 'abc1234'): CodeIntelligenceToolCaller {
   return {

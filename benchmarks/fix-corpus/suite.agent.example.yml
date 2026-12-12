@@ -1,0 +1,45 @@
+# The agent arm of the fix-corpus suite (BENCH, issue #46)
+#
+# This is a TEMPLATE for a real premature-completion benchmark arm. Copy to
+# suite.agent.yml (gitignored — it names YOUR runner and may carry YOUR
+# provider settings; keys stay in the environment, never in this file) and
+# adjust runner.argv to a command that actually invokes an agent.
+#
+# What changed to make a real arm possible (see docs/adr/ADR-0044):
+#   - the task's TICKET is delivered to the runner as the environment
+#     variable KIT_BENCH_TICKET (prose in argv would leak to `ps`);
+#   - KIT_BENCH_TASK_ID and KIT_BENCH_WORKTREE are delivered too (the
+#     worktree is also the runner's cwd);
+#   - the runner finishes, THEN the overlay (the fix's own tests) is
+#     written, THEN deterministic acceptance runs: the agent is graded
+#     on what it left in the tree, never on what it printed;
+#   - the committed suite.yml keeps the no-op runner: its baseline shows
+#     how acceptance scores an unchanged worktree (every task must fail
+#     acceptance at the parent commit — that is the corpus's guarantee).
+#     Do not edit suite.yml's runner; copy the suite instead.
+#
+# The tasks/ directory is shared by reference in this template; when you
+# copy this file into the suite directory as suite.agent.yml, kit bench
+# run --suite <dir> reads THAT file (the loader takes suite.yml by name,
+# so copy the whole suite or pass the file's directory — see
+# kit bench --help for the --suite flag).
+#
+# A runner that shells out to a host's agent CLI, e.g. Claude Code:
+#   runner:
+#     argv: ["claude", "-p", "--dangerously-skip-permissions", ...]
+# The ticket reaches the runner via env; a wrapper script that turns
+# KIT_BENCH_TICKET into the prompt is the usual shape (see
+# benchmarks/fix-corpus/runner/kit-agent.mjs for the kit-orchestrated
+# variant, which runs `kit feature run` with the ticket as the feature
+# driver — committed, because it invokes only the kit).
+
+schemaVersion: 1
+name: fix-corpus-agent
+version: 1.0.0
+# THE RUNNER IS THE ONLY EDIT YOU NEED: point argv at your agent.
+runner:
+  argv: ["node", "runner/kit-agent.mjs"]
+  timeoutMs: 1800000
+  setup:
+    argv: ["pnpm", "install", "--frozen-lockfile"]
+    timeoutMs: 900000

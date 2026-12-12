@@ -8,7 +8,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ApplicationPersistence, MemoryEntry } from '@agentic-sdlc-kit/contracts';
-import { writeCodeIntelligenceSnapshot } from '../code-intelligence/snapshot-store.js';
+// The snapshot store moved to the CLI's provider layer (ARCH-11). This test
+// relocates state DIRECTORIES, so the fixture is now written inline at the
+// same path shape instead of importing the moved writer (core cannot import
+// the CLI package — that would invert the dependency).
+import { promises as stateFs } from 'node:fs';
 import { ExperienceCollector } from '../learning/experience-collector.js';
 import { MemoryStore } from '../learning/memory-store.js';
 import { loadApplicationWorkflow, saveApplicationWorkflow } from './application/persistence.js';
@@ -77,12 +81,13 @@ async function writeEveryStore(): Promise<void> {
   });
   await collector.saveToDisk(repo);
 
-  await writeCodeIntelligenceSnapshot({
-    projectRoot: repo,
-    runId: 'run-1',
-    kind: 'impact-analysis',
-    payload: { ok: true },
-  });
+  const snapDir = path.join(kitStateRoot(repo), 'runs', 'run-1', 'code-intelligence');
+  await stateFs.mkdir(snapDir, { recursive: true });
+  await stateFs.writeFile(
+    path.join(snapDir, 'impact-analysis.json'),
+    JSON.stringify({ schemaVersion: 1, runId: 'run-1', kind: 'impact-analysis', payload: { ok: true } }) + '\n',
+    'utf8',
+  );
 
   const saved = await saveApplicationWorkflow(repo, PERSISTENCE, CHANGE);
   if (!saved.ok) throw new Error(`application workflow save failed: ${saved.error.message}`);

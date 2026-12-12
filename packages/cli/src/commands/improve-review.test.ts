@@ -115,10 +115,13 @@ describe('kit improve review', () => {
 });
 
 describe('review kinds stay in step', () => {
-  it('matches ci-agent and the ai-review workflow choices', async () => {
-    const agent = await readFile(path.join(ROOT, 'tools/ci-agent/src/review/request.ts'), 'utf8');
-    const block = /REVIEW_KINDS = \[([^\]]*)\]/.exec(agent)?.[1] ?? '';
-    expect([...block.matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...REVIEW_KINDS]);
+  it('matches the vendored ci-agent action and the ai-review workflow choices', async () => {
+    // CD-01: the standalone vendored action is THE CI product; its
+    // review-kind input is the live source of truth for supported kinds.
+    const action = await readFile(path.join(ROOT, '.github/actions/ci-agent/action.yml'), 'utf8');
+    const description = /review-kind:\s*\n?\s*description:\s*"([^"]*)"/.exec(action)?.[1] ?? '';
+    const kinds = description.split('|').map((s) => s.trim());
+    expect(kinds).toEqual([...REVIEW_KINDS]);
     const workflow = await readFile(path.join(ROOT, '.github/workflows/ai-review.yml'), 'utf8');
     const options = /options: \[([^\]]*)\]/.exec(workflow)?.[1] ?? '';
     expect(options.split(',').map((s) => s.trim())).toEqual([...REVIEW_KINDS]);

@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 45 commands covering the complete SDLC:
+The kit provides 47 commands covering the complete SDLC:
 
 ### 1. Repository Discovery & Initialization
 
@@ -381,7 +381,7 @@ After a one-time setup (`kit host install claude-code`), interact with your assi
 | **`/kit-fix`**     | `<BUG-ID> <expected vs actual behavior>`         | Executes disciplined defect fixing: captures a failing regression test as an assertion first before applying the minimal fix and verifying behavior preservation.                                         |
 | **`/kit-resume`**  | `<TICKET-ID>`                                    | Inspects the recorded run state and resumes an existing workflow from its current phase without restarting or discarding prior evidence.                                                                  |
 
-_(Note: Informational CLI commands like `kit refactor` and `kit optimize` provide guidance for corresponding AI assistant workflows `/kit:refactor` and `/kit:optimize`.)_
+_(Note: the informational CLI commands `kit refactor` and `kit optimize` print guidance for their workflows. Those workflows are not yet shipped as host slash commands.)_
 
 ### One-Time Host Setup (`kit host`)
 
@@ -413,7 +413,8 @@ Workflow tools:
 - `kit_review_status`: inspect the persisted state, scanner runs, and findings of a review run.
 - `kit_review_collect`: run deterministic scanners, structural checks, and code-intelligence provenance collection for a review run.
 - `kit_review_findings`: record independent standards/specification assessments and adjudicated findings for a review run.
-- `kit_review_resolve`: mark an open review finding as fixed or waived with an explicit waiver reason.
+- `kit_review_resolve`: mark an open review finding as fixed. Waiving is human-only: an agent's `waived` disposition is refused (`waiver.requires-human`).
+- `kit_ecosystem_status`: read-only report of how the kit is linked to memory, the user MCP registry and the Claude mod (`ecosystem-status/1`). It takes no argument and starts no server.
 
 Read-only context tools (`kit_rules_resolve`, `kit_rules_evaluate`, `kit_project_context`, `kit_rules_explain`, `kit_adr_search`, `kit_patterns_search`, `kit_verification_status`):
 
@@ -430,6 +431,7 @@ Learning tool:
 - `kit_learning_record`: record one privacy-safe learning event. Free text is refused by the schema.
 
 The kit also consumes external MCP servers under its own policy, which is separate from this server. See [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) and `kit mcp servers`.
+
 
 Register the server with an MCP-capable host, for example in a project's `.mcp.json`:
 
@@ -469,6 +471,12 @@ Code intelligence (`kit_code_*`), answered by the project's code-intelligence pr
 - `kit_code_context`: a bounded architecture pack for a feature, for planning a change.
 
 External gateway: `kit_external_list` shows the external MCP servers available to the project, with their tools and whether each needs approval; it shows names only. `kit_external_call` runs one granted tool through the broker, which enforces the grant, the approval and the execution record. Capabilities reserved for the kit's lifecycle, such as index refresh, are refused.
+
+### Project packs (digest-pinned)
+
+`kit packs install <dir>` copies a local pack directory to `.ai-kit/packs/<id>/` and pins its SHA-256 tree digest in `.ai-kit/packs.lock.json`. The install is refused unless the merged shipped-plus-installed pack set still loads with no new refusal. `kit packs list` re-digests every pin and exits non-zero on any drift. `kit packs remove <id>` drops the pin and the copy. A pack whose bytes no longer match its pin loads nothing, and the loader reports why.
+
+The pin proves the installed bytes match what was approved. It does not prove who wrote the lock: an agent with write access to `.ai-kit/` can rewrite both. Control-plane isolation is deferred (see `docs/roadmap/ECOSYSTEM-BACKLOG.md`).
 
 ## Claude Code Runtime Plugins (Mods)
 
@@ -576,7 +584,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (45 commands)
+│   ├── cli/                  # `kit` command-line interface (47 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

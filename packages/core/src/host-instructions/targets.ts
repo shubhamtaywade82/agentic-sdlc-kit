@@ -36,6 +36,11 @@ export interface HostTarget {
   readonly content: string;
   /** Key under `mcpServers` for `mcp-server` targets. */
   readonly serverId?: string;
+  /**
+   * Object path the `mcp-server` entry sits under, for hosts that nest it (OpenCode: `mcp` then `servers`).
+   * Default: `["mcpServers"]`.
+   */
+  readonly keyPath?: readonly string[];
 }
 
 /** An MCP server launch entry, as hosts read it from their config. */
@@ -99,7 +104,11 @@ const kitMcpTarget = (p: string, entry: McpServerEntry): HostTarget => ({
   content: JSON.stringify(entry),
 });
 
-/** Cursor reads the rules file for the protocol and `.cursor/mcp.json` for the kit's tools (when the CLI resolved them). */
+/**
+ * Cursor reads the rules file for the protocol and `.cursor/mcp.json` for the kit's tools (when the CLI resolved them).
+ * No command files: Cursor's command format could not be verified against its docs, so `/kit-feature` on Cursor is
+ * the protocol rule, not a slash command, until that is checked.
+ */
 function cursorTargets(options: PlanOptions): HostTarget[] {
   const rules = file('.cursor/rules/sdlc.mdc', CURSOR_FRONTMATTER + protocolBlock('cursor'));
   return options.kitMcp ? [rules, kitMcpTarget('.cursor/mcp.json', options.kitMcp)] : [rules];
@@ -137,6 +146,42 @@ function geminiTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
   return options.kitMcp ? [rules, kitMcpTarget('.gemini/settings.json', options.kitMcp)] : [rules];
 }
 
+/**
+ * OpenCode reads Markdown commands from `commands/` and MCP servers from `mcp.servers` in opencode.json. The Claude-only
+ * `argument-hint` key is dropped: OpenCode's documented frontmatter is description, agent, model, subagent and subtask.
+ */
+const opencodeCommand = (md: string): string => md.replace(/^argument-hint:.*\n/m, '');
+
+/** The kit's entry in OpenCode's own shape: `type: "local"`, `command` as an argv array, env under `environment`. */
+const opencodeMcpTarget = (p: string, entry: McpServerEntry): HostTarget => ({
+  path: p,
+  mode: 'mcp-server',
+  serverId: 'kit',
+  keyPath: ['mcp', 'servers'],
+  content: JSON.stringify({
+    type: 'local',
+    command: [entry.command, ...entry.args],
+    ...(Object.keys(entry.env).length > 0 ? { environment: entry.env } : {}),
+  }),
+});
+
+/** The instruction block stays first (existing path contract); commands are project- or user-scoped; MCP is project-only. */
+function opencodeTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
+  const dir = scope === 'user' ? '.config/opencode/commands' : '.opencode/commands';
+  const instructions = block(
+    scope === 'user' ? '.config/opencode/AGENTS.md' : 'AGENTS.md',
+    protocolBlock('opencode'),
+  );
+  const commands = [
+    file(`${dir}/kit-feature.md`, opencodeCommand(featurePrompt('opencode'))),
+    file(`${dir}/kit-fix.md`, opencodeCommand(fixPrompt('opencode'))),
+    file(`${dir}/kit-resume.md`, opencodeCommand(resumePrompt('opencode'))),
+  ];
+  const mcp =
+    options.kitMcp && scope === 'project' ? [opencodeMcpTarget('opencode.json', options.kitMcp)] : [];
+  return [instructions, ...commands, ...mcp];
+}
+
 /** Returns null when the host has no instruction surface at that scope. */
 export function planHostTargets(
   host: HostId,
@@ -151,12 +196,7 @@ export function planHostTargets(
     case 'gemini':
       return geminiTargets(scope, options);
     case 'opencode':
-      return [
-        block(
-          scope === 'user' ? '.config/opencode/AGENTS.md' : 'AGENTS.md',
-          protocolBlock('opencode'),
-        ),
-      ];
+      return opencodeTargets(scope, options);
     case 'agy':
       return agyTargets(scope, options);
     case 'cursor':

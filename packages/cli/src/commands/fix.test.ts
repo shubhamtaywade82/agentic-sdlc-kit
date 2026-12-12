@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import { scaffoldSpecification, serializeProfileYaml } from '@agentic-sdlc-kit/core';
 import { fixCommand } from './fix.js';
 import type { CommandContext } from './types.js';
@@ -22,6 +23,7 @@ let marker: string;
 /** The test script fails with a real AssertionError until the marker (the "fix") exists. */
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-fix-'));
+  await exemptFeatureFromClarification(root, 'BUG-101');
   marker = path.join(root, '.fixed');
   const script = path.join(root, 'check.js');
   await fs.writeFile(

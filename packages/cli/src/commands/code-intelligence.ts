@@ -19,9 +19,9 @@ import type { LoadedPack } from '@agentic-sdlc-kit/core';
 import { parseProfileFromYaml } from '@agentic-sdlc-kit/core';
 import {
   livePacks,
-  loadShippedPacks,
+  loadPacks,
   describeDiagnostics,
-  type ShippedPackLoad,
+  type PackLoad,
 } from '../application/first-party-packs.js';
 import { callExternalTool, loadEffectiveServerConfig } from '../application/external-mcp/index.js';
 import { CATALOG } from '../application/external-mcp/catalog.js';
@@ -80,7 +80,7 @@ async function writeAtomic(file: string, text: string): Promise<void> {
 }
 
 /** Every loaded pack that declares a contribution, in load order. */
-export function contributingPacks(load: ShippedPackLoad): readonly ContributingPack[] {
+export function contributingPacks(load: PackLoad): readonly ContributingPack[] {
   return load.packs
     .filter((p) => p.manifest.codeIntelligence !== undefined)
     .map((pack) => ({ pack, contribution: pack.manifest.codeIntelligence as Contribution }));
@@ -93,7 +93,7 @@ export function contributingPacks(load: ShippedPackLoad): readonly ContributingP
  */
 async function selectContribution(
   ctx: CommandContext,
-  load: ShippedPackLoad,
+  load: PackLoad,
 ): Promise<ContributingPack | Refusal> {
   const contributors = contributingPacks(load);
   if (contributors.length === 0) {
@@ -349,7 +349,7 @@ async function doctorChecks(root: string, chosen: ContributingPack): Promise<Che
   const checks: Check[] = [];
   // The pack itself: its detection evidence holds here. Re-running the evidence is what makes
   // this a check instead of an assumption the selection already proved once.
-  const live = (await loadShippedPacks(root)).resolved.detected.some(
+  const live = (await loadPacks(root)).resolved.detected.some(
     (d: { packId: string }) => d.packId === pack.manifest.id,
   );
   checks.push({
@@ -394,7 +394,7 @@ async function doctorChecks(root: string, chosen: ContributingPack): Promise<Che
   return checks.filter((c): c is Check => c !== undefined);
 }
 
-async function doctor(ctx: CommandContext, load: ShippedPackLoad): Promise<CommandResult> {
+async function doctor(ctx: CommandContext, load: PackLoad): Promise<CommandResult> {
   const chosen = await selectContribution(ctx, load);
   if ('message' in chosen) return fail(ctx, chosen.message);
   const checks = await doctorChecks(path.resolve(ctx.cwd), chosen);
@@ -403,7 +403,7 @@ async function doctor(ctx: CommandContext, load: ShippedPackLoad): Promise<Comma
 }
 
 /** `kit codeintel list`: every contribution, with which are detected here. */
-async function list(ctx: CommandContext, load: ShippedPackLoad): Promise<CommandResult> {
+async function list(ctx: CommandContext, load: PackLoad): Promise<CommandResult> {
   const liveIds = new Set(livePacks(load).map((p) => p.manifest.id));
   const contributors = contributingPacks(load);
   if (contributors.length === 0) {
@@ -423,7 +423,7 @@ async function list(ctx: CommandContext, load: ShippedPackLoad): Promise<Command
   return { exitCode: 0 };
 }
 
-async function setup(ctx: CommandContext, load: ShippedPackLoad): Promise<CommandResult> {
+async function setup(ctx: CommandContext, load: PackLoad): Promise<CommandResult> {
   if (load.diagnostics.length > 0) return fail(ctx, describeDiagnostics(load.diagnostics));
   const chosen = await selectContribution(ctx, load);
   if ('message' in chosen) return fail(ctx, chosen.message);
@@ -450,10 +450,10 @@ export const codeIntelCommand: Command = {
       return { exitCode: ctx.argv.length === 0 ? 2 : 0 };
     }
     if (ctx.argv[0] === 'list') {
-      const load = await loadShippedPacks(path.resolve(ctx.cwd));
+      const load = await loadPacks(path.resolve(ctx.cwd));
       return list(ctx, load);
     }
-    const load = await loadShippedPacks(path.resolve(ctx.cwd));
+    const load = await loadPacks(path.resolve(ctx.cwd));
     if (ctx.argv[0] === 'setup') return setup(ctx, load);
     if (ctx.argv[0] === 'doctor') return doctor(ctx, load);
     ctx.stderr(`kit codeintel: unknown subcommand '${ctx.argv[0]}'\n${USAGE}`);

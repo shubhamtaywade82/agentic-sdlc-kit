@@ -8,6 +8,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
 import { callAgentTool } from './dispatch.js';
 
@@ -15,6 +16,7 @@ const dirs: string[] = [];
 
 async function emptyProject(): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-agent-tools-'));
+  await exemptFeatureFromClarification(dir, 'FEATURE-001');
   dirs.push(dir);
   return dir;
 }
@@ -53,11 +55,30 @@ describe('agent tool surface', () => {
       'kit_review_collect',
       'kit_review_findings',
       'kit_review_resolve',
+      'kit_ecosystem_status',
     ]);
+  });
+
+  it('answers kit_ecosystem_status with the ecosystem-status/1 snapshot and refuses any argument', async () => {
+    const root = await emptyProject();
+    const res = await callAgentTool('kit_ecosystem_status', {}, { projectRoot: root });
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value).toMatchObject({ schemaVersion: 1 });
+    const withArg = await callAgentTool('kit_ecosystem_status', { root: '/' }, { projectRoot: root });
+    expect(withArg.ok).toBe(false);
   });
 
   it('supports kit_review_* workflow over agent tools', async () => {
     const root = await emptyProject();
+    // A review pins a git revision and fingerprints content against it, so the project must be a repository with a commit.
+    const { execFileSync } = await import('node:child_process');
+    const gitIn = (...args: string[]) =>
+      execFileSync('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { encoding: 'utf8' });
+    gitIn('init', '-q', '-b', 'main');
+    await fs.mkdir(path.join(root, 'src'), { recursive: true });
+    await fs.writeFile(path.join(root, 'src', 'app.ts'), 'export const x = 1;\n');
+    gitIn('add', '-A');
+    gitIn('commit', '-q', '-m', 'init');
     const collected = await callAgentTool(
       'kit_review_collect',
       { reviewId: 'REV-501', files: ['src/app.ts'] },

@@ -84,7 +84,10 @@ describe('kit review command', () => {
     expect(c.res.exitCode).toBe(0);
     expect(JSON.parse(c.out).state.stage).toBe('analyze');
 
-    const findingsFile = path.join(dir, 'findings.json');
+    // Kit scratch lives under .ai-kit/state, which the content fingerprint excludes. Writing it at the
+    // repository root would add reviewable content after collection and correctly refuse verification.
+    await fs.mkdir(path.join(dir, '.ai-kit', 'state'), { recursive: true });
+    const findingsFile = path.join(dir, '.ai-kit', 'state', 'findings.json');
     await fs.writeFile(
       findingsFile,
       JSON.stringify([
@@ -123,6 +126,20 @@ describe('kit review command', () => {
 
     const badWaive = await runCli(reviewCommand, dir, ['REV-401', 'resolve', 'F-001', '--waive']);
     expect(badWaive.res.exitCode).toBe(2);
+
+    // A declared host is an agent, and an agent may request a fix but never authorize a waiver.
+    const agentWaive = await runCli(reviewCommand, dir, [
+      'REV-401',
+      'resolve',
+      'F-001',
+      '--waive',
+      '--reason',
+      'Intentional public export.',
+      '--host',
+      'claude-code',
+    ]);
+    expect(agentWaive.res.exitCode).not.toBe(0);
+    expect(agentWaive.out + agentWaive.err).toContain('waiver.requires-human');
 
     const okWaive = await runCli(reviewCommand, dir, [
       'REV-401',

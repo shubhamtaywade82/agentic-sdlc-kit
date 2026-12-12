@@ -1,11 +1,11 @@
-# Advisory AI PR review on Ollama Cloud (tools/ci-agent).
+# Advisory AI PR review on Ollama Cloud (vendored standalone ci-agent action).
 #
 # WHEN IT RUNS (reviews cost money):
 #   - Automatically after the `CI` workflow completes successfully for a same-repository PR, as one
 #     focused `correctness` request.
 #   - Manually through workflow_dispatch, one focused request per run (kind + optional instruction
 #     for `custom`).
-#   Every run passes the review gate first (tools/ci-agent/src/review/gate.ts): the PR is open, not a
+#   Every run passes the review gate first (in the vendored action: the PR is open, not a
 #   draft and not from a fork; every OTHER check on the head commit is complete and green; it carries
 #   no `no-ai-review` label; and this kind has not been reviewed at this head. A gated skip exits 0
 #   with its reasons in the job summary. There is no bypass.
@@ -22,7 +22,7 @@
 #   - Review is capped at 6 files per request, and superseded runs are cancelled per PR.
 #   - Automatic fixes (off by default) push only low-risk suggestions and formatting, to a same-repository PR
 #     head that has not moved, under the App token, with a commit marker and a per-PR cap. See
-#     tools/ci-agent/src/autofix/policy.ts for every gate. Nothing is ever approved or merged.
+#     the standalone product's autofix policy for every gate. Nothing is ever approved or merged.
 #
 # Actions are pinned to full SHAs (docs/security/SECURITY.md §6) and should
 # be re-verified at every release.

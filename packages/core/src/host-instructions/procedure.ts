@@ -45,40 +45,44 @@ export function protocolBlock(host: string): string {
   ].join('\n');
 }
 
-const COMMON_TAIL = [
-  'The kit gates decide completion, never your own output. Declare KIT_HOST=claude-code.',
-  'If anything below is ambiguous, ask me; do not guess blocking answers.',
-].join('\n');
+/** The host is named in the prompt so the kit's audit trail records which host acted. */
+function commonTail(host: string): string {
+  return [
+    `The kit gates decide completion, never your own output. Declare KIT_HOST=${host}.`,
+    'If anything below is ambiguous, ask me; do not guess blocking answers.',
+  ].join('\n');
+}
 
-export function featurePrompt(): string {
+/** Prompts default to Claude Code, the host they were first written for. */
+export function featurePrompt(host = 'claude-code'): string {
   return [
     '---',
     'description: Implement a story/feature through the agentic-sdlc-kit evidence gates',
     'argument-hint: <TICKET-ID> <story text / acceptance criteria>',
     '---',
     'Implement $ARGUMENTS through the agentic-sdlc-kit.',
-    COMMON_TAIL,
+    commonTail(host),
     '',
-    protocolBlock('claude-code'),
+    protocolBlock(host),
   ].join('\n');
 }
 
-export function fixPrompt(): string {
+export function fixPrompt(host = 'claude-code'): string {
   return [
     '---',
     'description: Fix a defect through the agentic-sdlc-kit evidence gates (regression test first)',
     'argument-hint: <BUG-ID> <expected vs actual behavior>',
     '---',
     'Fix $ARGUMENTS through the agentic-sdlc-kit.',
-    COMMON_TAIL,
+    commonTail(host),
     'Spec = expected vs actual behavior with a single regression task; smallest correction;',
     'no drive-by refactoring; unrelated baseline failures: stop and report.',
     '',
-    protocolBlock('claude-code'),
+    protocolBlock(host),
   ].join('\n');
 }
 
-export function resumePrompt(): string {
+export function resumePrompt(host = 'claude-code'): string {
   return [
     '---',
     'description: Resume an existing agentic-sdlc-kit run from its recorded phase',
@@ -86,7 +90,7 @@ export function resumePrompt(): string {
     '---',
     'Run `kit feature $ARGUMENTS status` and `kit next --json`, then continue the loop from the',
     'reported phase until run.completed. Never restart the run or discard evidence.',
-    COMMON_TAIL,
+    commonTail(host),
     'End with `kit journal $ARGUMENTS --verify` and `kit verify`.',
   ].join('\n');
 }

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-009",
+  "lockedAt": "2026-12-12T16:28:23.496Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: schema-valid report; port called once with the exact request; task id stamped; scanner stack activates the profile; budget exceeded refused; invalid port payload refused; scanner failure propagates"
+      ],
+      "criteriaHash": "e0a2e09387e938d4169d98ae98b40855c369148b41f7699400e3f86f5fe764b1"
+    }
+  ],
+  "lockHash": "e3d51a028e7fe2130eb3d495da6f866221d13e8dbe48d038334e08a75994f110"
+}

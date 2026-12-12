@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { ReviewFinding } from '@agentic-sdlc-kit/contracts';
+import type { ReviewFinding, ScannerRunSummary } from '@agentic-sdlc-kit/contracts';
 import { serializeProfileYaml } from '../../project-profile/serializer.js';
 import { verifyJournal } from '../journal.js';
 import {
@@ -49,6 +49,52 @@ const P1_FINDING: ReviewFinding = {
 };
 
 describe('review-workflow', () => {
+  it('refuses a same-lineage reviewer when significance is declared (§10.1)', async () => {
+    const root = await makeTempRepo();
+    const lineage = { agentId: 'claude-code', model: 'glm-5.3' };
+    const refused = await startReviewRun({
+      projectRoot: root,
+      runId: 'REV-201',
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'deadbeef',
+      files: ['app/controllers/orders_controller.rb'],
+      significance: 'significant',
+      implementer: lineage,
+      reviewer: lineage,
+    });
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.error.message).toContain('independence');
+
+    const independent = await startReviewRun({
+      projectRoot: root,
+      runId: 'REV-202',
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'deadbeef',
+      files: ['app/controllers/orders_controller.rb'],
+      significance: 'significant',
+      implementer: lineage,
+      reviewer: { agentId: 'nexum-runner', model: 'glm-5.3' },
+    });
+    expect(independent.ok).toBe(true);
+    if (independent.ok) expect(independent.value.stage).toBe('collect');
+  });
+
+  it('starts without identity declarations when significance is not declared', async () => {
+    const root = await makeTempRepo();
+    const started = await startReviewRun({
+      projectRoot: root,
+      runId: 'REV-203',
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'deadbeef',
+      files: ['README.md'],
+    });
+    expect(started.ok).toBe(true);
+    if (started.ok) expect(started.value.stage).toBe('collect');
+  });
+
   it('enforces start -> collect -> analyze -> resolve -> verify and writes hash-chained journal', async () => {
     const root = await makeTempRepo();
     const started = await startReviewRun({
@@ -67,8 +113,9 @@ describe('review-workflow', () => {
     const collected = await recordReviewCollection({
       projectRoot: root,
       runId: 'REV-101',
-      scannerRuns: [{ scannerId: 'rubocop', status: 'passed', findingCount: 0 }],
+      scannerRuns: [{ scannerId: 'rubocop', status: 'passed', findingCount: 0, required: true }],
       findings: [],
+      contentFingerprint: 'fp-1',
       codeIntelProvenance: {
         providerId: 'rfe',
         schemaVersion: '1.0',
@@ -96,6 +143,7 @@ describe('review-workflow', () => {
       projectRoot: root,
       runId: 'REV-101',
       currentRevision: 'deadbeef',
+      currentFingerprint: 'fp-1',
     });
     expect(blockedVerify.ok).toBe(false);
 
@@ -111,6 +159,7 @@ describe('review-workflow', () => {
       projectRoot: root,
       runId: 'REV-101',
       currentRevision: 'cafebabe',
+      currentFingerprint: 'fp-1',
     });
     expect(staleVerify.ok).toBe(false);
 
@@ -118,6 +167,7 @@ describe('review-workflow', () => {
       projectRoot: root,
       runId: 'REV-101',
       currentRevision: 'deadbeef',
+      currentFingerprint: 'fp-1',
     });
     expect(verified.ok).toBe(true);
     if (!verified.ok) return;
@@ -174,5 +224,168 @@ describe('review-workflow', () => {
       waiverReason: 'no',
     });
     expect(badWaiver.ok).toBe(false);
+  });
+
+  async function reachVerifyStage(
+    root: string,
+    runId: string,
+    setup: {
+      readonly fingerprint?: string;
+      readonly scannerRuns?: readonly ScannerRunSummary[];
+      readonly findings?: readonly ReviewFinding[];
+    },
+  ): Promise<void> {
+    await startReviewRun({
+      projectRoot: root,
+      runId,
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'deadbeef',
+      files: ['app/controllers/orders_controller.rb'],
+    });
+    await recordReviewCollection({
+      projectRoot: root,
+      runId,
+      scannerRuns: [...(setup.scannerRuns ?? [])],
+      findings: [],
+      ...(setup.fingerprint !== undefined ? { contentFingerprint: setup.fingerprint } : {}),
+    });
+    await recordReviewAnalysis({
+      projectRoot: root,
+      runId,
+      standardsAssessment: 'assessed',
+      specificationAssessment: 'assessed',
+      findings: [...(setup.findings ?? [])],
+    });
+  }
+
+  it('refuses verification when the reviewed content changed after collection', async () => {
+    const root = await makeTempRepo();
+    await reachVerifyStage(root, 'REV-103', { fingerprint: 'fp-reviewed' });
+    const drifted = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-103',
+      currentRevision: 'deadbeef',
+      currentFingerprint: 'fp-edited-later',
+    });
+    expect(drifted.ok).toBe(false);
+    if (!drifted.ok) expect(drifted.error.message).toContain('CONTENT_CHANGED');
+
+    const matching = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-103',
+      currentRevision: 'deadbeef',
+      currentFingerprint: 'fp-reviewed',
+    });
+    expect(matching.ok).toBe(true);
+  });
+
+  it('refuses verification when collection recorded no content fingerprint', async () => {
+    const root = await makeTempRepo();
+    await reachVerifyStage(root, 'REV-104', {});
+    const res = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-104',
+      currentRevision: 'deadbeef',
+      currentFingerprint: 'anything',
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.message).toContain('FINGERPRINT_MISSING');
+  });
+
+  it('blocks on a failed or skipped required scanner and tolerates optional or unflagged-but-passed ones', async () => {
+    const root = await makeTempRepo();
+    await reachVerifyStage(root, 'REV-105', {
+      fingerprint: 'fp',
+      scannerRuns: [
+        { scannerId: 'brakeman', status: 'skipped', findingCount: 0, required: true },
+        { scannerId: 'reek', status: 'failed', findingCount: 0, required: false },
+      ],
+    });
+    const blocked = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-105',
+      currentRevision: 'deadbeef',
+      currentFingerprint: 'fp',
+    });
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.error.message).toContain('SCANNER_REQUIRED');
+
+    const optionalRoot = await makeTempRepo();
+    await reachVerifyStage(optionalRoot, 'REV-106', {
+      fingerprint: 'fp',
+      scannerRuns: [
+        { scannerId: 'rubocop', status: 'passed', findingCount: 0, required: true },
+        { scannerId: 'reek', status: 'failed', findingCount: 0, required: false },
+      ],
+    });
+    const passed = await finalizeReviewRun({
+      projectRoot: optionalRoot,
+      runId: 'REV-106',
+      currentRevision: 'deadbeef',
+      currentFingerprint: 'fp',
+    });
+    expect(passed.ok).toBe(true);
+  });
+
+  it('does not block on a required scanner that ran and reported findings (the findings gate decides)', async () => {
+    const root = await makeTempRepo(['P0']);
+    await reachVerifyStage(root, 'REV-109', {
+      fingerprint: 'fp',
+      scannerRuns: [{ scannerId: 'rubocop', status: 'failed', findingCount: 2, required: true }],
+    });
+    const res = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-109',
+      currentRevision: 'deadbeef',
+      currentFingerprint: 'fp',
+    });
+    expect(res.ok).toBe(true);
+  });
+
+  it('refuses a waiver recorded by a declared agent and accepts one from a human', async () => {
+    const root = await makeTempRepo();
+    await reachVerifyStage(root, 'REV-107', { fingerprint: 'fp', findings: [P1_FINDING] });
+    const agentWaiver = await resolveReviewFinding({
+      projectRoot: root,
+      runId: 'REV-107',
+      findingId: 'F-001',
+      disposition: 'waived',
+      waiverReason: 'accepted for now',
+      actor: { kind: 'agent', host: 'claude-code' },
+    });
+    expect(agentWaiver.ok).toBe(false);
+    if (!agentWaiver.ok) expect(agentWaiver.error.message).toContain('waiver.requires-human');
+
+    const humanWaiver = await resolveReviewFinding({
+      projectRoot: root,
+      runId: 'REV-107',
+      findingId: 'F-001',
+      disposition: 'waived',
+      waiverReason: 'accepted by the tech lead',
+      actor: { kind: 'human' },
+    });
+    expect(humanWaiver.ok).toBe(true);
+    const verified = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-107',
+      currentRevision: 'deadbeef',
+      currentFingerprint: 'fp',
+    });
+    expect(verified.ok).toBe(true);
+  });
+
+  it('refuses a waiver that names no actor: waiving is an explicit human decision, never a default', async () => {
+    const root = await makeTempRepo();
+    await reachVerifyStage(root, 'REV-108', { fingerprint: 'fp', findings: [P1_FINDING] });
+    const anonymous = await resolveReviewFinding({
+      projectRoot: root,
+      runId: 'REV-108',
+      findingId: 'F-001',
+      disposition: 'waived',
+      waiverReason: 'accepted for now',
+    });
+    expect(anonymous.ok).toBe(false);
+    if (!anonymous.ok) expect(anonymous.error.message).toContain('waiver.requires-human');
   });
 });

@@ -13,6 +13,27 @@ export {
   type PackDirectoryRead,
 } from './read-pack-dir.js';
 export { loadPackSet, type PackSetResult } from './load.js';
+export {
+  digestPackFiles,
+  readPackTree,
+  MAX_PACK_FILES,
+  MAX_PACK_FILE_BYTES,
+  MAX_PACK_TOTAL_BYTES,
+  type PackFile,
+  type PackTreeRead,
+  type PackTreeRefusal,
+} from './tree-digest.js';
+export {
+  INSTALLED_PACKS_RELATIVE,
+  PACK_LOCK_RELATIVE,
+  readInstalledPacks,
+  readPackLock,
+  writePackLock,
+  type InstalledEntry,
+  type InstalledPacksRead,
+  type InstalledState,
+  type PackLockRead,
+} from './installed.js';
 export type {
   LoadedPack,
   PackDiagnostic,

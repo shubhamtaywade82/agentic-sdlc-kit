@@ -8,6 +8,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
 import { createAgentToolServer, TOOLS } from './mcp-server.js';
@@ -20,6 +21,7 @@ afterEach(async () => {
 
 async function connectedClient(): Promise<Client> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-mcp-'));
+  await exemptFeatureFromClarification(root, 'FEATURE-001');
   dirs.push(root);
   const server = createAgentToolServer({ projectRoot: root });
   const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
@@ -50,6 +52,7 @@ describe('agent tool MCP server', () => {
       'kit_code_search',
       'kit_code_source',
       'kit_code_symbol',
+      'kit_ecosystem_status',
       'kit_external_call',
       'kit_external_list',
       'kit_learning_record',

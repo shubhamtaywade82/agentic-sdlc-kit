@@ -16,6 +16,7 @@ The guide set for adopting the agentic SDLC ecosystem. Start with the [ecosystem
 | 10 | [Install Agentic Mods and skill packs](10-mods-and-skill-packs.md) |
 | 11 | [Install and configure CI Agent](11-ci-agent.md) |
 | 12 | [Upgrade and troubleshoot](12-upgrade-and-troubleshoot.md) |
+| — | [Linking the ecosystem to your AI assistant](linking-the-ecosystem.md) |
 
 ## Component selection table
 

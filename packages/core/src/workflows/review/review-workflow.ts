@@ -59,6 +59,8 @@ export interface CollectReviewInput {
   readonly scannerRuns: readonly ScannerRunSummary[];
   readonly findings: readonly ReviewFinding[];
   readonly codeIntelProvenance?: CodeIntelProvenance;
+  /** Digest of the reviewed content, computed by the caller at collect time. */
+  readonly contentFingerprint?: string;
   readonly actor?: JournalActor;
 }
 
@@ -84,6 +86,8 @@ export interface VerifyReviewInput {
   readonly projectRoot: string;
   readonly runId: string;
   readonly currentRevision: string;
+  /** Digest of the content as it is now; must equal the fingerprint recorded at collect. */
+  readonly currentFingerprint: string;
   readonly actor?: JournalActor;
 }
 
@@ -176,6 +180,7 @@ export async function recordReviewCollection(
     ...(input.codeIntelProvenance !== undefined
       ? { codeIntelProvenance: input.codeIntelProvenance }
       : {}),
+    ...(input.contentFingerprint !== undefined ? { contentFingerprint: input.contentFingerprint } : {}),
     updatedAt: new Date().toISOString(),
   };
   await saveReviewRunState(input.projectRoot, next);
@@ -243,6 +248,18 @@ function updateResolvedFinding(
 export async function resolveReviewFinding(
   input: ResolveReviewInput,
 ): Promise<Result<ReviewRunState>> {
+  // ADR-0021: a host that declares itself is an agent, and an undeclared invocation is a human.
+  // An agent may fix a finding; it may not accept the risk of leaving one open. A waiver with no
+  // actor is refused too: the rule fails closed rather than relying on every caller to pass one.
+  if (input.disposition === 'waived' && input.actor?.kind !== 'human') {
+    return {
+      ok: false,
+      error: Errors.verificationFailed(
+        `waiver.requires-human: finding ${input.findingId} can be waived only by a human; ` +
+          `a ${input.actor?.kind ?? 'unidentified'} actor may fix it or leave it open`,
+      ),
+    };
+  }
   const loaded = await loadReviewRunState(input.projectRoot, input.runId);
   if (!loaded.ok) return loaded;
   const idx = loaded.value.findings.findIndex((f) => f.id === input.findingId);
@@ -271,9 +288,23 @@ export async function resolveReviewFinding(
   return { ok: true, value: next };
 }
 
+/**
+ * A required scanner blocks when it did not complete: it was skipped (missing executable, spawn
+ * error) or it failed without producing findings (timeout, truncated or malformed output, crash).
+ * A scanner that ran and reported findings is handled by the findings gate, not this one.
+ */
+function blockingScannerRuns(runs: readonly ScannerRunSummary[]): ScannerRunSummary[] {
+  return runs.filter(
+    (r) =>
+      r.required !== false &&
+      (r.status === 'skipped' || (r.status === 'failed' && r.findingCount === 0)),
+  );
+}
+
 function validateReadyForVerify(
   state: ReviewRunState,
   currentRevision: string,
+  currentFingerprint: string,
   blockingOpen: number,
 ): Result<true> {
   if (state.stage === 'collect' || state.stage === 'analyze') {
@@ -284,6 +315,33 @@ function validateReadyForVerify(
       ok: false,
       error: Errors.verificationFailed(
         `REVISION_MISMATCH: review ${state.runId} pinned ${state.revision}, current HEAD is ${currentRevision}`,
+      ),
+    };
+  }
+  if (state.contentFingerprint === undefined) {
+    return {
+      ok: false,
+      error: Errors.verificationFailed(
+        `FINGERPRINT_MISSING: review ${state.runId} recorded no content fingerprint; run collect again`,
+      ),
+    };
+  }
+  if (state.contentFingerprint !== currentFingerprint) {
+    return {
+      ok: false,
+      error: Errors.verificationFailed(
+        `CONTENT_CHANGED: review ${state.runId} reviewed different content than is present now; ` +
+          'run collect and analyze again',
+      ),
+    };
+  }
+  const failedRequired = blockingScannerRuns(state.scannerRuns);
+  if (failedRequired.length > 0) {
+    const names = failedRequired.map((r) => `${r.scannerId}=${r.status}`).join(', ');
+    return {
+      ok: false,
+      error: Errors.verificationFailed(
+        `SCANNER_REQUIRED: required scanner(s) did not pass [${names}]; a missing or failing required scanner is never a pass`,
       ),
     };
   }
@@ -304,7 +362,12 @@ export async function finalizeReviewRun(input: VerifyReviewInput): Promise<Resul
   const state = loaded.value;
   const blockOn = await blockSeveritiesFor(input.projectRoot);
   const summary = summarizeReviewFindings(state.findings, blockOn);
-  const ready = validateReadyForVerify(state, input.currentRevision, summary.blockingOpen);
+  const ready = validateReadyForVerify(
+    state,
+    input.currentRevision,
+    input.currentFingerprint,
+    summary.blockingOpen,
+  );
   if (!ready.ok) return ready;
 
   const now = new Date().toISOString();
@@ -330,7 +393,12 @@ export async function finalizeReviewRun(input: VerifyReviewInput): Promise<Resul
     input.projectRoot,
     state.runId,
     'review.finalized',
-    { status: 'passed', revision: state.revision, findings: state.findings.length },
+    {
+      status: 'passed',
+      revision: state.revision,
+      fingerprint: state.contentFingerprint,
+      findings: state.findings.length,
+    },
     input.actor,
   );
   return { ok: true, value: report };

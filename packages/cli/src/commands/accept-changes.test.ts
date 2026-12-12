@@ -7,6 +7,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import {
   readCriteriaLock,
   scaffoldSpecification,
@@ -44,6 +45,7 @@ afterEach(() => {
 
 async function setupProject(): Promise<string> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-accept-'));
+  await exemptFeatureFromClarification(root, 'FEATURE-001');
   ROOTS.push(root);
 
   await fs.mkdir(path.join(root, '.git'), { recursive: true });

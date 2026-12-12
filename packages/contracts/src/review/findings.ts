@@ -101,6 +101,11 @@ export const ScannerRunSummarySchema = z
     command: z.array(z.string().min(1)).optional(),
     durationMs: z.number().nonnegative().optional(),
     reason: z.string().optional(),
+    /**
+     * A required scanner that ends `failed` or `skipped` blocks verification. Absent means required:
+     * a legacy run is treated as required, so the gate fails closed.
+     */
+    required: z.boolean().optional(),
   })
   .strict();
 export type ScannerRunSummary = z.infer<typeof ScannerRunSummarySchema>;
@@ -139,6 +144,8 @@ export const ReviewRunStateSchema = z
     specificationAssessment: z.string().min(1).optional(),
     scannerRuns: z.array(ScannerRunSummarySchema).default([]),
     codeIntelProvenance: CodeIntelProvenanceSchema.optional(),
+    /** Digest of the reviewed content relative to `revision`, recorded at collect (see review content-fingerprint). */
+    contentFingerprint: z.string().min(1).optional(),
     findings: z.array(ReviewFindingSchema).default([]),
     createdAt: z.string().min(1),
     updatedAt: z.string().min(1),

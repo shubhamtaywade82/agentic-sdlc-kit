@@ -310,8 +310,8 @@ agentic-sdlc-kit/
 
 ### Practitioner recommendation
 
-Use the **combined-monorepo model**. The repository already uses Node.js 20.11+, TypeScript 5.9,
-pnpm 9.12, Vitest 2.1, package boundaries, and a `plugins/` directory. Creating another monorepo
+Use the **combined-monorepo model**. The repository already uses Node.js >= 22, TypeScript ^6.0,
+pnpm 12.21.0, Vitest ^5.1, package boundaries, and a `plugins/` directory. Creating another monorepo
 would duplicate CI, versioning, contracts, fixtures, Mod SDK work and architectural checks.
 
 Rename the marketplace/distribution brand to `agentic-mods`, keeping the repository and core

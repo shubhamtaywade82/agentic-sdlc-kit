@@ -38,6 +38,9 @@ export * from './observer/index.js';
 
 // M14 stack packs + patterns surface:
 export * from './stack-pack/index.js';
+
+// Installed-pack lock (`.ai-kit/packs.lock.json`): pins each installed pack's digest.
+export * from './packs/lock.js';
 export * from './patterns/index.js';
 
 // M15 installer surface:
@@ -82,3 +85,6 @@ export * from './review/index.js';
 
 // Cross-repo control-plane contracts (ADR-0047; single fingerprint, CT-*):
 export * from './control-plane/index.js';
+
+// Ecosystem link snapshot (ecosystem-status/1): read-only facts about linked tools.
+export * from './ecosystem/index.js';

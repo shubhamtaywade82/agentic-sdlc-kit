@@ -15,6 +15,7 @@ import { hasCompleteChain, recordRedException, startFeatureRun } from '../workfl
 import { serializeProfileYaml } from '../project-profile/serializer.js';
 import { scaffoldSpecification } from '../specification/scaffolder.js';
 import { readJournal } from '../workflows/journal.js';
+import { exemptionPath } from '../elicitation/clarification.js';
 
 const VERIFIED = { taskId: 'TASK-001', command: ['node', 'check.js'], classification: null, reason: '' };
 
@@ -66,8 +67,17 @@ describe('no GREEN without RED (§7.6)', () => {
   });
 });
 
+/** A feature with no elicitation record is gated; this fixture predates the gate, so a human exempts it. */
+async function exemptFromClarification(root: string, featureId: string): Promise<void> {
+  const file = exemptionPath(root, featureId);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  await fs.writeFile(file, JSON.stringify(body));
+}
+
 async function setupProject(): Promise<string> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-red-exception-'));
+  await exemptFromClarification(root, 'FEATURE-001');
   const script = path.join(root, 'check.js');
   await fs.writeFile(script, 'process.exit(0);\n');
 

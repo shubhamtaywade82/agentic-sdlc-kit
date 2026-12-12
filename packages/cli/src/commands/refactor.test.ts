@@ -27,8 +27,8 @@ describe('kit refactor', () => {
     expect(result.exitCode).toBe(0);
     const text = ctx.out.join('');
     expect(text).toContain('kit refactor — Refactoring workflow');
-    expect(text).toContain('driven by your AI assistant');
-    expect(text).toContain('/kit:refactor <target module and goal>');
+    expect(text).toContain('not yet a shipped host command');
+    expect(text).not.toContain('/kit:');
   });
 
   it('lists the M9 lifecycle stages', () => {

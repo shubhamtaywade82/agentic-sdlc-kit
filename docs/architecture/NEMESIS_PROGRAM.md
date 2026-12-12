@@ -435,3 +435,20 @@ Mapped consequences (normative):
   `XT-W1` (nemesis-workspace scaffold) remains optional developer tooling, not a W0 prerequisite.
 - Every other wave/handshake reference to `nemesis-contracts` reads as
   `@agentic-sdlc-kit/contracts` from the effective handshakes onward.
+
+## 14. Amendment A-002 (2026-12-12) — ecosystem linking slice: naming, trust boundary, and the deferred backlog
+
+Decision:
+
+1. Slash commands are hyphenated: `/kit-feature`, `/kit-fix`, `/kit-resume`. The colon form (`/kit:feature`) is withdrawn (ADR-0013, amended 2026-12-12). No host adapter ever installed it.
+2. Only a human may waive a review finding or record a `source: user` clarification answer. A declared agent may request a waiver or record an assumption; it may not authorize either. This is enforced in core (`review-workflow.ts`, `waiver.requires-human`) and in the CLI (`elicit.ts`, `clarification.requires-human`).
+3. A feature with unresolved blocking clarification questions stops at `human.clarification`. The value is an additive member of `NextRequiredActionSchema`; the schema version stays 1. The contract states that a host which does not know a `requiredAction` must stop there rather than proceed.
+4. Installed packs are digest-pinned in `.ai-kit/packs.lock.json`. The pin proves integrity against the lock. It does not prove who wrote the lock; that is control-plane isolation, deferred (B-01).
+5. Every programme item not built in this slice is recorded in `docs/roadmap/ECOSYSTEM-BACKLOG.md` with an ID, an owner repo, a status and a precondition. Pasted claims are recorded there as verified, stale or unverified, with the file and line that decided each.
+
+Mapped consequences (normative):
+
+- DEP-01 is unchanged. The kit's packages import only `@agentic-sdlc-kit/contracts` and their own siblings within the rules of the architecture guard.
+- Cursor ships rules-only for `/kit-*` commands. Its command directory and rule frontmatter are UNVERIFIED (ECOSYSTEM-BACKLOG §4). No host is claimed to intercept edits except where its adapter says so.
+- The review fingerprint binds verdicts to working-tree content. `verify` still requires HEAD to equal the pinned revision. Both rules stand; neither replaces the other.
+- The sdlc-guard hook does not yet classify `kit review --waive` as human-only (B-07). Until it does, the core refusal is the only enforcement for that path.

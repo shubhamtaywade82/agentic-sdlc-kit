@@ -20,10 +20,22 @@ import {
   startFeatureRun,
 } from './feature-workflow.js';
 import { featureRunPath } from './tdd-run-store.js';
+import { exemptionPath } from '../elicitation/clarification.js';
 
 interface TestProject {
   readonly root: string;
   readonly marker: string;
+}
+
+/**
+ * The fixture feature predates the clarification gate, so a human exemption stands in for its answers. These tests
+ * exercise the workflow; the gate has its own tests.
+ */
+async function exemptFromClarification(root: string, featureId: string): Promise<void> {
+  const file = exemptionPath(root, featureId);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  await fs.writeFile(file, JSON.stringify(body));
 }
 
 /**
@@ -54,6 +66,7 @@ async function setupProject(taskIds: readonly string[]): Promise<TestProject> {
     ].join('\n'),
   );
 
+  await exemptFromClarification(tmp, 'FEATURE-001');
   const aiKitDir = path.join(tmp, '.ai-kit');
   await fs.mkdir(aiKitDir, { recursive: true });
   await fs.writeFile(

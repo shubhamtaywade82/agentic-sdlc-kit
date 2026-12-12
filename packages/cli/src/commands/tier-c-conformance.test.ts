@@ -13,7 +13,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { scaffoldSpecification, serializeProfileYaml } from '@agentic-sdlc-kit/core';
 import type { JournalEvent, NextAction } from '@agentic-sdlc-kit/contracts';
-import { runTierCConformanceTrace, type TierCConformanceDriver } from '@agentic-sdlc-kit/testing';
+import {
+  exemptFeatureFromClarification,
+  runTierCConformanceTrace,
+  type TierCConformanceDriver,
+} from '@agentic-sdlc-kit/testing';
 import { featureCommand } from './feature.js';
 import { journalCommand } from './journal.js';
 import { nextCommand } from './next.js';
@@ -30,6 +34,7 @@ function makeCtx(argv: string[], cwd: string): CommandContext {
 
 async function setupProject(): Promise<string> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-tier-c-'));
+  await exemptFeatureFromClarification(tmp, 'FEATURE-001');
 
   await fs.mkdir(path.join(tmp, '.git'), { recursive: true });
   await fs.writeFile(path.join(tmp, '.git', 'HEAD'), 'ref: refs/heads/main\n');

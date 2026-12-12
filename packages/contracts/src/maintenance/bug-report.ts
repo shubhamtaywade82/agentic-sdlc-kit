@@ -2,7 +2,7 @@
 //
 // Bug report contract (M9 — M9-01, M9-02).
 //
-// A bug report is the input to /kit:fix. The kit classifies it and decides
+// A bug report is the input to /kit-fix. The kit classifies it and decides
 // whether reproduction is possible. A non-reproducible issue MUST be
 // reported as such — the kit MUST NOT claim reproduction when only a
 // theoretical explanation exists.

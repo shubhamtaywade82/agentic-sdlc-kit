@@ -14,11 +14,20 @@ import { runTddPhase, startFeatureRun } from './feature-workflow.js';
 import { featureRunPath, saveFeatureRunState } from './tdd-run-store.js';
 import { readJournal, verifyJournal, appendJournalEvent } from './journal.js';
 import { recordNextOffer } from './decision-trace.js';
+import { exemptionPath } from '../elicitation/clarification.js';
 
 interface TestProject {
   readonly root: string;
   readonly marker: string;
   readonly checkScript: string;
+}
+
+/** The fixture feature predates the clarification gate: a human exemption stands in for its answers. */
+async function exemptFromClarification(root: string, featureId: string): Promise<void> {
+  const file = exemptionPath(root, featureId);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  await fs.writeFile(file, JSON.stringify(body));
 }
 
 /** Same fixture shape as feature-workflow.test.ts: a task verification
@@ -46,6 +55,7 @@ async function setupProject(
     ].join('\n'),
   );
 
+  await exemptFromClarification(tmp, 'FEATURE-001');
   const aiKitDir = path.join(tmp, '.ai-kit');
   await fs.mkdir(aiKitDir, { recursive: true });
   await fs.writeFile(
@@ -115,6 +125,45 @@ describe('computeNextAction', () => {
     expect(res.value.status).toBe('pending');
     expect(res.value.nextInvocation).toBe('kit feature FEATURE-001 start');
     expect(res.value.verificationCommand).toEqual([]);
+  });
+
+  it('holds a gated feature at human.clarification while blocking questions are open, never feature.start', async () => {
+    const project = await setupProject();
+    const recordFile = path.join(project.root, 'docs', 'specifications', 'features', 'FEATURE-001', 'ELICITATION.json');
+    const answered = ['users', 'done', 'data-sensitivity', 'auth-change', 'production-impact', 'rollback'];
+    const write = (ids: string[]) =>
+      fs.writeFile(
+        recordFile,
+        JSON.stringify({
+          schemaVersion: 1,
+          featureId: 'FEATURE-001',
+          answers: ids.map((questionId) => ({
+            questionId,
+            value: 'answered',
+            source: 'user',
+            answeredAt: '2026-12-12T00:00:00.000Z',
+          })),
+        }),
+      );
+    await fs.mkdir(path.dirname(recordFile), { recursive: true });
+    await write(answered);
+
+    const held = await computeNextAction({ projectRoot: project.root, featureId: 'FEATURE-001' });
+    expect(held.ok).toBe(true);
+    if (!held.ok) return;
+    expect(held.value.requiredAction).toBe('human.clarification');
+    expect(held.value.status).toBe('blocked');
+    expect(held.value.nextInvocation).toBe('kit elicit FEATURE-001');
+    // node-typescript applies schema-change and node-framework; both are open, in bank order.
+    expect(held.value.blockingQuestions).toEqual([
+      expect.stringMatching(/^schema-change: /),
+      expect.stringMatching(/^node-framework: /),
+    ]);
+    expect(held.value.verificationCommand).toEqual([]);
+
+    await write([...answered, 'schema-change', 'node-framework']);
+    const released = await computeNextAction({ projectRoot: project.root, featureId: 'FEATURE-001' });
+    expect(released.ok && released.value.requiredAction).toBe('feature.start');
   });
 
   it('reports task.red with the task verification command after start', async () => {

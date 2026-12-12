@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,6 +8,14 @@ import { serializeProfileYaml } from '../../project-profile/serializer.js';
 import { scaffoldSpecification } from '../../specification/scaffolder.js';
 import { finalizeFeatureRun, runTddPhase, startFeatureRun } from '../feature-workflow.js';
 import { computeNextAction } from '../next-action.js';
+import { computeReviewContentFingerprint } from './content-fingerprint.js';
+
+function git(root: string, args: readonly string[]): string {
+  return execFileSync('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], {
+    encoding: 'utf8',
+  }).trim();
+}
+import { exemptionPath } from '../../elicitation/clarification.js';
 import {
   computeReviewNextAction,
   finalizeReviewRun,
@@ -15,6 +24,14 @@ import {
   resolveReviewFinding,
   startReviewRun,
 } from './index.js';
+
+/** The fixture feature predates the clarification gate: a human exemption stands in for its answers. */
+async function exemptFromClarification(root: string, featureId: string): Promise<void> {
+  const file = exemptionPath(root, featureId);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  await fs.writeFile(file, JSON.stringify(body));
+}
 
 const FINDING: ReviewFinding = {
   id: 'F-001',
@@ -33,14 +50,23 @@ const FINDING: ReviewFinding = {
   action: 'Add auth check.',
 };
 
+async function reviewFeatureContent(root: string): Promise<{ revision: string; fingerprint: string }> {
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'feature content']);
+  const revision = git(root, ['rev-parse', 'HEAD']);
+  const fp = await computeReviewContentFingerprint(root, revision);
+  if (!fp.ok) throw new Error(fp.error.message);
+  return { revision, fingerprint: fp.value };
+}
+
 async function setupFeatureWithReviewGate(reviewRequired: boolean): Promise<{
   root: string;
   marker: string;
 }> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rev-next-'));
+  await exemptFromClarification(root, 'FEAT-001');
   const marker = path.join(root, '.done');
-  await fs.mkdir(path.join(root, '.git'), { recursive: true });
-  await fs.writeFile(path.join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+  git(root, ['init', '-q']);
   const script = path.join(root, 'check.js');
   await fs.writeFile(
     script,
@@ -89,6 +115,7 @@ async function setupFeatureWithReviewGate(reviewRequired: boolean): Promise<{
 describe('review next-action and feature gate', () => {
   it('computes bounded next actions through every review stage', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rev-seq-'));
+    await exemptFromClarification(root, 'FEAT-001');
     const pending = await computeReviewNextAction({ projectRoot: root, runId: 'REV-201' });
     expect(pending.ok).toBe(true);
     if (pending.ok) {
@@ -113,6 +140,7 @@ describe('review next-action and feature gate', () => {
       runId: 'REV-201',
       scannerRuns: [],
       findings: [],
+      contentFingerprint: 'fp-201',
     });
     const analyze = await computeReviewNextAction({ projectRoot: root, runId: 'REV-201' });
     if (analyze.ok) expect(analyze.value.requiredAction).toBe('review.analyze');
@@ -136,7 +164,7 @@ describe('review next-action and feature gate', () => {
     const verify = await computeReviewNextAction({ projectRoot: root, runId: 'REV-201' });
     if (verify.ok) expect(verify.value.requiredAction).toBe('review.verify');
 
-    await finalizeReviewRun({ projectRoot: root, runId: 'REV-201', currentRevision: 'rev1' });
+    await finalizeReviewRun({ projectRoot: root, runId: 'REV-201', currentRevision: 'rev1', currentFingerprint: 'fp-201' });
     const done = await computeReviewNextAction({ projectRoot: root, runId: 'REV-201' });
     if (done.ok) expect(done.value.requiredAction).toBe('run.completed');
   });
@@ -152,15 +180,16 @@ describe('review next-action and feature gate', () => {
     const blocked = await finalizeFeatureRun({ projectRoot: root, featureId: 'FEAT-001' });
     expect(blocked.ok).toBe(false);
 
+    const { revision, fingerprint } = await reviewFeatureContent(root);
     await startReviewRun({
       projectRoot: root,
       runId: 'FEAT-001',
       baseRef: 'main',
       headRef: 'HEAD',
-      revision: 'rev1',
+      revision,
       files: ['src/a.ts'],
     });
-    await recordReviewCollection({ projectRoot: root, runId: 'FEAT-001', scannerRuns: [], findings: [] });
+    await recordReviewCollection({ projectRoot: root, runId: 'FEAT-001', scannerRuns: [], findings: [], contentFingerprint: fingerprint });
     await recordReviewAnalysis({
       projectRoot: root,
       runId: 'FEAT-001',
@@ -168,9 +197,30 @@ describe('review next-action and feature gate', () => {
       specificationAssessment: 'clean',
       findings: [],
     });
-    await finalizeReviewRun({ projectRoot: root, runId: 'FEAT-001', currentRevision: 'rev1' });
+    await finalizeReviewRun({ projectRoot: root, runId: 'FEAT-001', currentRevision: revision, currentFingerprint: fingerprint });
 
     const passed = await finalizeFeatureRun({ projectRoot: root, featureId: 'FEAT-001' });
     expect(passed.ok).toBe(true);
+  });
+
+  it('refuses completion when the content changed after the latest passed review', async () => {
+    const { root, marker } = await setupFeatureWithReviewGate(true);
+    await startFeatureRun({ projectRoot: root, featureId: 'FEAT-001' });
+    await runTddPhase({ projectRoot: root, featureId: 'FEAT-001', taskId: 'TASK-001', phase: 'red' });
+    await fs.writeFile(marker, 'done');
+    await runTddPhase({ projectRoot: root, featureId: 'FEAT-001', taskId: 'TASK-001', phase: 'green' });
+    await runTddPhase({ projectRoot: root, featureId: 'FEAT-001', taskId: 'TASK-001', phase: 'refactor' });
+
+    const { revision, fingerprint } = await reviewFeatureContent(root);
+    await startReviewRun({ projectRoot: root, runId: 'FEAT-001', baseRef: 'main', headRef: 'HEAD', revision, files: ['src/a.ts'] });
+    await recordReviewCollection({ projectRoot: root, runId: 'FEAT-001', scannerRuns: [], findings: [], contentFingerprint: fingerprint });
+    await recordReviewAnalysis({ projectRoot: root, runId: 'FEAT-001', standardsAssessment: 'clean', specificationAssessment: 'clean', findings: [] });
+    await finalizeReviewRun({ projectRoot: root, runId: 'FEAT-001', currentRevision: revision, currentFingerprint: fingerprint });
+
+    // A later edit to a reviewed file: the review no longer describes the content.
+    await fs.writeFile(marker, 'changed after review');
+    const stale = await finalizeFeatureRun({ projectRoot: root, featureId: 'FEAT-001' });
+    expect(stale.ok).toBe(false);
+    if (!stale.ok) expect(stale.error.message).toContain('content changed after the latest passed review');
   });
 });

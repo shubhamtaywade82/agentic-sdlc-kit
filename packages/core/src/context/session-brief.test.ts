@@ -9,6 +9,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SESSION_BRIEF_CHAR_CAP, composeSessionBrief, renderSessionBrief } from './session-brief.js';
 import { readStopGateRecord, stopGateRecordPath } from '../verification/stop-gate.js';
+import { exemptionPath } from '../elicitation/clarification.js';
 
 /** A minimal repo with a profile; run state is written per test. */
 async function setupProject(profileYaml?: string): Promise<string> {
@@ -27,6 +28,14 @@ async function setupProject(profileYaml?: string): Promise<string> {
     ].join('\n');
   await fs.writeFile(path.join(root, '.ai-kit', 'project.yml'), `${yaml}\n`);
   return root;
+}
+
+/** The fixture feature predates the clarification gate: a human exemption stands in for its answers. */
+async function exemptFromClarification(root: string, featureId: string): Promise<void> {
+  const file = exemptionPath(root, featureId);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  await fs.writeFile(file, JSON.stringify(body));
 }
 
 /** The exact run-state shape tdd-run-store persists (schema v2). */
@@ -116,6 +125,7 @@ describe('composeSessionBrief (PORT-12)', () => {
   it('lists an active run with its next invocation from the run state', async () => {
     const root = await setupProject();
     try {
+      await exemptFromClarification(root, 'FEATURE-001');
       await writeRunState(root, 'FEATURE-001', '2026-12-11T10:00:00.000Z');
       const res = await composeSessionBrief(root);
       expect(res.ok).toBe(true);

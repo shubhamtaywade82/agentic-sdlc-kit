@@ -21,6 +21,11 @@ const SCHEMA_VERSION = 1 as const;
 export const RiskBandSchema = z.enum(['R0', 'R1', 'R2', 'R3', 'R4']);
 export type RiskBand = z.infer<typeof RiskBandSchema>;
 
+/** Release readiness verdicts (SPEC §10.3): GO / CONDITIONAL_GO / NO_GO. */
+export const RELEASE_READINESS_VERDICTS = ['GO', 'CONDITIONAL_GO', 'NO_GO'] as const;
+export const ReleaseReadinessVerdictSchema = z.enum(RELEASE_READINESS_VERDICTS);
+export type ReleaseReadinessVerdict = z.infer<typeof ReleaseReadinessVerdictSchema>;
+
 export const AuditFindingSeveritySchema = z.enum(['P0', 'P1', 'P2', 'P3']);
 export type AuditFindingSeverity = z.infer<typeof AuditFindingSeveritySchema>;
 

@@ -1,0 +1,65 @@
+{
+  "featureId": "NEMESIS-010",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Controlled recovery for the application workflow store",
+      "acceptanceCriteria": [
+        "ACC-001: healthy passthrough; corrupt+checkpoint restore with archive; corrupt+no-checkpoint refusal overwrites nothing; missing-main is not recovery"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/recovery.resume.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/workflows/application/persistence.ts",
+        "packages/core/src/workflows/recovery.resume.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Interruption proofs: checkpoint loss heals, stale checkpoints never roll back, phases resume exactly",
+      "acceptanceCriteria": [
+        "ACC-002: checkpoint loss heals on the next save; stale checkpoint never shadows newer main; failed phase resumes at the exact phase"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/recovery.resume.test.ts",
+          "src/workflows/application/persistence.checkpoint.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/workflows/recovery.resume.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "interruption proofs build on the recovery function"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

@@ -49,6 +49,52 @@ const P1_FINDING: ReviewFinding = {
 };
 
 describe('review-workflow', () => {
+  it('refuses a same-lineage reviewer when significance is declared (§10.1)', async () => {
+    const root = await makeTempRepo();
+    const lineage = { agentId: 'claude-code', model: 'glm-5.3' };
+    const refused = await startReviewRun({
+      projectRoot: root,
+      runId: 'REV-201',
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'deadbeef',
+      files: ['app/controllers/orders_controller.rb'],
+      significance: 'significant',
+      implementer: lineage,
+      reviewer: lineage,
+    });
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.error.message).toContain('independence');
+
+    const independent = await startReviewRun({
+      projectRoot: root,
+      runId: 'REV-202',
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'deadbeef',
+      files: ['app/controllers/orders_controller.rb'],
+      significance: 'significant',
+      implementer: lineage,
+      reviewer: { agentId: 'nexum-runner', model: 'glm-5.3' },
+    });
+    expect(independent.ok).toBe(true);
+    if (independent.ok) expect(independent.value.stage).toBe('collect');
+  });
+
+  it('starts without identity declarations when significance is not declared', async () => {
+    const root = await makeTempRepo();
+    const started = await startReviewRun({
+      projectRoot: root,
+      runId: 'REV-203',
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'deadbeef',
+      files: ['README.md'],
+    });
+    expect(started.ok).toBe(true);
+    if (started.ok) expect(started.value.stage).toBe('collect');
+  });
+
   it('enforces start -> collect -> analyze -> resolve -> verify and writes hash-chained journal', async () => {
     const root = await makeTempRepo();
     const started = await startReviewRun({

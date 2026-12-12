@@ -43,6 +43,7 @@ import { startCommand } from '../commands/start.js';
 import { optimizeCommand } from '../commands/optimize.js';
 import { nextCommand } from '../commands/next.js';
 import { mcpCommand } from '../commands/mcp.js';
+import { ecosystemCommand } from '../commands/ecosystem.js';
 import { codeIntelCommand } from '../commands/code-intelligence.js';
 import { journalCommand } from '../commands/journal.js';
 import { skillsCommand } from '../commands/skills.js';
@@ -103,6 +104,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('code')) registry.register(codeCommand);
   if (!registry.get('journal')) registry.register(journalCommand);
   if (!registry.get('mcp')) registry.register(mcpCommand);
+  if (!registry.get('ecosystem')) registry.register(ecosystemCommand);
   if (!registry.get('codeintel')) registry.register(codeIntelCommand);
   if (!registry.get('skills')) registry.register(skillsCommand);
   if (!registry.get('attach')) registry.register(attachCommand);

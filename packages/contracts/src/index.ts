@@ -82,3 +82,6 @@ export * from './review/index.js';
 
 // Cross-repo control-plane contracts (ADR-0047; single fingerprint, CT-*):
 export * from './control-plane/index.js';
+
+// Ecosystem link snapshot (ecosystem-status/1): read-only facts about linked tools.
+export * from './ecosystem/index.js';

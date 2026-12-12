@@ -4,18 +4,22 @@ import { ProjectProfileSchema } from '../project/project-profile.js';
 
 describe('code-intelligence contracts', () => {
   it('validates config defaults and optional project profile integration', () => {
-    // The provider and its server are two fields (ADR-0045): a pack contributes both, and neither
-    // defaults to the other. 'none' means "not chosen", so the kit's own writers always emit both.
+    // Neutral defaults (ADR-0045): no provider named means nothing is chosen; a named provider
+    // without a server reaches through the server of the same id (the common case).
     const cfg = CodeIntelligenceConfigSchema.parse({ provider: 'rails-flow-explorer' });
-    expect(cfg.serverId).toBe('none');
+    expect(cfg.serverId).toBe('rails-flow-explorer');
     expect(cfg.failOpen).toBe(true);
     expect(cfg.requireFreshRevision).toBe(true);
 
-    const both = CodeIntelligenceConfigSchema.parse({
-      provider: 'rails-flow-explorer',
-      serverId: 'rails-flow-explorer',
+    const none = CodeIntelligenceConfigSchema.parse({});
+    expect(none.provider).toBe('none');
+    expect(none.serverId).toBe('none');
+
+    const explicit = CodeIntelligenceConfigSchema.parse({
+      provider: 'p',
+      serverId: 'other-server',
     });
-    expect(both.serverId).toBe('rails-flow-explorer');
+    expect(explicit.serverId).toBe('other-server');
 
     const profile = ProjectProfileSchema.parse({
       schemaVersion: 1,

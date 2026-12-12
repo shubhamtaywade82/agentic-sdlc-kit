@@ -63,6 +63,18 @@ declared contract, compare `data.provider.status` to `okStatus`, render
 `label` and any provider error. The strict-schema rules of the manifest
 (unknown keys refuse the load) apply unchanged.
 
+The **profile** side widens with it: `codeIntelligence.provider` in
+`project.yml` was a two-value enum (`none | rails-flow-explorer`); it is
+now any kebab-case id, because packs contribute providers and the adapter
+registry — not the profile schema — decides which ids instantiate. A
+contributed id with no adapter fails closed at use time, never at parse
+time. `serverId`'s default becomes **neutral inference**: a section that
+names a provider but not its server reaches through the server of the same
+id (the common case, and the shape hand-written sections had before
+`serverId` was a separate field); an explicit `serverId` always wins, and
+`provider: none` selects nothing. The inference carries no technology
+name, so the ratchet stays clean.
+
 ### 3. `kit rails` becomes `kit codeintel`, driven by pack data
 
 The command is technology-neutral end to end:

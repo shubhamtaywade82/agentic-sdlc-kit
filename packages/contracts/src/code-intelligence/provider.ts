@@ -203,7 +203,13 @@ export const CodeIntelligenceConfigSchema = z
     failOpen: z.boolean().default(true),
     requireFreshRevision: z.boolean().default(true),
   })
-  .strict();
+  .strict()
+  // Neutral inference (ADR-0045): a section that names a provider but not its server reaches the
+  // provider through the server of the same id — the common case, and the shape hand-written
+  // sections had before serverId existed as a separate field. An explicit serverId always wins.
+  .transform((cfg) =>
+    cfg.serverId === 'none' && cfg.provider !== 'none' ? { ...cfg, serverId: cfg.provider } : cfg,
+  );
 export type CodeIntelligenceConfig = z.infer<typeof CodeIntelligenceConfigSchema>;
 
 export interface CodeIntelligenceToolCaller {

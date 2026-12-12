@@ -60,6 +60,7 @@ import { computeReviewNextAction } from './review/review-next-action.js';
 import { computeBudget } from './budget.js';
 import { parseProfileYaml } from '../project-profile/index.js';
 import { reviewRunPath } from './review/review-run-store.js';
+import { clarificationHoldAction, clarificationStatus } from '../elicitation/clarification.js';
 
 /** Output bound advertised to hosts; matches ProcessVerificationRunner's default. */
 const DEFAULT_MAX_OUTPUT_BYTES = 10 * 1024 * 1024;
@@ -153,6 +154,20 @@ export async function computeNextAction(opts: NextActionOptions): Promise<Result
       return computeReviewNextAction({ projectRoot: opts.projectRoot, runId: opts.featureId });
     }
   }
+  // Clarification gate: checked before feature.start and before any task action, so no
+  // feature action is offered while a human decision is open. Fail closed on error.
+  const clarification = await clarificationStatus(opts.projectRoot, opts.featureId);
+  if (!clarification.ok) return clarification;
+  if (clarification.value.blocked) {
+    return {
+      ok: true,
+      value: clarificationHoldAction(opts.featureId, clarification.value.missing, {
+        timeoutMs: resolveCommandTimeoutMs(),
+        maxOutputBytes: DEFAULT_MAX_OUTPUT_BYTES,
+      }),
+    };
+  }
+
   if (!stateExists) {
     return {
       ok: true,

@@ -92,6 +92,23 @@ describe('kit elicit', () => {
     expect(saved.answers[0]?.source).toBe('assumption');
   });
 
+  it('refuses blocking answers from a declared agent host and saves nothing (ADR-0021)', async () => {
+    const answers = path.join(dir.path, 'answers.json');
+    await fs.writeFile(answers, JSON.stringify(BLOCKING_ANSWERS));
+    const c = ctxFor(['FEATURE-001', '--answers', 'answers.json', '--host', 'claude-code'], dir.path);
+    expect((await elicitCommand.run(c)).exitCode).toBe(3);
+    expect(c.err.join('')).toMatch(/clarification\.requires-human/);
+    expect(await exists(record(dir.path))).toBe(false);
+  });
+
+  it('lets a declared agent record a non-blocking assumption; the gate stays closed', async () => {
+    const answers = path.join(dir.path, 'answers.json');
+    await fs.writeFile(answers, JSON.stringify({ observability: { value: 'request latency', source: 'assumption' } }));
+    const c = ctxFor(['FEATURE-001', '--answers', 'answers.json', '--host', 'claude-code'], dir.path);
+    expect((await elicitCommand.run(c)).exitCode).toBe(1);
+    expect(await exists(record(dir.path))).toBe(true);
+  });
+
   it('never guesses without a TTY: reports pending questions and exits 1', async () => {
     const c = ctxFor(['FEATURE-001'], dir.path);
     expect((await elicitCommand.run(c)).exitCode).toBe(1);

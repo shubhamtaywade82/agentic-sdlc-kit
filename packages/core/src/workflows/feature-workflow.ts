@@ -54,6 +54,7 @@ import {
 import { appendJournalEvent, type JournalAppendInput } from './journal.js';
 import { refuseUnconfirmedEvidence } from './journal-reconciliation.js';
 import { reviewGateStatus } from './review/review-next-action.js';
+import { clarificationStatus } from '../elicitation/clarification.js';
 
 export interface FeatureWorkflowOptions {
   readonly featureId: string;
@@ -386,6 +387,22 @@ export async function startFeatureRun(
 ): Promise<Result<FeatureRunState>> {
   const idCheck = validateFeatureId(opts.featureId);
   if (!idCheck.ok) return idCheck;
+
+  // Clarification gate (Discovery & Clarification): a gated feature cannot start while a
+  // blocking question that applies to its stacks has no user answer. Checked before the plan
+  // is read, so the refusal names the human decision rather than a downstream symptom.
+  const clarification = await clarificationStatus(opts.projectRoot, opts.featureId);
+  if (!clarification.ok) return { ok: false, error: clarification.error };
+  if (clarification.value.blocked) {
+    const open = clarification.value.missing.map((q) => q.id).join(', ');
+    return {
+      ok: false,
+      error: Errors.verificationFailed(
+        `Clarification gate refused start for ${opts.featureId}: ${clarification.value.missing.length} ` +
+          `blocking question(s) unanswered (${open}). Answer them with \`kit elicit ${opts.featureId}\`.`,
+      ),
+    };
+  }
 
   const ctxRes = await loadFeatureContext(opts);
   if (!ctxRes.ok) return ctxRes;

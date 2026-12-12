@@ -69,6 +69,25 @@ export const JournalEventKindSchema = z.enum([
    * `payload.previousLockHash` and the new `payload.lockHash`.
    */
   'criteria.accepted',
+  /**
+   * A human activated a proposed lesson (PORT-6, ADR-0038): from now on
+   * it is injected into new sessions. Carries `payload.lessonId`,
+   * `payload.from`, `payload.to`, `payload.by`.
+   */
+  'lesson.activated',
+  /**
+   * A human encoded an active lesson into a real artifact (PORT-6,
+   * ADR-0038): the artifact now carries it, injection stops. Carries
+   * `payload.lessonId`, `payload.from`, `payload.to`, `payload.by`,
+   * `payload.encodedRef`.
+   */
+  'lesson.encoded',
+  /**
+   * A human rejected a proposed or active lesson (PORT-6, ADR-0038):
+   * it never becomes guidance. Carries `payload.lessonId`,
+   * `payload.from`, `payload.to`, `payload.by`, `payload.reason`.
+   */
+  'lesson.rejected',
 ]);
 export type JournalEventKind = z.infer<typeof JournalEventKindSchema>;
 

@@ -89,6 +89,7 @@ describe('composeSessionBrief (PORT-12)', () => {
       expect(brief.runs).toEqual([]);
       expect(brief.verification).toBeNull();
       expect(brief.stopGate).toBeNull();
+      expect(brief.lessons).toEqual([]);
       const text = renderSessionBrief(brief);
       expect(text).toContain('kit session brief — brief-test');
       expect(text).toContain('No active feature runs');
@@ -249,6 +250,107 @@ describe('composeSessionBrief (PORT-12)', () => {
       const text = renderSessionBrief(res.value!);
       expect(text.length).toBeLessThanOrEqual(SESSION_BRIEF_CHAR_CAP + 60);
       expect(text).toContain('kit session brief');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('protected lessons in the brief (PORT-6)', () => {
+  /** One activated lesson: file + human decision on the trail, exactly as transitionLesson writes them. */
+  async function activateLesson(root: string, id: string, severity: string, correction: string): Promise<void> {
+    const dir = path.join(root, '.ai-kit', 'state', 'learning', 'lessons');
+    await fs.mkdir(dir, { recursive: true });
+    const now = new Date().toISOString();
+    const file = [
+      '---',
+      `id: ${id}`,
+      `title: T`,
+      'story: FEATURE-001',
+      'target: rule',
+      `severity: ${severity}`,
+      'status: active',
+      'recurrences: 1',
+      `createdAt: ${now}`,
+      `lastSeen: ${now}`,
+      'tags: ',
+      `decidedBy: Priya`,
+      `decidedAt: ${now}`,
+      '---',
+      '# T',
+      '',
+      '## Correction',
+      correction,
+      '',
+    ].join('\n');
+    await fs.writeFile(path.join(dir, `${id}-t.md`), file, 'utf8');
+    await fs.writeFile(
+      path.join(dir, 'decisions.jsonl'),
+      `${JSON.stringify({ id, status: 'active', by: 'human', at: now })}\n`,
+      'utf8',
+    );
+  }
+
+  it('injects an active lesson with its correction line', async () => {
+    const root = await setupProject();
+    try {
+      await activateLesson(root, 'L-20261212-001', 'high', 'Never commit .env files.');
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      const brief = res.value!;
+      expect(brief.lessons).toHaveLength(1);
+      expect(brief.lessons[0]!.id).toBe('L-20261212-001');
+      expect(brief.lessons[0]!.severity).toBe('high');
+      const text = renderSessionBrief(brief);
+      expect(text).toContain('Active lessons (human-activated corrections)');
+      expect(text).toContain('L-20261212-001: Never commit .env files.');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('never injects a proposed lesson, and ignores a forged active one', async () => {
+    const root = await setupProject();
+    try {
+      const dir = path.join(root, '.ai-kit', 'state', 'learning', 'lessons');
+      await fs.mkdir(dir, { recursive: true });
+      const now = new Date().toISOString();
+      const proposed = [
+        '---', 'id: L-20261212-002', 'title: T', 'story: F', 'target: rule', 'severity: low',
+        'status: proposed', 'recurrences: 1', `createdAt: ${now}`, `lastSeen: ${now}`, 'tags: ',
+        '---', '# T', '', '## Correction', 'Proposed correction.', '',
+      ].join('\n');
+      await fs.writeFile(path.join(dir, 'L-20261212-002-t.md'), proposed, 'utf8');
+      // forged: file says active, no trail line
+      await activateLesson(root, 'L-20261212-003', 'low', 'Forged correction.');
+      const file = path.join(dir, 'L-20261212-003-t.md');
+      const text = await fs.readFile(file, 'utf8');
+      // activateLesson writes status active with a trail line; remove the trail line to forge it
+      await fs.rm(path.join(dir, 'decisions.jsonl'));
+      await fs.writeFile(file, text, 'utf8');
+
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      const brief = res.value!;
+      expect(brief.lessons).toEqual([]);
+      const rendered = renderSessionBrief(brief);
+      expect(rendered).not.toContain('Forged correction.');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('degrades an unreadable lessons directory to a note, not an error', async () => {
+    const root = await setupProject();
+    try {
+      const dir = path.join(root, '.ai-kit', 'state', 'learning', 'lessons');
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(path.join(dir, 'decisions.jsonl'), 'not json at all\n', 'utf8');
+      const res = await composeSessionBrief(root);
+      expect(res.ok).toBe(true);
+      const brief = res.value!;
+      expect(brief.lessons).toEqual([]);
+      expect(brief.notes.some((n) => n.includes('active lessons unreadable'))).toBe(true);
     } finally {
       await fs.rm(root, { recursive: true, force: true });
     }

@@ -30,12 +30,14 @@ import { promises as fs } from 'node:fs';
 import {
   MAX_SESSION_RUNS,
   SESSION_BRIEF_SCHEMA_VERSION,
+  type BriefLesson,
   type Result,
   type SessionBrief,
   type SessionRun,
 } from '@agentic-sdlc-kit/contracts';
 import { err, ok } from '@agentic-sdlc-kit/contracts';
 import { readLastVerify } from '../constitution/last-verify.js';
+import { activeProtectedLessons } from '../learning/lesson-store.js';
 import { readStopGateRecord } from '../verification/stop-gate.js';
 import { computeNextAction, listFeatureRunStates } from '../workflows/next-action.js';
 
@@ -93,6 +95,13 @@ export function renderSessionBrief(brief: SessionBrief): string {
       lines.push(
         `Stop gate: last stop left checks failing (attempt ${brief.stopGate.attempts}, recorded ${brief.stopGate.at}).`,
       );
+    }
+  }
+
+  if (brief.lessons.length > 0) {
+    lines.push('Active lessons (human-activated corrections):');
+    for (const lesson of brief.lessons) {
+      lines.push(`- [${lesson.severity}] ${lesson.id}: ${lesson.summary}`);
     }
   }
 
@@ -201,12 +210,21 @@ export async function composeSessionBrief(projectRoot: string): Promise<Result<S
     notes.push(`stop-gate record unreadable (${gateRes.error.message})`);
   }
 
+  let lessons: BriefLesson[] = [];
+  const lessonRes = await activeProtectedLessons(projectRoot);
+  if (lessonRes.ok) {
+    lessons = lessonRes.value;
+  } else {
+    notes.push(`active lessons unreadable (${lessonRes.error.message})`);
+  }
+
   return ok({
     schemaVersion: SESSION_BRIEF_SCHEMA_VERSION,
     project: profileRes.value,
     runs,
     verification,
     stopGate,
+    lessons,
     notes,
   });
 }

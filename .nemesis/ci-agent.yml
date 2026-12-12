@@ -42,14 +42,13 @@ modes:
 policy:
   autoMerge: false
   requireHumanApproval: true
-  # The autofix guard hard-caps patching to packages/<pkg>/src/**
-  # (tools/ci-agent/src/security-guards.ts). Keep the manifest aligned with
-  # what the code actually allows — do not widen it without widening the guard.
+  # The autofix guard in the standalone ci-agent product hard-caps
+  # patching to packages/<pkg>/src/**. Keep the manifest aligned with what
+  # the product actually allows — do not widen it without widening the guard.
   allowPaths:
     - packages/*/src/**
   denyPaths:
     - .github/**
-    - tools/ci-agent/**
     - "**/*.lock"
     - "**/package-lock.json"
     - "**/pnpm-lock.yaml"

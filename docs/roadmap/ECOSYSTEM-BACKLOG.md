@@ -157,7 +157,7 @@ Tracked, not rewritten (ID N-01). Each names a workflow that is planned, not shi
 ## 6. Known gaps in shipped code
 
 - **Review waivers.** Enforced in core: a non-human or missing actor is refused. The `sdlc-guard` hook does not classify `kit review --waive` as human-only (B-07).
-- **Clarification.** Opt-in by record existence. Phase commands are not re-gated after the start (B-08). The record is a file, so an agent with write access can hand-edit it (B-01). There is no profile-level `elicitation.required` (B-06).
+- **Clarification.** Fail closed for new features: a feature with no elicitation record is gated on every applicable blocking question. A feature that predates the gate is exempt only through `kit elicit <ID> --exempt --reason "<text>"`, which a declared agent host cannot run. Phase commands are not re-gated after the start (B-08). The record and the exemption are files, so an agent with write access can hand-edit them (B-01). There is no profile-level `elicitation.required` (B-06).
 - **`human.clarification`** is an additive value in `NextRequiredActionSchema`. Schema version stays 1. Hosts must treat an unknown action as a stop.
 - **Pack lock.** Proves integrity against the lock, not authorship (B-01).
 - **Review verify vs gate.** `verify` requires HEAD == pinned revision; the feature gate checks content freshness only. This split is deliberate and documented in section 2.

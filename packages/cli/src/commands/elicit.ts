@@ -13,6 +13,7 @@ import readline from 'node:readline/promises';
 import {
   applicableQuestions,
   emptyRecord,
+  exemptionPath,
   gateStatus,
   QUESTION_BANK,
   QUESTION_STACKS,
@@ -24,12 +25,13 @@ import {
   type Question,
   type QuestionStack,
 } from '@agentic-sdlc-kit/core';
-import { resolveDeclaredActor } from '../application/human-only.js';
+import { humanOnlyRefusal, resolveDeclaredActor } from '../application/human-only.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const FEATURE_ID = /^[A-Za-z][A-Za-z0-9-]{1,63}$/;
 
-const VALUE_FLAGS: ReadonlySet<string> = new Set(['--stack', '--answers']);
+const VALUE_FLAGS: ReadonlySet<string> = new Set(['--stack', '--answers', '--reason']);
+const MIN_EXEMPTION_REASON = 5;
 
 /** First argument that is neither a flag nor the value of a value-taking flag. */
 function firstPositional(argv: ReadonlyArray<string>): string | undefined {
@@ -152,6 +154,34 @@ function report(ctx: CommandContext, featureId: string, file: string, applicable
   return gate.open ? 0 : 1;
 }
 
+/**
+ * A human decision: a feature that predates the clarification gate is exempt
+ * from it. A declared agent host is refused (ADR-0021). Without this exemption
+ * a feature with no record cannot start.
+ */
+async function exempt(ctx: CommandContext, featureId: string): Promise<CommandResult> {
+  const actor = resolveDeclaredActor(ctx.argv);
+  if (actor.kind === 'agent') {
+    ctx.stderr(`kit elicit: ${humanOnlyRefusal('exempting a feature from clarification', featureId, actor.host ?? '(unnamed)')}\n`);
+    return { exitCode: 3, message: 'exemption requires a human' };
+  }
+  const reason = (flagValue(ctx.argv, '--reason') ?? '').trim();
+  if (reason.length < MIN_EXEMPTION_REASON) {
+    ctx.stderr(`kit elicit: --exempt needs --reason with at least ${MIN_EXEMPTION_REASON} characters\n`);
+    return { exitCode: 1, message: 'reason required' };
+  }
+  const file = exemptionPath(ctx.cwd, featureId);
+  if (await fs.access(file).then(() => true, () => false)) {
+    ctx.stderr(`kit elicit: ${featureId} is already exempt (${file})\n`);
+    return { exitCode: 1, message: 'already exempt' };
+  }
+  const body = { schemaVersion: 1, featureId, reason, exemptedBy: 'human', exemptedAt: new Date().toISOString() };
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, JSON.stringify(body, null, 2) + '\n', 'utf8');
+  ctx.stdout(`kit elicit: ${featureId} is exempt from clarification: ${reason}\n`);
+  return { exitCode: 0 };
+}
+
 async function run(ctx: CommandContext): Promise<CommandResult> {
   if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
     ctx.stdout(
@@ -174,6 +204,7 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     ctx.stderr('kit elicit: a feature id such as FEATURE-001 is required\n');
     return { exitCode: 1, message: 'missing feature id' };
   }
+  if (ctx.argv.includes('--exempt')) return exempt(ctx, positional);
   const { stacks, unknown, error } = await resolveStacks(ctx);
   if (error !== undefined) {
     ctx.stderr(`kit elicit: ${error}\n`);

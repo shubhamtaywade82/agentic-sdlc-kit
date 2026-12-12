@@ -399,7 +399,9 @@ export async function startFeatureRun(
       ok: false,
       error: Errors.verificationFailed(
         `Clarification gate refused start for ${opts.featureId}: ${clarification.value.missing.length} ` +
-          `blocking question(s) unanswered (${open}). Answer them with \`kit elicit ${opts.featureId}\`.`,
+          `blocking question(s) unanswered (${open}). Answer them with \`kit elicit ${opts.featureId}\` in a ` +
+          `terminal. A feature that predates the gate is exempted by a human: \`kit elicit ${opts.featureId} ` +
+          `--exempt --reason "<why>"\`.`,
       ),
     };
   }

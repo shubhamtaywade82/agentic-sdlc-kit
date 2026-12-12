@@ -15,6 +15,7 @@ function git(root: string, args: readonly string[]): string {
     encoding: 'utf8',
   }).trim();
 }
+import { exemptionPath } from '../../elicitation/clarification.js';
 import {
   computeReviewNextAction,
   finalizeReviewRun,
@@ -23,6 +24,14 @@ import {
   resolveReviewFinding,
   startReviewRun,
 } from './index.js';
+
+/** The fixture feature predates the clarification gate: a human exemption stands in for its answers. */
+async function exemptFromClarification(root: string, featureId: string): Promise<void> {
+  const file = exemptionPath(root, featureId);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  await fs.writeFile(file, JSON.stringify(body));
+}
 
 const FINDING: ReviewFinding = {
   id: 'F-001',
@@ -55,6 +64,7 @@ async function setupFeatureWithReviewGate(reviewRequired: boolean): Promise<{
   marker: string;
 }> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rev-next-'));
+  await exemptFromClarification(root, 'FEAT-001');
   const marker = path.join(root, '.done');
   git(root, ['init', '-q']);
   const script = path.join(root, 'check.js');
@@ -105,6 +115,7 @@ async function setupFeatureWithReviewGate(reviewRequired: boolean): Promise<{
 describe('review next-action and feature gate', () => {
   it('computes bounded next actions through every review stage', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-rev-seq-'));
+    await exemptFromClarification(root, 'FEAT-001');
     const pending = await computeReviewNextAction({ projectRoot: root, runId: 'REV-201' });
     expect(pending.ok).toBe(true);
     if (pending.ok) {

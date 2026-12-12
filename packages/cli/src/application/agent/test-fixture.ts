@@ -18,7 +18,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { scaffoldSpecification, serializeProfileYaml } from '@agentic-sdlc-kit/core';
+import { exemptionPath, scaffoldSpecification, serializeProfileYaml } from '@agentic-sdlc-kit/core';
 
 const exec = promisify(execFile);
 
@@ -44,6 +44,12 @@ function git(args: readonly string[], cwd: string): Promise<string> {
  */
 export async function buildOrchestrationFixture(): Promise<OrchestrationFixture> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-mode1-orchestration-'));
+  // The fixture feature predates the clarification gate: a human exemption stands in for its answers.
+  await fs.mkdir(path.dirname(exemptionPath(root, 'FEATURE-001')), { recursive: true });
+  await fs.writeFile(
+    exemptionPath(root, 'FEATURE-001'),
+    JSON.stringify({ schemaVersion: 1, featureId: 'FEATURE-001', reason: 'fixture predates the gate', exemptedBy: 'human' }),
+  );
 
   await git(['init', '-b', 'main'], root);
 

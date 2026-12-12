@@ -9,10 +9,23 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clarificationStatus, elicitationRecordPath } from './clarification.js';
+import { clarificationStatus, elicitationRecordPath, exemptionPath } from './clarification.js';
 import { startFeatureRun } from '../workflows/feature-workflow.js';
 
 const FEATURE = 'FEATURE-001';
+
+function exemptionPathFor(root: string): string {
+  return exemptionPath(root, FEATURE);
+}
+
+async function writeExemption(root: string, reason: string): Promise<void> {
+  const file = exemptionPath(root, FEATURE);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(
+    file,
+    JSON.stringify({ schemaVersion: 1, featureId: FEATURE, reason, exemptedBy: 'human', exemptedAt: '2026-12-12T00:00:00.000Z' }),
+  );
+}
 
 const GENERIC_BLOCKING = ['users', 'done', 'data-sensitivity', 'auth-change', 'production-impact', 'rollback'];
 
@@ -69,9 +82,41 @@ describe('clarification gate', () => {
     await fs.rm(root, { recursive: true, force: true });
   });
 
-  it('does not gate a feature that has no elicitation record', async () => {
+  it('gates a new feature that has no elicitation record, and holds it on every blocking question', async () => {
+    await writeProfile(root, 'ruby-rails');
+    const res = await clarificationStatus(root, FEATURE);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.enforced).toBe(true);
+    expect(res.value.blocked).toBe(true);
+    expect(res.value.missing.map((q) => q.id)).toEqual([...GENERIC_BLOCKING, 'schema-change', 'rails-surface']);
+  });
+
+  it('fails closed on a feature with no record and no profile, since no stack can be matched', async () => {
+    const res = await clarificationStatus(root, FEATURE);
+    expect(res.ok).toBe(false);
+  });
+
+  it('does not gate a feature a human exempted, and records the reason', async () => {
+    await writeExemption(root, 'predates the clarification gate');
     const res = await clarificationStatus(root, FEATURE);
     expect(res).toEqual({ ok: true, value: { enforced: false, blocked: false, missing: [] } });
+  });
+
+  it('fails closed on an exemption it cannot read or that names another feature', async () => {
+    const file = exemptionPathFor(root);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, '{ "schemaVersion": 1, "featureId": "FEATURE-999", "reason": "x", "exemptedBy": "human" }');
+    expect((await clarificationStatus(root, FEATURE)).ok).toBe(false);
+    await fs.writeFile(file, '{ corrupt');
+    expect((await clarificationStatus(root, FEATURE)).ok).toBe(false);
+  });
+
+  it('refuses an exemption not recorded by a human', async () => {
+    const file = exemptionPathFor(root);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, JSON.stringify({ schemaVersion: 1, featureId: FEATURE, reason: 'agent says so', exemptedBy: 'agent' }));
+    expect((await clarificationStatus(root, FEATURE)).ok).toBe(false);
   });
 
   it('blocks while an applicable blocking question is unanswered, and names exactly those questions', async () => {

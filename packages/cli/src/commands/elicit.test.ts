@@ -109,6 +109,38 @@ describe('kit elicit', () => {
     expect(await exists(record(dir.path))).toBe(true);
   });
 
+  describe('--exempt (human-only, for features that predate the gate)', () => {
+    const exemption = (cwd: string) =>
+      path.join(cwd, 'docs', 'specifications', 'features', 'FEATURE-001', 'CLARIFICATION-EXEMPT.json');
+
+    it('lets a human exempt a feature with a reason, and writes the exemption', async () => {
+      const c = ctxFor(['FEATURE-001', '--exempt', '--reason', 'predates the clarification gate'], dir.path);
+      expect((await elicitCommand.run(c)).exitCode).toBe(0);
+      const saved = JSON.parse(await fs.readFile(exemption(dir.path), 'utf8')) as Record<string, unknown>;
+      expect(saved).toMatchObject({ schemaVersion: 1, featureId: 'FEATURE-001', exemptedBy: 'human' });
+      expect(saved['reason']).toBe('predates the clarification gate');
+    });
+
+    it('takes the reason value as a value, not as the feature id', async () => {
+      const c = ctxFor(['--reason', 'predates the gate', 'FEATURE-001', '--exempt'], dir.path);
+      expect((await elicitCommand.run(c)).exitCode).toBe(0);
+      expect(await exists(exemption(dir.path))).toBe(true);
+    });
+
+    it('refuses an exemption declared by an agent host, and writes nothing (ADR-0021)', async () => {
+      const c = ctxFor(['FEATURE-001', '--exempt', '--reason', 'predates the gate', '--host', 'claude-code'], dir.path);
+      expect((await elicitCommand.run(c)).exitCode).toBe(3);
+      expect(c.err.join('')).toMatch(/human/);
+      expect(await exists(exemption(dir.path))).toBe(false);
+    });
+
+    it('needs a reason of at least five characters', async () => {
+      const c = ctxFor(['FEATURE-001', '--exempt', '--reason', 'old'], dir.path);
+      expect((await elicitCommand.run(c)).exitCode).toBe(1);
+      expect(await exists(exemption(dir.path))).toBe(false);
+    });
+  });
+
   it('never guesses without a TTY: reports pending questions and exits 1', async () => {
     const c = ctxFor(['FEATURE-001'], dir.path);
     expect((await elicitCommand.run(c)).exitCode).toBe(1);

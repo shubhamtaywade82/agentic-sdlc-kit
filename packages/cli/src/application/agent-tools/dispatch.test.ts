@@ -8,6 +8,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
 import { callAgentTool } from './dispatch.js';
 
@@ -15,6 +16,7 @@ const dirs: string[] = [];
 
 async function emptyProject(): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-agent-tools-'));
+  await exemptFeatureFromClarification(dir, 'FEATURE-001');
   dirs.push(dir);
   return dir;
 }

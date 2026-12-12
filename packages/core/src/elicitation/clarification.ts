@@ -1,16 +1,18 @@
 // packages/core/src/elicitation/clarification.ts
 //
-// The clarification gate (Discovery & Clarification). A feature that has an
-// elicitation record (docs/specifications/features/<ID>/ELICITATION.json) is
-// held until every BLOCKING question that applies to the project's stacks has
-// a user answer. This module is the single authority: feature start, `kit next`
-// and `kit elicit` all call clarificationStatus, so they cannot disagree.
+// The clarification gate (Discovery & Clarification). A feature is held until
+// every BLOCKING question that applies to the project's stacks has a user
+// answer (the answers live in docs/specifications/features/<ID>/ELICITATION.json).
+// This module is the single authority: feature start, `kit next` and
+// `kit elicit` all call clarificationStatus, so they cannot disagree.
 //
-// Opt-in by record. A feature with no record is not gated, which keeps existing
-// features on their current flow. Once a record exists the gate is fail-closed:
-// an unreadable or foreign record, or a profile that cannot say which stacks
-// apply, refuses rather than passes. Only `source: "user"` answers clear a
-// blocking question, so a hand-edited assumption cannot open the gate.
+// Fail closed for new features. A feature with no record has answered nothing,
+// so it is gated. The only way out for a feature that predates the gate is a
+// human exemption (CLARIFICATION-EXEMPT.json, written by `kit elicit <ID>
+// --exempt --reason`). A record, once present, always governs, and an
+// unreadable, foreign or malformed record or exemption refuses rather than
+// passes. Only `source: "user"` answers clear a blocking question, so a
+// hand-edited assumption cannot open the gate.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -23,7 +25,7 @@ import {
   type Result,
 } from '@agentic-sdlc-kit/contracts';
 import { parseProfileYaml } from '../project-profile/index.js';
-import { applicableQuestions, gateStatus, type ElicitationRecord } from './engine.js';
+import { applicableQuestions, emptyRecord, gateStatus, type ElicitationRecord } from './engine.js';
 import { QUESTION_BANK, type Question, type QuestionStack } from './question-bank.js';
 
 /**
@@ -119,42 +121,92 @@ function parseRecord(raw: string, featureId: string): Result<ElicitationRecord> 
 }
 
 /**
- * The gate for one feature. Returns ok with `enforced: false` when no record
- * exists. Returns an error (fail closed) whenever the record or profile is
- * present but cannot establish the answer.
+ * The gate for one feature. A record, once present, governs. Without one the
+ * feature is new and has answered nothing, so it is gated unless a human
+ * exempted it. Returns an error (fail closed) whenever the record, exemption or
+ * profile is present but cannot establish the answer.
  */
 export async function clarificationStatus(
   projectRoot: string,
   featureId: string,
 ): Promise<Result<ClarificationStatus>> {
-  const file = elicitationRecordPath(projectRoot, featureId);
-  let raw: string;
-  try {
-    raw = await fs.readFile(file, 'utf8');
-  } catch (err) {
-    if (isNotFound(err)) return { ok: true, value: NOT_GATED };
-    return failure(`cannot read ${file}: ${(err as Error).message}`);
-  }
-  const record = parseRecord(raw, featureId);
+  const raw = await readIfPresent(elicitationRecordPath(projectRoot, featureId));
+  if (!raw.ok) return raw;
+  if (raw.value === undefined) return newFeatureStatus(projectRoot, featureId);
+  const record = parseRecord(raw.value, featureId);
   if (!record.ok) return record;
+  const applicable = await applicableFor(projectRoot, featureId);
+  if (!applicable.ok) return applicable;
+  return { ok: true, value: statusFor(applicable.value, record.value) };
+}
+
+/** A feature with no record has answered nothing: gated, unless a human exempted it. */
+async function newFeatureStatus(projectRoot: string, featureId: string): Promise<Result<ClarificationStatus>> {
+  const exempt = await isExempt(projectRoot, featureId);
+  if (!exempt.ok) return exempt;
+  if (exempt.value) return { ok: true, value: NOT_GATED };
+  const applicable = await applicableFor(projectRoot, featureId);
+  if (!applicable.ok) return applicable;
+  return { ok: true, value: statusFor(applicable.value, emptyRecord(featureId)) };
+}
+
+/** The questions that apply to the project's stacks. With no profile no stack can be matched, so it fails closed. */
+async function applicableFor(projectRoot: string, featureId: string): Promise<Result<Question[]>> {
   const profile = await readProfile(projectRoot);
   if (!profile.ok) return profile;
   if (profile.value === null) {
     return failure(
-      `${featureId} has an elicitation record, but .ai-kit/project.yml is missing, so no ` +
-        `stack can be matched to its questions; the gate fails closed`,
+      `${featureId} cannot be checked: .ai-kit/project.yml is missing, so no stack can be ` +
+        `matched to its questions; the gate fails closed`,
     );
   }
-  const applicable = applicableQuestions(QUESTION_BANK, knownStacks(profile.value.stack));
-  const gate = gateStatus(applicable, record.value);
+  return { ok: true, value: applicableQuestions(QUESTION_BANK, knownStacks(profile.value.stack)) };
+}
+
+function statusFor(applicable: readonly Question[], record: ElicitationRecord): ClarificationStatus {
+  const gate = gateStatus(applicable, record);
   return {
-    ok: true,
-    value: {
-      enforced: true,
-      blocked: !gate.open,
-      missing: applicable.filter((q) => gate.missingBlocking.includes(q.id)),
-    },
+    enforced: true,
+    blocked: !gate.open,
+    missing: applicable.filter((q) => gate.missingBlocking.includes(q.id)),
   };
+}
+
+/** Where a human's exemption for a feature that predates the gate is recorded. */
+export function exemptionPath(projectRoot: string, featureId: string): string {
+  return path.join(projectRoot, 'docs', 'specifications', 'features', featureId, 'CLARIFICATION-EXEMPT.json');
+}
+
+/** Undefined when the file is absent; any other read failure is an error. */
+async function readIfPresent(file: string): Promise<Result<string | undefined>> {
+  try {
+    return { ok: true, value: await fs.readFile(file, 'utf8') };
+  } catch (err) {
+    if (isNotFound(err)) return { ok: true, value: undefined };
+    return failure(`cannot read ${file}: ${(err as Error).message}`);
+  }
+}
+
+/** True only for a well-formed exemption that a human recorded with a reason. Anything else refuses. */
+async function isExempt(projectRoot: string, featureId: string): Promise<Result<boolean>> {
+  const raw = await readIfPresent(exemptionPath(projectRoot, featureId));
+  if (!raw.ok) return raw;
+  if (raw.value === undefined) return { ok: true, value: false };
+  let data: unknown;
+  try {
+    data = JSON.parse(raw.value);
+  } catch {
+    return failure(`exemption for ${featureId} is not valid JSON`);
+  }
+  const e = data as Record<string, unknown> | null;
+  if (e === null || typeof e !== 'object' || e['schemaVersion'] !== 1 || e['featureId'] !== featureId) {
+    return failure(`exemption for ${featureId} has the wrong schemaVersion or featureId`);
+  }
+  const reason = e['reason'];
+  if (e['exemptedBy'] !== 'human' || typeof reason !== 'string' || reason.trim().length < 5) {
+    return failure(`exemption for ${featureId} was not recorded by a human with a reason`);
+  }
+  return { ok: true, value: true };
 }
 
 /** The `kit next` answer while a feature is held: one human action, nothing to implement. */

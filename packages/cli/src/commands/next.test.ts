@@ -6,6 +6,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import { scaffoldSpecification, serializeProfileYaml } from '@agentic-sdlc-kit/core';
 import type { NextAction } from '@agentic-sdlc-kit/contracts';
 import { featureCommand } from './feature.js';
@@ -31,6 +32,7 @@ const makeCtx = (
 
 async function setupProject(featureIds: readonly string[] = ['FEATURE-001']): Promise<string> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-next-'));
+  for (const id of featureIds) await exemptFeatureFromClarification(tmp, id);
   const marker = path.join(tmp, '.done');
 
   await fs.mkdir(path.join(tmp, '.git'), { recursive: true });

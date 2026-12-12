@@ -1,0 +1,102 @@
+{
+  "featureId": "NEMESIS-003",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add the task-contract/1 schema to the control-plane contracts",
+      "acceptanceCriteria": [
+        "ACC-001: the schema accepts the §7.1.1 example and rejects invalid id, empty criteria, bad autonomy, unknown ceiling"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/contracts",
+          "exec",
+          "vitest",
+          "run",
+          "src/control-plane/task-contract.schema.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/contracts/src/control-plane/task-contract.ts",
+        "packages/contracts/src/control-plane/task-contract.schema.test.ts",
+        "packages/contracts/src/control-plane/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Core validateTaskContract and the append-only amendTaskContract reducer",
+      "acceptanceCriteria": [
+        "ACC-002: amendments are append-only, human-approved, criteria-immutable, source untouched"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/intake/contract.amendment.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/intake/task-contract.ts",
+        "packages/core/src/intake/contract.amendment.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Wire the TaskContract into the intake stage requirement and prove it blocks",
+      "acceptanceCriteria": [
+        "ACC-003: intake blocks without a valid TaskContract and advances with one"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/application/gate.missing.test.ts",
+          "src/workflows/application/gate.invalid.test.ts",
+          "src/workflows/application/transitions.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/contracts/src/application/application-state.ts",
+        "packages/core/src/workflows/application/validators.ts",
+        "packages/core/src/workflows/application/gate.invalid.test.ts",
+        "packages/core/src/workflows/application/gate.missing.test.ts",
+        "packages/core/src/workflows/application/transitions.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "the reducer validates through the schema"
+    },
+    {
+      "from": "TASK-002",
+      "to": "TASK-003",
+      "reason": "the intake requirement consumes the same validation"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003"]]
+}

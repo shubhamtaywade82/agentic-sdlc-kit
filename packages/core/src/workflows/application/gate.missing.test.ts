@@ -24,6 +24,29 @@ function inProgress(stage: ApplicationStage): ApplicationState {
 
 const DISCOVERY_CONTEXT: ApplicationContext = { brief: 'brief', openDecisions: [] };
 
+const CONTRACT = {
+  schemaVersion: 1,
+  id: 'NEM-intake-contract',
+  type: 'FEATURE',
+  title: 'Intake contract',
+  objective: 'The workflow enters with a contract',
+  acceptance_criteria: ['the contract validates'],
+  constraints: [],
+  non_goals: [],
+  autonomy: {
+    implementation: 'allowed',
+    local_tests: 'allowed',
+    git_commit: 'policy_controlled',
+    git_push: 'approval_required',
+    deployment: 'forbidden',
+  },
+  autonomy_ceiling: 'R2',
+  relevant_paths: [],
+  amendments: [],
+};
+
+const INTAKE_CONTEXT: ApplicationContext = { taskContract: CONTRACT, openDecisions: [] };
+
 function expectBlocked(
   result: Result<ApplicationState>,
   stage: ApplicationStage,
@@ -46,6 +69,7 @@ describe('SPEC T1.1 — missing gates', () => {
     const result = transition(createApplicationState('RUN-001', now), 'start', {
       now,
       gates: [gate('G-PREFLIGHT')],
+      context: INTAKE_CONTEXT,
     });
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.status).toBe('in_progress');
@@ -87,6 +111,7 @@ describe('SPEC T1.1 — missing gates', () => {
     const resumed = transition(blocked.value, 'resume', {
       now,
       gates: [gate('G-INTAKE')],
+      context: INTAKE_CONTEXT,
     });
     expect(resumed.ok).toBe(true);
     if (!resumed.ok) return;

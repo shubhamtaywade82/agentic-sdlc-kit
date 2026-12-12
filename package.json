@@ -1,6 +1,6 @@
 {
   "name": "agentic-sdlc-kit",
-  "version": "1.32.1",
+  "version": "2.0.0",
   "private": true,
   "description": "Runtime-independent Agentic SDLC Kit. M0+M1 foundation: contracts, core, cli, testing, and the Claude Code adapter boundary. Also hosts the agentic-mods Claude Code marketplace scaffold (mods/, workflows/, presets, marketplace tooling).",
   "license": "MIT",

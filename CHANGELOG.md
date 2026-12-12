@@ -1,5 +1,36 @@
 # Changelog
 
+## [2.0.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.32.1...v2.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* retire the kit-internal CI agent — one CI authority (CD-01)
+
+### Features
+
+* application recovery and interruption/resume proofs ([5d3cada](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5d3cada8b4a745ef4eb7d2fd5c01af5048fcaa3f))
+* application recovery and interruption/resume proofs ([478fe64](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/478fe64997619f3f112e88854aa3429716e73f14))
+* autonomy policy engine — POL-01..12 rules and strictness modes ([1a2ea9c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/1a2ea9cc9a22a9ebecbe5fcb63d54043bab2985d))
+* autonomy policy engine — POL-01..12 rules and strictness modes ([2465a8a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2465a8ae9aaf425b315269be8f47b39cf15e9552))
+* control-plane contracts authority — fingerprint, schemas, ports, CD-01/CD-03 records ([edf0773](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/edf0773c25ae3d8b87cb20b9c4d3f00dbd0163c9))
+* control-plane contracts authority — fingerprint, schemas, ports, CD-01/CD-03 records ([0c3bdce](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0c3bdcee699d54bf93d0a635da5e9673e883348f))
+* DAG ownership map — disjoint write ownership enforced at plan validation ([94f3502](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/94f350256ebe497c838f16ee9497ab28fef81640))
+* DAG ownership map — disjoint write ownership enforced at plan validation ([271062c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/271062c2eee0b10b26c60d771823078b1f9e44e5))
+* impact-based verification selection and recorded red exceptions ([4a386d0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4a386d0ccdd9d8f4cb0c4d1eb27043dfbbebf114))
+* impact-based verification selection and recorded red exceptions ([e7b7dbb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e7b7dbbdf56e45eeb686670c9a091798e7751335))
+* NEMESIS v1.0.0 Phase 1 control-plane foundations (K1/K2) ([cd55630](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cd55630bddaaead7ce54cd086931f0d84ce5866f))
+* NEMESIS v1.0.0 Phase 1 control-plane foundations (K1/K2) ([76bdf5c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/76bdf5c4e675ef2c430f777cbe361e8e6e148a4e))
+* port-based discovery engine with path budget and profile activation ([0f1a4cd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0f1a4cd70b62f4247d84fdac1fd29f575e4e5a2f))
+* port-based discovery engine with path budget and profile activation ([f8628a6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f8628a6eb05631dd16a5ca6d6b3eca9887fc0e28))
+* retire the kit-internal CI agent — one CI authority (CD-01) ([59dfc27](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/59dfc27a74d1c76fbb0c59b5a0343188291c43bd))
+* reviewer independence gate and release readiness verdicts ([58c9661](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/58c966127d066074afe8c927112150edaf2536e7))
+* reviewer independence gate and release readiness verdicts ([cc1e31b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cc1e31bbb1a4453e4602478224e346a1109083d0))
+* ST-* state model mapping, table-legality proofs, application checkpoints ([a0a74c5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a0a74c509144990e2f34930b474fd0045f72c141))
+* ST-* state model mapping, table-legality proofs, application checkpoints ([fb384f9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/fb384f9c53d68f5e26c8cd5d93a1044b39b60e46))
+* task-contract/1 validation, append-only amendments, G-INTAKE wiring ([5fa1ccb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5fa1ccb12b6306eb91b495e8f00f2b804f18616e))
+* task-contract/1 validation, append-only amendments, G-INTAKE wiring ([0166851](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0166851feff0acedd07b7bdcfbff2a5a8cc0cea0))
+
 ## [1.32.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.32.0...v1.32.1) (2026-12-12)
 
 

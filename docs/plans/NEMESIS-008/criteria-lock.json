@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-008",
+  "lockedAt": "2026-12-12T15:58:27.617Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: same-lineage refused for significant; differing agent or model accepted; undeclared refused for significant; minor unaffected; startReviewRun enforces on declaration"
+      ],
+      "criteriaHash": "69849973b4d02c517978cf7b74e24d4e84ba4f9c9717c1f99a4941b957963a63"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-002: the §10.3 truth table holds: GO, CONDITIONAL_GO for permitted open conditions and manual checks, NO_GO for mandatory failures, missing approvals, unpermitted conditions; no failing input yields GO"
+      ],
+      "criteriaHash": "0c802925694a42b75f639e6443db72e1c67baa95d506015ee37c56a54e722563"
+    }
+  ],
+  "lockHash": "ac06ae7a4971b485b28e86db4116a59a5aeb2af0f4ecd168df9239ad355bcccc"
+}

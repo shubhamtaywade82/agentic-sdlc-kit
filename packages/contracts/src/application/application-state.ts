@@ -15,6 +15,7 @@
 
 import { z } from 'zod';
 import type { RunId, TaskId } from '../common/identifier.js';
+import { GateIdSchema } from './application-gates.js';
 
 export const APPLICATION_STAGE = z.enum([
   'intake', // product brief captured
@@ -75,6 +76,10 @@ export const ApplicationStateSchema = z.object({
       revisedAt: z.string(),
     }),
   ),
+  // Set when a transition stopped at a gate. Resume re-evaluates exactly
+  // these gates; it does not skip them.
+  blockedGateIds: z.array(GateIdSchema).optional(),
+  blockedReason: z.string().optional(),
 });
 
 export type ApplicationState = z.infer<typeof ApplicationStateSchema>;

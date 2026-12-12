@@ -21,6 +21,7 @@ import {
   finalizeFeatureRun,
   getFeatureRunState,
   readCriteriaLock,
+  recoverFeatureRunState,
   runStrengthPhase,
   runTddPhase,
   startFeatureRun,
@@ -101,6 +102,8 @@ export function createFeatureCommand(opts: FeatureCommandOptions = {}): Command 
           return runStart(ctx, root, featureId, isJson, actor);
         case 'status':
           return runStatus(ctx, root, featureId, isJson);
+        case 'recover':
+          return runRecover(ctx, root, featureId, isJson);
         case 'strength':
           return runStrength(ctx, root, featureId, positional[2], isJson, actor);
         case 'verify':
@@ -116,7 +119,7 @@ export function createFeatureCommand(opts: FeatureCommandOptions = {}): Command 
         default:
           return fail(
             ctx,
-            `unknown action '${action}' (expected start|red|green|refactor|status|strength|verify|run)`,
+            `unknown action '${action}' (expected start|red|green|refactor|status|recover|strength|verify|run)`,
           );
       }
     },
@@ -220,7 +223,13 @@ async function runStatus(
   isJson: boolean,
 ): Promise<CommandResult> {
   const res = await getFeatureRunState(root, featureId);
-  if (!res.ok) return fail(ctx, res.error.message);
+  if (!res.ok) {
+    return fail(
+      ctx,
+      `${res.error.message}\nIf the state file is corrupt, recover it from its verified checkpoint: ` +
+        `kit feature ${featureId} recover`,
+    );
+  }
   if (isJson) {
     ctx.stdout(JSON.stringify(res.value, null, 2) + '\n');
     return { exitCode: 0 };
@@ -236,6 +245,38 @@ async function runStatus(
     lines.push(`All tasks complete. Next action: kit feature ${featureId} verify`);
   }
   ctx.stdout(lines.join('\n') + '\n');
+  return { exitCode: 0 };
+}
+
+/**
+ * `kit feature <id> recover` (NEMESIS §13.3): restore a corrupt run state
+ * from its digest-verified checkpoint, preserving the corrupt bytes. When
+ * no verified checkpoint exists it refuses and changes nothing.
+ */
+async function runRecover(
+  ctx: CommandContext,
+  root: string,
+  featureId: string,
+  isJson: boolean,
+): Promise<CommandResult> {
+  const res = await recoverFeatureRunState(root, featureId);
+  if (!res.ok) return fail(ctx, res.error.message);
+  if (isJson) {
+    ctx.stdout(JSON.stringify(res.value, null, 2) + '\n');
+    return { exitCode: 0 };
+  }
+  if (res.value.archivedPath === null) {
+    ctx.stdout(`Feature run ${featureId} is healthy; nothing to recover.\n`);
+    return { exitCode: 0 };
+  }
+  ctx.stdout(
+    [
+      `Recovered ${featureId} from its verified checkpoint.`,
+      `Corrupt state preserved at ${res.value.archivedPath}.`,
+      `Continue with: kit feature ${featureId} status`,
+      '',
+    ].join('\n'),
+  );
   return { exitCode: 0 };
 }
 
@@ -467,6 +508,7 @@ function formatHelp(): string {
     '  green <task-id>      run verification: it MUST pass (after implementing)',
     '  refactor <task-id>   run verification: it MUST pass (behavior preserved)',
     '  status               show run state and the next action',
+    '  recover              restore a corrupt run state from its verified checkpoint',
     '  strength <task-id>   run the optional mutation-score stage for a completed task',
     '                       (ADR-0022; requires verification.strength.enabled)',
     '  verify               audit the evidence chain and run final verification',

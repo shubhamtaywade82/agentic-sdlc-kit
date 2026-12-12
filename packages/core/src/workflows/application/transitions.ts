@@ -10,14 +10,19 @@
 //   - `complete` is only allowed from the `release` stage.
 //   - `revise` can only move to a prior stage (per revisableFrom()).
 //   - Revising does not change status (stays in_progress).
+//   - A gated transition without a valid PASS result moves to `blocked`
+//     and leaves the stage unchanged (NEMESIS T1.1).
 
 import {
   Errors,
   type Result,
+  type ApplicationContext,
   type ApplicationState,
-  type ApplicationStatus,
   type ApplicationStage,
+  type ApplicationStatus,
   type ApplicationTransition,
+  type GateId,
+  type GateResult,
 } from '@agentic-sdlc-kit/contracts';
 import {
   COMPLETABLE_STAGES,
@@ -26,6 +31,82 @@ import {
   TRANSITIONS_BY_STATUS,
   revisableFrom,
 } from '@agentic-sdlc-kit/contracts';
+import { requiredGatesForAdvance, validateGateResults } from './gates.js';
+import { validateContextForStage } from './validators.js';
+
+export interface TransitionOptions {
+  now?: () => string;
+  reviseTo?: ApplicationStage;
+  gates?: readonly GateResult[];
+  context?: ApplicationContext;
+}
+
+const EMPTY_CONTEXT: ApplicationContext = { openDecisions: [] };
+
+/**
+ * The gates a transition must cross. `block` and `fail` are failure
+ * paths, not forward advances, so they carry no gate.
+ */
+function requiredGatesFor(
+  state: ApplicationState,
+  t: ApplicationTransition,
+): readonly GateId[] {
+  switch (t) {
+    case 'start':
+      return ['G-PREFLIGHT'];
+    case 'advance':
+      return requiredGatesForAdvance(state.stage);
+    case 'complete':
+      return ['G-RELEASE'];
+    case 'revise':
+      return ['G-SPEC'];
+    case 'resume':
+      return state.blockedGateIds ?? [];
+    case 'block':
+    case 'fail':
+      return [];
+  }
+}
+
+/**
+ * Stop at a gate: status becomes blocked, the stage does not move, and
+ * the exact gates that must be corrected are recorded for resume.
+ */
+function blockedOn(
+  state: ApplicationState,
+  gateIds: readonly GateId[],
+  reason: string,
+  now: () => string,
+): Result<ApplicationState> {
+  const at = now();
+  const stageHistory = state.stageHistory.map((entry, index, all) =>
+    index === all.length - 1 && entry.exitedAt === undefined
+      ? { ...entry, exitedAt: at, outcome: 'blocked' as const }
+      : entry,
+  );
+  stageHistory.push({ stage: state.stage, enteredAt: at });
+
+  return {
+    ok: true,
+    value: {
+      ...state,
+      status: 'blocked',
+      stageHistory,
+      blockedGateIds: [...gateIds],
+      blockedReason: reason,
+    },
+  };
+}
+
+const STAGE_OUTCOMES: Partial<
+  Record<ApplicationTransition, NonNullable<ApplicationState['stageHistory'][number]['outcome']>>
+> = {
+  advance: 'advanced',
+  block: 'blocked',
+  complete: 'completed',
+  fail: 'failed',
+  revise: 'revised',
+};
 
 export function canTransition(from: ApplicationStatus, transition: ApplicationTransition): boolean {
   return TRANSITIONS_BY_STATUS[from].includes(transition);
@@ -41,7 +122,7 @@ export function canTransition(from: ApplicationStatus, transition: ApplicationTr
 export function transition(
   state: ApplicationState,
   t: ApplicationTransition,
-  opts: { now?: () => string; reviseTo?: ApplicationStage } = {},
+  opts: TransitionOptions = {},
 ): Result<ApplicationState> {
   const now = opts.now ?? (() => new Date().toISOString());
   if (!canTransition(state.status, t)) {
@@ -85,7 +166,6 @@ export function transition(
     }
   }
 
-  const nextStatus: ApplicationStatus = TARGET_STATUS[t];
   let nextStage: ApplicationStage = state.stage;
   if (t === 'advance') {
     const idx = STAGE_ORDER.indexOf(state.stage);
@@ -101,16 +181,29 @@ export function transition(
     nextStage = opts.reviseTo;
   }
 
-  // Update stage history: close the current entry, open the next.
-  const stageHistory = state.stageHistory.map((h, i, arr) => {
-    if (i === arr.length - 1 && h.exitedAt === undefined) {
-      return {
-        ...h,
-        exitedAt: now(),
-        outcome: t as ApplicationState['stageHistory'][number]['outcome'],
-      };
+  // A forward transition is impossible without a valid gate. Failure
+  // paths (block/fail) do not advance and are not gated.
+  if (t !== 'block' && t !== 'fail') {
+    const required = requiredGatesFor(state, t);
+    const gateCheck = validateGateResults(required, opts.gates);
+    if (!gateCheck.ok) {
+      return blockedOn(state, required, gateCheck.error.message, now);
     }
-    return h;
+
+    const contextCheck = validateContextForStage(nextStage, opts.context ?? EMPTY_CONTEXT);
+    if (!contextCheck.ok) {
+      return blockedOn(state, required, contextCheck.error.message, now);
+    }
+  }
+
+  const outcome = STAGE_OUTCOMES[t];
+  const stageHistory = state.stageHistory.map((entry, index, all) => {
+    if (index === all.length - 1 && entry.exitedAt === undefined) {
+      return outcome === undefined
+        ? { ...entry, exitedAt: now() }
+        : { ...entry, exitedAt: now(), outcome };
+    }
+    return entry;
   });
   stageHistory.push({
     stage: nextStage,
@@ -132,11 +225,13 @@ export function transition(
 
   const nextState: ApplicationState = {
     ...state,
-    status: nextStatus,
+    status: TARGET_STATUS[t],
     stage: nextStage,
     startedAt: state.startedAt ?? (t === 'start' ? now() : undefined),
     stageHistory,
     revisions,
+    blockedGateIds: undefined,
+    blockedReason: undefined,
   };
   return { ok: true, value: nextState };
 }

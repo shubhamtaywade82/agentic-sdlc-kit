@@ -1,10 +1,83 @@
 // packages/core/src/workflows/application/transitions.test.ts
 import { describe, expect, it } from 'vitest';
+import type {
+  ApplicationContext,
+  ApplicationStage,
+  FeatureSpecification,
+  GateId,
+  GateResult,
+  ImplementationPlan,
+  VerificationReport,
+} from '@agentic-sdlc-kit/contracts';
 import { canTransition, createApplicationState, isTerminal, transition } from './transitions.js';
 import { validateContextForStage } from './validators.js';
 
 const FIXED_TIME = '2026-01-01T00:00:00.000Z';
 const fixedClock = () => FIXED_TIME;
+
+function gate(gateId: GateId): GateResult {
+  return { gateId, verdict: 'PASS', evidence: ['EV-001'], evaluatedAt: FIXED_TIME };
+}
+
+const SPEC: FeatureSpecification = {
+  id: 'FEATURE-001',
+  title: 'x',
+  overview: 'x',
+  problem: 'x',
+  scope: { in: [], out: [] },
+  actors: [],
+  functionalRequirements: [],
+  nonFunctionalRequirements: [],
+  acceptanceCriteria: [],
+  edgeCases: [],
+  dependencies: [],
+  risks: [],
+  openQuestions: [],
+};
+
+const PLAN: ImplementationPlan = {
+  featureId: 'FEATURE-001',
+  tasks: [],
+  edges: [],
+  verticalSlices: [],
+};
+
+const REPORT: VerificationReport = {
+  schemaVersion: 1,
+  runId: 'RUN-001',
+  status: 'passed',
+  checks: [{ id: 'tests', status: 'passed' }],
+};
+
+const CONTEXTS: Record<ApplicationStage, ApplicationContext> = {
+  intake: { openDecisions: [] },
+  discovery: { brief: 'brief', openDecisions: [] },
+  requirements: { brief: 'brief', openDecisions: [] },
+  architecture: { brief: 'brief', specification: SPEC, openDecisions: [] },
+  planning: { specification: SPEC, architectureDecisionIds: ['ADR-001'], openDecisions: [] },
+  scaffolding: { plan: PLAN, openDecisions: [] },
+  implementation: { plan: PLAN, scaffoldedFilePaths: ['src/a.ts'], openDecisions: [] },
+  verification: { plan: PLAN, openDecisions: [] },
+  review: { verificationReports: [REPORT], openDecisions: [] },
+  release: {
+    verificationReports: [REPORT],
+    reviewReportPath: 'docs/reviews/run.md',
+    openDecisions: [],
+  },
+};
+
+const ADVANCE_GATES: Record<ApplicationStage, readonly GateId[]> = {
+  intake: ['G-INTAKE'],
+  discovery: ['G-DISCOVERY'],
+  requirements: ['G-SPEC'],
+  architecture: ['G-SPEC'],
+  planning: ['G-PLAN', 'G-APPROVAL'],
+  scaffolding: [],
+  implementation: ['G-EXEC'],
+  verification: ['G-VERIFY'],
+  review: ['G-REVIEW', 'G-INTEGRATION'],
+  release: [],
+};
 
 describe('createApplicationState', () => {
   it('creates a pending state at the intake stage with a stage history entry', () => {
@@ -20,7 +93,7 @@ describe('createApplicationState', () => {
 describe('application transition', () => {
   it('start moves pending → in_progress at intake', () => {
     const s = createApplicationState('RUN-001', fixedClock);
-    const r = transition(s, 'start', { now: fixedClock });
+    const r = transition(s, 'start', { now: fixedClock, gates: [gate('G-PREFLIGHT')] });
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.status).toBe('in_progress');
@@ -30,7 +103,11 @@ describe('application transition', () => {
 
   it('advance moves intake → discovery', () => {
     const s = { ...createApplicationState('RUN-001', fixedClock), status: 'in_progress' } as const;
-    const r = transition(s, 'advance', { now: fixedClock });
+    const r = transition(s, 'advance', {
+      now: fixedClock,
+      gates: [gate('G-INTAKE')],
+      context: CONTEXTS.discovery,
+    });
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.value.stage).toBe('discovery');
   });
@@ -47,9 +124,14 @@ describe('application transition', () => {
       'verification',
       'review',
       'release',
-    ];
+    ] as const;
     for (const nextStage of expected) {
-      const r = transition(s, 'advance', { now: fixedClock });
+      const gates = ADVANCE_GATES[s.stage].map(gate);
+      const r = transition(s, 'advance', {
+        now: fixedClock,
+        gates,
+        context: CONTEXTS[nextStage],
+      });
       expect(r.ok).toBe(true);
       if (r.ok) {
         expect(r.value.stage).toBe(nextStage);
@@ -64,7 +146,7 @@ describe('application transition', () => {
       status: 'in_progress',
       stage: 'verification',
     } as const;
-    const r = transition(s, 'complete', { now: fixedClock });
+    const r = transition(s, 'complete', { now: fixedClock, gates: [gate('G-RELEASE')] });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.code).toBe('INTERNAL');
   });
@@ -75,7 +157,11 @@ describe('application transition', () => {
       status: 'in_progress',
       stage: 'release',
     } as const;
-    const r = transition(s, 'complete', { now: fixedClock });
+    const r = transition(s, 'complete', {
+      now: fixedClock,
+      gates: [gate('G-RELEASE')],
+      context: CONTEXTS.release,
+    });
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.value.status).toBe('completed');
   });
@@ -126,7 +212,12 @@ describe('application transition', () => {
       status: 'in_progress',
       stage: 'planning',
     } as const;
-    const r = transition(s, 'revise', { now: fixedClock, reviseTo: 'requirements' });
+    const r = transition(s, 'revise', {
+      now: fixedClock,
+      reviseTo: 'requirements',
+      gates: [gate('G-SPEC')],
+      context: CONTEXTS.requirements,
+    });
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.stage).toBe('requirements');
@@ -166,7 +257,10 @@ describe('application transition', () => {
     const blocked = transition(s, 'block', { now: fixedClock });
     expect(blocked.ok).toBe(true);
     if (blocked.ok) expect(blocked.value.status).toBe('blocked');
-    const resumed = transition(blocked.ok ? blocked.value : s, 'resume', { now: fixedClock });
+    const resumed = transition(blocked.ok ? blocked.value : s, 'resume', {
+      now: fixedClock,
+      context: CONTEXTS.architecture,
+    });
     expect(resumed.ok).toBe(true);
     if (resumed.ok) expect(resumed.value.status).toBe('in_progress');
   });
@@ -199,25 +293,7 @@ describe('validateContextForStage', () => {
     expect(r.ok).toBe(false);
   });
   it('accepts architecture stage with a brief and specification', () => {
-    const r = validateContextForStage('architecture', {
-      brief: 'x',
-      specification: {
-        id: 'FEATURE-001',
-        title: 'x',
-        overview: 'x',
-        problem: 'x',
-        scope: { in: [], out: [] },
-        actors: [],
-        functionalRequirements: [],
-        nonFunctionalRequirements: [],
-        acceptanceCriteria: [],
-        edgeCases: [],
-        dependencies: [],
-        risks: [],
-        openQuestions: [],
-      },
-      openDecisions: [],
-    });
+    const r = validateContextForStage('architecture', CONTEXTS.architecture);
     expect(r.ok).toBe(true);
   });
   it('rejects release stage without verification reports and a review', () => {

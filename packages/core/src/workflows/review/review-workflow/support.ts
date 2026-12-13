@@ -15,15 +15,20 @@ import type {
 import { parseProfileFromYaml } from '../../../project-profile/serializer.js';
 import { appendJournalEvent } from '../../journal.js';
 
+/** The review run a journal event belongs to. */
+export interface JournalScope {
+  readonly projectRoot: string;
+  readonly runId: string;
+}
+
 export async function emitJournal(
-  projectRoot: string,
-  runId: string,
+  scope: JournalScope,
   kind: JournalEventKind,
   payload: Record<string, unknown>,
   actor?: JournalActor,
 ): Promise<void> {
-  const res = await appendJournalEvent(projectRoot, {
-    featureId: runId,
+  const res = await appendJournalEvent(scope.projectRoot, {
+    featureId: scope.runId,
     kind,
     actor: actor ?? { kind: 'human' },
     payload,

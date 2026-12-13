@@ -41,6 +41,15 @@ function buildReviewReport(
   };
 }
 
+function finalizedPayload(state: ReviewRunState): Record<string, unknown> {
+  return {
+    status: 'passed',
+    revision: state.revision,
+    fingerprint: state.contentFingerprint,
+    findings: state.findings.length,
+  };
+}
+
 export async function finalizeReviewRun(input: VerifyReviewInput): Promise<Result<ReviewReport>> {
   const loaded = await loadReviewRunState(input.projectRoot, input.runId);
   if (!loaded.ok) return loaded;
@@ -61,15 +70,9 @@ export async function finalizeReviewRun(input: VerifyReviewInput): Promise<Resul
   await saveReviewReportFiles(input.projectRoot, report, formatReviewMarkdown(report));
   await saveReviewRunState(input.projectRoot, { ...state, findings, stage: 'completed', updatedAt: now });
   await emitJournal(
-    input.projectRoot,
-    state.runId,
+    { projectRoot: input.projectRoot, runId: state.runId },
     'review.finalized',
-    {
-      status: 'passed',
-      revision: state.revision,
-      fingerprint: state.contentFingerprint,
-      findings: state.findings.length,
-    },
+    finalizedPayload(state),
     input.actor,
   );
   return { ok: true, value: report };

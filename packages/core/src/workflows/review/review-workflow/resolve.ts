@@ -68,6 +68,20 @@ function resolvedState(
   };
 }
 
+/** A fix must name the reviewed content; without a recorded fingerprint it cannot be verified later. */
+function refuseUnfingerprintedFix(
+  input: ResolveReviewInput,
+  state: ReviewRunState,
+): Result<ReviewRunState> | null {
+  if (input.disposition !== 'fixed' || state.contentFingerprint !== undefined) return null;
+  return {
+    ok: false,
+    error: Errors.verificationFailed(
+      `FINGERPRINT_MISSING: review ${input.runId} recorded no content fingerprint; run collect again before resolving a fix`,
+    ),
+  };
+}
+
 export async function resolveReviewFinding(
   input: ResolveReviewInput,
 ): Promise<Result<ReviewRunState>> {
@@ -80,22 +94,15 @@ export async function resolveReviewFinding(
   if (idx === -1) {
     return { ok: false, error: Errors.contractInvalid(`Finding '${input.findingId}' not found`) };
   }
-  if (input.disposition === 'fixed' && state.contentFingerprint === undefined) {
-    return {
-      ok: false,
-      error: Errors.verificationFailed(
-        `FINGERPRINT_MISSING: review ${input.runId} recorded no content fingerprint; run collect again before resolving a fix`,
-      ),
-    };
-  }
+  const unfingerprinted = refuseUnfingerprintedFix(input, state);
+  if (unfingerprinted !== null) return unfingerprinted;
   const updated = updateResolvedFinding(state.findings[idx]!, input, state.contentFingerprint);
   if (!updated.ok) return updated;
   const blockOn = await blockSeveritiesFor(input.projectRoot);
   const next = resolvedState(state, idx, updated.value, blockOn);
   await saveReviewRunState(input.projectRoot, next);
   await emitJournal(
-    input.projectRoot,
-    input.runId,
+    { projectRoot: input.projectRoot, runId: input.runId },
     'review.resolved',
     { findingId: input.findingId, disposition: input.disposition },
     input.actor,

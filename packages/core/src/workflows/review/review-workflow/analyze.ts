@@ -44,8 +44,7 @@ export async function recordReviewAnalysis(
   const next = analyzedState(input, loaded.value, merged.value, summary.blockingOpen);
   await saveReviewRunState(input.projectRoot, next);
   await emitJournal(
-    input.projectRoot,
-    input.runId,
+    { projectRoot: input.projectRoot, runId: input.runId },
     'review.analyzed',
     { blockingOpen: summary.blockingOpen, confirmedOpen: summary.confirmedOpen },
     input.actor,

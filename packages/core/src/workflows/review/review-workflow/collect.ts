@@ -29,8 +29,7 @@ export async function recordReviewCollection(
   };
   await saveReviewRunState(input.projectRoot, next);
   await emitJournal(
-    input.projectRoot,
-    input.runId,
+    { projectRoot: input.projectRoot, runId: input.runId },
     'review.collected',
     { scanners: input.scannerRuns.length, findings: next.findings.length },
     input.actor,

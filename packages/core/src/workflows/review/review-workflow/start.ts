@@ -43,8 +43,7 @@ export async function startReviewRun(input: StartReviewInput): Promise<Result<Re
   const state = initialReviewState(input, new Date().toISOString());
   await saveReviewRunState(input.projectRoot, state);
   await emitJournal(
-    input.projectRoot,
-    input.runId,
+    { projectRoot: input.projectRoot, runId: input.runId },
     'review.started',
     { baseRef: input.baseRef, headRef: input.headRef, revision: input.revision, files: input.files.length },
     input.actor,

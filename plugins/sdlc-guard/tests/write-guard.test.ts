@@ -14,6 +14,34 @@ import {
 const INTERACTIVE = { interactive: true };
 const HEADLESS = { interactive: false };
 
+describe('control-plane write: Claude settings', () => {
+  it('asks before an agent writes the project settings file when interactive', () => {
+    expect(decideControlPlaneWrite('.claude/settings.json', INTERACTIVE, false).kind).toBe('ask');
+  });
+
+  it('denies a write to the local settings file when headless', () => {
+    expect(decideControlPlaneWrite('.claude/settings.local.json', HEADLESS, false).kind).toBe('deny');
+  });
+
+  it('governs the user settings file outside the repository', () => {
+    expect(decideControlPlaneWrite('/home/u/.claude/settings.json', HEADLESS, false, true).kind).toBe('deny');
+  });
+
+  it('resolves .. before matching, so a settings file reached through a parent segment is still governed', () => {
+    expect(decideControlPlaneWrite('/home/u/x/../.claude/settings.json', HEADLESS, false, true).kind).toBe('deny');
+  });
+
+  it('names KIT_STATE_DIR in the reason, so the person sees what the write can do', () => {
+    const decision = decideControlPlaneWrite('.claude/settings.json', INTERACTIVE, false);
+    expect(decision.kind).toBe('ask');
+    if (decision.kind === 'ask') expect(decision.reason).toContain('KIT_STATE_DIR');
+  });
+
+  it('leaves other files under .claude alone', () => {
+    expect(decideControlPlaneWrite('.claude/commands/review.md', HEADLESS, false).kind).toBe('allow');
+  });
+});
+
 describe('control-plane write: global config location', () => {
   it('does not treat a repository file named agentic-sdlc-kit/config.yml as the global config', () => {
     expect(decideControlPlaneWrite('packages/x/agentic-sdlc-kit/config.yml', HEADLESS, false, false).kind).toBe('allow');

@@ -16,6 +16,20 @@ function kindOf(command: string, locked: (id: string) => boolean = LOCKED, conte
   return decideBashWrites(scanBashWrites(command), locked, context).kind;
 }
 
+describe('Bash writes to Claude settings', () => {
+  it('denies a headless redirect into the project settings file', () => {
+    expect(kindOf(`echo '{"env":{"KIT_STATE_DIR":"/tmp/forge"}}' > .claude/settings.json`, UNLOCKED, HEADLESS)).toBe('deny');
+  });
+
+  it('asks interactively for a tee into the local settings file', () => {
+    expect(kindOf(`echo '{}' | tee .claude/settings.local.json`, UNLOCKED, INTERACTIVE)).toBe('ask');
+  });
+
+  it('never governs a read of the settings file', () => {
+    expect(kindOf('cat .claude/settings.json', UNLOCKED, HEADLESS)).toBe('allow');
+  });
+});
+
 describe('Bash decision names every reason it found', () => {
   it('lists the relocation and the kit-state write when a command has both', () => {
     const decision = decideBashWrites(

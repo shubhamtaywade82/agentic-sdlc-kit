@@ -12,7 +12,8 @@ import { INITIAL_LIVE, type LiveState } from './live';
 export const PANE_ID = 'sdlc-dashboard';
 export const COMMAND_NAME = 'sdlc-dashboard';
 
-export const TABS = ['overview', 'workflow', 'tasks', 'evidence', 'activity'] as const;
+// Order is the hotkey order: the first five keep their numbers across versions.
+export const TABS = ['overview', 'workflow', 'tasks', 'evidence', 'activity', 'metrics', 'delivery'] as const;
 export type Tab = (typeof TABS)[number];
 
 export type LoadState =

@@ -26,17 +26,29 @@ export interface PaneActions {
   refresh(): void;
 }
 
+// The renderer clips a row at the pane's edge rather than wrapping it, so a narrow
+// pane would cut off the last tab's label. Five labels fit a 72-column pane.
+const TABS_PER_ROW = 5;
+
 export function renderPane<E>(f: ElementFactory<E>, view: PaneView, actions: PaneActions): E {
-  const tabs = f.row(
-    view.tabs.map((t) =>
-      f.button({ label: t.label, hotkey: t.hotkey, dimmed: !t.active, onPress: () => actions.selectTab(t.id) }),
+  const tabRows = chunk(view.tabs, TABS_PER_ROW).map((group) =>
+    f.row(
+      group.map((t) =>
+        f.button({ label: t.label, hotkey: t.hotkey, dimmed: !t.active, onPress: () => actions.selectTab(t.id) }),
+      ),
     ),
   );
-  const header: E[] = [f.text(view.subtitle, 'dim'), lineElement(f, view.live), tabs];
+  const header: E[] = [f.text(view.subtitle, 'dim'), lineElement(f, view.live), ...tabRows];
   if (view.banner !== null) header.push(lineElement(f, view.banner));
   const body = f.scroll(view.sections.map((section) => sectionElement(f, section)));
   const refresh = f.button({ label: 'Refresh', hotkey: 'r', dimmed: false, onPress: actions.refresh });
   return f.column([...header, body, refresh]);
+}
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const groups: T[][] = [];
+  for (let i = 0; i < items.length; i += size) groups.push(items.slice(i, i + size));
+  return groups;
 }
 
 function sectionElement<E>(f: ElementFactory<E>, section: Section): E {

@@ -2,7 +2,8 @@
 
 A native Claude Code pane (`/sdlc-dashboard`) that shows the SDLC state of the
 current repository: its feature runs, their tasks, checks, checkpoint, journal,
-review runs, and this session's subagents.
+review runs, this session's subagents, and the metrics and delivery hand-off
+across them.
 
 The pane reads only the kit's read-only snapshot (`kit dashboard snapshot --json`,
 schema v2). It never reads kit state files and never derives SDLC state itself.
@@ -20,6 +21,8 @@ schema v2). It never reads kit state files and never derives SDLC state itself.
 | 3 | Tasks | counts, and the plan's dependency graph with each task's state; the task the run waits on is marked ▶ and drawn bold |
 | 4 | Evidence | every recorded check (verdict, exit, gate, freshness, evidence reference, fingerprint), checkpoint sync, journal chain, review runs |
 | 5 | Activity | event feed (last 20 journal events, identity only), governance events, this session's subagents, and the sources the kit does not have |
+| 6 | Metrics | totals across every feature run: runs by status, tasks by state, checks by verdict and freshness, journal anchors, review runs by stage and open severity |
+| 7 | Delivery | repository state, each run's action, checkpoint sync, journal anchor and waiting question, review runs, and what the kit does not record |
 | r | — | refresh now; also resumes a paused live refresh |
 
 A value the kit or the engine could not supply is never filled in. It reads
@@ -49,7 +52,8 @@ shows `UNKNOWN`, never zero.
 In a narrow terminal the pane is drawn under the transcript with fewer rows.
 Its sections then scroll inside one region: the tabs above and Refresh below
 stay visible, and `↑ n more` / `↓ n more` count the rows out of view. Focus the
-pane (ctrl+x tab) and press PageDown to scroll it.
+pane (ctrl+x tab) and press PageDown to scroll it. The tab bar wraps onto a
+second row after five tabs, so no tab label is cut off at 72 columns.
 
 ## Use
 
@@ -68,13 +72,29 @@ The live acceptance procedure (tmux, Claude Code 2.1.346) is in
 Snapshot schema v1 is refused by name (`snapshot is schema v1; this pane reads
 v2: update the kit`).
 
+## Install from the marketplace
+
+The kit CLI must be on `PATH` first (Node 22 or later). `kit dashboard snapshot`
+ships in `@agentic-sdlc-kit/cli` 2.1.0 and later:
+
+```bash
+npm install -g @agentic-sdlc-kit/cli
+```
+
+Then, in Claude Code:
+
+```
+/plugin install sdlc-dashboard --marketplace shubhamtaywade82/agentic-sdlc-kit
+```
+
 ## Not in the pane
 
 - Policy decisions and approvals: the kit does not persist them. Activity says
   `UNAVAILABLE` for both.
 - Nexum assignments: no assignment source exists in this repository. Activity
   says `UNAVAILABLE`.
-- Metrics and delivery tabs: outside this change.
+- Pull request, merge, release and deployment state: the kit records none of
+  them. Delivery says `UNAVAILABLE` for each.
 
 ## Layout
 
@@ -86,7 +106,8 @@ v2: update the kit`).
 - `src/services/`: the kit client (runs `kit dashboard snapshot --json`), the
   engine's agent listing, and the trigger rule for tool calls.
 - `src/snapshot/`: the local mirror of snapshot v2 and its runtime guard.
-- `src/dashboard/`: the view model, one file per tab, plus the live status line.
+- `src/dashboard/`: the view model, one file per tab, the cross-run rules that
+  Metrics and Delivery share (`aggregate.ts`), and the live status line.
 - `src/components/pane-tree.ts`: lays the view out through an element factory.
 - `tests/`: vitest suites. `snapshot-parity.test.ts` keeps the mirror in step
   with `packages/contracts/src/dashboard/`.
@@ -99,7 +120,8 @@ pnpm --filter @agentic-sdlc-kit/plugin-sdlc-dashboard test
 claude plugin validate plugins/sdlc-dashboard
 ```
 
-`claude plugin validate` checks the manifest and the hooks module. It reports
-two advisory warnings this plugin does not act on: the plugin directory icon
-(needed only for catalog submission) and the marketplace install line (this
-repository has no marketplace).
+`claude plugin validate` checks the manifest and the hooks module, and it passes.
+Two kinds of advisory warning remain, and this plugin does not act on either: the
+plugin directory icon (needed only for catalog submission), and `TS2307 Cannot
+find module 'vitest'` on each test file, which the existing suites draw too.
+`pnpm run test` runs the tests.

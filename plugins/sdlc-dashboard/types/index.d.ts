@@ -12,7 +12,7 @@ declare module 'claude-code' {
       // reload never reads a value an older version stored in the old shape.
       'pane-v2': {
         open: boolean;
-        tab: 'overview' | 'workflow' | 'tasks' | 'evidence' | 'activity';
+        tab: 'overview' | 'workflow' | 'tasks' | 'evidence' | 'activity' | 'metrics' | 'delivery';
         selectedRun: string | null;
         load:
           | { kind: 'empty' }

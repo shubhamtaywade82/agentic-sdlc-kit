@@ -7,8 +7,10 @@ import { liveLine } from './live-line';
 import { selectedRunOf, snapshotOf, TABS, type PaneState, type Tab } from '../pane/state';
 import type { DashboardSnapshot, RunSnapshot } from '../snapshot/types';
 import { activitySections } from './activity';
+import { deliverySections } from './delivery';
 import { evidenceSections } from './evidence';
 import { line, statusLabel, statusTone, type Line, type Section } from './model';
+import { metricsSections } from './metrics';
 import { overviewSections } from './overview';
 import { tasksSections } from './tasks';
 import { workflowSections } from './workflow';
@@ -34,6 +36,8 @@ const LABELS: Record<Tab, string> = {
   tasks: 'Tasks',
   evidence: 'Evidence',
   activity: 'Activity',
+  metrics: 'Metrics',
+  delivery: 'Delivery',
 };
 
 export function buildPaneView(state: PaneState): PaneView {
@@ -78,5 +82,9 @@ function sectionsFor(state: PaneState, snapshot: DashboardSnapshot, run: RunSnap
       return evidenceSections(run, snapshot.reviews);
     case 'activity':
       return activitySections(run, state.agents);
+    case 'metrics':
+      return metricsSections(snapshot);
+    case 'delivery':
+      return deliverySections(snapshot);
   }
 }

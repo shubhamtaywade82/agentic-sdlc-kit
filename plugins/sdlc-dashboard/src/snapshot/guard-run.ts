@@ -6,7 +6,7 @@
 import { RUN_EVENT_WINDOW } from './types';
 import {
   ACTORS, FRESHNESS, GATES, PHASES, SECTION, TASK_PHASES, TASK_STATES,
-  at, eachItem, isNonNegInt, isObj, isStr, isStrArray, nullable, oneOf, optional,
+  at, eachItem, isNonEmptyStrArray, isNonNegInt, isObj, isStr, isStrArray, nullable, oneOf, optional,
   type Check, type Obj,
 } from './guard-primitives';
 
@@ -33,7 +33,7 @@ function checkCheck(v: unknown, p: string): Check {
     at(`${p}.status`, oneOf(v.status, ['passed', 'failed'])) ??
     at(`${p}.gate`, oneOf(v.gate, GATES)) ??
     at(`${p}.verdict`, v.verdict === null || oneOf(v.verdict, ['PASS', 'FAIL'])) ??
-    at(`${p}.command`, v.command === null || (isStrArray(v.command) && (v.command as string[]).length > 0)) ??
+    at(`${p}.command`, v.command === null || isNonEmptyStrArray(v.command)) ??
     at(`${p}.exit`, checkExit(v.exit, `${p}.exit`) === null) ??
     at(`${p}.reason`, nullable(isStr)(v.reason)) ??
     at(`${p}.timestamp`, isStr(v.timestamp) && v.timestamp.length > 0) ??

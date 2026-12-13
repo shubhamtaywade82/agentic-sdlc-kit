@@ -19,6 +19,9 @@ export const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== nu
 export const isStr = (v: unknown): v is string => typeof v === 'string';
 export const isNonNegInt = (v: unknown): boolean => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 export const isStrArray = (v: unknown): boolean => Array.isArray(v) && v.every(isStr);
+// Mirrors z.array(z.string().min(1)).min(1): an empty element is refused, not only an empty list.
+export const isNonEmptyStrArray = (v: unknown): boolean =>
+  Array.isArray(v) && v.length > 0 && v.every((s: unknown) => isStr(s) && s.length > 0);
 export const oneOf = (v: unknown, options: readonly string[]): boolean => isStr(v) && options.includes(v);
 export const optional = (o: Obj, key: string, ok: (v: unknown) => boolean): boolean => o[key] === undefined || ok(o[key]);
 export const nullable = (ok: (v: unknown) => boolean) => (v: unknown): boolean => v === null || ok(v);

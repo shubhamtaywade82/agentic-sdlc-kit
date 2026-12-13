@@ -5,7 +5,8 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { packageJsonFault } from './stack-detector.js';
 import { FileSystemRepositoryScanner } from './repository-scanner.js';
 
 describe('a package.json that is not valid JSON', () => {
@@ -34,5 +35,28 @@ describe('a package.json that is not valid JSON', () => {
     await fs.writeFile(path.join(tmp, 'package.json'), '{ "name": "app" }');
     const r = await new FileSystemRepositoryScanner().scan(tmp);
     expect(r.ok).toBe(true);
+  });
+});
+
+describe('a package.json that cannot be read', () => {
+  let tmp = '';
+
+  beforeEach(async () => {
+    tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-manifest-read-'));
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await fs.rm(tmp, { recursive: true, force: true });
+  });
+
+  it('is reported as unreadable, not as invalid JSON', async () => {
+    await fs.writeFile(path.join(tmp, 'package.json'), '{}');
+    vi.spyOn(fs, 'readFile').mockRejectedValueOnce(
+      Object.assign(new Error('denied'), { code: 'EACCES' }),
+    );
+    const fault = await packageJsonFault(tmp);
+    expect(fault).toContain('cannot be read');
+    expect(fault).not.toContain('not valid JSON');
   });
 });

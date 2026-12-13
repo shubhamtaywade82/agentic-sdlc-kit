@@ -7,5 +7,8 @@ export * from './adr.js';
 export * from './parser.js';
 export * from './import-tasks.js';
 export * from './criteria-lock.js';
+export * from './control-digests.js';
+export * from './control-pins.js';
+export * from './feature-acceptance.js';
 export * from './story-kind-gates.js';
 export * from './near-clone-gate.js';

@@ -15,6 +15,7 @@ import { featureRunPath, saveFeatureRunState } from './tdd-run-store.js';
 import { readJournal, verifyJournal, appendJournalEvent } from './journal.js';
 import { recordNextOffer } from './decision-trace.js';
 import { exemptionPath } from '../elicitation/clarification.js';
+import { ensureControlPins } from '../planning/control-pins.js';
 
 interface TestProject {
   readonly root: string;
@@ -523,6 +524,9 @@ describe('computeNextAction: budget (PORT-4, ADR-0036)', () => {
         'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] },
       },
     });
+    // Real start order (B-01): the control pins are journaled before workflow.started.
+    const pin = await ensureControlPins(project.root, 'FEATURE-001', { kind: 'kit' });
+    if (!pin.ok) throw new Error(pin.error.message);
     const res = await appendJournalEvent(project.root, {
       featureId: 'FEATURE-001',
       kind: 'workflow.started',

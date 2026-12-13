@@ -163,15 +163,40 @@ describe('review-workflow', () => {
     });
     expect(staleVerify.ok).toBe(false);
 
-    const verified = await finalizeReviewRun({
+    const unverifiedFix = await finalizeReviewRun({
       projectRoot: root,
       runId: 'REV-101',
       currentRevision: 'deadbeef',
       currentFingerprint: 'fp-1',
     });
+    expect(unverifiedFix.ok).toBe(false);
+    if (!unverifiedFix.ok) expect(unverifiedFix.error.message).toContain('FIX_UNVERIFIED');
+
+    // The fix is verified only by a later collection that records different content, then analyzed.
+    await recordReviewCollection({
+      projectRoot: root,
+      runId: 'REV-101',
+      scannerRuns: [],
+      findings: [],
+      contentFingerprint: 'fp-2',
+    });
+    await recordReviewAnalysis({
+      projectRoot: root,
+      runId: 'REV-101',
+      standardsAssessment: '1 confirmed P1 authorization defect.',
+      specificationAssessment: 'Matches SPEC-001.',
+      findings: [],
+    });
+    const verified = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-101',
+      currentRevision: 'deadbeef',
+      currentFingerprint: 'fp-2',
+    });
     expect(verified.ok).toBe(true);
     if (!verified.ok) return;
     expect(verified.value.status).toBe('passed');
+    expect(verified.value.findings[0]?.disposition).toBe('fixed');
 
     const reportPaths = reviewReportPaths(root, 'REV-101');
     const md = await fs.readFile(reportPaths.markdown, 'utf8');
@@ -181,7 +206,8 @@ describe('review-workflow', () => {
 
     const journalCheck = await verifyJournal(root, 'REV-101');
     expect(journalCheck.ok).toBe(true);
-    if (journalCheck.ok) expect(journalCheck.value.eventCount).toBe(5);
+    // start, collect, analyze, resolve, collect, analyze, finalize: the refused finalize writes nothing.
+    if (journalCheck.ok) expect(journalCheck.value.eventCount).toBe(7);
   });
 
   it('requires waiverReason when waiving and refuses analyze before collect', async () => {

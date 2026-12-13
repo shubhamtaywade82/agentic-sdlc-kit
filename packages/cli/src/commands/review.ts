@@ -149,7 +149,10 @@ async function handleResolve(
     actor: resolveDeclaredActor(ctx.argv),
   });
   if (!res.ok) return fail(ctx, res.error.message);
-  return emit(ctx, res.value, isJson, `Finding ${findingId} marked ${isWaive ? 'waived' : 'fixed'}.`);
+  const outcome = isWaive
+    ? 'waived'
+    : 'fixed-pending-verify (collect and analyze again so verify can confirm the change)';
+  return emit(ctx, res.value, isJson, `Finding ${findingId} marked ${outcome}.`);
 }
 
 async function handleVerify(ctx: CommandContext, runId: string, isJson: boolean): Promise<CommandResult> {

@@ -161,11 +161,42 @@ describe('review next-action and feature gate', () => {
       findingId: 'F-001',
       disposition: 'fixed',
     });
-    const verify = await computeReviewNextAction({ projectRoot: root, runId: 'REV-201' });
-    if (verify.ok) expect(verify.value.requiredAction).toBe('review.verify');
+    // A pending fix awaits a collection on changed content: the next action is collect, not verify.
+    const awaiting = await computeReviewNextAction({ projectRoot: root, runId: 'REV-201' });
+    expect(awaiting.ok).toBe(true);
+    if (awaiting.ok) expect(awaiting.value.requiredAction).toBe('review.collect');
 
-    await finalizeReviewRun({ projectRoot: root, runId: 'REV-201', currentRevision: 'rev1', currentFingerprint: 'fp-201' });
+    const premature = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-201',
+      currentRevision: 'rev1',
+      currentFingerprint: 'fp-201',
+    });
+    expect(premature.ok).toBe(false);
+
+    await recordReviewCollection({
+      projectRoot: root,
+      runId: 'REV-201',
+      scannerRuns: [],
+      findings: [],
+      contentFingerprint: 'fp-201-fixed',
+    });
+    await recordReviewAnalysis({
+      projectRoot: root,
+      runId: 'REV-201',
+      standardsAssessment: '1 P1',
+      specificationAssessment: 'ok',
+      findings: [],
+    });
+    const finalized = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-201',
+      currentRevision: 'rev1',
+      currentFingerprint: 'fp-201-fixed',
+    });
+    expect(finalized.ok).toBe(true);
     const done = await computeReviewNextAction({ projectRoot: root, runId: 'REV-201' });
+    expect(done.ok).toBe(true);
     if (done.ok) expect(done.value.requiredAction).toBe('run.completed');
   });
 

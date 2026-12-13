@@ -39,7 +39,12 @@ import type { EngineInterface, On, ToolCallResult } from 'claude-code';
 import { atom, read } from 'claude-code';
 import { decideBashWrites, scanBashWrites } from '../policies/bash-control-plane';
 import { decideBash, strictestDecision, type HookDecision } from '../policies/decision';
-import { decideControlPlaneWrite, featureOfPath, repoRelative } from '../policies/write-guard';
+import {
+  decideControlPlaneWrite,
+  featureOfPath,
+  isGlobalKitConfig,
+  repoRelative,
+} from '../policies/write-guard';
 import type { PolicyContext } from '../policies/types';
 
 // The context state key, declared in contract.d.ts. read() resolves to
@@ -116,9 +121,9 @@ async function governWrite(
   }
   const root = await $.session.cwd();
   const rel = repoRelative(root, target);
-  if (rel === undefined) return forward();
-  const locked = await featureLockedIn($, root, rel);
-  const decision = decideControlPlaneWrite(rel, await getContext($), locked);
+  if (rel === undefined && !isGlobalKitConfig(target)) return forward();
+  const locked = rel !== undefined && (await featureLockedIn($, root, rel));
+  const decision = decideControlPlaneWrite(rel ?? target, await getContext($), locked);
   if (decision.kind === 'allow') return forward();
   if (decision.kind === 'deny') {
     $.ui.log(`sdlc-guard: denied — ${decision.reason}`);

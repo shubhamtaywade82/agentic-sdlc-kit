@@ -10,7 +10,9 @@
 //   - a glob that could reach kit-owned state (a dot-directory, or docs/) is governed in any program
 //     that is not provably read-only;
 //   - a plan or spec write is governed once its feature is locked, and always when the feature
-//     cannot be named (a bare docs/plans or docs/specifications root).
+//     cannot be named (a bare docs/plans or docs/specifications root);
+//   - an assignment that relocates kit state (KIT_STATE_DIR, XDG_CONFIG_HOME) is governed, because every
+//     gate then reads the state it points at.
 // Reads are never governed. Not covered: a program that builds its own path at run time (python -c,
 // node -e, git apply), symlinks, and a glob that reaches docs/ without naming docs/ literally.
 // The pin checks (kit packs list, review fingerprints) are the backstop for what this cannot see.
@@ -39,7 +41,12 @@ const CHANGE_DIR = new Set(['cd', 'pushd']);
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const FD_PREFIX = /^(\d*|&)$/;
 const DEV_PATH = /^\/dev\//;
-const KIT_NAME = /\.ai-kit|criteria-lock/;
+const KIT_NAME = /\.ai-kit|criteria-lock|agentic-sdlc-kit\/config\.yml/;
+// An assignment that relocates kit state for the command it prefixes (`KIT_STATE_DIR=… kit next`,
+// `env KIT_STATE_DIR=… kit next`, `export KIT_STATE_DIR=…`). The journal, run state and pins all move with
+// it, so every gate reads the forged copy. Assignments are stripped before the write scan, so this reads
+// the raw argv.
+const STATE_RELOCATION = /^(KIT_STATE_DIR|XDG_CONFIG_HOME)=/;
 const PLAN_ROOT = /docs\/(plans|specifications)\b/;
 const PLAN_IDS = [/docs\/plans\/([^/\s]+)/g, /docs\/specifications\/features\/([^/\s]+)/g];
 const EXPANSION = /[$`]/;
@@ -179,6 +186,9 @@ export function scanBashWrites(command: string): BashWriteScan {
   let writes = false;
   let dirUnresolved = false;
   for (const cmd of parseCommand(command)) {
+    if (cmd.argv.some((token) => STATE_RELOCATION.test(token))) {
+      reasons.add('relocates kit-owned state through KIT_STATE_DIR or XDG_CONFIG_HOME (Bash)');
+    }
     const write = splitSimple(cmd.argv);
     inspect(write, reasons, features);
     writes = writes || isWriting(write);

@@ -60,6 +60,7 @@ function classifySimple(cmd: SimpleCommand, depth: number): ClassifiedAction[] {
   if (name === 'xargs') return classifySimple({ argv: skipXargsOptions(args), piped: false }, depth);
   if (name === 'eval') return classifyText(args.join(' '), depth + 1);
   if (SHELLS.has(name)) return classifyShell(args, cmd.piped, depth);
+  if (KIT_RUNNERS.has(name)) return [...classifyRunner(args), ...classifyProgram(name, args, production)];
   return classifyProgram(name, args, production);
 }
 
@@ -121,6 +122,23 @@ function isKitHumanOnly(args: string[]): boolean {
     return true;
   }
   return KIT_HUMAN_ONLY_FLAGS.some(([c, flag]) => c === cmd && args.includes(flag));
+}
+
+// Runners that forward their argv to the kit CLI: `npx kit …`, `pnpm kit …`, `node …/bin/kit …`. The kit
+// name can sit at any argv position, so each position that names the binary is checked.
+const KIT_RUNNERS = new Set(['npx', 'bunx', 'pnpm', 'yarn', 'npm', 'bun', 'node', 'tsx', 'ts-node']);
+const KIT_CLI_ENTRY = 'packages/cli/dist/index.js';
+
+function isKitBinary(token: string): boolean {
+  const name = baseName(token);
+  return name === 'kit' || name === 'agentic-sdlc-kit' || token.endsWith(KIT_CLI_ENTRY);
+}
+
+/** A runner invocation that reaches a human-only kit subcommand, however the runner was spelled. */
+function classifyRunner(args: string[]): ClassifiedAction[] {
+  const forwarded = args.flatMap((token, i) => (isKitBinary(token) ? [args.slice(i + 1)] : []));
+  const human = forwarded.some((rest) => isKitHumanOnly(rest)) || args.includes('accept-changes');
+  return human ? [action('kit.human-only', 'local')] : [];
 }
 
 function classifyProgram(name: string, args: string[], production: boolean): ClassifiedAction[] {

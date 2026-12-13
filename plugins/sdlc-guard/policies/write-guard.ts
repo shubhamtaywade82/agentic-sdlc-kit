@@ -63,7 +63,21 @@ export function featureOfPath(rel: string): string | undefined {
   return undefined;
 }
 
+const GLOBAL_CONFIG = /(^|\/)agentic-sdlc-kit\/config\.yml$/;
+
+/**
+ * The global kit config (`$XDG_CONFIG_HOME/agentic-sdlc-kit/config.yml`) names the state root through
+ * `stateDir`, so writing it relocates every journal and pin. It sits outside the repository, so it is
+ * recognised by name, and the target may be absolute or relative.
+ */
+export function isGlobalKitConfig(target: string): boolean {
+  return GLOBAL_CONFIG.test(absoluteSegments(target).join('/'));
+}
+
 function governedReason(rel: string, featureLocked: boolean): string | undefined {
+  if (isGlobalKitConfig(rel)) {
+    return `write to the global kit config ${rel}, which names the state root`;
+  }
   if (rel === CONTROL_DIR || rel.startsWith(`${CONTROL_DIR}/`)) {
     return `write to kit-owned state ${rel}`;
   }

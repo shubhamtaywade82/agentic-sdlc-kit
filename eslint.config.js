@@ -6,6 +6,8 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      // The host writes each plugin's engine declarations here (git-ignored): generated, not source.
+      '**/.claude-plugin/types/**',
       '**/node_modules/**',
       '**/*.tsbuildinfo',
       'fixtures/**', // reference material; plain JS, not kit code

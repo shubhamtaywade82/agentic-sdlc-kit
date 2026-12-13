@@ -99,14 +99,13 @@ async function skipUnchanged(
   };
 }
 
-async function settleAttempt(a: Attempt): Promise<Result<StopGateOutcome>> {
-  const passed = a.checks.every((c) => c.passed);
-  const outputDigest = sha256(a.checks.map((c) => c.digest).join('\u0001'));
-  const attempts = a.fingerprintUnchanged ? (a.previous?.attempts ?? 0) + 1 : 1;
-  if (a.fingerprintUnchanged && a.previous !== null && passed && a.previous.passed) {
-    return skipUnchanged(a, attempts, outputDigest);
-  }
-  const outcome: StopGateOutcome = {
+function attemptOutcome(
+  a: Attempt,
+  passed: boolean,
+  outputDigest: string,
+  attempts: number,
+): StopGateOutcome {
+  return {
     verdict: passed ? 'passed' : 'failed',
     changed: !a.fingerprintUnchanged,
     fingerprint: a.fingerprint,
@@ -115,18 +114,32 @@ async function settleAttempt(a: Attempt): Promise<Result<StopGateOutcome>> {
     attempts,
     feedback: '',
   };
+}
+
+function recordFailure(a: Attempt, cause: unknown): Result<StopGateOutcome> {
+  return {
+    ok: false,
+    error: Errors.internal(
+      'cannot record the stop-gate attempt',
+      { file: stopGateRecordPath(a.projectRoot, a.env) },
+      cause,
+    ),
+  };
+}
+
+async function settleAttempt(a: Attempt): Promise<Result<StopGateOutcome>> {
+  const passed = a.checks.every((c) => c.passed);
+  const outputDigest = sha256(a.checks.map((c) => c.digest).join('\u0001'));
+  const attempts = a.fingerprintUnchanged ? (a.previous?.attempts ?? 0) + 1 : 1;
+  if (a.fingerprintUnchanged && a.previous !== null && passed && a.previous.passed) {
+    return skipUnchanged(a, attempts, outputDigest);
+  }
+  const outcome = attemptOutcome(a, passed, outputDigest, attempts);
   const feedback = formatStopGateFeedback(outcome);
   try {
     await writeStopGateRecord(a.projectRoot, buildRecord(a.fingerprint, outputDigest, attempts, passed), a.env);
   } catch (cause) {
-    return {
-      ok: false,
-      error: Errors.internal(
-        'cannot record the stop-gate attempt',
-        { file: stopGateRecordPath(a.projectRoot, a.env) },
-        cause,
-      ),
-    };
+    return recordFailure(a, cause);
   }
   return { ok: true, value: { ...outcome, feedback } };
 }

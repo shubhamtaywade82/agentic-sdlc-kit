@@ -39,7 +39,7 @@ const LABELS: Record<Tab, string> = {
 export function buildPaneView(state: PaneState): PaneView {
   const snapshot = snapshotOf(state);
   return {
-    subtitle: subtitleOf(snapshot),
+    subtitle: subtitleOf(state, snapshot),
     live: liveLine(state),
     tabs: TABS.map((id, index) => ({ id, label: LABELS[id], hotkey: String(index + 1), active: id === state.tab })),
     banner: bannerOf(state, snapshot),
@@ -47,8 +47,9 @@ export function buildPaneView(state: PaneState): PaneView {
   };
 }
 
-function subtitleOf(snapshot: DashboardSnapshot | null): string {
-  if (snapshot === null) return 'no snapshot read yet';
+/** A failed read was attempted, so it is UNAVAILABLE, not unread. */
+function subtitleOf(state: PaneState, snapshot: DashboardSnapshot | null): string {
+  if (snapshot === null) return state.load.kind === 'error' ? 'snapshot UNAVAILABLE' : 'no snapshot read yet';
   const repo = snapshot.repository;
   const root = repo.root === null ? 'repository UNAVAILABLE' : repo.root.split('/').pop() ?? repo.root;
   return `${root} · ${repo.branch ?? 'UNKNOWN'} · ${repo.headSha?.slice(0, 12) ?? 'UNKNOWN'}`;

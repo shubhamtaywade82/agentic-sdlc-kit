@@ -29,6 +29,11 @@ describe('buildPaneView before and after a read', () => {
     expect(view.sections).toEqual([]);
   });
 
+  it('after a kit failure the subtitle says the snapshot is UNAVAILABLE, not unread', () => {
+    const state = applyReadResult(INITIAL_PANE, { ok: false, message: 'kit is not runnable: ENOENT' }, 1);
+    expect(buildPaneView(state).subtitle).toBe('snapshot UNAVAILABLE');
+  });
+
   it('overview shows real repository and run values from the snapshot', () => {
     const view = buildPaneView(readyWith(snapshotFixture()));
     const all = texts(view);

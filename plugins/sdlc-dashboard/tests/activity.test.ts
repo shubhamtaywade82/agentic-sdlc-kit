@@ -72,7 +72,14 @@ describe('activity: subagents', () => {
 });
 
 describe('activity: no run selected', () => {
-  it('invents no activity when no run is selected', () => {
-    expect(activitySections(null, UNREAD)).toEqual([{ heading: 'Activity', lines: [{ text: 'no feature run selected', tone: 'dim' }] }]);
+  it('invents no run activity: no feed or governance, only the session sections', () => {
+    const sections = activitySections(null, UNREAD);
+    expect(sections[0]).toEqual({ heading: 'Activity', lines: [{ text: 'no feature run selected', tone: 'dim' }] });
+    expect(sections.map((s) => s.heading)).toEqual(['Activity', 'Agents (live)', 'Assignments (Nexum)']);
+  });
+
+  it('still shows this session\'s subagents, which belong to the session and not to a run', () => {
+    const ready: AgentsState = { kind: 'ready', reading: agentRowsOf(agents(1)), readAt: 1 };
+    expect(texts(activitySections(null, ready))).toEqual(expect.arrayContaining(['listed 1', 'a0  running  Explore  task 0']));
   });
 });

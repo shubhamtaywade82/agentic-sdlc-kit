@@ -9,17 +9,21 @@ import { RUN_EVENT_WINDOW, type JournalEventItem, type RunSnapshot } from '../sn
 import type { AgentRow, AgentsState } from '../services/agents';
 import { countText, line, reasonLine, statusLabel, statusTone, type Line, type Section, type Tone } from './model';
 
+/**
+ * Subagents and the assignment source belong to the session, not to a run, so they
+ * stay visible with no run selected. The feed and governance need a run to read.
+ */
 export function activitySections(run: RunSnapshot | null, agents: AgentsState): Section[] {
-  if (run === null) return [{ heading: 'Activity', lines: [line('no feature run selected', 'dim')] }];
-  return [
-    feedSection(run),
-    governanceSection(run),
-    agentsSection(agents),
-    {
-      heading: 'Assignments (Nexum)',
-      lines: [line('UNAVAILABLE: no assignment source is configured for this repository', 'warn')],
-    },
-  ];
+  const session = [agentsSection(agents), assignmentsSection()];
+  if (run === null) return [{ heading: 'Activity', lines: [line('no feature run selected', 'dim')] }, ...session];
+  return [feedSection(run), governanceSection(run), ...session];
+}
+
+function assignmentsSection(): Section {
+  return {
+    heading: 'Assignments (Nexum)',
+    lines: [line('UNAVAILABLE: no assignment source is configured for this repository', 'warn')],
+  };
 }
 
 function feedSection(run: RunSnapshot): Section {

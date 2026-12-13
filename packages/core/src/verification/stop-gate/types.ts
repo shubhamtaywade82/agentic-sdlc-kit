@@ -1,0 +1,56 @@
+// packages/core/src/verification/stop-gate/types.ts
+//
+// Stop-gate contract types and constants (ADR-0034). Declarations only.
+
+/** Feedback budget: the last slice of the failures, never a firehose. */
+export const STOP_GATE_FEEDBACK_CAP = 1500;
+
+/** Categories the gate runs by default; build is opt-in (`stopGate.build`). */
+export const STOP_GATE_CATEGORIES = ['test', 'lint', 'typecheck'] as const;
+export type StopGateCategory = (typeof STOP_GATE_CATEGORIES)[number] | 'build';
+
+/** Maximum attempts recorded per fingerprint before the gate goes quiet. */
+export const STOP_GATE_MAX_ATTEMPTS = 3;
+
+export interface StopGateRecord {
+  readonly schemaVersion: 1;
+  /** The fingerprint this attempt ran against (null when git was unavailable). */
+  readonly fingerprint: string | null;
+  /** SHA-256 over the concatenated per-check output digests of THIS attempt. */
+  readonly outputDigest: string;
+  /** When the attempt ran (ISO timestamp). */
+  readonly at: string;
+  /** Number of attempts against this fingerprint, this one included. */
+  readonly attempts: number;
+  /** Whether this attempt's checks all passed. */
+  readonly passed: boolean;
+}
+
+export type StopGateProgress = 'first' | 'progress' | 'stuck' | 'regressed';
+
+export interface StopGateCheckResult {
+  readonly category: StopGateCategory;
+  readonly command: readonly string[];
+  readonly exitCode: number | null;
+  /** Bounded combined output. */
+  readonly output: string;
+  readonly passed: boolean;
+  /** SHA-256 of the bounded output — the progress digest unit. */
+  readonly digest: string;
+}
+
+export interface StopGateOutcome {
+  /** 'skipped' when the fingerprint is unchanged (nothing to say). */
+  readonly verdict: 'passed' | 'failed' | 'skipped';
+  /** True when the tree+commands state differs from the last recorded attempt. */
+  readonly changed: boolean;
+  /** The fingerprint this attempt ran against; null when git was unavailable. */
+  readonly fingerprint: string | null;
+  readonly checks: readonly StopGateCheckResult[];
+  /** 'stuck' after an identical failure; 'regressed' after a pass then fail. */
+  readonly progress: StopGateProgress | null;
+  /** Attempts recorded against this fingerprint, this attempt included. */
+  readonly attempts: number;
+  /** The feedback message for the model (empty when verdict is 'skipped'). */
+  readonly feedback: string;
+}

@@ -1,0 +1,166 @@
+// packages/core/src/verification/stop-gate/run.ts
+//
+// Stop-gate orchestration: fingerprint → read record → run checks →
+// decide progress → persist the attempt. Never throws for a failing check
+// (data, not error). Skip-if-unchanged keeps the gate quiet when the tree
+// and commands are identical and both the last and current attempt passed.
+
+import { Errors, type ProjectProfile, type Result } from '@agentic-sdlc-kit/contracts';
+import { runPlannedChecks } from './checks.js';
+import { sha256 } from './digest.js';
+import { formatStopGateFeedback } from './feedback.js';
+import { fingerprintTree } from './fingerprint.js';
+import { stopGateCommands } from './plan.js';
+import { readStopGateRecord, stopGateRecordPath, writeStopGateRecord } from './record.js';
+import type {
+  StopGateCheckResult,
+  StopGateOutcome,
+  StopGateProgress,
+  StopGateRecord,
+} from './types.js';
+
+/** Everything settling one attempt needs, gathered by runStopGate. */
+interface Attempt {
+  readonly projectRoot: string;
+  readonly env: NodeJS.ProcessEnv;
+  readonly fingerprint: string | null;
+  readonly fingerprintUnchanged: boolean;
+  readonly previous: StopGateRecord | null;
+  readonly checks: readonly StopGateCheckResult[];
+}
+
+function nothingConfiguredOutcome(): StopGateOutcome {
+  return {
+    verdict: 'skipped',
+    changed: false,
+    fingerprint: null,
+    checks: [],
+    progress: null,
+    attempts: 0,
+    feedback: '',
+  };
+}
+
+function buildRecord(
+  fingerprint: string | null,
+  outputDigest: string,
+  attempts: number,
+  passed: boolean,
+): StopGateRecord {
+  return {
+    schemaVersion: 1,
+    fingerprint,
+    outputDigest,
+    at: new Date().toISOString(),
+    attempts,
+    passed,
+  };
+}
+
+/**
+ * Progress against the previous attempt. Returns null for a first pass
+ * (nothing to name). The same-tree-both-passed case never reaches here:
+ * settleAttempt returns the skip first.
+ */
+function decideProgress(a: Attempt, passed: boolean, outputDigest: string): StopGateProgress | null {
+  const prev = a.previous;
+  if (a.fingerprintUnchanged && prev !== null) {
+    if (!passed && !prev.passed) return outputDigest === prev.outputDigest ? 'stuck' : 'progress';
+    if (!passed) return 'regressed';
+    return 'progress'; // passed after failures: recovery is progress
+  }
+  // Different tree that fails after a pass: also a regression to name.
+  if (prev !== null && !passed && prev.passed) return 'regressed';
+  if (prev === null && !passed) return 'first';
+  return null;
+}
+
+/**
+ * Same tree, same commands, both attempts passed: nothing changed, nothing
+ * to say. The attempt is still recorded so the count stays accurate.
+ */
+async function skipUnchanged(
+  a: Attempt,
+  attempts: number,
+  outputDigest: string,
+): Promise<Result<StopGateOutcome>> {
+  await writeStopGateRecord(a.projectRoot, buildRecord(a.fingerprint, outputDigest, attempts, true), a.env);
+  return {
+    ok: true,
+    value: {
+      verdict: 'skipped',
+      changed: false,
+      fingerprint: a.fingerprint,
+      checks: a.checks,
+      progress: null,
+      attempts,
+      feedback: '',
+    },
+  };
+}
+
+async function settleAttempt(a: Attempt): Promise<Result<StopGateOutcome>> {
+  const passed = a.checks.every((c) => c.passed);
+  const outputDigest = sha256(a.checks.map((c) => c.digest).join('\u0001'));
+  const attempts = a.fingerprintUnchanged ? (a.previous?.attempts ?? 0) + 1 : 1;
+  if (a.fingerprintUnchanged && a.previous !== null && passed && a.previous.passed) {
+    return skipUnchanged(a, attempts, outputDigest);
+  }
+  const outcome: StopGateOutcome = {
+    verdict: passed ? 'passed' : 'failed',
+    changed: !a.fingerprintUnchanged,
+    fingerprint: a.fingerprint,
+    checks: a.checks,
+    progress: decideProgress(a, passed, outputDigest),
+    attempts,
+    feedback: '',
+  };
+  const feedback = formatStopGateFeedback(outcome);
+  try {
+    await writeStopGateRecord(a.projectRoot, buildRecord(a.fingerprint, outputDigest, attempts, passed), a.env);
+  } catch (cause) {
+    return {
+      ok: false,
+      error: Errors.internal(
+        'cannot record the stop-gate attempt',
+        { file: stopGateRecordPath(a.projectRoot, a.env) },
+        cause,
+      ),
+    };
+  }
+  return { ok: true, value: { ...outcome, feedback } };
+}
+
+/**
+ * Run the stop gate. Returns the outcome and the feedback message;
+ * NEVER throws for a failing check (data, not error), only for an
+ * unreadable record file or an unwritable state dir.
+ */
+export async function runStopGate(
+  profile: ProjectProfile,
+  projectRoot: string,
+  opts: { env?: NodeJS.ProcessEnv; timeoutMs?: number } = {},
+): Promise<Result<StopGateOutcome>> {
+  const env = opts.env ?? process.env;
+  const planned = stopGateCommands(profile);
+  // Nothing configured is legitimate, not an error: the gate has nothing to say.
+  if (planned.length === 0) return { ok: true, value: nothingConfiguredOutcome() };
+
+  const fingerprint = await fingerprintTree(projectRoot, planned.map((p) => p.command), env);
+  const recordRes = await readStopGateRecord(projectRoot, env);
+  if (!recordRes.ok) return recordRes;
+  const previous = recordRes.value;
+  const fingerprintUnchanged =
+    fingerprint !== null && previous !== null && previous.fingerprint === fingerprint;
+
+  const checksRes = await runPlannedChecks(planned, projectRoot, opts.timeoutMs);
+  if (!checksRes.ok) return checksRes;
+  return settleAttempt({
+    projectRoot,
+    env,
+    fingerprint,
+    fingerprintUnchanged,
+    previous,
+    checks: checksRes.value,
+  });
+}

@@ -107,17 +107,17 @@ export function governDecision(reason: string, paths: string[], context: PolicyC
   return { kind: 'ask', reason: `sdlc-guard: ${reason}` };
 }
 
-/** The verdict for one agent write to a repository-relative path. */
 /**
- * `outsideRepo` is false for a repository-relative path. The global config lives outside the
- * repository, so only an outside target can be it; a repo file named `agentic-sdlc-kit/config.yml`
- * is an ordinary file.
+ * The verdict for one agent write to a repository-relative path. `outsideRepo` defaults to false.
+ * Only a target outside the repository can be the global config, which lives outside it; a repo
+ * file named `agentic-sdlc-kit/config.yml` is an ordinary file. A caller passing an absolute
+ * outside target sets it to true.
  */
 export function decideControlPlaneWrite(
   rel: string,
   context: PolicyContext,
   featureLocked: boolean,
-  outsideRepo = true,
+  outsideRepo = false,
 ): HookDecision {
   const reason = governedReason(rel, featureLocked, outsideRepo);
   if (reason === undefined) return { kind: 'allow' };

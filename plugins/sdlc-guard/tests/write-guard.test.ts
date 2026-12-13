@@ -20,7 +20,7 @@ describe('control-plane write: global config location', () => {
   });
 
   it('still denies the global config when the write lands outside the repository', () => {
-    expect(decideControlPlaneWrite('/home/u/.config/agentic-sdlc-kit/config.yml', HEADLESS, false).kind).toBe('deny');
+    expect(decideControlPlaneWrite('/home/u/.config/agentic-sdlc-kit/config.yml', HEADLESS, false, true).kind).toBe('deny');
   });
 });
 

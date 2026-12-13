@@ -22,7 +22,7 @@ import {
   type TaskRunState,
 } from '../tdd-run-store.js';
 import { hasCompleteChain, hasRedException, tddEvidenceMissing } from './chain.js';
-import { journal, loadFeatureContext } from './context.js';
+import { type FeatureContext, journal, loadFeatureContext } from './context.js';
 import { auditStrengthEvidence, checkLockAndPins, findStaleTasks } from './gates.js';
 import type { FeatureRunReport, FeatureWorkflowOptions } from './types.js';
 
@@ -80,50 +80,77 @@ async function refuseUnprovenEvidence(
 }
 
 /**
- * Test-strength gate (ADR-0022, enforce mode only: warn never blocks) and review gate (profile
- * `review.required`). Returns the first refusal, or null.
+ * Test-strength gate (ADR-0022): enforce mode only. Warn never blocks; gaps are visible via status.
  */
+function refuseUnmetStrength(
+  featureId: string,
+  profile: ProjectProfile,
+  tasks: readonly TaskRunState[],
+): Result<never> | null {
+  const strengthSettings = profile.verification?.strength;
+  if (!strengthSettings?.enabled || strengthSettings.gateMode !== 'enforce') return null;
+  const audit = auditStrengthEvidence(tasks, strengthSettings);
+  if (audit.blocking.length === 0) return null;
+  return {
+    ok: false,
+    error: Errors.verificationFailed(
+      `Test-strength gate refused completion for ${featureId}: tasks ` +
+        `[${audit.blocking.map((t) => t.taskId).join(', ')}] do not clear the ` +
+        `mutation-score threshold (${strengthSettings.threshold}%) — ` +
+        `run \`kit feature ${featureId} strength <task-id>\` and strengthen ` +
+        `the suite, or lower the threshold in .ai-kit/project.yml (ADR-0022).`,
+    ),
+  };
+}
+
+/** Review gate: enforced when the profile sets `review.required: true`. */
+async function refuseUnreviewed(opts: FeatureWorkflowOptions, profile: ProjectProfile): Promise<Result<never> | null> {
+  if (profile.review?.required !== true) return null;
+  const gate = await reviewGateStatus(opts.projectRoot, opts.featureId);
+  if (gate.ok) return null;
+  return {
+    ok: false,
+    error: Errors.verificationFailed(
+      `Review gate refused completion for ${opts.featureId}: ${gate.reason} (profile sets review.required: true).`,
+    ),
+  };
+}
+
+/** Strength gate, then review gate. Returns the first refusal, or null. */
 async function refuseUnclearedGates(
   opts: FeatureWorkflowOptions,
   profile: ProjectProfile,
   state: FeatureRunState,
   executionOrder: readonly string[],
 ): Promise<Result<never> | null> {
-  const strengthSettings = profile.verification?.strength;
-  if (strengthSettings?.enabled && strengthSettings.gateMode === 'enforce') {
-    const audit = auditStrengthEvidence(tddEvidenceOf(state, executionOrder), strengthSettings);
-    if (audit.blocking.length > 0) {
-      return {
-        ok: false,
-        error: Errors.verificationFailed(
-          `Test-strength gate refused completion for ${opts.featureId}: tasks ` +
-            `[${audit.blocking.map((t) => t.taskId).join(', ')}] do not clear the ` +
-            `mutation-score threshold (${strengthSettings.threshold}%) — ` +
-            `run \`kit feature ${opts.featureId} strength <task-id>\` and strengthen ` +
-            `the suite, or lower the threshold in .ai-kit/project.yml (ADR-0022).`,
-        ),
-      };
-    }
-  }
-
-  if (profile.review?.required === true) {
-    const gate = await reviewGateStatus(opts.projectRoot, opts.featureId);
-    if (!gate.ok) {
-      return {
-        ok: false,
-        error: Errors.verificationFailed(
-          `Review gate refused completion for ${opts.featureId}: ${gate.reason} (profile sets review.required: true).`,
-        ),
-      };
-    }
-  }
-  return null;
+  const strengthRefusal = refuseUnmetStrength(opts.featureId, profile, tddEvidenceOf(state, executionOrder));
+  if (strengthRefusal) return strengthRefusal;
+  return refuseUnreviewed(opts, profile);
 }
 
 /**
- * Journals the completion event. A dry run journals its own status ('dry-run'): every check is skipped
- * by design, so the rollup is not a failure that never ran (WF-07). `reportStatus` keeps the honest rollup.
+ * Completion proof, in HEAD's order: criteria lock and control pins, the persisted state, the evidence
+ * chain and freshness, journal reconciliation and acceptance contracts, then the strength and review
+ * gates. Returns the state the report certifies, or the first refusal.
  */
+async function proveCompletion(opts: FeatureWorkflowOptions, ctx: FeatureContext): Promise<Result<FeatureRunState>> {
+  // Criteria lock (PORT-1, ADR-0033) then control pins (B-01): completion certifies evidence against the
+  // criteria locked at grooming, and the plan, spec and profile pinned at start.
+  const lockRefusal = await checkLockAndPins(opts.projectRoot, opts.featureId, ctx.plan);
+  if (lockRefusal) return lockRefusal;
+
+  const stateRes = await loadFeatureRunState(opts.projectRoot, opts.featureId);
+  if (!stateRes.ok) return tddEvidenceMissing(opts.featureId, ctx.executionOrder);
+  const state = stateRes.value;
+
+  const evidenceRefusal = await refuseUnprovenEvidence(opts, ctx.plan, state, ctx.executionOrder);
+  if (evidenceRefusal) return evidenceRefusal;
+  const gateRefusal = await refuseUnclearedGates(opts, ctx.profile, state, ctx.executionOrder);
+  if (gateRefusal) return gateRefusal;
+  return { ok: true, value: state };
+}
+
+/** Journals the completion event. A dry run journals its own status ('dry-run'), never a failure that did not run (WF-07). */
 async function journalFinalized(
   opts: FeatureWorkflowOptions,
   verification: VerificationReport,
@@ -143,34 +170,20 @@ async function journalFinalized(
   });
 }
 
-export async function finalizeFeatureRun(opts: FeatureWorkflowOptions): Promise<Result<FeatureRunReport>> {
-  const start = Date.now();
-  const idCheck = validateFeatureId(opts.featureId);
-  if (!idCheck.ok) return idCheck;
-
-  const ctxRes = await loadFeatureContext(opts);
-  if (!ctxRes.ok) return ctxRes;
-  const { profile, spec, plan, executionOrder } = ctxRes.value;
-
-  // Criteria lock (PORT-1, ADR-0033) then control pins (B-01): completion certifies evidence against the
-  // criteria locked at grooming, and the plan, spec and profile pinned at start.
-  const lockRefusal = await checkLockAndPins(opts.projectRoot, opts.featureId, plan);
-  if (lockRefusal) return lockRefusal;
-
-  const stateRes = await loadFeatureRunState(opts.projectRoot, opts.featureId);
-  if (!stateRes.ok) return tddEvidenceMissing(opts.featureId, executionOrder);
-  const state = stateRes.value;
-
-  const evidenceRefusal = await refuseUnprovenEvidence(opts, plan, state, executionOrder);
-  if (evidenceRefusal) return evidenceRefusal;
-  const gateRefusal = await refuseUnclearedGates(opts, profile, state, executionOrder);
-  if (gateRefusal) return gateRefusal;
-
+/** The full verification of the profile: real checks, or a dry run that skips every one. */
+async function runVerification(opts: FeatureWorkflowOptions, profile: ProjectProfile): Promise<Result<VerificationReport>> {
   const runner = new ProcessVerificationRunner();
-  const verifyRes = await runner.run(profile, {
-    cwd: opts.projectRoot,
-    dryRun: opts.dryRun ?? false,
-  });
+  return runner.run(profile, { cwd: opts.projectRoot, dryRun: opts.dryRun ?? false });
+}
+
+/** Runs the full verification, journals completion, and builds the report. */
+async function runAndReport(
+  opts: FeatureWorkflowOptions,
+  ctx: FeatureContext,
+  state: FeatureRunState,
+  start: number,
+): Promise<Result<FeatureRunReport>> {
+  const verifyRes = await runVerification(opts, ctx.profile);
   if (!verifyRes.ok) return verifyRes;
   const verification = verifyRes.value;
 
@@ -182,14 +195,27 @@ export async function finalizeFeatureRun(opts: FeatureWorkflowOptions): Promise<
     value: {
       featureId: opts.featureId,
       status: finalStatus,
-      spec,
-      plan,
-      tasksExecuted: [...executionOrder],
-      tddEvidence: tddEvidenceOf(state, executionOrder),
+      spec: ctx.spec,
+      plan: ctx.plan,
+      tasksExecuted: [...ctx.executionOrder],
+      tddEvidence: tddEvidenceOf(state, ctx.executionOrder),
       verification,
       durationMs: Date.now() - start,
     },
   };
+}
+
+export async function finalizeFeatureRun(opts: FeatureWorkflowOptions): Promise<Result<FeatureRunReport>> {
+  const start = Date.now();
+  const idCheck = validateFeatureId(opts.featureId);
+  if (!idCheck.ok) return idCheck;
+
+  const ctxRes = await loadFeatureContext(opts);
+  if (!ctxRes.ok) return ctxRes;
+
+  const proof = await proveCompletion(opts, ctxRes.value);
+  if (!proof.ok) return proof;
+  return runAndReport(opts, ctxRes.value, proof.value, start);
 }
 
 /**

@@ -150,6 +150,20 @@ function isRejectedRed(phase: TddPhaseRequest['phase'], attempt: PhaseAttempt): 
   return phase === 'red' && attempt.status === 'failed' && attempt.result.classification !== 'assertion';
 }
 
+/** The refusal for a red attempt the classification gate rejected. */
+function redRejectedRefusal(attempt: PhaseAttempt, taskId: string): Result<never> {
+  return {
+    ok: false,
+    error: Errors.verificationFailed(
+      `Red phase evidence rejected for ${taskId}: the targeted verification ` +
+        `failed with classification '${attempt.result.classification}' (${attempt.result.reason}). ` +
+        `Only an assertion failure establishes Red — fix the underlying problem ` +
+        `(compile error, missing dependency, missing test, environment, or timeout) ` +
+        `and run red again.`,
+    ),
+  };
+}
+
 async function rejectRedAttempt(run: PhaseRun): Promise<Result<never>> {
   const { request, state, task, session, attempt, binding } = run;
   session.recordRejected({
@@ -177,16 +191,7 @@ async function rejectRedAttempt(run: PhaseRun): Promise<Result<never>> {
       diffFingerprint: binding.diffFingerprint,
     },
   });
-  return {
-    ok: false,
-    error: Errors.verificationFailed(
-      `Red phase evidence rejected for ${request.taskId}: the targeted verification ` +
-        `failed with classification '${attempt.result.classification}' (${attempt.result.reason}). ` +
-        `Only an assertion failure establishes Red — fix the underlying problem ` +
-        `(compile error, missing dependency, missing test, environment, or timeout) ` +
-        `and run red again.`,
-    ),
-  };
+  return redRejectedRefusal(attempt, request.taskId);
 }
 
 /**
@@ -219,10 +224,63 @@ async function persistAdvance(run: PhaseRun, advanced: AdvanceOutcome): Promise<
   return { ok: true, value: state };
 }
 
+/**
+ * Runs one phase attempt once the target is loaded and the lock and pins hold: attempt, bind, classify,
+ * then either reject (Red) or advance and persist.
+ */
+/**
+ * SPEC T1.4: bind the verdict to the change it judged. Computed AFTER the command so the stamp
+ * describes the files as they stood when the check finished.
+ */
+async function bindAttempt(
+  opts: TddPhaseRequest,
+  target: PhaseTarget,
+  verifiable: VerifiableTask,
+): Promise<Result<EvidenceBinding>> {
+  return bindEvidence(opts.projectRoot, opts.featureId, verifiable.likelyFiles, target.task.records.length);
+}
+
+/** A bound attempt is either rejected (Red only, persisted as evidence) or advances the phase. */
+async function classifyAndPersist(
+  opts: TddPhaseRequest,
+  target: PhaseTarget,
+  attempt: PhaseAttempt,
+  binding: EvidenceBinding,
+): Promise<Result<FeatureRunState>> {
+  const run: PhaseRun = {
+    request: opts,
+    state: target.state,
+    task: target.task,
+    session: new TddSession(opts.taskId, { phase: target.task.phase, records: target.task.records }),
+    attempt,
+    binding,
+  };
+  if (isRejectedRed(opts.phase, attempt)) return rejectRedAttempt(run);
+
+  const advanced = run.session.advance({
+    status: attempt.status,
+    evidence: attempt.evidence,
+    verification: attempt.verification,
+    binding,
+  });
+  return persistAdvance(run, advanced);
+}
+
+async function executePhase(
+  opts: TddPhaseRequest,
+  target: PhaseTarget,
+  verifiable: VerifiableTask,
+): Promise<Result<FeatureRunState>> {
+  const attempt = await runAttempt(opts, verifiable);
+  if (!attempt.ok) return attempt;
+  const binding = await bindAttempt(opts, target, verifiable);
+  if (!binding.ok) return binding;
+  return classifyAndPersist(opts, target, attempt.value, binding.value);
+}
+
 export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<FeatureRunState>> {
   const target = await loadPhaseTarget(opts);
   if (!target.ok) return target;
-  const { state, task } = target.value;
 
   const verifiable = await loadVerifiableTask(opts);
   if (!verifiable.ok) return verifiable;
@@ -231,34 +289,5 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
   const refusal = await checkLockAndPins(opts.projectRoot, opts.featureId, verifiable.value.plan);
   if (refusal) return refusal;
 
-  const attempt = await runAttempt(opts, verifiable.value);
-  if (!attempt.ok) return attempt;
-
-  // SPEC T1.4: bind the verdict to the change it judged. Computed AFTER the command so the stamp
-  // describes the files as they stood when the check finished.
-  const binding = await bindEvidence(
-    opts.projectRoot,
-    opts.featureId,
-    verifiable.value.likelyFiles,
-    task.records.length,
-  );
-  if (!binding.ok) return binding;
-
-  const run: PhaseRun = {
-    request: opts,
-    state,
-    task,
-    session: new TddSession(opts.taskId, { phase: task.phase, records: task.records }),
-    attempt: attempt.value,
-    binding: binding.value,
-  };
-  if (isRejectedRed(opts.phase, attempt.value)) return rejectRedAttempt(run);
-
-  const advanced = run.session.advance({
-    status: attempt.value.status,
-    evidence: attempt.value.evidence,
-    verification: attempt.value.verification,
-    binding: binding.value,
-  });
-  return persistAdvance(run, advanced);
+  return executePhase(opts, target.value, verifiable.value);
 }

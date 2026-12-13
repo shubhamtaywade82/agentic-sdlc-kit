@@ -104,7 +104,7 @@ async function loadStrengthProfile(opts: StrengthPhaseRequest): Promise<Result<S
   return { ok: true, value: { stack: profileRes.value.stack[0] ?? '', configured } };
 }
 
-/** Preconditions 4: the plan defines the task. */
+/** Precondition 4: the plan defines the task. */
 async function loadStrengthPlanTask(opts: StrengthPhaseRequest): Promise<Result<StrengthPlanTask>> {
   const planRes = await loadPlan(featurePlanDir(opts.projectRoot, opts.featureId));
   if (!planRes.ok) return planRes;
@@ -134,6 +134,44 @@ function resolveSettings(opts: StrengthPhaseRequest, configured: ProfileStrength
   };
 }
 
+type StrengthSettings = ReturnType<typeof resolveSettings>;
+
+/** Runs the budgeted mutation measurement over the task's planned files. */
+async function measureTask(
+  opts: StrengthPhaseRequest,
+  profile: StrengthProfile,
+  planTask: StrengthPlanTask,
+  settings: StrengthSettings,
+): Promise<Result<StrengthEvidence>> {
+  return runStrengthCheck({
+    cwd: opts.projectRoot,
+    stack: profile.stack,
+    settings,
+    scopeFiles: planTask.likelyFiles,
+    packageManager: undefined,
+    taskId: opts.taskId,
+    ...(opts.executor !== undefined ? { executor: opts.executor } : {}),
+  });
+}
+
+/** The journal payload for a measurement. Key order is part of the audit record. */
+function strengthPayload(evidence: StrengthEvidence, gateBlocked: boolean) {
+  return {
+    tool: evidence.tool,
+    status: evidence.status,
+    score: evidence.score ?? null,
+    threshold: evidence.threshold,
+    scope: evidence.scope,
+    mutantsGenerated: evidence.mutantsGenerated,
+    mutantsKilled: evidence.mutantsKilled,
+    mutantsSurvived: evidence.mutantsSurvived,
+    durationMs: evidence.durationMs,
+    budgetMs: evidence.budgetMs,
+    gateBlocked,
+    summary: evidence.summary,
+  };
+}
+
 /**
  * Persists and journals the measurement. Recording never blocks: the gate decision is returned to
  * the caller, and FINALIZE enforces it.
@@ -153,20 +191,7 @@ async function recordStrength(input: StrengthRecordInput): Promise<Result<Streng
     taskId: request.taskId,
     kind: 'strength.recorded',
     actor: request.actor ?? { kind: 'human' },
-    payload: {
-      tool: evidence.tool,
-      status: evidence.status,
-      score: evidence.score ?? null,
-      threshold: evidence.threshold,
-      scope: evidence.scope,
-      mutantsGenerated: evidence.mutantsGenerated,
-      mutantsKilled: evidence.mutantsKilled,
-      mutantsSurvived: evidence.mutantsSurvived,
-      durationMs: evidence.durationMs,
-      budgetMs: evidence.budgetMs,
-      gateBlocked: gate.block,
-      summary: evidence.summary,
-    },
+    payload: strengthPayload(evidence, gate.block),
   });
   return { ok: true, value: { state, evidence, blocked: gate.block } };
 }
@@ -186,15 +211,7 @@ export async function runStrengthPhase(opts: StrengthPhaseRequest): Promise<Resu
   if (refusal) return refusal;
 
   const settings = resolveSettings(opts, profile.value.configured);
-  const evidenceRes = await runStrengthCheck({
-    cwd: opts.projectRoot,
-    stack: profile.value.stack,
-    settings,
-    scopeFiles: planTask.value.likelyFiles,
-    packageManager: undefined,
-    taskId: opts.taskId,
-    ...(opts.executor !== undefined ? { executor: opts.executor } : {}),
-  });
+  const evidenceRes = await measureTask(opts, profile.value, planTask.value, settings);
   if (!evidenceRes.ok) return evidenceRes;
 
   return recordStrength({

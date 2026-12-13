@@ -209,8 +209,7 @@ export function decideBashWrites(
   lockedFor: (featureId: string) => boolean,
   context: PolicyContext,
 ): HookDecision {
-  const [reason] = scan.reasons;
-  if (reason !== undefined) return governDecision(reason, [], context);
+  if (scan.reasons.length > 0) return governDecision(scan.reasons.join('; '), [], context);
   const locked = scan.features.find((id) => lockedFor(id));
   if (locked !== undefined) {
     return governDecision(`write to the plan or spec of ${locked} after its criteria lock (Bash)`, [], context);

@@ -16,6 +16,21 @@ function kindOf(command: string, locked: (id: string) => boolean = LOCKED, conte
   return decideBashWrites(scanBashWrites(command), locked, context).kind;
 }
 
+describe('Bash decision names every reason it found', () => {
+  it('lists the relocation and the kit-state write when a command has both', () => {
+    const decision = decideBashWrites(
+      scanBashWrites("KIT_STATE_DIR=/tmp/forge echo '{}' > .ai-kit/state/review-runs/R1.json"),
+      UNLOCKED,
+      HEADLESS,
+    );
+    expect(decision.kind).toBe('deny');
+    if (decision.kind === 'deny') {
+      expect(decision.reason).toMatch(/relocates kit-owned state/);
+      expect(decision.reason).toMatch(/write to kit-owned state through Bash/);
+    }
+  });
+});
+
 describe('Bash reads of kit-owned state are not governed', () => {
   it.each([
     'cat .ai-kit/state/review-runs/R1.json',

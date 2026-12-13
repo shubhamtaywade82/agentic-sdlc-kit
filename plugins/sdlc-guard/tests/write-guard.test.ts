@@ -14,6 +14,16 @@ import {
 const INTERACTIVE = { interactive: true };
 const HEADLESS = { interactive: false };
 
+describe('control-plane write: global config location', () => {
+  it('does not treat a repository file named agentic-sdlc-kit/config.yml as the global config', () => {
+    expect(decideControlPlaneWrite('packages/x/agentic-sdlc-kit/config.yml', HEADLESS, false, false).kind).toBe('allow');
+  });
+
+  it('still denies the global config when the write lands outside the repository', () => {
+    expect(decideControlPlaneWrite('/home/u/.config/agentic-sdlc-kit/config.yml', HEADLESS, false).kind).toBe('deny');
+  });
+});
+
 describe('control-plane write: kit-owned state', () => {
   it('asks before an agent writes under .ai-kit/ when interactive', () => {
     expect(decideControlPlaneWrite('.ai-kit/state/review-runs/R1.json', INTERACTIVE, false).kind).toBe('ask');

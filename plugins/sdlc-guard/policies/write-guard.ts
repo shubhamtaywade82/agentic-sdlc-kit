@@ -74,8 +74,8 @@ export function isGlobalKitConfig(target: string): boolean {
   return GLOBAL_CONFIG.test(absoluteSegments(target).join('/'));
 }
 
-function governedReason(rel: string, featureLocked: boolean): string | undefined {
-  if (isGlobalKitConfig(rel)) {
+function governedReason(rel: string, featureLocked: boolean, outsideRepo: boolean): string | undefined {
+  if (outsideRepo && isGlobalKitConfig(rel)) {
     return `write to the global kit config ${rel}, which names the state root`;
   }
   if (rel === CONTROL_DIR || rel.startsWith(`${CONTROL_DIR}/`)) {
@@ -108,12 +108,18 @@ export function governDecision(reason: string, paths: string[], context: PolicyC
 }
 
 /** The verdict for one agent write to a repository-relative path. */
+/**
+ * `outsideRepo` is false for a repository-relative path. The global config lives outside the
+ * repository, so only an outside target can be it; a repo file named `agentic-sdlc-kit/config.yml`
+ * is an ordinary file.
+ */
 export function decideControlPlaneWrite(
   rel: string,
   context: PolicyContext,
   featureLocked: boolean,
+  outsideRepo = true,
 ): HookDecision {
-  const reason = governedReason(rel, featureLocked);
+  const reason = governedReason(rel, featureLocked, outsideRepo);
   if (reason === undefined) return { kind: 'allow' };
   return governDecision(reason, [rel], context);
 }

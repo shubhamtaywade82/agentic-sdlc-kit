@@ -86,9 +86,33 @@ describe('kit review on fixture-rails-api', () => {
     const resolved = await runReview(dir, ['REV-601', 'resolve', 'F-001', '--fixed', '--json']);
     expect(resolved.res.exitCode).toBe(0);
 
-    const passedVerify = await runReview(dir, ['REV-601', 'verify', '--json']);
-    expect(passedVerify.res.exitCode).toBe(0);
-    expect(JSON.parse(passedVerify.out).status).toBe('passed');
+    // A fix is not verified by the resolve alone: verify refuses until a later collection runs on
+    // changed content.
+    const unverifiedFix = await runReview(dir, ['REV-601', 'verify', '--json']);
+    expect(unverifiedFix.res.exitCode).toBe(1);
+
+    // Unrelated content changes, and the deterministic check still detects the same drift: the fix
+    // is reopened, not verified.
+    await fs.writeFile(path.join(dir, 'app', 'controllers', 'notes_helper.rb'), 'module NotesHelper; end\n');
+    const recollected = await runReview(dir, ['REV-601', 'collect', '--scanners', 'none', '--json']);
+    expect(recollected.res.exitCode).toBe(0);
+    const reopened = JSON.parse(recollected.out).state.findings.find(
+      (f: { ruleId?: string }) => f.ruleId === 'migration-schema-sync',
+    );
+    expect(reopened.disposition).toBe('open');
+
+    const reanalyzed = await runReview(dir, [
+      'REV-601',
+      'analyze',
+      '--standards',
+      '1 migration sync finding.',
+      '--spec-assessment',
+      'No spec.',
+      '--json',
+    ]);
+    expect(reanalyzed.res.exitCode).toBe(0);
+    const stillBlocked = await runReview(dir, ['REV-601', 'verify', '--json']);
+    expect(stillBlocked.res.exitCode).toBe(1);
 
     const journal = await verifyJournal(dir, 'REV-601');
     expect(journal.ok).toBe(true);

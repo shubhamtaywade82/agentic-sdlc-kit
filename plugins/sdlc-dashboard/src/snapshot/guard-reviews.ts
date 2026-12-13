@@ -15,7 +15,7 @@ function checkFinding(v: unknown, p: string): Check {
     at(`${p}.id`, isStr(v.id) && /^F-\d{3,}$/.test(v.id)) ??
     at(`${p}.severity`, oneOf(v.severity, SEVERITIES)) ??
     at(`${p}.axis`, oneOf(v.axis, ['standards', 'specification'])) ??
-    at(`${p}.disposition`, oneOf(v.disposition, ['open', 'fixed', 'waived'])) ??
+    at(`${p}.disposition`, oneOf(v.disposition, ['open', 'fixed-pending-verify', 'fixed', 'waived'])) ??
     at(`${p}.adjudication`, oneOf(v.adjudication, ['confirmed', 'hypothesis', 'rejected'])) ??
     at(`${p}.title`, isStr(v.title) && v.title.length > 0) ??
     at(`${p}.path`, isStr(v.path) && v.path.length > 0) ??

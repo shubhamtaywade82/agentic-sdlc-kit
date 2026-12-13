@@ -24,7 +24,9 @@ export type ActionCategory =
   | 'release.publish'
   | 'release.deploy'
   // Kit human-only commands (PORT-10, ADR-0040):
-  | 'kit.human-only';
+  | 'kit.human-only'
+  // Agent writes to kit-owned control-plane state (.ai-kit/, criteria locks, locked plans and specs):
+  | 'control-plane.write';
 
 export type ActionImpact = 'local' | 'shared-branch' | 'production';
 
@@ -61,6 +63,7 @@ const DESTRUCTIVE_CATEGORIES: ReadonlyArray<ActionCategory> = [
   'shell.unparsed',
   'release.publish',
   'kit.human-only',
+  'control-plane.write',
   'release.deploy',
 ];
 

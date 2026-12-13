@@ -45,7 +45,7 @@ tests dominate the M1 suite.
 | Smoke        | `kit --version` and `kit doctor` exit cleanly            | M1              |
 | Adversarial  | Destructive ops, malformed input, scanner failures       | M10, M11, M17   |
 | Fixture      | A real repository survives `kit inspect` without changes | M2              |
-| Acceptance   | A real repository completes `/kit:feature` end-to-end    | M7              |
+| Acceptance   | A real repository completes `/kit-feature` end-to-end    | M7              |
 
 ## 4. M1 test plan
 

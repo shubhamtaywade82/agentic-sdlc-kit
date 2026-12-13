@@ -1,6 +1,6 @@
 // packages/cli/src/commands/review.ts
 //
-// `kit review <id> <start|collect|analyze|resolve|verify|status> [options]`.
+// `kit review <id> <start|collect|analyze|resolve|verify|status|verdict> [options]`.
 // Drives the evidence-gated code review workflow (ADR-ECO-008 / ADR-0021).
 
 import { promises as fs } from 'node:fs';
@@ -9,7 +9,7 @@ import {
   ReviewFindingSchema,
   type ReviewFinding,
 } from '@agentic-sdlc-kit/contracts';
-import { loadReviewRunState } from '@agentic-sdlc-kit/core';
+import { loadReviewRunState, reviewVerdictStatus } from '@agentic-sdlc-kit/core';
 import {
   analyzeReview,
   collectReview,
@@ -149,7 +149,10 @@ async function handleResolve(
     actor: resolveDeclaredActor(ctx.argv),
   });
   if (!res.ok) return fail(ctx, res.error.message);
-  return emit(ctx, res.value, isJson, `Finding ${findingId} marked ${isWaive ? 'waived' : 'fixed'}.`);
+  const outcome = isWaive
+    ? 'waived'
+    : 'fixed-pending-verify (collect and analyze again so verify can confirm the change)';
+  return emit(ctx, res.value, isJson, `Finding ${findingId} marked ${outcome}.`);
 }
 
 async function handleVerify(ctx: CommandContext, runId: string, isJson: boolean): Promise<CommandResult> {
@@ -162,6 +165,15 @@ async function handleStatus(ctx: CommandContext, runId: string, isJson: boolean)
   const res = await loadReviewRunState(path.resolve(ctx.cwd), runId);
   if (!res.ok) return fail(ctx, res.error.message);
   return emit(ctx, res.value, isJson, `Review ${runId}: stage=${res.value.stage}, findings=${res.value.findings.length}`);
+}
+
+/** The review-status/1 payload: the kit's verdict, freshness and gate for this run. Read-only. */
+async function handleVerdict(ctx: CommandContext, runId: string, isJson: boolean): Promise<CommandResult> {
+  const res = await reviewVerdictStatus(path.resolve(ctx.cwd), runId);
+  if (!res.ok) return fail(ctx, res.error.message);
+  const v = res.value;
+  const gate = v.gateOpen ? 'open' : `closed (${v.reason ?? 'no reason'})`;
+  return emit(ctx, v, isJson, `Review ${runId}: verdict=${v.verdict}, freshness=${v.freshness}, gate=${gate}`);
 }
 
 function positionals(argv: readonly string[]): string[] {
@@ -203,6 +215,7 @@ async function dispatchReviewAction(
   if (sub === 'resolve') return handleResolve(ctx, runId, target, isJson);
   if (sub === 'verify') return handleVerify(ctx, runId, isJson);
   if (sub === 'status') return handleStatus(ctx, runId, isJson);
+  if (sub === 'verdict') return handleVerdict(ctx, runId, isJson);
   return fail(ctx, `unknown action '${sub}'`, 2);
 }
 
@@ -227,7 +240,7 @@ export const reviewCommand: Command = {
 
 function formatHelp(): string {
   return [
-    'Usage: kit review <id> <start|collect|analyze|resolve|verify|status> [options]',
+    'Usage: kit review <id> <start|collect|analyze|resolve|verify|status|verdict> [options]',
     '',
     'Subcommands:',
     '  start     Pin git revision and diff files (--target branch|uncommitted|staged|commit, --base <ref>, --head <ref>, --files <a,b>)',
@@ -236,6 +249,7 @@ function formatHelp(): string {
     '  resolve   Resolve an open finding (<finding-id> --fixed | --waive --reason "...")',
     '  verify    Verify freshness + zero blocking findings and write JSON/Markdown report',
     '  status    Inspect persisted review run state',
+    '  verdict   Report the verdict, freshness and feature-gate state as review-status/1 (--json)',
     '',
   ].join('\n');
 }

@@ -148,7 +148,7 @@ export interface ReviewFindingSnapshot {
   readonly id: string;
   readonly severity: Severity;
   readonly axis: 'standards' | 'specification';
-  readonly disposition: 'open' | 'fixed' | 'waived';
+  readonly disposition: 'open' | 'fixed-pending-verify' | 'fixed' | 'waived';
   readonly adjudication: 'confirmed' | 'hypothesis' | 'rejected';
   readonly title: string;
   readonly path: string;

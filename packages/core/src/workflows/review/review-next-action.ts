@@ -16,6 +16,7 @@ import { resolveCommandTimeoutMs } from '../../verification/process-runner.js';
 import { readJournal } from '../journal.js';
 import { validateFeatureId } from '../tdd-run-store.js';
 import { computeReviewContentFingerprint } from './content-fingerprint.js';
+import { unverifiedFixes } from './finding-ownership.js';
 import { loadReviewRunState, reviewRunPath } from './review-run-store.js';
 
 const DEFAULT_MAX_OUTPUT_BYTES = 10 * 1024 * 1024;
@@ -107,8 +108,15 @@ function actionForStage(state: ReviewRunState): {
       return { status: 'in_progress', requiredAction: 'review.analyze', nextInvocation: `kit review ${id} analyze` };
     case 'resolve':
       return { status: 'in_progress', requiredAction: 'review.resolve', nextInvocation: `kit review ${id} resolve` };
-    case 'verify':
+    case 'verify': {
+      // A fix is verified only by a collection on changed content; verify would refuse until then.
+      const awaitingRecollect =
+        state.contentFingerprint !== undefined && unverifiedFixes(state.findings, state.contentFingerprint).length > 0;
+      if (awaitingRecollect) {
+        return { status: 'in_progress', requiredAction: 'review.collect', nextInvocation: `kit review ${id} collect` };
+      }
       return { status: 'in_progress', requiredAction: 'review.verify', nextInvocation: `kit review ${id} verify` };
+    }
     case 'completed':
       return { status: 'completed', requiredAction: 'run.completed', nextInvocation: `kit review ${id} status` };
   }

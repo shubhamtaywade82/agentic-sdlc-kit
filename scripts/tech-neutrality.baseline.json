@@ -118,11 +118,20 @@
       "ruby": 21
     },
     "packages/core/src/stacks/skills-pack.ts": {
-      "node-typescript": 11,
+      "ruby": 1
+    },
+    "packages/core/src/stacks/skills-pack/registry.ts": {
+      "node-typescript": 2,
       "python": 2,
-      "rails": 17,
-      "react-typescript": 11,
-      "ruby": 41
+      "rails": 4,
+      "react-typescript": 2,
+      "ruby": 15
+    },
+    "packages/core/src/stacks/skills-pack/workflow-skills.ts": {
+      "node-typescript": 9,
+      "rails": 13,
+      "react-typescript": 9,
+      "ruby": 25
     },
     "packages/core/src/stacks/stack-commands.ts": {
       "pnpm": 4,

@@ -21,7 +21,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { loadPlan } from '../planning/parser.js';
 import { computeNextAction } from '../workflows/next-action.js';
-import { featureRunPath, loadFeatureRunState, type FeatureRunState } from '../workflows/tdd-run-store.js';
+import { featureRunsDir, loadFeatureRunState, type FeatureRunState } from '../workflows/tdd-run-store.js';
 import { buildCheckpointSnapshot } from './checkpoint-snapshot.js';
 import { buildJournalSections } from './journal-snapshot.js';
 import { buildTaskItems, type PlannedTask } from './task-snapshot.js';
@@ -54,9 +54,8 @@ export async function collectRunSnapshots(projectRoot: string): Promise<RunSnaps
 type ListResult = { kind: 'ok'; featureIds: string[] } | { kind: 'unreadable'; reason: string };
 
 async function listRunIds(projectRoot: string): Promise<ListResult> {
-  // The run directory is derived from featureRunPath so the dashboard can
-  // never disagree with the store about where runs live.
-  const dir = path.dirname(featureRunPath(projectRoot, 'PROBE'));
+  // The store and the dashboard share featureRunsDir, so they cannot disagree about where runs live.
+  const dir = featureRunsDir(projectRoot);
   let entries: string[];
   try {
     entries = await fs.readdir(dir);

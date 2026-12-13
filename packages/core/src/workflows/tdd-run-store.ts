@@ -92,8 +92,13 @@ export function validateFeatureId(featureId: string): Result<true> {
   return { ok: true, value: true };
 }
 
+/** Readers list this directory, so they take it from here rather than from a placeholder feature path. */
+export function featureRunsDir(projectRoot: string): string {
+  return path.join(kitStateRoot(projectRoot), RUN_DIR);
+}
+
 export function featureRunPath(projectRoot: string, featureId: string): string {
-  return path.join(kitStateRoot(projectRoot), RUN_DIR, `${featureId}.json`);
+  return path.join(featureRunsDir(projectRoot), `${featureId}.json`);
 }
 
 export async function saveFeatureRunState(

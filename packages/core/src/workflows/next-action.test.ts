@@ -513,6 +513,10 @@ describe('decision trace (item 3)', () => {
 
 describe('computeNextAction: budget (PORT-4, ADR-0036)', () => {
   async function startRun(project: TestProject, startedMinutesAgo: number): Promise<void> {
+    // Real start order (B-01): the control pins first, then the run state (a state file without its
+    // journal is a deleted history, so the state must not exist before the pin), then the start record.
+    const pin = await ensureControlPins(project.root, 'FEATURE-001', { kind: 'kit' });
+    if (!pin.ok) throw new Error(pin.error.message);
     // kit feature start writes the run state; then journal a start event
     // at the chosen wall-clock offset through the kit's own append API.
     await saveFeatureRunState(project.root, {
@@ -524,9 +528,6 @@ describe('computeNextAction: budget (PORT-4, ADR-0036)', () => {
         'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] },
       },
     });
-    // Real start order (B-01): the control pins are journaled before workflow.started.
-    const pin = await ensureControlPins(project.root, 'FEATURE-001', { kind: 'kit' });
-    if (!pin.ok) throw new Error(pin.error.message);
     const res = await appendJournalEvent(project.root, {
       featureId: 'FEATURE-001',
       kind: 'workflow.started',

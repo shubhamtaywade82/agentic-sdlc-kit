@@ -4,22 +4,22 @@
 // digested when a run starts, the digests are journaled as `control.pinned`, and every TDD phase,
 // strength and finalize gate recomputes them. A change refuses until a human accepts it with
 // `kit accept-changes` (journaled as `control.accepted`). What is digested is defined in
-// control-digests.ts; this module owns the journal baseline and the decisions that read it.
+// control-digests.ts; what the journal records as the pin is defined in control-baseline.ts; this
+// module decides what a drift means and who may move the pin.
 //
 // Why the whole plan and not only its criteria: the phase gate runs the task's own verification
 // command from the plan. A plan edit that swaps that command for a no-op changes the evidence without
 // touching a single acceptance criterion, and the criteria lock does not see it.
 //
 // The baseline is the journal, not a sidecar file, so there is one authority and it is hash-chained
-// (WF-01). Fail closed: a journal that cannot be read, an artifact that cannot be read (a symbolic
-// link included), a malformed pin record, and a started run with no pin are all refusals. None of
-// them is tolerated silently.
+// (WF-01). Fail closed: a journal whose chain fails or whose tail is behind its anchor, an artifact that
+// cannot be read (a symbolic link included), a malformed pin record, and a started run with no pin are
+// all refusals. None of them is tolerated silently.
 //
 // Honest limits: the digests are unkeyed. Someone who can rewrite the journal and its anchor together
 // can re-pin, the same limit as ADR-0033. In front of direct agent edits stand the sdlc-guard write
 // rule and these gates; the journal anchor and `kit journal --verify` expose a splice.
 
-import { promises as fs } from 'node:fs';
 import { Errors, type JournalActor, type Result } from '@agentic-sdlc-kit/contracts';
 import {
   CONTROL_ARTIFACTS,
@@ -28,65 +28,12 @@ import {
   type ControlArtifact,
   type ControlDigests,
 } from './control-digests.js';
-import { appendJournalEvent, journalPath, readJournal } from '../workflows/journal.js';
+import { readBaseline, refusal } from './control-baseline.js';
+import { appendJournalEvent } from '../workflows/journal.js';
 import { validateFeatureId } from '../workflows/tdd-run-store.js';
-
-const PIN_KINDS: ReadonlySet<string> = new Set(['control.pinned', 'control.accepted']);
-
-function refusal(message: string): Result<never> {
-  return { ok: false, error: Errors.verificationFailed(message) };
-}
 
 function sameDigests(a: ControlDigests | undefined, b: ControlDigests): boolean {
   return a !== undefined && driftedArtifacts(a, b).length === 0;
-}
-
-interface Baseline {
-  /** A `workflow.started` record exists: a run has begun for this feature. */
-  readonly started: boolean;
-  /** The last pin the journal recorded, or undefined when none exists. */
-  readonly pins: ControlDigests | undefined;
-}
-
-function digestsFrom(payload: Record<string, unknown>): ControlDigests | undefined {
-  const candidate = payload['digests'];
-  if (typeof candidate !== 'object' || candidate === null) return undefined;
-  const { plan, spec, profile } = candidate as Record<string, unknown>;
-  if (typeof plan !== 'string' || typeof spec !== 'string' || typeof profile !== 'string') {
-    return undefined;
-  }
-  return { plan, spec, profile };
-}
-
-/**
- * The journal's view of the pins. A journal that does not exist means nothing has started. A journal
- * that exists but cannot be read is an error, never "nothing started": the baseline is then unknown.
- */
-async function readBaseline(projectRoot: string, featureId: string): Promise<Result<Baseline>> {
-  const exists = await fs.access(journalPath(projectRoot, featureId)).then(() => true, () => false);
-  if (!exists) return { ok: true, value: { started: false, pins: undefined } };
-  const journal = await readJournal(projectRoot, featureId);
-  if (!journal.ok) return journal;
-  let started = false;
-  let pins: ControlDigests | undefined;
-  for (const event of journal.value) {
-    if (event.kind === 'workflow.started') started = true;
-    if (!PIN_KINDS.has(event.kind)) continue;
-    const digests = digestsFrom(event.payload);
-    if (digests === undefined) {
-      return refusal(`Journal ${featureId} carries a malformed ${event.kind} record (no digests).`);
-    }
-    pins = digests;
-  }
-  return { ok: true, value: { started, pins } };
-}
-
-function unpinnedRun(featureId: string): Result<never> {
-  return refusal(
-    `Control artifacts for ${featureId} were never pinned, but its run has started. A run from ` +
-      `before control pinning is not trusted silently: a human accepts the current plan, spec and ` +
-      `profile with \`kit accept-changes ${featureId}\` (human-only).`,
-  );
 }
 
 function driftRefused(featureId: string, changed: readonly ControlArtifact[]): Result<never> {
@@ -94,6 +41,14 @@ function driftRefused(featureId: string, changed: readonly ControlArtifact[]): R
     `Control artifacts changed for ${featureId} since the run pinned them: ${changed.join(', ')}. ` +
       `The plan, spec and profile are what the gates read, so a change refuses until a human ` +
       `accepts it: \`kit accept-changes ${featureId}\` (or \`--preview\` to see it first).`,
+  );
+}
+
+function unpinnedRun(featureId: string): Result<never> {
+  return refusal(
+    `Control artifacts for ${featureId} were never pinned, but its run has started. A run from ` +
+      `before control pinning is not trusted silently: a human accepts the current plan, spec and ` +
+      `profile with \`kit accept-changes ${featureId}\` (human-only).`,
   );
 }
 

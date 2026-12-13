@@ -51,6 +51,16 @@ const settle = async (): Promise<void> => {
   for (let i = 0; i < 100; i += 1) await Promise.resolve();
 };
 const liveTimers = (w: { timers: Timer[] }): Timer[] => w.timers.filter((t) => !t.cancelled);
+/** Effects whose store write throws when the state it would store satisfies `when`. */
+const writesFailing = (fx: PollEffects, when: (next: LiveState) => boolean): PollEffects => ({
+  ...fx,
+  updateLive: (fn) =>
+    fx.updateLive((cur) => {
+      const next = fn(cur);
+      if (when(next)) throw new Error('store unavailable');
+      return next;
+    }),
+});
 
 describe('bounded live refresh', () => {
   it('start arms exactly one timer at the poll interval, polling with the full budget', async () => {
@@ -210,6 +220,69 @@ describe('bounded live refresh', () => {
     await settle();
     expect(liveTimers(w)).toHaveLength(1);
     expect(w.live).toMatchObject({ kind: 'polling', generation: 3 });
+  });
+
+  it('two overlapping starts leave one timer armed: the earlier one is cancelled, not orphaned', async () => {
+    // Each write is held until released, so both starts are in flight at once.
+    const { w, fx } = world();
+    const releases: Array<() => void> = [];
+    const held: PollEffects = {
+      ...fx,
+      updateLive: (fn) => new Promise<LiveState>((resolve) => releases.push(() => resolve(fx.updateLive(fn)))),
+    };
+    const poller = createPoller();
+    const first = poller.start(held);
+    const second = poller.start(held);
+    await settle();
+    // Starts are serialized: the second write is not issued until the first has armed its timer.
+    expect(releases).toHaveLength(1);
+    releases[0]!();
+    await settle();
+    expect(releases).toHaveLength(2);
+    releases[1]!();
+    await Promise.all([first, second]);
+    await settle();
+    expect(w.timers[0]!.cancelled).toBe(true);
+    expect(liveTimers(w)).toHaveLength(1);
+    expect(liveTimers(w)[0]).toBe(w.timers[1]);
+    expect(w.live).toEqual({ kind: 'polling', generation: 2, remaining: POLL_BUDGET });
+  });
+
+  it('a stop whose write fails keeps its timer armed, so the stored polling state still has one', async () => {
+    const { w, fx } = world();
+    const poller = createPoller();
+    await poller.start(fx);
+    await expect(poller.stop(writesFailing(fx, (next) => next.kind === 'off'), 'pane closed')).rejects.toThrow('store unavailable');
+    expect(w.timers[0]!.cancelled).toBe(false);
+    expect(w.live).toMatchObject({ kind: 'polling', generation: 1 });
+  });
+
+  it('a start whose write fails leaves the armed timer and the stored state untouched', async () => {
+    const { w, fx } = world();
+    const poller = createPoller();
+    await poller.start(fx);
+    await expect(poller.start(writesFailing(fx, (next) => next.kind === 'polling'))).rejects.toThrow('store unavailable');
+    expect(w.timers[0]!.cancelled).toBe(false);
+    expect(w.live).toMatchObject({ kind: 'polling', generation: 1 });
+  });
+
+  it('a budget pause whose write fails keeps the timer armed, so the stored polling state still has one', async () => {
+    const { w, fx } = world();
+    await createPoller().start(writesFailing(fx, (next) => next.kind === 'paused'));
+    w.live = { kind: 'polling', generation: 1, remaining: 0 };
+    liveTimers(w)[0]!.fn();
+    await settle();
+    expect(w.timers[0]!.cancelled).toBe(false);
+    expect(w.live).toMatchObject({ kind: 'polling', generation: 1, remaining: 0 });
+  });
+
+  it('an idle turn-off whose write fails keeps the timer armed while the state still polls', async () => {
+    const { w, fx } = world({ activity: 'idle' });
+    await createPoller().start(writesFailing(fx, (next) => next.kind === 'off'));
+    liveTimers(w)[0]!.fn();
+    await settle();
+    expect(w.timers[0]!.cancelled).toBe(false);
+    expect(w.live).toMatchObject({ kind: 'polling', generation: 1 });
   });
 });
 

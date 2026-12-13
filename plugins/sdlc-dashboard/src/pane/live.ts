@@ -64,6 +64,15 @@ export function createPoller(): Poller {
   // stale, and must not cancel the timer that a newer start armed.
   let timerGeneration = -1;
   let busy = false;
+  // start and stop run one at a time, in call order. Overlapping starts would each
+  // arm a timer, and the one overwritten in the handle would never be cancelled.
+  let queue: Promise<void> = Promise.resolve();
+
+  const exclusive = (work: () => Promise<void>): Promise<void> => {
+    const run = queue.then(work);
+    queue = run.catch(() => undefined);
+    return run;
+  };
 
   const cancelAnyTimer = (): void => {
     cancelTimer?.();
@@ -76,16 +85,16 @@ export function createPoller(): Poller {
   };
 
   async function pauseOnBudget(fx: PollEffects, generation: number): Promise<void> {
-    cancelOwnTimer(generation);
     await fx.updateLive((cur) => (isActivation(cur, generation) ? { kind: 'paused', generation, reason: BUDGET_REASON } : cur));
+    cancelOwnTimer(generation);
   }
 
   async function refreshOnce(fx: PollEffects, generation: number): Promise<void> {
     await fx.updateLive((cur) => (isActivation(cur, generation) && cur.kind === 'polling' ? { ...cur, remaining: cur.remaining - 1 } : cur));
     const activity = await fx.refresh();
     if (activity !== 'idle') return;
-    cancelOwnTimer(generation);
     await fx.updateLive((cur) => (isActivation(cur, generation) ? { kind: 'off', generation, reason: 'no run in progress' } : cur));
+    cancelOwnTimer(generation);
   }
 
   async function tick(fx: PollEffects, generation: number): Promise<void> {
@@ -109,21 +118,27 @@ export function createPoller(): Poller {
     }
   }
 
+  // A timer is retired only after the state that retires it is stored. A failed write
+  // then leaves the timer armed and the state still polling, so the two still agree.
+  async function startOnce(fx: PollEffects): Promise<void> {
+    const live = await fx.updateLive((cur) => ({ kind: 'polling', generation: cur.generation + 1, remaining: POLL_BUDGET }));
+    if (live.kind !== 'polling') return;
+    cancelAnyTimer();
+    const generation = live.generation;
+    cancelTimer = fx.every(POLL_INTERVAL_MS, () => {
+      tick(fx, generation).catch((err: unknown) => fx.log(`live tick failed: ${String(err)}`));
+    });
+    timerGeneration = generation;
+  }
+
+  async function stopOnce(fx: PollEffects, reason: string): Promise<void> {
+    await fx.updateLive((cur) => ({ kind: 'off', generation: cur.generation + 1, reason }));
+    cancelAnyTimer();
+  }
+
   return {
-    async start(fx: PollEffects): Promise<void> {
-      cancelAnyTimer();
-      const live = await fx.updateLive((cur) => ({ kind: 'polling', generation: cur.generation + 1, remaining: POLL_BUDGET }));
-      if (live.kind !== 'polling') return;
-      const generation = live.generation;
-      cancelTimer = fx.every(POLL_INTERVAL_MS, () => {
-        tick(fx, generation).catch((err: unknown) => fx.log(`live tick failed: ${String(err)}`));
-      });
-      timerGeneration = generation;
-    },
-    async stop(fx: PollEffects, reason: string): Promise<void> {
-      cancelAnyTimer();
-      await fx.updateLive((cur) => ({ kind: 'off', generation: cur.generation + 1, reason }));
-    },
+    start: (fx) => exclusive(() => startOnce(fx)),
+    stop: (fx, reason) => exclusive(() => stopOnce(fx, reason)),
   };
 }
 

@@ -4,14 +4,13 @@
 // straight from the findings: no blocking policy is applied, because which
 // severities block is a project setting this read does not load.
 
-import path from 'node:path';
 import { promises as fs } from 'node:fs';
 import type { ReviewFindingSnapshot, ReviewRunSnapshot, ReviewSeverity, ReviewsSnapshot, SeverityCounts } from '@agentic-sdlc-kit/contracts';
 import type { ReviewRunState } from '@agentic-sdlc-kit/contracts';
-import { loadReviewRunState, reviewRunPath } from '../workflows/review/review-run-store.js';
+import { loadReviewRunState, reviewRunsDir } from '../workflows/review/review-run-store.js';
 
 export async function collectReviewSnapshots(projectRoot: string): Promise<ReviewsSnapshot> {
-  const dir = path.dirname(reviewRunPath(projectRoot, 'PROBE'));
+  const dir = reviewRunsDir(projectRoot);
   let entries: string[];
   try {
     entries = await fs.readdir(dir);

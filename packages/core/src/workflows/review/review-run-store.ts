@@ -14,8 +14,13 @@ import {
 import { kitStateRoot } from '../state-root.js';
 import { validateFeatureId } from '../tdd-run-store.js';
 
+/** The directory holding review-run state files; a reader that lists runs needs it without a run id. */
+export function reviewRunsDir(projectRoot: string): string {
+  return path.join(kitStateRoot(projectRoot), 'state', 'review-runs');
+}
+
 export function reviewRunPath(projectRoot: string, runId: string): string {
-  return path.join(kitStateRoot(projectRoot), 'state', 'review-runs', `${runId}.json`);
+  return path.join(reviewRunsDir(projectRoot), `${runId}.json`);
 }
 
 export function reviewReportPaths(

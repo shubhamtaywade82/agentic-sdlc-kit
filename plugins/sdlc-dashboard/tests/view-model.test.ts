@@ -44,6 +44,14 @@ describe('buildPaneView before and after a read', () => {
     expect(view.banner).toBeNull();
   });
 
+  it('names the repository when its root has a trailing slash, and says so when the root has no name', () => {
+    const base = snapshotFixture();
+    const withSlash = { ...base, repository: { ...base.repository, root: '/work/agentic-sdlc-kit/' } };
+    expect(buildPaneView(readyWith(withSlash)).subtitle).toBe('agentic-sdlc-kit · feature/authentication · 0123456789ab');
+    const noName = { ...base, repository: { ...base.repository, root: '/' } };
+    expect(buildPaneView(readyWith(noName)).subtitle).toBe('repository UNAVAILABLE · feature/authentication · 0123456789ab');
+  });
+
   it('marks partial or unavailable parts with PARTIAL / UNAVAILABLE and the reason', () => {
     const snap = snapshotFixture({
       repository: { status: 'unavailable', root: null, branch: null, headSha: null, reason: 'not inside a git work tree' },

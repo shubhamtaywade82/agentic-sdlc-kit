@@ -44,7 +44,9 @@ export type AgentsState =
 export function agentRowsOf(infos: readonly AgentInfoLike[]): AgentReading {
   const rows = infos
     .map(toRow)
-    .sort((a, b) => a.startTime - b.startTime || a.id.localeCompare(b.id));
+    // Newest first: when the listing outruns the window, the recent agents are the
+    // ones being watched, so the window must drop the oldest.
+    .sort((a, b) => b.startTime - a.startTime || a.id.localeCompare(b.id));
   return { items: rows.slice(0, AGENT_WINDOW), total: rows.length };
 }
 

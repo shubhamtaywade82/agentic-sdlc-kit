@@ -64,6 +64,8 @@ function freshnessText(c: CheckSnapshot): string {
       return 'UNBOUND: no fingerprint recorded';
     case 'unavailable':
       return 'freshness UNAVAILABLE';
+    default:
+      return 'UNKNOWN';
   }
 }
 

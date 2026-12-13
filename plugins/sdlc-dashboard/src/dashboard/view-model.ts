@@ -51,7 +51,9 @@ export function buildPaneView(state: PaneState): PaneView {
 function subtitleOf(state: PaneState, snapshot: DashboardSnapshot | null): string {
   if (snapshot === null) return state.load.kind === 'error' ? 'snapshot UNAVAILABLE' : 'no snapshot read yet';
   const repo = snapshot.repository;
-  const root = repo.root === null ? 'repository UNAVAILABLE' : repo.root.split('/').pop() ?? repo.root;
+  // Trailing slashes are stripped first, or a root ending in "/" would end in an empty segment.
+  const name = repo.root === null ? '' : (repo.root.replace(/\/+$/, '').split('/').pop() ?? '');
+  const root = name === '' ? 'repository UNAVAILABLE' : name;
   return `${root} · ${repo.branch ?? 'UNKNOWN'} · ${repo.headSha?.slice(0, 12) ?? 'UNKNOWN'}`;
 }
 

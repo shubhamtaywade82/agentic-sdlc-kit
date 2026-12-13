@@ -1,5 +1,5 @@
 // tests/agents.test.ts — agent rows come only from what the engine lists: the
-// fields it reports, bounded, in start order. A failed listing is an error,
+// fields it reports, bounded to the newest rows. A failed listing is an error,
 // never an empty list.
 
 import { describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ describe('agentRowsOf', () => {
   it('maps the reported fields and nothing else, with a null parent when none is reported', () => {
     const { items, total } = agentRowsOf([info('a1', 5, { parentId: 'root' }), info('a2', 1)]);
     expect(total).toBe(2);
-    expect(items[0]).toEqual({
+    expect(items[1]).toEqual({
       id: 'a2',
       type: 'Explore',
       description: 'task a2',
@@ -23,15 +23,17 @@ describe('agentRowsOf', () => {
       tokenCount: 10,
       parentId: null,
     });
-    expect(items[1]?.parentId).toBe('root');
+    expect(items[0]?.parentId).toBe('root');
   });
 
-  it('orders by start time and bounds the rows, keeping the true total', () => {
-    const many = Array.from({ length: AGENT_WINDOW + 3 }, (_, i) => info(`a${i}`, 1000 - i));
+  it('shows the newest rows first, bounds them, and keeps the true total', () => {
+    const many = Array.from({ length: AGENT_WINDOW + 3 }, (_, i) => info(`a${i}`, i));
     const { items, total } = agentRowsOf(many);
     expect(total).toBe(AGENT_WINDOW + 3);
     expect(items).toHaveLength(AGENT_WINDOW);
-    expect(items.map((r) => r.startTime)).toEqual([...items.map((r) => r.startTime)].sort((a, b) => a - b));
+    expect(items.map((r) => r.startTime)).toEqual([...items.map((r) => r.startTime)].sort((a, b) => b - a));
+    expect(items[0]?.id).toBe(`a${AGENT_WINDOW + 2}`);
+    expect(items[items.length - 1]?.id).toBe('a3');
   });
 });
 

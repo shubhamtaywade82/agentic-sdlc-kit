@@ -21,7 +21,8 @@ Status values:
 | Review P0-D: feature gate needs a fresh passed review | `24dad60` | DONE | `review-next-action.ts` (`reviewGateStatus`) |
 | Security note on waivers and the declared-actor limit | `0edd6c3` | DONE | `docs/security/SECURITY.md` section 4.2 |
 | Clarification gate: `human.clarification` | `c68f683` | DONE | `packages/core/src/elicitation/clarification.ts`; `elicit.test.ts` (agent answers refused, exit 3) |
-| `/kit-feature`, `/kit-fix`, `/kit-resume` for OpenCode; OpenCode MCP target | `fdf338b` | DONE-VERIFIED | `kit host install opencode` into a temp dir wrote the instruction block, three command files and `opencode.json` with `mcp.servers.kit` |
+| `/kit-feature`, `/kit-fix`, `/kit-resume` for OpenCode; OpenCode MCP target | `fdf338b` | DONE | `kit host install opencode` into a temp dir wrote the instruction block, three command files and `opencode.json` with `mcp.servers.kit`. The external format (command directory, `mcp` key, `environment` key) is UNVERIFIED, see B-10 |
+| Review fix verification: `fixed-pending-verify` bound to the reviewed fingerprint; a re-detected condition reopens (matched by rule and path, not positional id); analysis input cannot set or clear dispositions | this commit | DONE | `packages/core` review suites 27/27, including `review-integrity.test.ts` (red first); CLI `review-rails-fixture` rewritten to the re-collect flow |
 | `kit_ecosystem_status` agent tool (read-only, refuses arguments) | `2656106` | DONE | `packages/cli/src/application/agent-tools/ecosystem-tools.ts`; dispatch and MCP tests |
 | Digest-pinned project pack registry: `kit packs install`, `remove` and `list` | `170d341` | DONE-VERIFIED | see section 1a; built CLI run in a scratch project (install, clean list exit 0, tampered list exit 1, refused reinstall, remove) |
 | ADR-0013 naming (`/kit:` to `/kit-`) with dated amendment | this commit | DONE | `docs/adr/ADR-0013-cli-vs-slash-commands-distinct.md` |
@@ -80,7 +81,7 @@ Each item names its owner repo and its precondition. Items marked "first" are th
 | B-07 | Flag-aware sdlc-guard classification of `kit review --waive` as human-only (today the guard does not see the flag; the core check is the enforcement) | kit | — |
 | B-08 | Phase commands re-gated mid-run by clarification | kit | B-06 |
 | B-09 | Semantic review lenses; `/kit-review` targets (PR/MR, files); `/kit-audit`; full MCP review lifecycle (`start`, `verify`); Rails migration, tenancy and job rules | kit + rails pack | after the P0 items |
-| B-10 | Cursor command format (`.cursor/commands`) and rule frontmatter | kit | UNVERIFIED (section 4) |
+| B-10 | Cursor command format (`.cursor/commands`) and rule frontmatter; OpenCode command directory, `mcp` key and `environment` key | kit | UNVERIFIED (section 4). Official pages could not be confirmed: `cursor.com/docs` redirects to another host, and `opencode.ai/config`, `/mcp-servers` and `/commands` return 404. Needs official URLs |
 | R-01 | `develop` stage in `WORKFLOW_STAGES` | kit | — |
 | R-02 | `route_prompt` / `get_skill` through the kit gateway with read-only grants | kit + rails pack | R-01, and the stack-pack loader (landed) |
 | R-03 | `bin/verify-change` JSON adapter (`incomplete` never passes) | rails pack + kit | — |

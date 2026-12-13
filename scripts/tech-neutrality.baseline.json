@@ -150,7 +150,7 @@
       "rspec": 6,
       "ruby": 11
     },
-    "packages/core/src/tdd/strength.ts": {
+    "packages/core/src/tdd/strength/tool-spec.ts": {
       "node-typescript": 1,
       "pnpm": 2,
       "python": 1,

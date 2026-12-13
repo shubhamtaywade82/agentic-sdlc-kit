@@ -7,7 +7,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { scaffoldSpecification } from '../specification/scaffolder.js';
 import { serializeProfileYaml } from '../project-profile/serializer.js';
 import { runTddPhase, startFeatureRun } from '../workflows/feature-workflow.js';
@@ -16,9 +16,22 @@ import {
   type ElicitationRecord, type QuestionStack,
 } from '../elicitation/index.js';
 import { readJournal } from '../workflows/journal.js';
-import { featureRunPath } from '../workflows/tdd-run-store.js';
+import {
+  FEATURE_RUN_SCHEMA_VERSION,
+  featureRunPath,
+  saveFeatureRunState,
+  type FeatureRunState,
+} from '../workflows/tdd-run-store.js';
+import { computeNextAction } from '../workflows/next-action.js';
+import type * as NextActionModule from '../workflows/next-action.js';
 import { collectRunSnapshots } from './run-snapshot.js';
 import { GOVERNANCE_KINDS } from './journal-snapshot.js';
+
+// Pass-through by default: only the isolation case below makes computeNextAction throw for one run.
+vi.mock('../workflows/next-action.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof NextActionModule>();
+  return { ...actual, computeNextAction: vi.fn(actual.computeNextAction) };
+});
 
 // The clarification gate refuses a feature whose blocking questions have no user
 // answer, and a scaffolded feature has none. The fixture answers them through the
@@ -100,6 +113,33 @@ async function setupFeature(): Promise<{ root: string; marker: string; script: s
   );
   return { root, marker, script };
 }
+
+describe('collectRunSnapshots isolates a run whose builders throw', () => {
+  it('the failing run is skipped with its error, and the healthy run is still collected', async () => {
+    const { root } = await setupFeature();
+    await startRun(root);
+    await saveFeatureRunState(root, {
+      schemaVersion: FEATURE_RUN_SCHEMA_VERSION,
+      featureId: 'FEATURE-002',
+      createdAt: '2026-12-12T10:00:00.000Z',
+      updatedAt: '2026-12-12T10:00:00.000Z',
+      tasks: { 'TASK-1': { taskId: 'TASK-1', phase: 'green', records: [] } },
+    } satisfies FeatureRunState);
+    const actual = await vi.importActual<typeof NextActionModule>('../workflows/next-action.js');
+    vi.mocked(computeNextAction).mockImplementation(async (args) => {
+      if (args.featureId === 'FEATURE-002') throw new Error('next action exploded');
+      return actual.computeNextAction(args);
+    });
+    try {
+      const result = await collectRunSnapshots(root);
+      expect(result.status).toBe('partial');
+      expect(result.items.map((run) => run.featureId)).toEqual(['FEATURE-001']);
+      expect(result.reason).toBe('skipped 1 run(s): FEATURE-002: unexpected error: next action exploded');
+    } finally {
+      vi.mocked(computeNextAction).mockImplementation(actual.computeNextAction);
+    }
+  });
+});
 
 describe('collectRunSnapshots over real kit records', () => {
   it('after start: task.red, plan total 1, nothing completed, journal chain verified', async () => {

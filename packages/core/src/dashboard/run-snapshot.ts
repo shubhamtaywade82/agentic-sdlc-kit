@@ -40,7 +40,7 @@ export async function collectRunSnapshots(projectRoot: string): Promise<RunSnaps
   const items: RunSnapshot[] = [];
   const skipped: string[] = [];
   for (const featureId of ids.featureIds) {
-    const built = await buildRunSnapshot(projectRoot, featureId);
+    const built = await buildRunSnapshotIsolated(projectRoot, featureId);
     if (built.ok) items.push(built.value);
     else skipped.push(`${featureId}: ${built.reason}`);
   }
@@ -106,6 +106,16 @@ async function buildRunSnapshot(projectRoot: string, featureId: string): Promise
       governance: sections.governance,
     },
   };
+}
+
+// The builders read records other tools wrote, so one run's unexpected error must cost
+// only that run: the others are still collected, and this one is reported as skipped.
+async function buildRunSnapshotIsolated(projectRoot: string, featureId: string): Promise<BuildResult> {
+  try {
+    return await buildRunSnapshot(projectRoot, featureId);
+  } catch (err) {
+    return { ok: false, reason: `unexpected error: ${errorMessage(err)}` };
+  }
 }
 
 async function buildTasksSection(

@@ -39,7 +39,7 @@
     "@agentic-sdlc-kit/contracts": "workspace:*",
     "@agentic-sdlc-kit/core": "workspace:*",
     "@modelcontextprotocol/client": "2.4.0",
-    "@modelcontextprotocol/server": "2.4.0"
+    "@modelcontextprotocol/server": "2.5.0"
   },
   "devDependencies": {
     "@agentic-sdlc-kit/testing": "workspace:*",

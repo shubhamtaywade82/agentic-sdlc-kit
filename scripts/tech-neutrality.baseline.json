@@ -54,7 +54,7 @@
       "rails": 1,
       "ruby": 2
     },
-    "packages/cli/src/commands/install.ts": {
+    "packages/cli/src/commands/install/format.ts": {
       "node-typescript": 1,
       "rails": 1,
       "ruby": 1

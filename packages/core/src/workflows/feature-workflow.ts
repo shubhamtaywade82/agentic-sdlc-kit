@@ -36,6 +36,7 @@ import { loadSpecification } from '../specification/parser.js';
 import { checkReuseDecisions } from '../specification/validator.js';
 import { loadPlan } from '../planning/parser.js';
 import { enforceCriteriaLock, ensureCriteriaLock } from '../planning/criteria-lock.js';
+import { enforceControlPins, ensureControlPins } from '../planning/control-pins.js';
 import { TddSession, type TddStepRecord, type TddStepVerification } from '../tdd/cycle.js';
 import { runStrengthCheck, type StrengthExecutor } from '../tdd/strength.js';
 import { enforceFeatureContracts } from '../acceptance-contracts/gate.js';
@@ -453,6 +454,12 @@ export async function startFeatureRun(
   );
   if (!lockRes.ok) return lockRes;
 
+  // Control pins (B-01): the plan directory, the spec directory and the profile are pinned by the
+  // journal the moment the run starts. A pinned feature whose artifacts moved, or a started run with
+  // no pin, refuses rather than re-pinning over the change.
+  const pinRes = await ensureControlPins(opts.projectRoot, opts.featureId, actor);
+  if (!pinRes.ok) return pinRes;
+
   const now = new Date().toISOString();
   const state: FeatureRunState = {
     schemaVersion: FEATURE_RUN_SCHEMA_VERSION,
@@ -564,6 +571,10 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
     planRes.value.plan,
   );
   if (!lockCheck.ok) return lockCheck;
+  // Control pins (B-01): the phase runs the plan's own verification command, so the plan, spec and
+  // profile it was judged against must still be the ones the run pinned.
+  const pinCheck = await enforceControlPins(opts.projectRoot, opts.featureId);
+  if (!pinCheck.ok) return pinCheck;
 
   // Real verification only: a dry run cannot produce Red/Green evidence.
   const runner = new ProcessVerificationRunner();
@@ -748,6 +759,8 @@ export async function runStrengthPhase(
     planRes.value.plan,
   );
   if (!lockCheck.ok) return lockCheck;
+  const pinCheck = await enforceControlPins(opts.projectRoot, opts.featureId);
+  if (!pinCheck.ok) return pinCheck;
 
   const settings = {
     enabled: true,
@@ -817,6 +830,10 @@ export async function finalizeFeatureRun(
   // changed behind the run's back on the way out either.
   const lockCheck = await enforceCriteriaLock(opts.projectRoot, opts.featureId, plan);
   if (!lockCheck.ok) return lockCheck;
+  // Control pins (B-01): completion certifies evidence against the plan, spec and profile the run
+  // pinned at start, not whatever they have become.
+  const pinCheck = await enforceControlPins(opts.projectRoot, opts.featureId);
+  if (!pinCheck.ok) return pinCheck;
 
   const stateRes = await loadFeatureRunState(opts.projectRoot, opts.featureId);
   if (!stateRes.ok) return tddEvidenceMissing(opts.featureId, executionOrder);

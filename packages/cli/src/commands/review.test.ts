@@ -160,6 +160,21 @@ describe('kit review command', () => {
     expect(st.res.exitCode).toBe(0);
     expect(JSON.parse(st.out).stage).toBe('completed');
 
+    // review-status/1: the verdict and gate the pane reads, from the same journal the feature gate reads.
+    const vd = await runCli(reviewCommand, dir, ['REV-401', 'verdict', '--json']);
+    expect(vd.res.exitCode).toBe(0);
+    expect(JSON.parse(vd.out)).toMatchObject({
+      schemaVersion: 1,
+      runId: 'REV-401',
+      verdict: 'passed',
+      freshness: 'fresh',
+      gateOpen: true,
+      reason: null,
+    });
+    const none = await runCli(reviewCommand, dir, ['REV-NEVER', 'verdict', '--json']);
+    expect(none.res.exitCode).toBe(0);
+    expect(JSON.parse(none.out)).toMatchObject({ verdict: 'none', freshness: 'none', gateOpen: false });
+
     const j = await verifyJournal(dir, 'REV-401');
     expect(j.ok).toBe(true);
   });

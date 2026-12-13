@@ -60,6 +60,7 @@ function classifySimple(cmd: SimpleCommand, depth: number): ClassifiedAction[] {
   if (name === 'xargs') return classifySimple({ argv: skipXargsOptions(args), piped: false }, depth);
   if (name === 'eval') return classifyText(args.join(' '), depth + 1);
   if (SHELLS.has(name)) return classifyShell(args, cmd.piped, depth);
+  if (KIT_RUNNERS.has(name)) return [...classifyRunner(args), ...classifyProgram(name, args, production)];
   return classifyProgram(name, args, production);
 }
 
@@ -103,6 +104,42 @@ const KIT_HUMAN_ONLY: ReadonlyArray<readonly [string, string | null]> = [
   ['tune', 'keep'],
   ['tune', 'revert'],
 ];
+// Flag-gated entries (the `flag` field in the CLI registry): human-only only
+// when the flag appears anywhere in the argv, because the positional after
+// `elicit` is a feature id, not a subcommand.
+const KIT_HUMAN_ONLY_FLAGS: ReadonlyArray<readonly [string, string]> = [['elicit', '--exempt']];
+
+/** args[0] is the kit command; args[1], when a bare word, narrows it to a subcommand. */
+function isKitHumanOnly(args: string[]): boolean {
+  const [cmd, maybeSub] = args as [string | undefined, string | undefined];
+  if (cmd === undefined) return false;
+  if (KIT_HUMAN_ONLY_COMMANDS.has(cmd)) return true;
+  if (
+    maybeSub !== undefined &&
+    !maybeSub.startsWith('-') &&
+    KIT_HUMAN_ONLY.some((pair) => pair[0] === cmd && pair[1] === maybeSub)
+  ) {
+    return true;
+  }
+  return KIT_HUMAN_ONLY_FLAGS.some(([c, flag]) => c === cmd && args.includes(flag));
+}
+
+// Runners that forward their argv to the kit CLI: `npx kit …`, `pnpm kit …`, `node …/bin/kit …`. The kit
+// name can sit at any argv position, so each position that names the binary is checked.
+const KIT_RUNNERS = new Set(['npx', 'bunx', 'pnpm', 'yarn', 'npm', 'bun', 'node', 'tsx', 'ts-node']);
+const KIT_CLI_ENTRY = 'packages/cli/dist/index.js';
+
+function isKitBinary(token: string): boolean {
+  const name = baseName(token);
+  return name === 'kit' || name === 'agentic-sdlc-kit' || token.endsWith(KIT_CLI_ENTRY);
+}
+
+/** A runner invocation that reaches a human-only kit subcommand, however the runner was spelled. */
+function classifyRunner(args: string[]): ClassifiedAction[] {
+  const forwarded = args.flatMap((token, i) => (isKitBinary(token) ? [args.slice(i + 1)] : []));
+  const human = forwarded.some((rest) => isKitHumanOnly(rest)) || args.includes('accept-changes');
+  return human ? [action('kit.human-only', 'local')] : [];
+}
 
 function classifyProgram(name: string, args: string[], production: boolean): ClassifiedAction[] {
   switch (name) {
@@ -135,26 +172,11 @@ function classifyProgram(name: string, args: string[], production: boolean): Cla
     case 'terraform':
       return ['apply', 'destroy'].includes(args[0] ?? '') ? [action('release.deploy', 'production')] : [];
     case 'kit':
-    case 'agentic-sdlc-kit': {
+    case 'agentic-sdlc-kit':
       // Human-only kit subcommands (PORT-10, ADR-0040): the CLI refuses a
       // declared agent host (exit 3); this guard is the outer belt, so an
       // agent running Bash cannot reach them without asking the human.
-      // args[0] is the command; args[1], when present and not a flag/value,
-      // narrows a command like tune/lesson to its human-only subcommand.
-      const [cmd, maybeSub] = args as [string | undefined, string | undefined];
-      if (cmd !== undefined && KIT_HUMAN_ONLY_COMMANDS.has(cmd)) {
-        return [action('kit.human-only', 'local')];
-      }
-      if (
-        cmd !== undefined &&
-        maybeSub !== undefined &&
-        !maybeSub.startsWith('-') &&
-        KIT_HUMAN_ONLY.some((pair) => pair[0] === cmd && pair[1] === maybeSub)
-      ) {
-        return [action('kit.human-only', 'local')];
-      }
-      return [];
-    }
+      return isKitHumanOnly(args) ? [action('kit.human-only', 'local')] : [];
     default:
       return [];
   }

@@ -65,9 +65,16 @@ describe('opencode targets', () => {
 });
 
 describe('cursor targets', () => {
-  it('ships rules only: no command files, because Cursor command format is unverified', () => {
-    const paths = planHostTargets('cursor', 'project', { kitMcp: entry })!.map((t) => t.path);
-    expect(paths.some((p) => p.startsWith('.cursor/commands/'))).toBe(false);
-    expect(paths).toContain('.cursor/rules/sdlc.mdc');
+  it('ships plain-Markdown project commands with no Claude frontmatter', () => {
+    const targets = planHostTargets('cursor', 'project', { kitMcp: entry })!;
+    const feature = targets.find((t) => t.path === '.cursor/commands/kit-feature.md')!;
+    expect(feature.content.startsWith('Arguments: the text typed after the command name')).toBe(true);
+    expect(feature.content).not.toContain('argument-hint');
+    expect(feature.content).not.toMatch(/^---$/m);
+    expect(feature.content).toContain('$ARGUMENTS');
+  });
+
+  it('has no Cursor target at user scope', () => {
+    expect(planHostTargets('cursor', 'user')).toBeNull();
   });
 });

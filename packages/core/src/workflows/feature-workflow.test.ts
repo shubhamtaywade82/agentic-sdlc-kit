@@ -9,6 +9,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { serializeProfileYaml } from '../project-profile/serializer.js';
 import { acceptCriteriaChanges } from '../planning/criteria-lock.js';
+import { acceptFeatureChanges } from '../planning/feature-acceptance.js';
 import { readJournal } from './journal.js';
 import { scaffoldSpecification } from '../specification/scaffolder.js';
 import {
@@ -523,11 +524,9 @@ describe('runTddPhase Red classification gate (ADR-0018 P1)', () => {
     const project = await setupProject(['TASK-001']);
     try {
       const base = { featureId: 'FEATURE-001', projectRoot: project.root };
-      await startFeatureRun(base);
-      await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'red' });
-      await fs.writeFile(project.marker, '');
-      // An unrelated profile check now fails; the targeted test passes.
-      // Phase gates are task-scoped; the full profile is audited at verify.
+      // An unrelated profile check fails; the targeted test passes. Phase gates are task-scoped;
+      // the full profile is audited at verify. The profile is written before start because the
+      // start pins it (B-01): a profile edit made after start is a mid-run change, tested below.
       const profilePath = path.join(project.root, '.ai-kit', 'project.yml');
       await fs.writeFile(
         profilePath,
@@ -540,11 +539,93 @@ describe('runTddPhase Red classification gate (ADR-0018 P1)', () => {
           },
         }),
       );
+      await startFeatureRun(base);
+      await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'red' });
+      await fs.writeFile(project.marker, '');
       const green = await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'green' });
       expect(green.ok).toBe(true);
       if (green.ok) {
         expect(green.value.tasks['TASK-001']?.phase).toBe('refactor');
       }
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('control pins (B-01): the plan and profile are pinned at start', () => {
+  it('a verification-command swap mid-run refuses TDD until a human accepts the plan', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const base = { featureId: 'FEATURE-001', projectRoot: project.root };
+      await startFeatureRun(base);
+      // The criteria lock hashes acceptance criteria, not the verification command, so only the
+      // plan pin can see this swap. The replacement command also fails, so red would otherwise pass.
+      // Red needs an assertion-classified failure, so the replacement prints one, as check.js does.
+      const alt = await writeScript(project.root, 'alt.js', [
+        'console.error("AssertionError: alternative command still red");',
+        'process.exit(1);',
+      ]);
+      await patchTaskVerification(project.root, 'TASK-001', ['node', alt]);
+
+      const refused = await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'red' });
+      expect(refused.ok).toBe(false);
+      if (!refused.ok) expect(refused.error.message).toContain('plan');
+
+      const agent = await acceptFeatureChanges({
+        projectRoot: project.root,
+        featureId: 'FEATURE-001',
+        actor: { kind: 'agent', host: 'claude-code' },
+      });
+      expect(agent.ok).toBe(false);
+
+      const human = await acceptFeatureChanges({
+        projectRoot: project.root,
+        featureId: 'FEATURE-001',
+        actor: { kind: 'human' },
+      });
+      expect(human.ok).toBe(true);
+      if (human.ok) expect(human.value.controlPlane?.changed).toEqual(['plan']);
+
+      const resumed = await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'red' });
+      expect(resumed.ok).toBe(true);
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('a profile edit mid-run refuses Green until a human accepts the profile', async () => {
+    const project = await setupProject(['TASK-001']);
+    try {
+      const base = { featureId: 'FEATURE-001', projectRoot: project.root };
+      await startFeatureRun(base);
+      await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'red' });
+      await fs.writeFile(project.marker, '');
+
+      const profilePath = path.join(project.root, '.ai-kit', 'project.yml');
+      await fs.writeFile(
+        profilePath,
+        serializeProfileYaml({
+          schemaVersion: 1,
+          name: 'test-tdd-app-edited',
+          stack: ['node-typescript'],
+          commands: { test: [['node', path.join(project.root, 'check.js')]] },
+        }),
+      );
+      const refused = await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'green' });
+      expect(refused.ok).toBe(false);
+      if (!refused.ok) expect(refused.error.message).toContain('profile');
+
+      const human = await acceptFeatureChanges({
+        projectRoot: project.root,
+        featureId: 'FEATURE-001',
+        actor: { kind: 'human' },
+      });
+      expect(human.ok).toBe(true);
+      if (human.ok) expect(human.value.controlPlane?.changed).toEqual(['profile']);
+
+      const green = await runTddPhase({ ...base, taskId: 'TASK-001', phase: 'green' });
+      expect(green.ok).toBe(true);
     } finally {
       await fs.rm(project.root, { recursive: true, force: true });
     }
@@ -1085,9 +1166,10 @@ describe('acceptance-criteria lock (PORT-1, ADR-0033)', () => {
       if (journal.ok) {
         const locked = journal.value.find((e) => e.kind === 'criteria.locked');
         expect(locked?.payload['lockHash']).toBe(lock.lockHash);
-        // Grooming order: the run state (workflow.started) comes first,
-        // then the lock's own hash goes on the record.
+        // Start order (B-01 first, then grooming): the control pin is journaled before the run
+        // state, and the criteria lock's own hash goes on the record after workflow.started.
         expect(journal.value.map((e) => e.kind)).toEqual([
+          'control.pinned',
           'workflow.started',
           'criteria.locked',
         ]);
@@ -1163,21 +1245,25 @@ describe('acceptance-criteria lock (PORT-1, ADR-0033)', () => {
       });
       expect(agentAccept.ok).toBe(false);
 
-      // The human can.
-      const accepted = await acceptCriteriaChanges({
+      // The human can. One acceptance moves the criteria lock and re-pins the plan: the criteria
+      // edit is also a plan edit, so the control pin drifted with it.
+      const accepted = await acceptFeatureChanges({
         projectRoot: project.root,
         featureId: 'FEATURE-001',
         actor: { kind: 'human' },
       });
       expect(accepted.ok).toBe(true);
       if (accepted.ok) {
-        expect(accepted.value.previousLockHash).toBe(before.lockHash);
-        expect(accepted.value.lockHash).not.toBe(before.lockHash);
-        expect(accepted.value.report.join('\n')).toContain('+ a deliberate extra criterion');
+        const criteria = accepted.value.criteria;
+        expect(criteria?.previousLockHash).toBe(before.lockHash);
+        expect(criteria?.lockHash).not.toBe(before.lockHash);
+        expect(criteria?.report.join('\n')).toContain('+ a deliberate extra criterion');
+        expect(accepted.value.controlPlane?.changed).toEqual(['plan']);
       }
 
       const journal = await readJournal(project.root, 'FEATURE-001');
       expect(journal.ok && journal.value.some((e) => e.kind === 'criteria.accepted')).toBe(true);
+      expect(journal.ok && journal.value.some((e) => e.kind === 'control.accepted')).toBe(true);
 
       // The run continues and completes against the accepted criteria.
       await completeTask(project, 'TASK-001');

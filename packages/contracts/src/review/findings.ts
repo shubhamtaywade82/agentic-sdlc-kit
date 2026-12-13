@@ -18,7 +18,9 @@ export type ReviewAxis = z.infer<typeof ReviewAxisSchema>;
 export const ReviewAdjudicationSchema = z.enum(['confirmed', 'hypothesis', 'rejected']);
 export type ReviewAdjudication = z.infer<typeof ReviewAdjudicationSchema>;
 
-export const ReviewDispositionSchema = z.enum(['open', 'fixed', 'waived']);
+// `fixed-pending-verify` is set by resolve; finalization promotes it to `fixed` only once a later
+// collection records content that differs from the content it was fixed against.
+export const ReviewDispositionSchema = z.enum(['open', 'fixed-pending-verify', 'fixed', 'waived']);
 export type ReviewDisposition = z.infer<typeof ReviewDispositionSchema>;
 
 export const ReviewClassificationSchema = z.enum([
@@ -72,9 +74,17 @@ export const ReviewFindingSchema = z
     action: z.string().min(1),
     waiverReason: z.string().min(5).optional(),
     waivedBy: z.enum(['human', 'agent']).optional(),
+    fixedAtFingerprint: z.string().min(1).optional(),
   })
   .strict()
   .superRefine((finding, ctx) => {
+    if (finding.disposition === 'fixed-pending-verify' && finding.fixedAtFingerprint === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['fixedAtFingerprint'],
+        message: 'a pending fix must record the fingerprint it was made against',
+      });
+    }
     if (finding.disposition !== 'waived') return;
     if (!finding.waiverReason || finding.waiverReason.trim().length < 5) {
       ctx.addIssue({

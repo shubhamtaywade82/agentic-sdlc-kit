@@ -122,7 +122,7 @@ RFC 2119.
 
 Everything from M2 onward. Specifically: repository discovery, requirements
 engineering, planning, TDD implementation, verification execution, the
-`/kit:feature` workflow, Mods, stack packs, installer, and ecosystem
+`/kit-feature` workflow, Mods, stack packs, installer, and ecosystem
 integrations. These are listed in `ROADMAP.md` and are intentionally **not**
 required by this requirements document.
 

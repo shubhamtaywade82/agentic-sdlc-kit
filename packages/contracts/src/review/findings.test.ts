@@ -31,6 +31,19 @@ const VALID_FINDING = {
 };
 
 describe('review contracts', () => {
+  it('a pending fix must record the fingerprint it was made against', () => {
+    expect(
+      ReviewFindingSchema.safeParse({ ...VALID_FINDING, disposition: 'fixed-pending-verify' }).success,
+    ).toBe(false);
+    expect(
+      ReviewFindingSchema.safeParse({
+        ...VALID_FINDING,
+        disposition: 'fixed-pending-verify',
+        fixedAtFingerprint: 'fp-reviewed',
+      }).success,
+    ).toBe(true);
+  });
+
   it('validates a confirmed finding and rejects waived findings without reason or human actor', () => {
     expect(ReviewFindingSchema.safeParse(VALID_FINDING).success).toBe(true);
     expect(

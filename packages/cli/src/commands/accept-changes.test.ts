@@ -194,6 +194,25 @@ describe('kit accept-changes', () => {
     expect(after?.entries[0]?.criteria).toEqual(['TASK-001 works', 'extra criterion']);
   });
 
+  it('a spec change outside the criteria moves only the spec pin, and the report says so', async () => {
+    const root = await setupProject();
+    await startRun(root);
+    const note = path.join(root, 'docs', 'specifications', 'features', 'FEATURE-001', 'NOTES.md');
+    await fs.writeFile(note, 'A deliberate note added mid-run.\n');
+
+    const preview = makeCtx(['FEATURE-001', '--preview'], root);
+    expect((await acceptChangesCommand.run(preview)).exitCode).toBe(0);
+    expect(preview.out.join('')).toContain(
+      'Preview — control pins drift for FEATURE-001 (nothing written): spec.',
+    );
+
+    const ctx = makeCtx(['FEATURE-001', '--json'], root);
+    const res = await acceptChangesCommand.run(ctx);
+    expect(res.exitCode).toBe(0);
+    const parsed = JSON.parse(ctx.out.join('')) as { controlPlane: { changed: string[] } | null };
+    expect(parsed.controlPlane?.changed).toEqual(['spec']);
+  });
+
   it('reports a no-op when the lock already matches', async () => {
     const root = await setupProject();
     await startRun(root);

@@ -6,6 +6,8 @@
 //   - criteria-lock.json  the acceptance-criteria lock: only the kit writes it, so it is governed
 //                         wherever it is, before or after a lock exists.
 //   - a feature's plan or spec: free until its criteria lock exists, governed after it.
+//   - Claude Code settings (.claude/settings.json, .claude/settings.local.json, the user's own): their
+//     `env` block can set KIT_STATE_DIR for the session, so every write is governed, in or outside the repo.
 // Governed means: interactive -> ask the user; non-interactive -> deny (fail closed).
 
 import { evaluateAction } from './evaluator';
@@ -74,9 +76,23 @@ export function isGlobalKitConfig(target: string): boolean {
   return GLOBAL_CONFIG.test(absoluteSegments(target).join('/'));
 }
 
-function governedReason(rel: string, featureLocked: boolean): string | undefined {
-  if (isGlobalKitConfig(rel)) {
+const CLAUDE_SETTINGS = /(^|\/)\.claude\/settings(\.local)?\.json$/;
+
+/**
+ * A Claude Code settings file, at any depth or outside the repository (the user's own `~/.claude/`).
+ * Its `env` block can set KIT_STATE_DIR for the session, which relocates every journal and pin, so the
+ * file is recognised by name and every write to it is governed.
+ */
+export function isClaudeSettings(target: string): boolean {
+  return CLAUDE_SETTINGS.test(absoluteSegments(target).join('/'));
+}
+
+function governedReason(rel: string, featureLocked: boolean, outsideRepo: boolean): string | undefined {
+  if (outsideRepo && isGlobalKitConfig(rel)) {
     return `write to the global kit config ${rel}, which names the state root`;
+  }
+  if (isClaudeSettings(rel)) {
+    return `write to Claude settings ${rel}, which can set KIT_STATE_DIR for the session`;
   }
   if (rel === CONTROL_DIR || rel.startsWith(`${CONTROL_DIR}/`)) {
     return `write to kit-owned state ${rel}`;
@@ -107,13 +123,19 @@ export function governDecision(reason: string, paths: string[], context: PolicyC
   return { kind: 'ask', reason: `sdlc-guard: ${reason}` };
 }
 
-/** The verdict for one agent write to a repository-relative path. */
+/**
+ * The verdict for one agent write to a repository-relative path. `outsideRepo` defaults to false.
+ * Only a target outside the repository can be the global config, which lives outside it; a repo
+ * file named `agentic-sdlc-kit/config.yml` is an ordinary file. A caller passing an absolute
+ * outside target sets it to true.
+ */
 export function decideControlPlaneWrite(
   rel: string,
   context: PolicyContext,
   featureLocked: boolean,
+  outsideRepo = false,
 ): HookDecision {
-  const reason = governedReason(rel, featureLocked);
+  const reason = governedReason(rel, featureLocked, outsideRepo);
   if (reason === undefined) return { kind: 'allow' };
   return governDecision(reason, [rel], context);
 }

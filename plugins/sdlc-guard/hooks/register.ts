@@ -147,7 +147,7 @@ async function governWrite(
   const rel = repoRelative(root, target);
   if (rel === undefined && !isGlobalKitConfig(target)) return forward();
   const locked = rel !== undefined && (await featureLockedIn($, root, rel));
-  const decision = decideControlPlaneWrite(rel ?? target, await getContext($), locked);
+  const decision = decideControlPlaneWrite(rel ?? target, await getContext($), locked, rel === undefined);
   if (decision.kind === 'allow') return forward();
   if (decision.kind === 'deny') {
     $.ui.log(`sdlc-guard: denied — ${decision.reason}`);

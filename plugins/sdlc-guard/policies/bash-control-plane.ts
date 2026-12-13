@@ -2,7 +2,8 @@
 //
 // Control-plane writes made through Bash. The Edit/Write rule (write-guard.ts) cannot see a shell
 // write, so this applies the same rule to Bash argv, fail closed:
-//   - a write whose target names kit-owned state (.ai-kit, criteria-lock.json) is governed;
+//   - a write whose target names kit-owned state (.ai-kit, criteria-lock.json, a Claude settings file, whose
+//     `env` can relocate kit state) is governed;
 //   - a program that is not provably read-only, and that names kit-owned state, is governed, because
 //     we cannot tell what it writes;
 //   - a variable or command substitution that lands on a write (a redirect target, or an argument of a
@@ -41,7 +42,7 @@ const CHANGE_DIR = new Set(['cd', 'pushd']);
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const FD_PREFIX = /^(\d*|&)$/;
 const DEV_PATH = /^\/dev\//;
-const KIT_NAME = /\.ai-kit|criteria-lock|agentic-sdlc-kit\/config\.yml/;
+const KIT_NAME = /\.ai-kit|criteria-lock|agentic-sdlc-kit\/config\.yml|(^|\/)\.claude\/settings(\.local)?\.json/;
 // An assignment that relocates kit state for the command it prefixes (`KIT_STATE_DIR=… kit next`,
 // `env KIT_STATE_DIR=… kit next`, `export KIT_STATE_DIR=…`). The journal, run state and pins all move with
 // it, so every gate reads the forged copy. Assignments are stripped before the write scan, so this reads
@@ -209,8 +210,7 @@ export function decideBashWrites(
   lockedFor: (featureId: string) => boolean,
   context: PolicyContext,
 ): HookDecision {
-  const [reason] = scan.reasons;
-  if (reason !== undefined) return governDecision(reason, [], context);
+  if (scan.reasons.length > 0) return governDecision(scan.reasons.join('; '), [], context);
   const locked = scan.features.find((id) => lockedFor(id));
   if (locked !== undefined) {
     return governDecision(`write to the plan or spec of ${locked} after its criteria lock (Bash)`, [], context);

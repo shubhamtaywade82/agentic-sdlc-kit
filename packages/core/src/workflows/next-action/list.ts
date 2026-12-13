@@ -2,8 +2,7 @@
 // Directory scan of persisted feature runs, used by `kit next` with no feature id.
 
 import { promises as fs } from 'node:fs';
-import path from 'node:path';
-import { featureRunPath, loadFeatureRunState, type FeatureRunState } from '../tdd-run-store.js';
+import { featureRunsDir, loadFeatureRunState, type FeatureRunState } from '../tdd-run-store.js';
 
 export interface ActiveFeatureRun {
   readonly featureId: string;
@@ -18,7 +17,7 @@ export interface ActiveFeatureRun {
  * when it is addressed). Used by `kit next` with no feature id.
  */
 export async function listFeatureRunStates(projectRoot: string): Promise<ActiveFeatureRun[]> {
-  const dir = path.dirname(featureRunPath(projectRoot, 'PROBE'));
+  const dir = featureRunsDir(projectRoot);
   let entries: string[];
   try {
     entries = await fs.readdir(dir);

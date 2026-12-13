@@ -5,7 +5,7 @@
 // own section rather than attributing them to a feature.
 
 import { z } from 'zod';
-import { ReviewSeveritySchema } from '../review/findings.js';
+import { ReviewDispositionSchema, ReviewSeveritySchema } from '../review/findings.js';
 import { SectionStatusSchema } from './sections.js';
 
 
@@ -22,7 +22,7 @@ export const ReviewFindingSnapshotSchema = z.object({
   id: z.string().regex(/^F-\d{3,}$/),
   severity: ReviewSeveritySchema,
   axis: z.enum(['standards', 'specification']),
-  disposition: z.enum(['open', 'fixed', 'waived']),
+  disposition: ReviewDispositionSchema,
   adjudication: z.enum(['confirmed', 'hypothesis', 'rejected']),
   title: z.string().min(1),
   path: z.string().min(1),

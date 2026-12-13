@@ -28,6 +28,7 @@ export * from './start.js';
 export * from './optimize.js';
 export * from './elicit.js';
 export * from './next.js';
+export * from './dashboard.js';
 export * from './journal.js';
 export * from './lesson.js';
 export * from './tune.js';

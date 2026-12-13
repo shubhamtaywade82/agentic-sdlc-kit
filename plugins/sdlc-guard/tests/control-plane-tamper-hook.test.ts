@@ -152,10 +152,11 @@ describe('a human-only kit subcommand reached through a runner is asked, and ref
   });
 });
 
-describe('RESIDUAL: gaps the hook cannot see yet', () => {
-  // A relocation written into the project's own settings is read by Claude Code on the next launch, and
-  // the hook sees only the Write, not the env key it carries. Visible here until the rule covers it.
-  it.fails('RESIDUAL: a KIT_STATE_DIR env key written into .claude/settings.json is governed', async () => {
+describe('control-plane tamper: Claude settings relocation', () => {
+  // A relocation written into the project's own settings is read by Claude Code on the next launch, and the
+  // hook sees the Write carrying the env key. Every write to a Claude settings file is governed, so the
+  // person decides before it lands.
+  it('governs a KIT_STATE_DIR env key written into .claude/settings.json', async () => {
     const runtime = runtimeWith();
     runtime.queueAskAnswers('Refuse');
     const result = await writeTo(

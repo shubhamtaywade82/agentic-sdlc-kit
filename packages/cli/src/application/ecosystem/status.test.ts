@@ -4,13 +4,25 @@ import { ECOSYSTEM_STATUS_SCHEMA_VERSION, EcosystemStatusSchema } from '@agentic
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildEcosystemStatus, formatEcosystemStatus, pathProbe, type RegisteredServer } from './status.js';
+import {
+  buildEcosystemStatus,
+  formatEcosystemStatus,
+  pathProbe,
+  type EcosystemProbes,
+  type RegisteredServer,
+} from './status.js';
 
 type Registry = { ok: true; servers: readonly RegisteredServer[] } | { ok: false; error: string };
+type Extra = Partial<Pick<EcosystemProbes, 'packs' | 'codeIntelligence' | 'modSettings'>>;
 
-const probes = (onPathNames: string[], registry: Registry) => ({
+/** Healthy defaults for the new probes: no pack, no provider, no mod. A test overrides only what it proves. */
+const probes = (onPathNames: string[], registry: Registry, extra: Extra = {}): EcosystemProbes => ({
   onPath: async (name: string) => onPathNames.includes(name),
   registry: async () => registry,
+  packs: async () => ({ ok: true, verified: [], problems: [] }),
+  codeIntelligence: async () => ({ ok: true, links: [] }),
+  modSettings: async () => ({ ok: true, settings: [] }),
+  ...extra,
 });
 const servers = (...list: RegisteredServer[]): Registry => ({ ok: true, servers: list });
 const input = (onPathNames: string[], registry: Registry) => ({
@@ -30,6 +42,9 @@ describe('buildEcosystemStatus', () => {
       ['agentic-sdlc-kit', true],
       ['agent-memory-kit', true],
       ['server-a', true],
+      ['project-packs', false],
+      ['code-intelligence', false],
+      ['kit-bridge-mod', false],
     ]);
   });
 
@@ -100,6 +115,113 @@ describe('buildEcosystemStatus under failing probes', () => {
       present: false,
       detail: expect.stringContaining('ENOENT while reading registry'),
     });
+  });
+});
+
+describe('buildEcosystemStatus: packs, code intelligence and the kit-bridge mod', () => {
+  const build = (extra: Extra = {}, registry: Registry = servers(), onPath: string[] = ['mcp-a']) =>
+    buildEcosystemStatus({ kitVersion: '1.31.0', root: '/repo', probes: probes(onPath, registry, extra) });
+  const component = (status: { components: readonly { id: string }[] }, id: string) =>
+    status.components.find((c) => c.id === id);
+  const links = [{ packId: 'ruby-rails', serverId: 'rfe' }];
+
+  it('reports verified project packs as linked, with their ids', async () => {
+    const status = await build({ packs: async () => ({ ok: true, verified: ['agentic-rails-pack'], problems: [] }) });
+    expect(component(status, 'project-packs')).toMatchObject({ present: true, detail: 'verified: agentic-rails-pack' });
+  });
+
+  it('reports a modified pin as a problem that makes the packs missing, with the reason', async () => {
+    const status = await build({
+      packs: async () => ({ ok: true, verified: ['agentic-rails-pack'], problems: ['ruby-rails is modified'] }),
+    });
+    expect(component(status, 'project-packs')).toMatchObject({ present: false });
+    expect(component(status, 'project-packs')?.detail).toContain('ruby-rails is modified');
+  });
+
+  it('reports no installed pack as missing', async () => {
+    const status = await build();
+    expect(component(status, 'project-packs')?.detail).toContain('no pack is installed');
+  });
+
+  it('reports an unreadable pack registry as missing, with the reason', async () => {
+    const status = await build({ packs: async () => ({ ok: false, error: 'lock-invalid: bad json' }) });
+    expect(component(status, 'project-packs')).toMatchObject({ present: false, detail: 'lock-invalid: bad json' });
+  });
+
+  it('reports a pack probe that throws as a failed read, not a crash', async () => {
+    const status = await build({
+      packs: async () => {
+        throw new Error('EIO');
+      },
+    });
+    expect(component(status, 'project-packs')).toMatchObject({ present: false, detail: 'cannot read pack registry: EIO' });
+  });
+
+  it('links code intelligence when the declared server is registered, enabled and on PATH', async () => {
+    const status = await build(
+      { codeIntelligence: async () => ({ ok: true, links }) },
+      servers({ id: 'rfe', enabled: true, command: 'rfe-mcp' }),
+      ['rfe-mcp'],
+    );
+    expect(component(status, 'code-intelligence')).toMatchObject({ present: true });
+    expect(component(status, 'code-intelligence')?.detail).toContain('ruby-rails provider rfe');
+  });
+
+  it('names the provider server as missing when the declared server is not registered', async () => {
+    const status = await build({ codeIntelligence: async () => ({ ok: true, links }) });
+    expect(component(status, 'code-intelligence')).toMatchObject({ present: false });
+    expect(component(status, 'code-intelligence')?.detail).toContain('names provider server rfe, which is not registered');
+  });
+
+  it('reports a registered provider whose command is not on PATH as missing', async () => {
+    const status = await build(
+      { codeIntelligence: async () => ({ ok: true, links }) },
+      servers({ id: 'rfe', enabled: true, command: 'rfe-mcp' }),
+      [],
+    );
+    expect(component(status, 'code-intelligence')?.detail).toContain('rfe-mcp is not on PATH');
+  });
+
+  it('reports no code intelligence when no detected pack declares a provider', async () => {
+    const status = await build();
+    expect(component(status, 'code-intelligence')).toMatchObject({ present: false });
+    expect(component(status, 'code-intelligence')?.detail).toContain('no detected pack declares');
+  });
+
+  it('links kit-bridge when a settings file enables it, naming that file', async () => {
+    const status = await build({
+      modSettings: async () => ({ ok: true, settings: [{ source: '/repo/.claude/settings.json', enabled: true }] }),
+    });
+    expect(component(status, 'kit-bridge-mod')).toMatchObject({
+      present: true,
+      detail: 'enabled in /repo/.claude/settings.json',
+    });
+  });
+
+  it('lets the more specific settings file win: a project disable overrides a user enable', async () => {
+    const status = await build({
+      modSettings: async () => ({
+        ok: true,
+        settings: [
+          { source: 'project', enabled: false },
+          { source: 'user', enabled: true },
+        ],
+      }),
+    });
+    expect(component(status, 'kit-bridge-mod')).toMatchObject({ present: false, detail: 'disabled in project' });
+  });
+
+  it('reports kit-bridge as missing when no settings file decides it', async () => {
+    const status = await build({ modSettings: async () => ({ ok: true, settings: [{ source: 'user', enabled: undefined }] }) });
+    expect(component(status, 'kit-bridge-mod')?.detail).toContain('not enabled in any Claude settings file');
+  });
+
+  it('treats an unreadable settings file as not enabled, with the reason', async () => {
+    const status = await build({
+      modSettings: async () => ({ ok: false, error: '/repo/.claude/settings.json is not valid JSON' }),
+    });
+    expect(component(status, 'kit-bridge-mod')).toMatchObject({ present: false });
+    expect(component(status, 'kit-bridge-mod')?.detail).toContain('not valid JSON');
   });
 });
 

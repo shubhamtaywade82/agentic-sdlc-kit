@@ -9,9 +9,12 @@ const entry: McpServerEntry = {
 };
 
 describe('cursor targets', () => {
-  it('writes only the rules file when the CLI supplies no MCP entry', () => {
+  it('writes the rules file and the three project commands when the CLI supplies no MCP entry', () => {
     expect(planHostTargets('cursor', 'project')!.map((t) => t.path)).toEqual([
       '.cursor/rules/sdlc.mdc',
+      '.cursor/commands/kit-feature.md',
+      '.cursor/commands/kit-fix.md',
+      '.cursor/commands/kit-resume.md',
     ]);
   });
 

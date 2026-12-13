@@ -60,15 +60,23 @@ function isActivation(live: LiveState, generation: number): boolean {
 
 export function createPoller(): Poller {
   let cancelTimer: (() => void) | null = null;
+  // The activation the armed timer belongs to. A tick from any other activation is
+  // stale, and must not cancel the timer that a newer start armed.
+  let timerGeneration = -1;
   let busy = false;
 
-  const cancelOwnTimer = (): void => {
+  const cancelAnyTimer = (): void => {
     cancelTimer?.();
     cancelTimer = null;
+    timerGeneration = -1;
+  };
+
+  const cancelOwnTimer = (generation: number): void => {
+    if (timerGeneration === generation) cancelAnyTimer();
   };
 
   async function pauseOnBudget(fx: PollEffects, generation: number): Promise<void> {
-    cancelOwnTimer();
+    cancelOwnTimer(generation);
     await fx.updateLive((cur) => (isActivation(cur, generation) ? { kind: 'paused', generation, reason: BUDGET_REASON } : cur));
   }
 
@@ -76,14 +84,14 @@ export function createPoller(): Poller {
     await fx.updateLive((cur) => (isActivation(cur, generation) && cur.kind === 'polling' ? { ...cur, remaining: cur.remaining - 1 } : cur));
     const activity = await fx.refresh();
     if (activity !== 'idle') return;
-    cancelOwnTimer();
+    cancelOwnTimer(generation);
     await fx.updateLive((cur) => (isActivation(cur, generation) ? { kind: 'off', generation, reason: 'no run in progress' } : cur));
   }
 
   async function tick(fx: PollEffects, generation: number): Promise<void> {
     const live = await fx.readLive();
     if (!isActivation(live, generation)) {
-      cancelOwnTimer();
+      cancelOwnTimer(generation);
       return;
     }
     if (busy) return;
@@ -103,16 +111,17 @@ export function createPoller(): Poller {
 
   return {
     async start(fx: PollEffects): Promise<void> {
-      cancelOwnTimer();
+      cancelAnyTimer();
       const live = await fx.updateLive((cur) => ({ kind: 'polling', generation: cur.generation + 1, remaining: POLL_BUDGET }));
       if (live.kind !== 'polling') return;
       const generation = live.generation;
       cancelTimer = fx.every(POLL_INTERVAL_MS, () => {
         tick(fx, generation).catch((err: unknown) => fx.log(`live tick failed: ${String(err)}`));
       });
+      timerGeneration = generation;
     },
     async stop(fx: PollEffects, reason: string): Promise<void> {
-      cancelOwnTimer();
+      cancelAnyTimer();
       await fx.updateLive((cur) => ({ kind: 'off', generation: cur.generation + 1, reason }));
     },
   };

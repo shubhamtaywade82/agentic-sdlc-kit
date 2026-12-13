@@ -153,6 +153,64 @@ describe('bounded live refresh', () => {
     expect(w.logs).toEqual(['live refresh failed: kit is not runnable']);
     expect(w.live).toMatchObject({ kind: 'polling', remaining: POLL_BUDGET - 1 });
   });
+
+  it('a tick from an earlier activation that finds a newer one running does not cancel the newer timer', async () => {
+    // The first timer's tick was dispatched before its cancel landed, so it runs after activation 3 started.
+    const { w, fx } = world();
+    const poller = createPoller();
+    await poller.start(fx);
+    await poller.stop(fx, 'pane closed');
+    await poller.start(fx);
+    w.timers[0]!.fn();
+    await settle();
+    expect(w.timers[1]!.cancelled).toBe(false);
+    expect(w.refreshes).toBe(0);
+    expect(w.live).toMatchObject({ kind: 'polling', generation: 3 });
+  });
+
+  it('a refresh from an earlier activation that finds the run idle leaves the newer timer running', async () => {
+    // Activation 1's refresh is still in flight when activation 3 starts; it then reads an idle run.
+    const { w, fx } = world();
+    const poller = createPoller();
+    let release = (): void => undefined;
+    await poller.start(fx);
+    w.gate = new Promise<void>((resolve) => (release = resolve));
+    liveTimers(w)[0]!.fn();
+    await settle();
+    await poller.stop(fx, 'pane closed');
+    await poller.start(fx);
+    w.activity = 'idle';
+    release();
+    await settle();
+    expect(w.timers[1]!.cancelled).toBe(false);
+    expect(w.live).toMatchObject({ kind: 'polling', generation: 3 });
+  });
+
+  it('a budget pause from an earlier activation leaves the newer activation polling', async () => {
+    // Activation 1 reads its budget as spent and waits; activation 3 starts before its pause lands.
+    const { w, fx } = world();
+    const poller = createPoller();
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const paused: PollEffects = {
+      ...fx,
+      readLive: async () => {
+        const seen = w.live;
+        await gate;
+        return seen;
+      },
+    };
+    await poller.start(paused);
+    w.live = { kind: 'polling', generation: 1, remaining: 0 };
+    liveTimers(w)[0]!.fn();
+    await settle();
+    await poller.stop(fx, 'pane closed');
+    await poller.start(fx);
+    release();
+    await settle();
+    expect(liveTimers(w)).toHaveLength(1);
+    expect(w.live).toMatchObject({ kind: 'polling', generation: 3 });
+  });
 });
 
 describe('runActivity', () => {

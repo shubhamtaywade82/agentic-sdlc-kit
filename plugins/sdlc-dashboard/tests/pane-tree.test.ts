@@ -20,6 +20,7 @@ describe('renderPane', () => {
     expect(tree).toBe(
       'column(text[dim](no snapshot read yet), text[dim](Live: off (pane closed)), '
       + 'row(button[1](Overview), button[2,dim](Workflow), button[3,dim](Tasks), button[4,dim](Evidence), button[5,dim](Activity)), '
+      + 'row(button[6,dim](Metrics), button[7,dim](Delivery)), '
       + 'text[dim](UNKNOWN: no snapshot read yet (press r)), scroll(), button[r](Refresh))',
     );
   });
@@ -56,10 +57,11 @@ describe('renderPane', () => {
       selectTab: (tab) => calls.push(`tab:${tab}`),
       refresh: () => calls.push('refresh'),
     });
-    // Five tabs come first (overview..activity), refresh last.
-    expect(captured).toHaveLength(6);
+    // Seven tabs come first (overview..delivery), refresh last.
+    expect(captured).toHaveLength(8);
     captured[2]?.();
+    captured[6]?.();
     captured[captured.length - 1]?.();
-    expect(calls).toEqual(['tab:tasks', 'refresh']);
+    expect(calls).toEqual(['tab:tasks', 'tab:delivery', 'refresh']);
   });
 });

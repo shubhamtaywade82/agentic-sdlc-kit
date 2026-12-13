@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.2.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.1.0...v2.2.0) (2026-12-13)
+
+
+### Features
+
+* **ecosystem:** govern Claude settings writes; report packs, code intelligence and kit-bridge status ([#316](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/316)) ([c82af7b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c82af7b7bc621e5f20f7236f46edbd46f83edcd4))
+* **sdlc-dashboard:** add Metrics and Delivery tabs and marketplace listing ([b813613](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b8136134763e730ba8defd5f6c58e2c178668e62))
+* **sdlc-dashboard:** add Metrics and Delivery tabs, list in marketplace ([c91bafa](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c91bafacac0a19af30557433308903168ffefaac))
+
+
+### Bug Fixes
+
+* **sdlc-dashboard:** refuse at compile time a tally value outside its keys ([72354d4](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/72354d4d98e73696cdbc8d00f6b6e8cc8b8f8e1f))
+
 ## [2.1.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.0.0...v2.1.0) (2026-12-13)
 
 

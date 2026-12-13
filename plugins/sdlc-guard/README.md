@@ -22,6 +22,26 @@ REFUSES the command. On `tool.check` the same verdicts surface as
 `.catch` so a hook error or timeout refuses the action (fail closed);
 the host would otherwise skip a failed hook and let the command run.
 
+## Control-plane writes
+
+Agent writes through `Write`, `Edit` and `NotebookEdit` are governed where they touch
+kit-owned state (`policies/write-guard.ts`, the approved kit trust P0 design):
+
+- `.ai-kit/**` (kit state, journal, reports, profile): every agent write is governed.
+- `criteria-lock.json` anywhere: governed, before or after a lock exists.
+- A feature's plan (`docs/plans/<id>/`) or spec (`docs/specifications/features/<id>/`):
+  free until `docs/plans/<id>/criteria-lock.json` exists, governed after it.
+
+Governed means ask when interactive and refuse when the question is unanswered. A headless
+session (`session.start` with `isInteractive: false`) denies governed writes outright. An
+unknown lock state (a failed `test -e` probe, or an invalid feature id) counts as locked.
+Paths are resolved (`..` collapsed) before matching, and a path outside the repository is not
+this rule's concern.
+
+Not covered by this rule: writes made through Bash (`sed -i`, `tee`, shell redirection), symlinks,
+and any host other than Claude Code. The core enforcement is still authoritative: the criteria-lock
+check in the kit refuses a plan that drifted from its lock, whatever a write hook allowed.
+
 ## Architecture
 
 Per ADR-0015: policy evaluation is in `policies/` (pure functions,
@@ -44,10 +64,11 @@ and ADR-0009.
 
 Declared in `.claude-plugin/capabilities.json`:
 
-- hooks: `tool.call`, `tool.check`
-- apiAccess: `ui.log`, `ui.ask`, `state.get`
+- hooks: `tool.call`, `tool.check`, `session.start`
+- apiAccess: `ui.log`, `ui.ask`, `state.get`, `state.set`, `session.cwd`, `process.run`
+- filesystemAccess: existence probe of `docs/plans/<id>/criteria-lock.json`, via `test -e` only
 - networkAccess: false
-- processExecution: false
+- processExecution: true (`test -e` only, argument array, no shell)
 - modifiesToolCalls: true
 
 The installer (M15) validates the source against this manifest before

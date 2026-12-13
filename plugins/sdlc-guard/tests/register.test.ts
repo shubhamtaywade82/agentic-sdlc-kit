@@ -19,10 +19,11 @@ const load =
     rt.load(fn as RegisterFn);
 
 describe('sdlc-guard register', () => {
-  it('registers one Bash handler each for tool.call and tool.check', () => {
+  it('registers the Bash handlers plus the Edit and Write/NotebookEdit write handlers on tool.call', () => {
     const runtime = new MockRuntime();
     load(runtime)(register);
-    expect(runtime.registrationCount('tool.call')).toBe(1);
+    // Bash (1) + Edit (1) + Write/NotebookEdit (1); tool.check stays Bash-only.
+    expect(runtime.registrationCount('tool.call')).toBe(3);
     expect(runtime.registrationCount('tool.check')).toBe(1);
   });
 

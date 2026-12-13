@@ -133,11 +133,19 @@ async function closePane($: EngineInterface, reason: string): Promise<void> {
 
 async function openPane($: EngineInterface): Promise<{ text: string }> {
   try {
+    // Set before drawing, so a turn that completes while the pane opens refreshes it.
     await setPaneOpen(contextFor($), true);
     const opened = await $.ui.open({ id: PANE_ID, title: 'SDLC dashboard', closeOnEscape: true });
-    await refreshNow($, true);
-    return { text: opened.isPlaced ? 'SDLC dashboard opened.' : `SDLC dashboard not drawn: ${opened.reason}` };
+    if (!opened.isPlaced) {
+      await closePane($, 'pane not drawn');
+      return { text: `SDLC dashboard not drawn: ${opened.reason}` };
+    }
+    // The pane is drawn, so a failed refresh is logged rather than reported as a failed open.
+    await logged($, () => refreshNow($, true));
+    return { text: 'SDLC dashboard opened.' };
   } catch (err) {
+    // A pane that did not draw must not stay open: refreshIfOpen would keep reading the kit for it.
+    await logged($, () => closePane($, 'pane could not open'));
     return { text: `SDLC dashboard could not open: ${messageOf(err)}` };
   }
 }

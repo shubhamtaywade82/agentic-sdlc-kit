@@ -22,10 +22,12 @@ Status values:
 | Security note on waivers and the declared-actor limit | `0edd6c3` | DONE | `docs/security/SECURITY.md` section 4.2 |
 | Clarification gate: `human.clarification` | `c68f683` | DONE | `packages/core/src/elicitation/clarification.ts`; `elicit.test.ts` (agent answers refused, exit 3) |
 | `/kit-feature`, `/kit-fix`, `/kit-resume` for OpenCode; OpenCode MCP target | `fdf338b` | DONE | `kit host install opencode` into a temp dir wrote the instruction block, three command files and `opencode.json` with `mcp.servers.kit`. The external format (command directory, `mcp` key, `environment` key) is UNVERIFIED, see B-10 |
-| Review fix verification: `fixed-pending-verify` bound to the reviewed fingerprint; a re-detected condition reopens (matched by rule and path, not positional id); analysis input cannot set or clear dispositions | this commit | DONE | `packages/core` review suites 27/27, including `review-integrity.test.ts` (red first); CLI `review-rails-fixture` rewritten to the re-collect flow |
+| Review fix verification: `fixed-pending-verify` bound to the reviewed fingerprint; a re-detected condition reopens (matched by rule and path, not positional id); analysis input cannot set or clear dispositions | `8629705` | DONE | `packages/core` review suites 27/27, including `review-integrity.test.ts` (red first); CLI `review-rails-fixture` rewritten to the re-collect flow |
+| Ledger: review-fix status and unverified host formats recorded | `72a99fb` | DONE | `docs/roadmap/ECOSYSTEM-BACKLOG.md`; OpenCode row downgraded to DONE, external format UNVERIFIED (B-10) |
+| Control-plane write rule: `Edit`, `Write` and `NotebookEdit` into `.ai-kit/**`, into `criteria-lock.json`, and into a plan or spec once its criteria are locked are governed by sdlc-guard. Interactive: ask. Headless: deny. Pre-lock plan and spec writes are allowed. Fail closed when the lock probe errors or the path is unresolvable | `ed426b6` | DONE | `plugins/sdlc-guard/policies/write-guard.ts`; `tests/write-guard.test.ts` (12) and `tests/control-plane-register.test.ts` (10); sdlc-guard 125/125; `pnpm run verify` exit 0. **Not covered:** `Bash` writes (`sed -i`, `tee`, redirection), symlinks, other hosts. See B-01 |
 | `kit_ecosystem_status` agent tool (read-only, refuses arguments) | `2656106` | DONE | `packages/cli/src/application/agent-tools/ecosystem-tools.ts`; dispatch and MCP tests |
 | Digest-pinned project pack registry: `kit packs install`, `remove` and `list` | `170d341` | DONE-VERIFIED | see section 1a; built CLI run in a scratch project (install, clean list exit 0, tampered list exit 1, refused reinstall, remove) |
-| ADR-0013 naming (`/kit:` to `/kit-`) with dated amendment | this commit | DONE | `docs/adr/ADR-0013-cli-vs-slash-commands-distinct.md` |
+| ADR-0013 naming (`/kit:` to `/kit-`) with dated amendment | `fdf338b` | DONE | `docs/adr/ADR-0013-cli-vs-slash-commands-distinct.md` (amendment in `fdf338b`) |
 
 ### 1a. Project pack registry (what it does and does not prove)
 
@@ -72,7 +74,7 @@ Each item names its owner repo and its precondition. Items marked "first" are th
 
 | ID | Item | Owner | Precondition |
 |---|---|---|---|
-| B-01 | Control-plane isolation: agent write deny-list for `.ai-kit/**`, plans and specs; hashing of plan, spec and profile at each phase; adversarial tamper tests | kit | **First.** Highest risk: the pin and the waiver rules are only as strong as this. |
+| B-01 | Control-plane isolation. **Partly done** in `ed426b6`: the `Edit`/`Write`/`NotebookEdit` deny-or-ask rule. **Still open:** (a) `Bash` writes to `.ai-kit/**` (`sed -i`, `tee`, redirection); (b) hashing of plan, spec and profile at each phase; (c) adversarial tamper tests against the rule and the pin | kit | **First.** Highest risk: the pin and the waiver rules are only as strong as this. (a) needs a Bash write classifier in sdlc-guard. (b) and (c) need no new precondition. |
 | B-02 | `StoreReadResult`: distinguish corrupt from missing store reads | kit | B-01 |
 | B-03 | Per-feature execution lease | kit | — |
 | B-04 | Dirty-worktree preflight in `workspace.ts` | kit | — |
@@ -160,5 +162,7 @@ Tracked, not rewritten (ID N-01). Each names a workflow that is planned, not shi
 - **Review waivers.** Enforced in core: a non-human or missing actor is refused. The `sdlc-guard` hook does not classify `kit review --waive` as human-only (B-07).
 - **Clarification.** Fail closed for new features: a feature with no elicitation record is gated on every applicable blocking question. A feature that predates the gate is exempt only through `kit elicit <ID> --exempt --reason "<text>"`, which a declared agent host cannot run. Phase commands are not re-gated after the start (B-08). The record and the exemption are files, so an agent with write access can hand-edit them (B-01). There is no profile-level `elicitation.required` (B-06).
 - **`human.clarification`** is an additive value in `NextRequiredActionSchema`. Schema version stays 1. Hosts must treat an unknown action as a stop.
-- **Pack lock.** Proves integrity against the lock, not authorship (B-01).
+- **Pack lock.** Proves integrity against the lock, not authorship. The `Edit`/`Write` path into `.ai-kit/**` is now governed (`ed426b6`), but a `Bash` write is not (B-01).
 - **Review verify vs gate.** `verify` requires HEAD == pinned revision; the feature gate checks content freshness only. This split is deliberate and documented in section 2.
+- **Control-plane writes via Bash.** sdlc-guard's write rule sees `Edit`, `Write` and `NotebookEdit` only. A shell write to `.ai-kit/**` or to a locked plan or spec is not caught (B-01, item a).
+- **sdlc-guard version fields disagree.** `plugins/sdlc-guard/.claude-plugin/capabilities.json` says `0.8.0`; `plugin.json` says `0.9.1`. Both were already on `main` (merge `639f320`), so this is not from this branch. Not changed here, because the right value needs a release decision.

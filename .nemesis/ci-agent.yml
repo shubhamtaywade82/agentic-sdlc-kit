@@ -19,6 +19,9 @@ modes:
   review:
     enabled: true
     autonomy: comment
+    # Chunks reviewed per run, not a per-PR cap. Uncovered chunks wait for the
+    # next review run on the same head, which needs a new CI completion or a
+    # manual ai-review dispatch.
     maxChunks: 20
     maxInputTokens: 30000
     skipLabel: no-ai-review

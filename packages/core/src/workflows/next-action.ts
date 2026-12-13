@@ -52,6 +52,7 @@ import type { TddPhase, TddStepRecord } from '../tdd/cycle.js';
 import { readJournal } from './journal.js';
 import {
   featureRunPath,
+  featureRunsDir,
   loadFeatureRunState,
   validateFeatureId,
   type FeatureRunState,
@@ -331,7 +332,7 @@ export interface ActiveFeatureRun {
  * when it is addressed). Used by `kit next` with no feature id.
  */
 export async function listFeatureRunStates(projectRoot: string): Promise<ActiveFeatureRun[]> {
-  const dir = path.dirname(featureRunPath(projectRoot, 'PROBE'));
+  const dir = featureRunsDir(projectRoot);
   let entries: string[];
   try {
     entries = await fs.readdir(dir);

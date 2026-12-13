@@ -53,6 +53,7 @@ export interface Poller {
 
 const BUDGET_REASON =
   `live refresh paused after ${POLL_BUDGET} polls (about ${(POLL_BUDGET * POLL_INTERVAL_MS) / 1000} s); press r to refresh`;
+const TIMER_FAILED_REASON = 'live timer could not start';
 
 function isActivation(live: LiveState, generation: number): boolean {
   return live.kind === 'polling' && live.generation === generation;
@@ -125,9 +126,16 @@ export function createPoller(): Poller {
     if (live.kind !== 'polling') return;
     cancelAnyTimer();
     const generation = live.generation;
-    cancelTimer = fx.every(POLL_INTERVAL_MS, () => {
-      tick(fx, generation).catch((err: unknown) => fx.log(`live tick failed: ${String(err)}`));
-    });
+    try {
+      cancelTimer = fx.every(POLL_INTERVAL_MS, () => {
+        tick(fx, generation).catch((err: unknown) => fx.log(`live tick failed: ${String(err)}`));
+      });
+    } catch (err) {
+      // The polling state is stored before the timer is armed, so a timer that cannot start
+      // must retire that state here; otherwise the pane reads as polling with nothing to refresh it.
+      await fx.updateLive((cur) => (isActivation(cur, generation) ? { kind: 'off', generation, reason: TIMER_FAILED_REASON } : cur));
+      throw err;
+    }
     timerGeneration = generation;
   }
 

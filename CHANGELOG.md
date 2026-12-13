@@ -1,5 +1,39 @@
 # Changelog
 
+## [2.1.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.0.0...v2.1.0) (2026-12-13)
+
+
+### Features
+
+* **ecosystem:** linking slice — review integrity, clarification gate, cross-host commands, packs ([d8dee99](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d8dee99cc605e7dc5d0e06deb1ee84d43943061a))
+* **ecosystem:** review integrity, control-plane guard and host commands ([cc3bf1b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cc3bf1bf603675c8dc2f42e2a778124229f396b7))
+* **host:** ship Cursor project commands and record unverified formats ([c81f3bb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c81f3bb0377b0f35bd405aa96e95433476b5fe05))
+* **kit:** pin plan, spec and profile at start; accept changes as one decision ([217c66f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/217c66f96a3e17d5a83f2820e8f1e0fc7174aa41))
+* **review:** add review-status/1 verdict and freshness contract ([523550f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/523550f2a98802d8a25d5b67b99a30162a95a1d9))
+* sdlc-dashboard live mission control over snapshot schema v2 ([ffd4abd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ffd4abdc58e330ef65264ad913aeb15099ecdc00))
+* **sdlc-guard:** govern agent writes to control-plane state ([ed426b6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ed426b69d01b10ae3cc21c64ef91e67ab4ad6197))
+* **sdlc-guard:** govern Bash writes to control-plane state, fail closed ([d040378](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d040378923936f173796eab2919e99642ed1ffd5))
+* **sdlc-guard:** govern kit-state relocation and runner human-only calls (B-01 c) ([f1046df](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f1046df2e06028a9d2a0efaf073fdbd55738af07))
+
+
+### Bug Fixes
+
+* **core:** a run whose builders throw no longer aborts the dashboard snapshot ([db37e9c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/db37e9c97fbd2278e0de9fe65fced1d2630503d0))
+* **dashboard:** accept the fixed-pending-verify review disposition ([22b1633](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/22b16338de2597c5a3d739633b3954a16b2a01f3))
+* **kit:** a review fix is verified only by re-collection on changed content ([8629705](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8629705a594618e473a2f44f4d6e3b54fd96673a))
+* **kit:** refuse tampered control-pin journals (B-01 c) ([4e5bfb3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4e5bfb3c463dc5e2887554f5194bd4f51f2c858a))
+* **kit:** register elicit --exempt as a flag-gated human-only entry ([0ecc51e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0ecc51e70be07232f90ceda52a31bcbd2b772d1c))
+* **plugins:** align four capabilities.json versions with their plugin.json ([193f379](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/193f379db46e2cc8ebc239fb14f20e7eb25a0185))
+* **sdlc-dashboard:** a failed live-state write keeps the timer armed ([b2f7174](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b2f71740ec5086cc13af259ca8c0a98daf9e14e1))
+* **sdlc-dashboard:** a stale poll tick no longer cancels a newer timer ([656525d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/656525db6a421c4c39431235b3240723c77a735d))
+* **sdlc-dashboard:** accept the human.clarification action ([05d37bb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/05d37bbe6eb6286482dffaf7599965778ad06109))
+* **sdlc-dashboard:** clear the open flag when the pane does not draw ([89b2ae7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/89b2ae7b0359da31399152332135c52c29e915ce))
+* **sdlc-dashboard:** keep subagents visible on Activity without a run ([3a84415](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3a8441573d1afee72bbc2d8200b2a800d6c100d0))
+* **sdlc-dashboard:** retire the polling state when its timer cannot start ([2d6a740](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2d6a740416a885f849bad94c867df97052179290))
+* **sdlc-dashboard:** show the newest agents and close three edge cases ([d6d3c54](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d6d3c54a84d02e9031e87870d8947b005749ec9b))
+* **sdlc-guard:** default decideControlPlaneWrite to repository-relative paths ([9e77f3d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9e77f3d7d2175a78aeae6437d4de73ee73e6bf81))
+* **sdlc-guard:** scope the global-config rule to outside targets; name every Bash reason ([c6b2491](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c6b24918d9c69311572cf560075eac4bfe1c46b1))
+
 ## [2.0.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.32.1...v2.0.0) (2026-12-12)
 
 

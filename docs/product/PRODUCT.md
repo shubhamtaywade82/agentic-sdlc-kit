@@ -30,11 +30,11 @@ workflow logic.
 ## 3. Primary use cases
 
 1. **Incremental feature development on an existing repository.** The flagship
-   workflow (`/kit:feature`). Drives the highest engineering value and is the
+   workflow (`/kit-feature`). Drives the highest engineering value and is the
    M7 acceptance milestone.
 2. **Greenfield application creation.** `/kit:app`. Builds a new application
    through vertical slices rather than a single pass.
-3. **Bug fix.** `/kit:fix`. Reproduce → diagnose → regression test → smallest
+3. **Bug fix.** `/kit-fix`. Reproduce → diagnose → regression test → smallest
    valid correction → verify.
 4. **Refactor.** `/kit:refactor`. Behavior-preserving structural change with
    characterization tests.

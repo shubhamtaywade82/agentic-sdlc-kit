@@ -169,6 +169,7 @@ describe('runTierCConformanceTrace', () => {
     expect(TIER_C_GOLDEN_TRACE[0]).toBe('next -> feature.start');
     expect(TIER_C_GOLDEN_TRACE[TIER_C_GOLDEN_TRACE.length - 1]).toBe('journal --verify -> valid');
     expect(expectedJournalKinds(['TASK-001'])).toEqual([
+      'control.pinned',
       'workflow.started',
       'criteria.locked',
       'next.offered',

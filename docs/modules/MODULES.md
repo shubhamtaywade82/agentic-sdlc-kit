@@ -68,9 +68,9 @@ contract surface they consume from `core`.
 | `/kit:spec`         | Generate a feature specification             | M3        |
 | `/kit:requirements` | Refine requirements into acceptance criteria | M3        |
 | `/kit:plan`         | Produce an implementation plan               | M4        |
-| `/kit:feature`      | End-to-end incremental feature workflow      | M7        |
+| `/kit-feature`      | End-to-end incremental feature workflow      | M7        |
 | `/kit:app`          | Greenfield application workflow              | M8        |
-| `/kit:fix`          | Bug-fix workflow                             | M9        |
+| `/kit-fix`          | Bug-fix workflow                             | M9        |
 | `/kit:refactor`     | Refactoring workflow                         | M9        |
 
 CLI subcommands (`kit init`, `kit inspect`, `kit doctor`, `kit verify`,

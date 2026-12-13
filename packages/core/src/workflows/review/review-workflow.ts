@@ -27,6 +27,11 @@ import { validateFeatureId } from '../tdd-run-store.js';
 import { requireIndependentReviewer, type ChangeSignificance, type ReviewerIdentity } from '../../review/independence.js';
 import { formatReviewMarkdown, summarizeReviewFindings } from './review-report.js';
 import {
+  mergeFindingsOwned,
+  promoteVerifiedFixes,
+  unverifiedFixes,
+} from './finding-ownership.js';
+import {
   loadReviewRunState,
   saveReviewReportFiles,
   saveReviewRunState,
@@ -118,16 +123,6 @@ async function blockSeveritiesFor(projectRoot: string): Promise<readonly ReviewS
   return ['P0', 'P1'];
 }
 
-function mergeFindings(
-  existing: readonly ReviewFinding[],
-  incoming: readonly ReviewFinding[],
-): ReviewFinding[] {
-  const byId = new Map<string, ReviewFinding>();
-  for (const f of existing) byId.set(f.id, f);
-  for (const f of incoming) byId.set(f.id, f);
-  return [...byId.values()];
-}
-
 export async function startReviewRun(input: StartReviewInput): Promise<Result<ReviewRunState>> {
   const idCheck = validateFeatureId(input.runId);
   if (!idCheck.ok) return idCheck;
@@ -172,11 +167,13 @@ export async function recordReviewCollection(
 ): Promise<Result<ReviewRunState>> {
   const loaded = await loadReviewRunState(input.projectRoot, input.runId);
   if (!loaded.ok) return loaded;
+  const merged = mergeFindingsOwned(loaded.value.findings, input.findings);
+  if (!merged.ok) return merged;
   const next: ReviewRunState = {
     ...loaded.value,
     stage: 'analyze',
     scannerRuns: [...input.scannerRuns],
-    findings: mergeFindings(loaded.value.findings, input.findings),
+    findings: merged.value,
     ...(input.codeIntelProvenance !== undefined
       ? { codeIntelProvenance: input.codeIntelProvenance }
       : {}),
@@ -205,15 +202,16 @@ export async function recordReviewAnalysis(
       error: Errors.contractInvalid(`Cannot analyze ${input.runId} before collect completes`),
     };
   }
-  const merged = mergeFindings(loaded.value.findings, input.findings);
+  const merged = mergeFindingsOwned(loaded.value.findings, input.findings);
+  if (!merged.ok) return merged;
   const blockOn = await blockSeveritiesFor(input.projectRoot);
-  const summary = summarizeReviewFindings(merged, blockOn);
+  const summary = summarizeReviewFindings(merged.value, blockOn);
   const next: ReviewRunState = {
     ...loaded.value,
     stage: summary.blockingOpen > 0 ? 'resolve' : 'verify',
     standardsAssessment: input.standardsAssessment,
     specificationAssessment: input.specificationAssessment,
-    findings: merged,
+    findings: merged.value,
     updatedAt: new Date().toISOString(),
   };
   await saveReviewRunState(input.projectRoot, next);
@@ -230,13 +228,15 @@ export async function recordReviewAnalysis(
 function updateResolvedFinding(
   finding: ReviewFinding,
   input: ResolveReviewInput,
+  reviewedFingerprint: string | undefined,
 ): Result<ReviewFinding> {
+  // A fix stays pending until a later collection records different content (see finding-ownership).
   const candidate = {
     ...finding,
-    disposition: input.disposition,
+    disposition: input.disposition === 'waived' ? 'waived' : 'fixed-pending-verify',
     ...(input.disposition === 'waived'
       ? { waiverReason: input.waiverReason, waivedBy: input.actor?.kind === 'agent' ? 'agent' : 'human' }
-      : {}),
+      : { fixedAtFingerprint: reviewedFingerprint }),
   };
   const parsed = ReviewFindingSchema.safeParse(candidate);
   if (!parsed.success) {
@@ -266,7 +266,16 @@ export async function resolveReviewFinding(
   if (idx === -1) {
     return { ok: false, error: Errors.contractInvalid(`Finding '${input.findingId}' not found`) };
   }
-  const updated = updateResolvedFinding(loaded.value.findings[idx]!, input);
+  const reviewedFingerprint = loaded.value.contentFingerprint;
+  if (input.disposition === 'fixed' && reviewedFingerprint === undefined) {
+    return {
+      ok: false,
+      error: Errors.verificationFailed(
+        `FINGERPRINT_MISSING: review ${input.runId} recorded no content fingerprint; run collect again before resolving a fix`,
+      ),
+    };
+  }
+  const updated = updateResolvedFinding(loaded.value.findings[idx]!, input, reviewedFingerprint);
   if (!updated.ok) return updated;
   const findings = loaded.value.findings.map((f, i) => (i === idx ? updated.value : f));
   const blockOn = await blockSeveritiesFor(input.projectRoot);
@@ -335,6 +344,16 @@ function validateReadyForVerify(
       ),
     };
   }
+  const pendingFixes = unverifiedFixes(state.findings, state.contentFingerprint);
+  if (pendingFixes.length > 0) {
+    const ids = pendingFixes.map((f) => f.id).join(', ');
+    return {
+      ok: false,
+      error: Errors.verificationFailed(
+        `FIX_UNVERIFIED: finding(s) [${ids}] were fixed against the reviewed content; change the code, then collect and analyze again`,
+      ),
+    };
+  }
   const failedRequired = blockingScannerRuns(state.scannerRuns);
   if (failedRequired.length > 0) {
     const names = failedRequired.map((r) => `${r.scannerId}=${r.status}`).join(', ');
@@ -371,6 +390,7 @@ export async function finalizeReviewRun(input: VerifyReviewInput): Promise<Resul
   if (!ready.ok) return ready;
 
   const now = new Date().toISOString();
+  const findings = promoteVerifiedFixes(state.findings, input.currentFingerprint);
   const report: ReviewReport = {
     schemaVersion: REVIEW_SCHEMA_VERSION,
     runId: state.runId,
@@ -382,13 +402,13 @@ export async function finalizeReviewRun(input: VerifyReviewInput): Promise<Resul
     specificationAssessment: state.specificationAssessment ?? 'No specification provided.',
     scannerRuns: state.scannerRuns,
     ...(state.codeIntelProvenance ? { codeIntelProvenance: state.codeIntelProvenance } : {}),
-    findings: state.findings,
-    summary,
+    findings,
+    summary: summarizeReviewFindings(findings, blockOn),
     status: 'passed',
     generatedAt: now,
   };
   await saveReviewReportFiles(input.projectRoot, report, formatReviewMarkdown(report));
-  await saveReviewRunState(input.projectRoot, { ...state, stage: 'completed', updatedAt: now });
+  await saveReviewRunState(input.projectRoot, { ...state, findings, stage: 'completed', updatedAt: now });
   await emitJournal(
     input.projectRoot,
     state.runId,

@@ -105,13 +105,31 @@ const kitMcpTarget = (p: string, entry: McpServerEntry): HostTarget => ({
 });
 
 /**
- * Cursor reads the rules file for the protocol and `.cursor/mcp.json` for the kit's tools (when the CLI resolved them).
- * No command files: Cursor's command format could not be verified against its docs, so `/kit-feature` on Cursor is
- * the protocol rule, not a slash command, until that is checked.
+ * Cursor project commands are plain Markdown at `.cursor/commands/<name>.md` (cursor.com/changelog/1-6). The
+ * Claude-only frontmatter is dropped. Cursor's argument placeholder is not documented, so the body names the
+ * argument in words before using `$ARGUMENTS`. Cursor's help also links a "migrate commands to skills" page, so
+ * this location may move; that is recorded as unverified in B-10.
+ */
+const cursorCommand = (md: string): string =>
+  [
+    'Arguments: the text typed after the command name, referred to below as $ARGUMENTS.',
+    '',
+    md.replace(/^---\n[\s\S]*?\n---\n/, ''),
+  ].join('\n');
+
+/**
+ * Cursor reads the rules file for the protocol, `.cursor/mcp.json` for the kit's tools (when the CLI resolved them),
+ * and three project commands. User scope has no Cursor target: `~/.cursor/commands` is only a forum claim.
  */
 function cursorTargets(options: PlanOptions): HostTarget[] {
   const rules = file('.cursor/rules/sdlc.mdc', CURSOR_FRONTMATTER + protocolBlock('cursor'));
-  return options.kitMcp ? [rules, kitMcpTarget('.cursor/mcp.json', options.kitMcp)] : [rules];
+  const commands = [
+    file('.cursor/commands/kit-feature.md', cursorCommand(featurePrompt('cursor'))),
+    file('.cursor/commands/kit-fix.md', cursorCommand(fixPrompt('cursor'))),
+    file('.cursor/commands/kit-resume.md', cursorCommand(resumePrompt('cursor'))),
+  ];
+  const mcp = options.kitMcp ? [kitMcpTarget('.cursor/mcp.json', options.kitMcp)] : [];
+  return [rules, ...commands, ...mcp];
 }
 
 /** `.mcp.json` is project-level, so the kit entry attaches only to the project-scope install. */

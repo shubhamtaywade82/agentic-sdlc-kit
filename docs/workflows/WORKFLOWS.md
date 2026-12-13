@@ -14,8 +14,8 @@ type WorkflowMode = 'app' | 'feature' | 'fix' | 'refactor';
 | Mode     | Entry command   | First milestone | What it produces                                   |
 | -------- | --------------- | --------------- | -------------------------------------------------- |
 | app      | `/kit:app`      | M8              | A new application from a product brief             |
-| feature  | `/kit:feature`  | M7              | An incremental feature on an existing repository   |
-| fix      | `/kit:fix`      | M9              | The smallest valid correction plus regression test |
+| feature  | `/kit-feature`  | M7              | An incremental feature on an existing repository   |
+| fix      | `/kit-fix`      | M9              | The smallest valid correction plus regression test |
 | refactor | `/kit:refactor` | M9              | Behavior-preserving structural change              |
 
 ## 2. Workflow status state machine
@@ -60,7 +60,7 @@ interface WorkflowState {
 `runId` is content-derived (hash of mode + target + plan) where possible; a
 counter fallback is allowed but documented in the run record.
 
-## 4. Feature workflow (`/kit:feature`, M7)
+## 4. Feature workflow (`/kit-feature`, M7)
 
 ```
 1. Inspect repository               (M2)  core.discovery
@@ -140,7 +140,7 @@ Vertical-slice-driven, never single-pass:
 The critical design choice (ADR-0006): never ask the AI to generate the
 entire production application in one pass.
 
-## 6. Fix workflow (`/kit:fix`, M9)
+## 6. Fix workflow (`/kit-fix`, M9)
 
 ```
 1. Capture expected vs actual behavior

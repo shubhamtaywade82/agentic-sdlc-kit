@@ -77,6 +77,18 @@ export const JournalEventKindSchema = z.enum([
    */
   'criteria.accepted',
   /**
+   * `kit feature <id> start` pinned the plan directory, the spec directory and the project profile
+   * (B-01). `payload.digests` holds `{plan, spec, profile}`; every phase gate recomputes them and
+   * refuses a change until a human accepts it.
+   */
+  'control.pinned',
+  /**
+   * A human accepted a change to the pinned plan, spec or profile via `kit accept-changes` (B-01).
+   * Carries `payload.previous` (the digests it replaces, or null for a legacy run), `payload.digests`
+   * (the new baseline) and `payload.changed` (the artifact names that moved).
+   */
+  'control.accepted',
+  /**
    * A human activated a proposed lesson (PORT-6, ADR-0038): from now on
    * it is injected into new sessions. Carries `payload.lessonId`,
    * `payload.from`, `payload.to`, `payload.by`.

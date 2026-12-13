@@ -19,7 +19,7 @@ modes:
   review:
     enabled: true
     autonomy: comment
-    maxChunks: 6
+    maxChunks: 20
     maxInputTokens: 30000
     skipLabel: no-ai-review
     requireGreenChecks: true

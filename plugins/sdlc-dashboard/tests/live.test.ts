@@ -284,6 +284,19 @@ describe('bounded live refresh', () => {
     expect(w.timers[0]!.cancelled).toBe(false);
     expect(w.live).toMatchObject({ kind: 'polling', generation: 1 });
   });
+
+  it('a timer that cannot be armed retires the stored polling state, so the pane never reads as polling with nothing behind it', async () => {
+    const { w, fx } = world();
+    const unarmable: PollEffects = {
+      ...fx,
+      every: () => {
+        throw new Error('clock unavailable');
+      },
+    };
+    await expect(createPoller().start(unarmable)).rejects.toThrow('clock unavailable');
+    expect(liveTimers(w)).toHaveLength(0);
+    expect(w.live).toMatchObject({ kind: 'off', reason: 'live timer could not start' });
+  });
 });
 
 describe('runActivity', () => {

@@ -24,8 +24,9 @@ the host would otherwise skip a failed hook and let the command run.
 
 ## Control-plane writes
 
-Agent writes through `Write`, `Edit` and `NotebookEdit` are governed where they touch
-kit-owned state (`policies/write-guard.ts`, the approved kit trust P0 design):
+Agent writes through `Write`, `Edit`, `NotebookEdit` and `Bash` are governed where they touch
+kit-owned state (`policies/write-guard.ts` for the file tools, `policies/bash-control-plane.ts`
+for Bash; the approved kit trust P0 design):
 
 - `.ai-kit/**` (kit state, journal, reports, profile): every agent write is governed.
 - `criteria-lock.json` anywhere: governed, before or after a lock exists.
@@ -38,9 +39,30 @@ unknown lock state (a failed `test -e` probe, or an invalid feature id) counts a
 Paths are resolved (`..` collapsed) before matching, and a path outside the repository is not
 this rule's concern.
 
-Not covered by this rule: writes made through Bash (`sed -i`, `tee`, shell redirection), symlinks,
-and any host other than Claude Code. The core enforcement is still authoritative: the criteria-lock
-check in the kit refuses a plan that drifted from its lock, whatever a write hook allowed.
+Bash writes (`policies/bash-control-plane.ts`) are scanned per simple command, token by token,
+and fail closed on what the scan can see:
+
+- A write (a file redirection, or any program not on the read-only list: `cat`, `ls`, `grep`,
+  `jq`, `echo`, `test`, ...) whose target or argument names `.ai-kit` or `criteria-lock` is governed.
+  `sed -i`, `tee`, `cp`, `mv`, `rm`, `touch`, `sh -c '...'`, and `cd .ai-kit && ...` all are.
+- A write through an unresolved path is governed: a `$VAR` or `$(...)` that lands on a redirect
+  target or an argument of a known file-writing program (`cp`, `rm`, `tee`, ...), and a glob that
+  could reach `.ai-kit`, a dot-directory or `docs/` in any program that is not provably read-only
+  (`vim .ai-k*/x`). A `$(...)` in a plain argument, such as `git commit -m "$(cat msg)"`, is not governed.
+- A `cd` or `pushd` into an unresolved path (`cd .ai-$X`, `cd "$DIR"`) governs any write in the same
+  command line, because a relative write then lands wherever the directory is. A static `cd dist`
+  is not governed.
+- A write to a feature's plan or spec is governed when that feature is locked (an unknown state
+  counts as locked). A bare `docs/plans` or `docs/specifications` root that names no feature is
+  governed whenever it is written.
+- Reads are never governed: `cat`, `jq`, `grep` and `ls` over `.ai-kit` run without a question.
+- A headless session denies these outright.
+
+Not covered by the Bash scan: a program that builds its own path at run time (`python -c`,
+`node -e`, `git apply`), symlinks, and a glob that reaches `docs/` without naming it. Any host
+other than Claude Code gets no write interception from this plugin. The core enforcement is still
+authoritative: the criteria-lock check in the kit refuses a plan that drifted from its lock,
+whatever a write hook allowed.
 
 ## Architecture
 

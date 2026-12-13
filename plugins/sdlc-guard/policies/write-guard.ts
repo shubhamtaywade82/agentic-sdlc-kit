@@ -76,6 +76,23 @@ function governedReason(rel: string, featureLocked: boolean): string | undefined
   return undefined;
 }
 
+/**
+ * The verdict for a governed control-plane write: ask when interactive, deny when headless. Shared by
+ * the Edit/Write rule and the Bash rule (bash-control-plane.ts), so both fail the same way.
+ */
+export function governDecision(reason: string, paths: string[], context: PolicyContext): HookDecision {
+  const action: ClassifiedAction = {
+    category: 'control-plane.write',
+    impact: 'local',
+    scope: { paths },
+  };
+  const evaluation = evaluateAction(action, context);
+  if (evaluation.verdict === 'deny') {
+    return { kind: 'deny', reason: `sdlc-guard: ${reason} denied (non-interactive, fail-closed)` };
+  }
+  return { kind: 'ask', reason: `sdlc-guard: ${reason}` };
+}
+
 /** The verdict for one agent write to a repository-relative path. */
 export function decideControlPlaneWrite(
   rel: string,
@@ -84,14 +101,5 @@ export function decideControlPlaneWrite(
 ): HookDecision {
   const reason = governedReason(rel, featureLocked);
   if (reason === undefined) return { kind: 'allow' };
-  const action: ClassifiedAction = {
-    category: 'control-plane.write',
-    impact: 'local',
-    scope: { paths: [rel] },
-  };
-  const evaluation = evaluateAction(action, context);
-  if (evaluation.verdict === 'deny') {
-    return { kind: 'deny', reason: `sdlc-guard: ${reason} denied (non-interactive, fail-closed)` };
-  }
-  return { kind: 'ask', reason: `sdlc-guard: ${reason}` };
+  return governDecision(reason, [rel], context);
 }

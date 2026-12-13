@@ -37,7 +37,8 @@
 
 import type { EngineInterface, On, ToolCallResult } from 'claude-code';
 import { atom, read } from 'claude-code';
-import { decideBash } from '../policies/decision';
+import { decideBashWrites, scanBashWrites } from '../policies/bash-control-plane';
+import { decideBash, strictestDecision, type HookDecision } from '../policies/decision';
 import { decideControlPlaneWrite, featureOfPath, repoRelative } from '../policies/write-guard';
 import type { PolicyContext } from '../policies/types';
 
@@ -57,18 +58,42 @@ async function getContext($: EngineInterface): Promise<PolicyContext> {
 const FEATURE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /**
- * Whether the feature a plan or spec path belongs to has its criteria lock. `test -e` through argv
- * (no shell): exit 0 is locked, exit 1 is unlocked. Anything else, or a failed probe, is locked, so
- * an unknown state never lets a write through.
+ * Whether a feature has its criteria lock. `test -e` through argv (no shell): exit 0 is locked, exit 1
+ * is unlocked. Anything else, or a failed probe, is locked, so an unknown state never lets a write through.
  */
-async function featureLockedIn($: EngineInterface, root: string, rel: string): Promise<boolean> {
-  const featureId = featureOfPath(rel);
-  if (featureId === undefined) return false;
+async function featureLocked($: EngineInterface, root: string, featureId: string): Promise<boolean> {
   if (!FEATURE_ID.test(featureId)) return true;
   const probe = await $.process
     .run(['test', '-e', `${root}/docs/plans/${featureId}/criteria-lock.json`])
     .catch(() => undefined);
   return probe?.exitCode !== 1;
+}
+
+async function featureLockedIn($: EngineInterface, root: string, rel: string): Promise<boolean> {
+  const featureId = featureOfPath(rel);
+  if (featureId === undefined) return false;
+  return featureLocked($, root, featureId);
+}
+
+/**
+ * The control-plane verdict for a Bash command. Probes the lock of each feature whose plan or spec the
+ * command writes, and only when no reason governs regardless of locks.
+ */
+async function bashWriteDecision(
+  $: EngineInterface,
+  command: string,
+  context: PolicyContext,
+): Promise<HookDecision> {
+  const scan = scanBashWrites(command);
+  if (scan.reasons.length > 0 || scan.features.length === 0) {
+    return decideBashWrites(scan, () => true, context);
+  }
+  const root = await $.session.cwd();
+  const locks = new Map<string, boolean>();
+  for (const featureId of scan.features) {
+    locks.set(featureId, await featureLocked($, root, featureId));
+  }
+  return decideBashWrites(scan, (featureId) => locks.get(featureId) ?? true, context);
 }
 
 function targetOf(e: { file_path?: unknown; notebook_path?: unknown }): string | undefined {
@@ -137,7 +162,11 @@ export function register(on: On): void {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const command = e.command;
     if (typeof command !== 'string') return next(e);
-    const decision = decideBash(command, await getContext($));
+    const context = await getContext($);
+    const decision = strictestDecision(
+      decideBash(command, context),
+      await bashWriteDecision($, command, context),
+    );
     if (decision.kind === 'deny') {
       $.ui.log(`sdlc-guard: denied — ${decision.reason}`);
       return { deny: decision.reason };

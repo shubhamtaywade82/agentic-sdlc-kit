@@ -1,0 +1,67 @@
+{
+  "featureId": "NEMESIS-005",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Contracts autonomy shapes + core risk classification and the twelve rules",
+      "acceptanceCriteria": [
+        "ACC-001: every POL-01..12 row fires with its SPEC verdict; unknown kinds are POL-10; the ceiling yields POL-09"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/autonomy/policy.rules.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/contracts/src/control-plane/autonomy.ts",
+        "packages/contracts/src/control-plane/index.ts",
+        "packages/core/src/autonomy/decide.ts",
+        "packages/core/src/autonomy/policy.rules.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Strictness modes (advisory/enforced/lockdown) and the audit line",
+      "acceptanceCriteria": [
+        "ACC-002: advisory downgrades only downgradable rules; POL-08/POL-10 never; lockdown denies R3+; audit line present"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/autonomy/policy.strictness.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/autonomy/decide.ts",
+        "packages/core/src/autonomy/policy.strictness.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "strictness composes the rules engine's verdicts"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

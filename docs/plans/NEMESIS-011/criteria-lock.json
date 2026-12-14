@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-011",
+  "lockedAt": "2026-12-12T17:13:13.696Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: dup.ci.test.ts fails while tools/ci-agent exists and is registered in test:tooling"
+      ],
+      "criteriaHash": "4633014ddc36f30024ed3cedbbd99252a375603741c8e621a934790e0fc88b05"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-001: dup.ci.test.ts passes and test:tooling is green; ACC-002: no live wiring references tools/ci-agent"
+      ],
+      "criteriaHash": "4a736cfd2f7e608b10969c2f3953d4e93c53527a24d72b9c3c82c2e41ab50789"
+    }
+  ],
+  "lockHash": "c9f32830d2f6092535aebf170ca1d839497c5cef93f1ac4862b2cae44081c2b9"
+}

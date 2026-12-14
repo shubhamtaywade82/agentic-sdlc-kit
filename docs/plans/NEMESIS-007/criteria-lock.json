@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-007",
+  "lockedAt": "2026-12-12T15:34:05.998Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: the §9.2 ladder selects by risk band, required checks always survive, output validates against VerificationPlanSchema"
+      ],
+      "criteriaHash": "aed73a13e48a3b0f46c1b5664f519bdc8cf507b1b6f5773800343e81242bb556"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-002: green without red refuses; a recorded exception completes the chain; unapproved exceptions refuse; red makes the exception inert"
+      ],
+      "criteriaHash": "abb7cfc26bfcd89a6ca416c38ce5b595623f5382587c9cfddb4055fe490f3a41"
+    }
+  ],
+  "lockHash": "087a3223e8a6a78df56f9efd3858a13124cb44069bc7bce011b9b288287d5b16"
+}

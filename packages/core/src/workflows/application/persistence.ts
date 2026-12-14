@@ -20,6 +20,7 @@ import {
   type ApplicationChangeLogEntry,
 } from '@agentic-sdlc-kit/contracts';
 import { kitStateRoot } from '../state-root.js';
+import { readStateCheckpoint, writeStateCheckpoint } from '../tdd-run-checkpoint.js';
 
 const STATE_FILE = 'state/application-workflow.json';
 
@@ -51,6 +52,20 @@ export async function saveApplicationWorkflow(
     const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(nextPersistence, null, 2) + '\n', 'utf8');
     await fs.rename(tmp, target);
+    // SPEC §6.3 rule 5: a transition that lands without a checkpoint is
+    // not a transition. The checkpoint failure fails the save even though
+    // the authoritative file already moved — the next save retries both.
+    try {
+      await writeStateCheckpoint(target, nextPersistence);
+    } catch (e) {
+      return {
+        ok: false,
+        error: Errors.artifactWriteDenied(
+          'failed to checkpoint the application workflow (transition not recorded)',
+          { cause: e instanceof Error ? e.message : String(e) },
+        ),
+      };
+    }
     return { ok: true, value: target };
   } catch (e) {
     return {
@@ -78,4 +93,59 @@ export async function loadApplicationWorkflow(
       }),
     };
   }
+}
+
+/** Controlled recovery outcome (SPEC §13.3). */
+export interface ApplicationRecovery {
+  readonly persistence: ApplicationPersistence;
+  /** Where the corrupt bytes were archived; null when the state was healthy. */
+  readonly archivedPath: string | null;
+}
+
+function archiveStamp(): string {
+  return new Date().toISOString().replace(/[:.]/g, '-');
+}
+
+/**
+ * SPEC §13.3 — corrupt state is never silently reset. A healthy state
+ * passes through untouched; a corrupt state is restored only from a
+ * digest-verified checkpoint, with the corrupt bytes archived beside it;
+ * without a verified checkpoint the refusal changes nothing.
+ */
+export async function recoverApplicationWorkflow(
+  projectRoot: string,
+): Promise<Result<ApplicationRecovery>> {
+  const target = path.resolve(kitStateRoot(projectRoot), STATE_FILE);
+  const healthy = await loadApplicationWorkflow(projectRoot);
+  if (healthy.ok) {
+    return { ok: true, value: { persistence: healthy.value, archivedPath: null } };
+  }
+
+  // A missing state is "start a workflow", not a recovery.
+  const exists = await fs.access(target).then(
+    () => true,
+    () => false,
+  );
+  if (!exists) return healthy;
+
+  const checkpoint = await readStateCheckpoint(target);
+  if (!checkpoint.ok) {
+    return {
+      ok: false,
+      error: Errors.verificationFailed(
+        `Controlled recovery refused: the application workflow state at ${target} is unreadable ` +
+          `and no verified checkpoint is available (${checkpoint.error.message}). ` +
+          `The corrupt file was left untouched.`,
+      ),
+    };
+  }
+  const persistence = checkpoint.value.state as ApplicationPersistence;
+
+  const archivedPath = `${target}.corrupt-${archiveStamp()}`;
+  await fs.copyFile(target, archivedPath);
+  const tmp = `${target}.${process.pid}.recovery.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(persistence, null, 2) + '\n', 'utf8');
+  await fs.rename(tmp, target);
+  await writeStateCheckpoint(target, persistence);
+  return { ok: true, value: { persistence, archivedPath } };
 }

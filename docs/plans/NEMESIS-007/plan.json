@@ -1,0 +1,69 @@
+{
+  "featureId": "NEMESIS-007",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Impact-based selection engine producing a schema-valid VerificationPlan",
+      "acceptanceCriteria": [
+        "ACC-001: the §9.2 ladder selects by risk band, required checks always survive, output validates against VerificationPlanSchema"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/verification/verify.impact.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/verification/impact-selection.ts",
+        "packages/core/src/verification/verify.impact.test.ts",
+        "packages/core/src/verification/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Recorded, human-approved red exceptions in the TDD chain audit",
+      "acceptanceCriteria": [
+        "ACC-002: green without red refuses; a recorded exception completes the chain; unapproved exceptions refuse; red makes the exception inert"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/tdd/tdd.red.test.ts",
+          "src/workflows/feature-workflow.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core/src/tdd/cycle.ts",
+        "packages/core/src/tdd/tdd.red.test.ts",
+        "packages/core/src/workflows/feature-workflow.ts",
+        "packages/core/src/workflows/tdd-run-store.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "both close the T2.5 row; selection first, then the enforcement exception"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

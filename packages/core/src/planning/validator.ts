@@ -13,6 +13,7 @@ import {
   type StoryKindGateFinding,
 } from '@agentic-sdlc-kit/contracts';
 import { topologicalSort, type DagAnalysis } from './dag.js';
+import { findOwnershipConflicts } from './ownership.js';
 import { analyzeVerificationTargeting, type TargetingFinding } from './targeting.js';
 import { evaluateStoryKindGates } from './story-kind-gates.js';
 
@@ -88,6 +89,21 @@ export function validatePlan(candidate: unknown): Result<PlanValidationResult> {
   const dagResult = topologicalSort(plan.tasks, plan.edges);
   if (!dagResult.ok) {
     return dagResult;
+  }
+
+  // G-PLAN: file/component ownership disjoint. Independent tasks owning
+  // the same path are the concurrent conflict POL-12 denies; dependent
+  // sharing is serialized and stays legal.
+  const conflicts = findOwnershipConflicts(plan);
+  if (conflicts.length > 0) {
+    return {
+      ok: false,
+      error: Errors.planInvalid(
+        `Ownership conflict (POL-12): independent tasks own the same path — ` +
+          `${conflicts.map((c) => `${c.path} (${c.owners.join(' & ')})`).join('; ')}. ` +
+          `Add a dependency edge to serialize them or split the ownership.`,
+      ),
+    };
   }
 
   // WF-02: refuse fabricated commands (no-ops, inline eval); surface

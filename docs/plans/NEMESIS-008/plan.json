@@ -1,0 +1,70 @@
+{
+  "featureId": "NEMESIS-008",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Reviewer independence gate (pure) wired into startReviewRun",
+      "acceptanceCriteria": [
+        "ACC-001: same-lineage refused for significant; differing agent or model accepted; undeclared refused for significant; minor unaffected; startReviewRun enforces on declaration"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/review/review.independence.test.ts",
+          "src/workflows/review/review-workflow.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/review/independence.ts",
+        "packages/core/src/review/review.independence.test.ts",
+        "packages/core/src/review/index.ts",
+        "packages/core/src/workflows/review/review-workflow.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Release readiness verdict engine and the GO/CONDITIONAL_GO/NO_GO truth table",
+      "acceptanceCriteria": [
+        "ACC-002: the §10.3 truth table holds: GO, CONDITIONAL_GO for permitted open conditions and manual checks, NO_GO for mandatory failures, missing approvals, unpermitted conditions; no failing input yields GO"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/readiness/release.verdict.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/contracts/src/control-plane/schemas.ts",
+        "packages/core/src/readiness/verdict.ts",
+        "packages/core/src/readiness/release.verdict.test.ts",
+        "packages/core/src/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "both close the T2.6 row: review contract first, then readiness verdicts"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

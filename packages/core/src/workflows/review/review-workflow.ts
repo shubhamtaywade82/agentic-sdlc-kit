@@ -24,6 +24,7 @@ import {
 import { parseProfileFromYaml } from '../../project-profile/serializer.js';
 import { appendJournalEvent } from '../journal.js';
 import { validateFeatureId } from '../tdd-run-store.js';
+import { requireIndependentReviewer, type ChangeSignificance, type ReviewerIdentity } from '../../review/independence.js';
 import { formatReviewMarkdown, summarizeReviewFindings } from './review-report.js';
 import {
   loadReviewRunState,
@@ -40,6 +41,16 @@ export interface StartReviewInput {
   readonly files: readonly string[];
   readonly specPath?: string;
   readonly actor?: JournalActor;
+  /**
+   * SPEC §10.1 opt-in: declaring `significant` turns on the independence
+   * gate — the implementer and reviewer identities must then be declared
+   * and differ in agent or model. Undeclared callers keep the current
+   * behavior (hosts opt in; the review contract is enforced where it is
+   * declared).
+   */
+  readonly significance?: ChangeSignificance;
+  readonly implementer?: ReviewerIdentity;
+  readonly reviewer?: ReviewerIdentity;
 }
 
 export interface CollectReviewInput {
@@ -116,6 +127,16 @@ function mergeFindings(
 export async function startReviewRun(input: StartReviewInput): Promise<Result<ReviewRunState>> {
   const idCheck = validateFeatureId(input.runId);
   if (!idCheck.ok) return idCheck;
+  // §10.1: an enforced independence claim is checked here, before any
+  // state exists — a refused review leaves nothing behind.
+  if (input.significance !== undefined) {
+    const independence = requireIndependentReviewer({
+      significance: input.significance,
+      ...(input.implementer !== undefined ? { implementer: input.implementer } : {}),
+      ...(input.reviewer !== undefined ? { reviewer: input.reviewer } : {}),
+    });
+    if (!independence.ok) return independence;
+  }
   const now = new Date().toISOString();
   const state: ReviewRunState = {
     schemaVersion: REVIEW_SCHEMA_VERSION,

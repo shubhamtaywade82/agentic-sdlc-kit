@@ -2,6 +2,7 @@
 export * from './engine.js';
 export * from './feature-workflow.js';
 export * from './tdd-run-store.js';
+export * from './tdd-run-recovery.js';
 export * from './state-root.js';
 export * from './journal.js';
 export * from './journal-reconciliation.js';

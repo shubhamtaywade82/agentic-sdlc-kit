@@ -14,7 +14,14 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 import type { TddStepRecord } from '../tdd/cycle.js';
-import { chainRecords, verifyRecordChain } from '../tdd/record-chain.js';
+import { chainRecords } from '../tdd/record-chain.js';
+import { verifyRunStateChains } from './run-state-integrity.js';
+import {
+  checkpointPathFor,
+  readFeatureRunCheckpoint as readCheckpoint,
+  writeFeatureRunCheckpoint,
+  type FeatureRunCheckpoint,
+} from './tdd-run-checkpoint.js';
 import { kitStateRoot } from './state-root.js';
 
 /**
@@ -31,10 +38,24 @@ const READABLE_SCHEMA_VERSIONS: readonly number[] = [1, FEATURE_RUN_SCHEMA_VERSI
 /** TDD phase of a single planned task within a feature run. */
 export type TaskTddPhase = 'red' | 'green' | 'refactor' | 'completed';
 
+/** A human-approved exception to the Red requirement (SPEC §7.6). */
+export interface RedException {
+  readonly approvedBy: string;
+  readonly reason: string;
+  readonly recordedAt: string;
+}
+
 export interface TaskRunState {
   readonly taskId: string;
   phase: TaskTddPhase;
   records: TddStepRecord[];
+  /**
+   * SPEC §7.6: recorded, human-approved exceptions to the Red
+   * requirement. The chain audit accepts green+refactor only when the
+   * latest one exists; a qualifying red makes them inert. Appended, never
+   * rewritten — the history is the audit trail.
+   */
+  redExceptions?: RedException[];
 }
 
 export interface FeatureRunState {
@@ -96,6 +117,10 @@ export async function saveFeatureRunState(
   const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(chained, null, 2) + '\n', 'utf8');
   await fs.rename(tmp, target);
+  // SPEC §13.4: the checkpoint mirrors the exact state that landed.
+  // Written after the authority file so a checkpoint never describes a
+  // state the authoritative file does not contain.
+  await writeFeatureRunCheckpoint(target, chained);
 }
 
 export async function loadFeatureRunState(
@@ -120,26 +145,8 @@ export async function loadFeatureRunState(
     // forged/spliced/reordered record list fails closed here, before
     // any gate reads it. A task with NO hashes at all is legacy
     // (pre-WF-01a) and loads as-is, like v1 records.
-    for (const [id, task] of Object.entries(raw.tasks)) {
-      if (typeof task !== 'object' || task === null || !Array.isArray(task.records)) {
-        return {
-          ok: false,
-          error: Errors.contractInvalid(`Corrupted feature run state at ${target}: task '${id}' records missing`),
-        };
-      }
-      const chain = verifyRecordChain(task.records);
-      if (chain.status === 'broken') {
-        return {
-          ok: false,
-          error: Errors.contractInvalid(
-            `Feature run state for ${featureId} fails its record-chain verification ` +
-              `(task ${id}, record ${chain.firstBrokenIndex ?? '?'}): the evidence records ` +
-              `were modified, spliced, or reordered after they were written — refusing to ` +
-              `run on tampered phase evidence (WF-01)`,
-          ),
-        };
-      }
-    }
+    const chains = verifyRunStateChains(raw, featureId, target);
+    if (!chains.ok) return chains;
     return { ok: true, value: raw };
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
@@ -156,6 +163,19 @@ export async function loadFeatureRunState(
       error: Errors.internal(`Corrupted feature run state at ${target}: ${(err as Error).message}`),
     };
   }
+}
+
+export type { FeatureRunCheckpoint } from './tdd-run-checkpoint.js';
+
+export function featureRunCheckpointPath(projectRoot: string, featureId: string): string {
+  return checkpointPathFor(featureRunPath(projectRoot, featureId));
+}
+
+export async function readFeatureRunCheckpoint(
+  projectRoot: string,
+  featureId: string,
+): Promise<Result<FeatureRunCheckpoint>> {
+  return readCheckpoint(featureRunPath(projectRoot, featureId), featureId);
 }
 
 export interface ControlPlaneDigests {

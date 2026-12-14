@@ -1,4 +1,4 @@
-# Bounded AI autofix on failed CI runs (tools/ci-agent).
+# Bounded AI autofix on failed CI runs (vendored standalone ci-agent action).
 #
 # SECURITY DESIGN (README invariants 1–5):
 #   - Two modes, one job. (1) Failing CI: triggers on the `CI` workflow's

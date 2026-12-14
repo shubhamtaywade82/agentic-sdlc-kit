@@ -1,8 +1,8 @@
-# Ollama Cloud integration gate for the CI agent (tools/ci-agent).
+# Ollama Cloud integration gate for the CI agent (vendored standalone action).
 #
 # Runs the agent's OFFLINE unit tests on every change to the agent itself,
 # then a live connectivity canary (weekly, on demand, and on PRs touching
-# tools/ci-agent/**): auth + model tag + schema-conformant inference
+# the vendored action): auth + model tag + schema-conformant inference
 # (scripts/probe-cloud.ts).
 #
 # The canary degrades to an explicit skip when OLLAMA_API_KEY is absent

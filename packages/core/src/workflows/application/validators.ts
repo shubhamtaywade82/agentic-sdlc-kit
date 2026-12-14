@@ -8,6 +8,7 @@
 
 import {
   Errors,
+  TaskContractSchema,
   type Result,
   type ApplicationContext,
   type ApplicationStage,
@@ -20,6 +21,16 @@ interface StageRequirement {
 }
 
 const STAGE_REQUIREMENTS: ReadonlyArray<StageRequirement> = [
+  {
+    // G-INTAKE (SPEC §6.4): the contract is the stage's reason to exist —
+    // an intake without one is a stage you can enter with nothing.
+    stage: 'intake',
+    requires: [
+      (c) => c.taskContract !== undefined,
+      (c) => c.taskContract !== undefined && TaskContractSchema.safeParse(c.taskContract).success,
+    ],
+    description: 'intake requires a schema-valid task contract (task-contract/1)',
+  },
   {
     stage: 'discovery',
     requires: [(c) => c.brief !== undefined && c.brief.length > 0],

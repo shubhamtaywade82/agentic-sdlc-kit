@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-006",
+  "lockedAt": "2026-12-12T14:27:10.635Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: cycles rejected; independent overlap rejected; dependent overlap accepted; map matches likelyFiles; reports carry path and owners"
+      ],
+      "criteriaHash": "dc4629ff50f7c3c81486c44af74bfec3bc86c309337eef6d9cd8f0fea98d4612"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-002: overlapping independent plans fail validation with a POL-12 message; existing validator tests stay green"
+      ],
+      "criteriaHash": "4c77e093a2db28647fd558e07352de7476ba1cf7e35aa3dd69eab808b7d8a042"
+    }
+  ],
+  "lockHash": "665afbd5e512b6ac9c2591cfc4a2e331eee82e7272c2819ac406b51149f01999"
+}

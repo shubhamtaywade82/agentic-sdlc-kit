@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-005",
+  "lockedAt": "2026-12-12T12:43:16.434Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: every POL-01..12 row fires with its SPEC verdict; unknown kinds are POL-10; the ceiling yields POL-09"
+      ],
+      "criteriaHash": "2939dfdc524b743bf5ee68be797643af47fb64319f2471a913e82b765be14b4c"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-002: advisory downgrades only downgradable rules; POL-08/POL-10 never; lockdown denies R3+; audit line present"
+      ],
+      "criteriaHash": "46735e6b22f372e495ef780ff49a9874804e91533057254421bf5510a443f512"
+    }
+  ],
+  "lockHash": "f51b8cd677b427c2645c26aa876f38fc7ce122c32de1c4a7a817fe14ac4a7e54"
+}

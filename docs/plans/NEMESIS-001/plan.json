@@ -1,0 +1,140 @@
+{
+  "featureId": "NEMESIS-001",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Land the canonical NEMESIS v1.0.0 spec and ADR-0046 conformance decisions",
+      "acceptanceCriteria": [
+        "ACC-005: the spec digest and the ADR exist at their canonical paths"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/nemesis-spec.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "docs/architecture/NEMESIS_SPEC.md",
+        "docs/architecture/NEMESIS_SPEC.sha256",
+        "docs/adr/ADR-0046-nemesis-control-plane-conformance.md",
+        "packages/core/src/nemesis-spec.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Fail closed on missing or invalid application gates and incomplete stage context",
+      "acceptanceCriteria": [
+        "ACC-001: gated transitions block without their gates and never move the stage",
+        "ACC-002: invalid gates and incomplete target context block; valid gates plus context advance"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/application/gate.missing.test.ts",
+          "src/workflows/application/gate.invalid.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/contracts/src/application/application-gates.ts",
+        "packages/contracts/src/application/application-state.ts",
+        "packages/core/src/workflows/application/gates.ts",
+        "packages/core/src/workflows/application/transitions.ts",
+        "packages/core/src/workflows/application/gate.missing.test.ts",
+        "packages/core/src/workflows/application/gate.invalid.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    },
+    {
+      "id": "TASK-003",
+      "description": "Bind evidence to head SHA and canonical diff fingerprint and reject stale evidence",
+      "acceptanceCriteria": [
+        "ACC-003: evidence from another commit or diff cannot satisfy completion"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/evidence.staleness.test.ts",
+          "src/workflows/state.recovery.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/contracts/src/workflows/feature-run.ts",
+        "packages/core/src/workflows/tdd-run-store.ts",
+        "packages/core/src/workflows/feature-workflow.ts",
+        "packages/core/src/workflows/evidence.staleness.test.ts",
+        "packages/core/src/workflows/state.recovery.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    },
+    {
+      "id": "TASK-004",
+      "description": "Checkpoint every transition and resume through a verified, controlled recovery path",
+      "acceptanceCriteria": [
+        "ACC-004: corrupt or truncated run state yields controlled recovery and is not overwritten"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/workflows/recovery.resume.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-003"],
+      "likelyFiles": [
+        "packages/core/src/workflows/tdd-run-store.ts",
+        "packages/core/src/workflows/feature-workflow.ts",
+        "packages/core/src/workflows/recovery.resume.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "ADR-0046 fixes the gate-to-stage mapping implemented by TASK-002"
+    },
+    {
+      "from": "TASK-002",
+      "to": "TASK-003",
+      "reason": "evidence freshness builds on the fail-closed transition layer"
+    },
+    {
+      "from": "TASK-003",
+      "to": "TASK-004",
+      "reason": "checkpoints carry the evidence shape introduced by TASK-003"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"], ["TASK-003", "TASK-004"]]
+}

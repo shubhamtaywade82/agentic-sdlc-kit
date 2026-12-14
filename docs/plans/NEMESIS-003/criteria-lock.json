@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-003",
+  "lockedAt": "2026-12-12T12:07:39.970Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: the schema accepts the §7.1.1 example and rejects invalid id, empty criteria, bad autonomy, unknown ceiling"
+      ],
+      "criteriaHash": "132ee5c7c6d9a193e2751a032a40c9e3ae7a52edbd5f68f35fe72018e8505568"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-002: amendments are append-only, human-approved, criteria-immutable, source untouched"
+      ],
+      "criteriaHash": "ade9f2fc57fbd4d9a8a7ca476609bd5ed24a58ccc40fc3791366934c86c47e9b"
+    },
+    {
+      "taskId": "TASK-003",
+      "criteria": [
+        "ACC-003: intake blocks without a valid TaskContract and advances with one"
+      ],
+      "criteriaHash": "1e0d30be5600365546fc087db59619d3c052dd98a138190dd3cc3f878522c11e"
+    }
+  ],
+  "lockHash": "669257ce5d4d86f3a83c56d9754864d88977a6f5804fea15c0b50b36249b7601"
+}

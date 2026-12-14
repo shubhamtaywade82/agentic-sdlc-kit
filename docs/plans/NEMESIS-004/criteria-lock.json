@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "featureId": "NEMESIS-004",
+  "lockedAt": "2026-12-12T12:21:08.783Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: the record names all 12 workflow states and maps statuses; program-records test passes"
+      ],
+      "criteriaHash": "59b92042970dfaa358842e6e8436fa1160657eb5b1a66c1d6e65c20effa6a7a5"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-002: every legal mapped row advances; every illegal transition is impossible"
+      ],
+      "criteriaHash": "93ec4ef6c2d4d463201f91b264af80a0c6bea69b5ff7f929bfff75ec0380f322"
+    },
+    {
+      "taskId": "TASK-003",
+      "criteria": [
+        "ACC-003: a save writes a digest-verifying checkpoint; an edited checkpoint reads corrupt"
+      ],
+      "criteriaHash": "8503dbe076e25bbd29ca67abc99d9faf7d48dc033661769d6adde86de53833b1"
+    }
+  ],
+  "lockHash": "e77f6f1927fb248d089fcdb02f9eabfbc1a9aaa1862fe31aa42b2e58c57b625e"
+}

@@ -1,0 +1,62 @@
+{
+  "featureId": "NEMESIS-011",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Land the dup.ci guard (registered in test:tooling) while the duplicate still exists",
+      "acceptanceCriteria": [
+        "ACC-001: dup.ci.test.ts fails while tools/ci-agent exists and is registered in test:tooling"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "run",
+          "test:tooling"
+        ],
+        "expectedStatus": "failed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "scripts/dup.ci.test.ts",
+        "package.json"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Delete the internal CI agent and correct every live reference",
+      "acceptanceCriteria": [
+        "ACC-001: dup.ci.test.ts passes and test:tooling is green; ACC-002: no live wiring references tools/ci-agent"
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "run",
+          "test:tooling"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "tools/ci-agent",
+        ".github/workflows/ai-review.yml",
+        ".github/workflows/ai-autofix.yml",
+        ".github/workflows/ollama-cloud.yml",
+        ".nemesis/ci-agent.yml",
+        "benchmarks/fix-corpus/README.md",
+        "scripts/dup.ci.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "the guard must exist and fail before the deletion makes it pass"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

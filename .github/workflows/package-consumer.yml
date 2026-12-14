@@ -7,6 +7,8 @@
 #   verify      build, pack the same six packages (same command as publish.yml)
 #   consumer    npm-install the tarballs into an empty project, then:
 #                - import every public entry point from the installed packages
+#                - call the autonomy policy engine through the core root, and
+#                  compile a strict TypeScript consumer (types from contracts)
 #                - assert no workspace:/file: protocol leaked into any manifest
 #                - assert inter-package ^ ranges are satisfied by the installed versions
 #                - start `kit mcp` from the consumer and check tools/list matches
@@ -89,7 +91,16 @@ jobs:
           npm install ../release-tarballs/*.tgz
           ls node_modules/@agentic-sdlc-kit/
 
-      - name: Entry points, manifest hygiene, inter-package semver, MCP tools/list
+      - name: TypeScript and Node types for the strict consumer type check (pinned, as the workspace)
+        # Its own npm project, so the tooling never changes the consumer's tree.
+        run: |
+          set -euo pipefail
+          mkdir -p consumer/autonomy-types-check
+          cd consumer/autonomy-types-check
+          npm init -y >/dev/null
+          npm install typescript@6.0.3 @types/node@26.6.11
+
+      - name: Entry points, autonomy policy API, manifest hygiene, inter-package semver, MCP tools/list
         run: node .github/scripts/package-consumer-check.mjs consumer
 
       - name: CLI binary — kit --version and kit doctor (clean project)

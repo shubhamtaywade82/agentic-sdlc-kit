@@ -8,6 +8,10 @@
 //   2. the installed manifests carry no workspace:/file: protocol leakage
 //   3. inter-package dependency ranges are semver (^X.Y.Z) and are satisfied by the
 //      versions actually installed from the tarballs
+//   1b. the autonomy policy API: decideOperation from the core root decides (and
+//      fails closed) from the installed tarballs, the rule internals and the
+//      autonomy contracts are not exported from core, and a strict TypeScript
+//      consumer compiles with the function from core and the types from contracts
 //   4. the MCP server shipped in the cli tarball starts and returns the documented
 //      tool schemas, with the tool count matching AGENT_TOOL_NAMES from the installed
 //      contracts package (the drift test in mcp-server.test.ts holds the same equality)
@@ -17,7 +21,7 @@
 
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const PUBLIC_PACKAGES = [
@@ -89,6 +93,120 @@ if (probe.status !== 0) {
       if (!r?.ok) fail(`entry-point import of ${name} failed: ${r?.error ?? "no result"}`);
       else console.log(`import ok: ${name} (${r.exports} named exports)`);
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 1b. The autonomy policy API, as a consumer reaches it
+// ---------------------------------------------------------------------------
+// agentic-mods calls the Kit's policy engine through the core root and takes the
+// contract types from the contracts root. Prove both from the installed tarballs:
+// the runtime decision (including fail-closed on an unknown kind), that the rule
+// internals stay private, and that a strict TypeScript consumer compiles against
+// the published declarations. TypeScript and @types/node must already be
+// installed in <consumer>/autonomy-types-check (the workflow installs the
+// workspace's pinned versions; core's declarations name Node types); their
+// absence is a failure.
+const AUTONOMY_RESULT_FILE = path.join(consumerDir, "consumer-autonomy-result.json");
+const AUTONOMY_PROBE = `
+const { writeFileSync } = await import("node:fs");
+const core = await import("@agentic-sdlc-kit/core");
+const contracts = await import("@agentic-sdlc-kit/contracts");
+const ctx = { strictness: "enforced", ceiling: "R4" };
+const out = {
+  decideOperationType: typeof core.decideOperation,
+  internals: ["classifyOperation", "evaluateRules"].filter((n) => n in core),
+  reexportedContracts: ["AutonomyOperationSchema", "AUTONOMY_OPERATION_KINDS", "NEVER_DOWNGRADABLE"].filter((n) => n in core),
+};
+if (out.decideOperationType === "function") {
+  const write = contracts.AutonomyOperationSchema.parse({ kind: "write", withinContractPaths: true });
+  out.allow = core.decideOperation(write, ctx);
+  out.forcePush = core.decideOperation({ kind: "push", forcePushToProtectedBranch: true, evidenceFresh: true }, ctx);
+  out.unknown = core.decideOperation({ kind: "teleport" }, ctx);
+}
+writeFileSync(process.env.AUTONOMY_RESULT_FILE, JSON.stringify(out));
+`;
+const autonomy = spawnSync(process.execPath, ["--input-type=module", "-e", AUTONOMY_PROBE], {
+  cwd: consumerDir,
+  encoding: "utf8",
+  timeout: 60_000,
+  env: { ...process.env, AUTONOMY_RESULT_FILE },
+});
+if (autonomy.status !== 0) {
+  fail(`autonomy probe process failed: ${(autonomy.stderr ?? "").slice(0, 400)}`);
+} else {
+  let r;
+  try {
+    r = JSON.parse(readFileSync(AUTONOMY_RESULT_FILE, "utf8"));
+  } catch (err) {
+    fail(`autonomy probe produced no result file: ${String(err)}`);
+  }
+  if (r) {
+    if (r.decideOperationType !== "function") {
+      fail(`@agentic-sdlc-kit/core does not export decideOperation from its root (got ${r.decideOperationType})`);
+    } else {
+      const expect = (label, decision, verdict, ruleIds) => {
+        const ok = decision?.verdict === verdict && JSON.stringify(decision?.ruleIds) === JSON.stringify(ruleIds);
+        if (!ok) fail(`autonomy ${label}: expected ${verdict} ${JSON.stringify(ruleIds)}, got ${JSON.stringify(decision)}`);
+        else console.log(`autonomy ok: ${label} -> ${verdict} ${JSON.stringify(ruleIds)}`);
+      };
+      expect("contract-path write", r.allow, "ALLOW", []);
+      expect("force push to a protected branch", r.forcePush, "DENY", ["POL-01"]);
+      expect("unknown operation kind", r.unknown, "DENY", ["POL-10"]);
+    }
+    if (r.internals.length > 0) fail(`core exposes autonomy internals: ${r.internals.join(", ")}`);
+    if (r.reexportedContracts.length > 0) {
+      fail(`core re-exports autonomy contracts owned by @agentic-sdlc-kit/contracts: ${r.reexportedContracts.join(", ")}`);
+    }
+  }
+}
+
+// A strict TypeScript consumer: the function from core, the types from contracts.
+// The type-check project lives in its own npm project inside the consumer, so its
+// tooling never changes the consumer's installed tree; package imports still
+// resolve up to the consumer's node_modules.
+const tsDir = path.join(consumerDir, "autonomy-types-check");
+const tsc = path.join(tsDir, "node_modules", "typescript", "bin", "tsc");
+mkdirSync(tsDir, { recursive: true });
+writeFileSync(
+  path.join(tsDir, "consumer.ts"),
+  [
+    "import { decideOperation } from '@agentic-sdlc-kit/core';",
+    "import type { AutonomyContext, AutonomyDecision, AutonomyOperation } from '@agentic-sdlc-kit/contracts';",
+    "const op: AutonomyOperation = { kind: 'push', evidenceFresh: true };",
+    "const ctx: AutonomyContext = { strictness: 'enforced', ceiling: 'R4' };",
+    "const decision: AutonomyDecision = decideOperation(op, ctx);",
+    "export const verdict: 'ALLOW' | 'ASK' | 'DENY' = decision.verdict;",
+    "",
+  ].join("\n"),
+);
+writeFileSync(
+  path.join(tsDir, "tsconfig.json"),
+  JSON.stringify({
+    compilerOptions: {
+      strict: true,
+      noEmit: true,
+      target: "ES2022",
+      module: "NodeNext",
+      moduleResolution: "NodeNext",
+      skipLibCheck: false,
+      types: ["node"],
+    },
+    files: ["consumer.ts"],
+  }),
+);
+if (!existsSync(tsc)) {
+  fail(`typescript is not installed in ${tsDir} (${tsc}); the autonomy type check cannot run`);
+} else {
+  const typecheck = spawnSync(process.execPath, [tsc, "-p", path.join(tsDir, "tsconfig.json")], {
+    cwd: consumerDir,
+    encoding: "utf8",
+    timeout: 120_000,
+  });
+  if (typecheck.status !== 0) {
+    fail(`strict TypeScript consumer of the autonomy API does not compile:\n${(typecheck.stdout ?? "").slice(0, 1200)}${(typecheck.stderr ?? "").slice(0, 400)}`);
+  } else {
+    console.log("autonomy ok: strict TypeScript consumer compiles (function from core, types from contracts)");
   }
 }
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.3.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.2.0...v2.3.0) (2026-12-14)
+
+
+### Features
+
+* **ci:** enforce plugin version consistency and bump-on-change ([3889547](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3889547737005099bde51c2abb0266c96ec5f48f))
+* **contracts,core:** primary-stack commands, composition, and fail-closed manifests ([235ce56](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/235ce569d4378ecaa2158b225b7f0aa52158ee09))
+* **contracts,core:** primary-stack commands, composition, and fail-closed manifests ([#318](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/318)) ([235ce56](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/235ce569d4378ecaa2158b225b7f0aa52158ee09))
+* **contracts:** declare primary-only commands, exclusive tools and composition ([9e1682c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9e1682cd11baaf5d9dd3d4b7d5de31115e20bab3))
+
+
+### Bug Fixes
+
+* **ci:** report only the missing version when plugin.json has none ([2bc2d26](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2bc2d26a28be3ec522a24f37d5a8de7d61813c56))
+* **core:** a package.json that is not valid JSON fails the scan ([9527c61](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9527c61f392e386188edd6952637d9e0d0d1b20c))
+* **core:** report an unreadable package.json as unreadable ([fbc93a9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/fbc93a92df8facc1eb6ccef856cee8698217f817))
+* **plugins:** bump sdlc-guard and secret-guard to 0.10.0 ([93cd42b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/93cd42bf0f7049eea83691b59483700aab10daa6))
+* **plugins:** enforce plugin version rules and bump the guards to 0.10.0 ([cad326c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cad326cfe4c5a72f87212b13043a75eb5f7d675b))
+
 ## [2.2.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.1.0...v2.2.0) (2026-12-13)
 
 

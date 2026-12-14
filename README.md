@@ -527,7 +527,7 @@ stack:
 
 | Pack                          | Repository                                                                                              | Skills | Kit stacks served    |
 | :---------------------------- | :------------------------------------------------------------------------------------------------------ | -----: | :------------------- |
-| **`ruby-agent-skills`**       | [shubhamtaywade82/ruby-agent-skills](https://github.com/shubhamtaywade82/ruby-agent-skills)             |    104 | `ruby-rails`, `ruby` |
+| **`ruby-agent-skills`**       | [shubhamtaywade82/agentic-rails-pack](https://github.com/shubhamtaywade82/agentic-rails-pack)             |    104 | `ruby-rails`, `ruby` |
 | **`node-agent-skills`**       | [shubhamtaywade82/node-agent-skills](https://github.com/shubhamtaywade82/node-agent-skills)             |    322 | `node-typescript`    |
 | **`react-agent-skills`**      | [shubhamtaywade82/react-agent-skills](https://github.com/shubhamtaywade82/react-agent-skills)           |    129 | `react-typescript`   |
 | **`operator-persona-skills`** | [shubhamtaywade82/operator-persona-skills](https://github.com/shubhamtaywade82/operator-persona-skills) |      2 | all (cross-cutting)  |

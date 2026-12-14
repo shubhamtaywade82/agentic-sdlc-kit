@@ -6,6 +6,8 @@
 //   - criteria-lock.json  the acceptance-criteria lock: only the kit writes it, so it is governed
 //                         wherever it is, before or after a lock exists.
 //   - a feature's plan or spec: free until its criteria lock exists, governed after it.
+//   - Claude Code settings (.claude/settings.json, .claude/settings.local.json, the user's own): their
+//     `env` block can set KIT_STATE_DIR for the session, so every write is governed, in or outside the repo.
 // Governed means: interactive -> ask the user; non-interactive -> deny (fail closed).
 
 import { evaluateAction } from './evaluator';
@@ -74,9 +76,23 @@ export function isGlobalKitConfig(target: string): boolean {
   return GLOBAL_CONFIG.test(absoluteSegments(target).join('/'));
 }
 
+const CLAUDE_SETTINGS = /(^|\/)\.claude\/settings(\.local)?\.json$/;
+
+/**
+ * A Claude Code settings file, at any depth or outside the repository (the user's own `~/.claude/`).
+ * Its `env` block can set KIT_STATE_DIR for the session, which relocates every journal and pin, so the
+ * file is recognised by name and every write to it is governed.
+ */
+export function isClaudeSettings(target: string): boolean {
+  return CLAUDE_SETTINGS.test(absoluteSegments(target).join('/'));
+}
+
 function governedReason(rel: string, featureLocked: boolean, outsideRepo: boolean): string | undefined {
   if (outsideRepo && isGlobalKitConfig(rel)) {
     return `write to the global kit config ${rel}, which names the state root`;
+  }
+  if (isClaudeSettings(rel)) {
+    return `write to Claude settings ${rel}, which can set KIT_STATE_DIR for the session`;
   }
   if (rel === CONTROL_DIR || rel.startsWith(`${CONTROL_DIR}/`)) {
     return `write to kit-owned state ${rel}`;

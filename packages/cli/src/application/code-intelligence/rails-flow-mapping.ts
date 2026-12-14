@@ -13,36 +13,24 @@ import type {
   ImpactCallerSummary,
   SnapshotProvenance,
 } from '@agentic-sdlc-kit/contracts';
+import type {
+  RfeEdgeItem,
+  RfeEvidenceItem,
+  RfeNodeItem,
+  RfeVerificationItem,
+} from './flow-provider/wire.js';
 
-export interface RfeRepoItem {
-  readonly id: string;
-  readonly name: string;
-  readonly path: string;
-  readonly branch: string;
-  readonly revision: string;
-  readonly updatedAt: string;
-}
-
-export interface RfeNodeItem {
-  readonly id: string;
-  readonly kind: string;
-  readonly label: string;
-  readonly file?: string;
-  readonly matchedBy?: 'label' | 'file' | 'entrypoint';
-  readonly verification?: string;
-  readonly relation?: string;
-  readonly lines?: number[];
-}
-
-/** RFE's caller verification summary, as RFE reports it. */
-export interface RfeVerificationItem {
-  readonly status: string;
-  readonly reason?: string;
-  readonly confirmed: number;
-  readonly unverified: number;
-  readonly addedFromSource: number;
-  readonly limitations: string[];
-}
+// The wire shapes, the caller dedupe and the changed-impact merge live under flow-provider/.
+// They are re-exported here so the import surface of this module is unchanged.
+export type {
+  RfeEdgeItem,
+  RfeEvidenceItem,
+  RfeNodeItem,
+  RfeRepoItem,
+  RfeVerificationItem,
+} from './flow-provider/wire.js';
+export { dedupeCallers } from './flow-provider/dedupe.js';
+export { mergeNodeLists } from './flow-provider/changed-impact.js';
 
 /** RFE sent a payload that breaks the contract the kit relies on. Surfaced as this error, never guessed around. */
 export class RfeContractError extends Error {
@@ -73,21 +61,6 @@ export function readRfeVerification(raw: unknown, source: string): RfeVerificati
     );
   }
   return raw as RfeVerificationItem;
-}
-
-export interface RfeEdgeItem {
-  readonly id: string;
-  readonly kind: string;
-  readonly source: string;
-  readonly target: string;
-  readonly confidence?: string;
-}
-
-export interface RfeEvidenceItem {
-  readonly provider: string;
-  readonly kind: string;
-  readonly file?: string;
-  readonly description: string;
 }
 
 const TIERS: readonly ConfidenceTier[] = ['explicit', 'inferred', 'observed'];
@@ -216,64 +189,4 @@ function camelSegment(segment: string): string {
     .split('_')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('');
-}
-
-const isFileLevel = (n: RfeNodeItem): boolean =>
-  n.kind === 'file' || n.id.startsWith('source-reference:');
-
-/**
- * One entry per caller. A node listed as direct is not repeated as transitive, and a file-level entry is folded into
- * the symbol defined in the same file, which keeps the source check's verdict when it is the stronger one.
- */
-export function dedupeCallers(
-  direct: readonly RfeNodeItem[],
-  transitive: readonly RfeNodeItem[],
-): { direct: RfeNodeItem[]; transitive: RfeNodeItem[] } {
-  const all = [...direct, ...transitive];
-  const symbolByFile = new Map<string, RfeNodeItem>();
-  for (const n of all)
-    if (n.file && !isFileLevel(n) && !symbolByFile.has(n.file)) symbolByFile.set(n.file, n);
-  const fileLevelByFile = new Map<string, RfeNodeItem>();
-  for (const n of all) {
-    if (!n.file || !isFileLevel(n)) continue;
-    const held = fileLevelByFile.get(n.file);
-    // The source-checked entry carries the verdict, so it represents the file over a plain file node.
-    if (!held || (!held.id.startsWith('source-reference:') && n.id.startsWith('source-reference:')))
-      fileLevelByFile.set(n.file, n);
-  }
-
-  const fold = (n: RfeNodeItem): RfeNodeItem | null => {
-    if (!n.file) return n;
-    if (isFileLevel(n)) {
-      const shadowedBySymbol = symbolByFile.has(n.file);
-      const shadowedBySourceCheck =
-        !n.id.startsWith('source-reference:') && fileLevelByFile.get(n.file)?.id !== n.id;
-      return shadowedBySymbol || shadowedBySourceCheck ? null : n;
-    }
-    const verdict = fileLevelByFile.get(n.file);
-    if (verdict?.verification !== 'confirmed' || n.verification === 'confirmed') return n;
-    return {
-      ...n,
-      verification: 'confirmed',
-      ...(verdict.relation ? { relation: verdict.relation } : {}),
-      ...(verdict.lines ? { lines: verdict.lines } : {}),
-    };
-  };
-  const unique = (list: readonly RfeNodeItem[], taken: Set<string>): RfeNodeItem[] =>
-    list.flatMap((n) => {
-      const kept = fold(n);
-      if (!kept || taken.has(kept.id)) return [];
-      taken.add(kept.id);
-      return [kept];
-    });
-  const seen = new Set<string>();
-  return { direct: unique(direct, seen), transitive: unique(transitive, seen) };
-}
-
-/** The union of several changed-impact answers, one per query, keeping each node once. */
-export function mergeNodeLists(lists: readonly RfeNodeItem[][]): RfeNodeItem[] {
-  const seen = new Map<string, RfeNodeItem>();
-  for (const list of lists)
-    for (const node of list) if (!seen.has(node.id)) seen.set(node.id, node);
-  return [...seen.values()];
 }

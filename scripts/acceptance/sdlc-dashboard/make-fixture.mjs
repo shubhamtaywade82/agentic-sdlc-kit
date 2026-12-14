@@ -1,8 +1,9 @@
 // scripts/acceptance/sdlc-dashboard/make-fixture.mjs
 //
-// Builds a scratch repository holding one feature run in progress, driven through the
-// built CLI: TASK-001 has passed its red step, so the next required action is task.green.
-// The live acceptance run points the pane here.
+// Builds a scratch repository for the live acceptance run, stopped at the clarification
+// gate. The kit refuses `feature start` until a person answers the feature's blocking
+// questions, so this script neither starts the run nor answers them. The pane then shows
+// the repository with no run in progress.
 //
 // Usage: node make-fixture.mjs <directory>   (needs `pnpm run build` first)
 
@@ -10,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FEATURE, TASK, runKit } from './kit-cli.mjs';
+import { FEATURE } from './kit-cli.mjs';
 
 const TEMPLATE = fileURLToPath(new URL('./fixture/', import.meta.url));
 
@@ -76,9 +77,8 @@ async function main() {
   await copyTemplates(root);
   git(root, ['add', '-A']);
   git(root, ['-c', 'user.name=acceptance', '-c', 'user.email=acceptance@example.invalid', 'commit', '-q', '-m', 'fixture']);
-  runKit(root, ['feature', FEATURE, 'start']);
-  runKit(root, ['feature', FEATURE, 'red', TASK]);
-  console.log(`fixture ready: ${root}`);
+  console.log(`fixture ready, stopped at the clarification gate: ${root}`);
+  console.log(`a person answers ${FEATURE}'s questions in a plain terminal: kit elicit ${FEATURE}`);
 }
 
 main().catch((err) => {

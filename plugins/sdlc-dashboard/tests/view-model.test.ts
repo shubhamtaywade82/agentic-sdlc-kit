@@ -86,7 +86,7 @@ describe('buildPaneView before and after a read', () => {
     expect(all).toContain('  reason: No journal');
   });
 
-  it('marks exactly one of the five tabs active and numbers the hotkeys', () => {
+  it('marks exactly one of the seven tabs active and numbers the hotkeys', () => {
     const view = buildPaneView(readyWith(snapshotFixture(), 'workflow'));
     expect(view.tabs.map((t) => `${t.hotkey}:${t.id}:${t.active ? 'on' : 'off'}`)).toEqual([
       '1:overview:off',
@@ -94,7 +94,30 @@ describe('buildPaneView before and after a read', () => {
       '3:tasks:off',
       '4:evidence:off',
       '5:activity:off',
+      '6:metrics:off',
+      '7:delivery:off',
     ]);
+    expect(view.tabs.map((t) => t.label)).toEqual([
+      'Overview', 'Workflow', 'Tasks', 'Evidence', 'Activity', 'Metrics', 'Delivery',
+    ]);
+  });
+
+  it('the Metrics tab draws the cross-run sections from the same snapshot', () => {
+    const view = buildPaneView(readyWith(snapshotFixture(), 'metrics'));
+    expect(view.sections.map((s) => s.heading)).toEqual([
+      'Feature runs', 'Tasks', 'Checks', 'Journal', 'Review runs',
+    ]);
+    expect(texts(view).some((t) => t.startsWith('by state') && t.endsWith(
+      'verified 1 · running 1 · blocked 0 · failed 0 · pending 1 · unknown 0',
+    ))).toBe(true);
+  });
+
+  it('the Delivery tab draws the hand-off sections and names what the kit does not record', () => {
+    const view = buildPaneView(readyWith(snapshotFixture(), 'delivery'));
+    expect(view.sections.map((s) => s.heading)).toEqual([
+      'Repository', 'Feature runs', 'Review runs', 'Not recorded by the kit',
+    ]);
+    expect(texts(view).some((t) => t.startsWith('pull request') && t.includes('UNAVAILABLE'))).toBe(true);
   });
 });
 

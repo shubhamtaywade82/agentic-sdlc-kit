@@ -1,0 +1,117 @@
+// packages/cli/src/commands/feature/formats.ts
+//
+// Human-readable text for the feature command's results. Pure functions: each
+// takes a report and returns the text, so the wording lives in one place.
+
+import type { FeatureRunReport } from '@agentic-sdlc-kit/core';
+import type { OrchestrationReport } from '../../application/agent/index.js';
+import type { Phase, StrengthReport } from './types.js';
+
+export function formatPhaseMessage(featureId: string, taskId: string, phase: Phase): string {
+  if (phase === 'red') {
+    return [
+      `${taskId} red recorded: verification failed as expected.`,
+      `Next: implement ${taskId} minimally, then run:`,
+      `  kit feature ${featureId} green ${taskId}`,
+      '',
+    ].join('\n');
+  }
+  if (phase === 'green') {
+    return [
+      `${taskId} green recorded: verification passed.`,
+      `Next: refactor ${taskId} if needed, then run:`,
+      `  kit feature ${featureId} refactor ${taskId}`,
+      '',
+    ].join('\n');
+  }
+  return [
+    `${taskId} completed (red -> green -> refactor recorded).`,
+    'Continue with the next task, or run `verify` when all tasks are done:',
+    `  kit feature ${featureId} verify`,
+    '',
+  ].join('\n');
+}
+
+/** The `start` message: the task count, the optional criteria-lock line, and the first red step. */
+export function startMessage(featureId: string, taskIds: string[], lockLine: string): string {
+  const first = taskIds[0] ?? 'none';
+  const lines = [`TDD run started for ${featureId} (${taskIds.length} task(s)).`];
+  if (lockLine) lines.push(lockLine);
+  lines.push(
+    `Next: write the failing test for ${first}, then run:`,
+    `  kit feature ${featureId} red ${first}`,
+    '',
+  );
+  return lines.join('\n');
+}
+
+/** The `status` text: one line per task, then the next action (or completion). */
+export function statusText(
+  featureId: string,
+  tasks: ReadonlyArray<{ readonly taskId: string; readonly phase: string; readonly records: ReadonlyArray<unknown> }>,
+): string {
+  const lines = [`Feature run ${featureId}:`];
+  for (const task of tasks) {
+    lines.push(`  ${task.taskId}: ${task.phase} (${task.records.length} record(s))`);
+  }
+  const pending = tasks.find((t) => t.phase !== 'completed');
+  if (pending) {
+    lines.push(`Next action: kit feature ${featureId} ${pending.phase} ${pending.taskId}`);
+  } else {
+    lines.push(`All tasks complete. Next action: kit feature ${featureId} verify`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+export function strengthText(featureId: string, taskId: string, report: StrengthReport): string {
+  const e = report.evidence;
+  const score = e.score !== undefined ? `${e.score}%` : 'n/a';
+  return [
+    `${taskId} strength ${e.status} (score ${score} vs threshold ${e.threshold}%).`,
+    `  tool=${e.tool} scope=${e.scope} mutants=${e.mutantsKilled}/${e.mutantsGenerated} killed`,
+    `  ${e.summary}`,
+    report.blocked
+      ? `Strength gate: BLOCKED (enforce) — \`kit feature ${featureId} verify\` will refuse until the suite clears ${e.threshold}%.`
+      : `Strength gate: not blocking (warn mode).`,
+    '',
+  ].join('\n');
+}
+
+export function formatSummary(report: FeatureRunReport): string {
+  const evidence = report.tddEvidence
+    .map((t) => `${t.taskId} [${t.records.map((r) => `${r.phase}:${r.status}`).join(' ')}]`)
+    .join('; ');
+  const lines: string[] = [
+    `Feature Workflow:  ${report.featureId} (${report.spec.title})`,
+    `Status:            ${report.status.toUpperCase()}`,
+    `Tasks Executed:    ${report.tasksExecuted.length} tasks (${report.tasksExecuted.join(', ')})`,
+    `TDD Evidence:      ${evidence}`,
+    `Verification:      ${report.verification.status.toUpperCase()} (${report.verification.checks.length} checks)`,
+    `Total Duration:    ${report.durationMs}ms`,
+  ];
+  return lines.join('\n') + '\n';
+}
+
+export function formatOrchestrationReport(report: OrchestrationReport): string {
+  const lines: string[] = [
+    `Feature Orchestration: ${report.featureId} (run ${report.runId}, provider ${report.providerId})`,
+    `Status:               ${report.status.toUpperCase()}`,
+    `Workspace:            ${report.worktreePath} (branch ${report.workspace.branch ?? 'n/a'})`,
+  ];
+  for (const t of report.tasks) {
+    lines.push(
+      `  ${t.taskId}: ${t.completed ? 'completed' : `stopped at ${t.phase}`} (${t.records} evidence record(s))`,
+    );
+  }
+  lines.push(`Executions: ${report.executions.length} agent execution(s)`);
+  for (const e of report.executions) {
+    lines.push(`  ${e.executionId}: ${e.outcome}`);
+  }
+  if (report.verification) {
+    lines.push(
+      `Final verification:   ${report.verification.status.toUpperCase()} (${report.verification.checks.length} checks)`,
+    );
+  }
+  lines.push(report.message);
+  return lines.join('\n') + '\n';
+}

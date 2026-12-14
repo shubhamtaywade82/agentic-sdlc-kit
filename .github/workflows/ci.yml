@@ -108,6 +108,35 @@ jobs:
             echo "No shell scripts to check."
           fi
 
+  plugin-versions:
+    # scripts/plugin-versions.ts: the three version fields of every plugin agree, and on a
+    # pull request a plugin whose shipped files changed must raise its version above the
+    # base. Downstream copies (agentic-mods/plugins/*) and Claude Code key on that number.
+    # Full history so the merge base with the PR base is reachable. The script uses only
+    # Node built-ins and erasable TypeScript, so Node 22 runs it with no install step.
+    name: plugin versions (consistency + bump rule)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+
+      - name: Version fields agree
+        if: github.event_name != 'pull_request'
+        run: node scripts/plugin-versions.ts
+
+      - name: Version fields agree and changed plugins are bumped
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/plugin-versions.ts --base "$BASE_SHA"
+
   mods:
     # The Mods' own static check (code.claude.com/docs/en/plugins/mods).
     # Mods need Claude Code 2.1.287 or newer. 2.1.319 was the newest release

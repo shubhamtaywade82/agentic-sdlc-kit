@@ -4,7 +4,7 @@
 // loaded pack is, and how a refusal is reported. Refusals are data, so a caller can show every one at once
 // instead of stopping at the first.
 
-import type { StackPackManifest } from '@agentic-sdlc-kit/contracts';
+import type { ProfilePack, StackPackManifest } from '@agentic-sdlc-kit/contracts';
 
 export interface PackSource {
   /** The directory the manifest was read from. Its name must equal the manifest id. */
@@ -12,11 +12,16 @@ export interface PackSource {
   /** Where the manifest came from, for diagnostics. */
   readonly source: string;
   readonly text: string;
+  /** Optional profile.json text read beside pack.yml. */
+  readonly profileText?: string;
+  readonly profileSource?: string;
 }
 
 export interface LoadedPack {
   readonly source: string;
   readonly manifest: StackPackManifest;
+  /** Optional CT-05 ProfilePack data, read from profile.json beside pack.yml. */
+  readonly profile?: ProfilePack;
 }
 
 export type PackRefusal =

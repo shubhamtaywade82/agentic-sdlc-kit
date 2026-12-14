@@ -69,8 +69,16 @@ export const EvidenceRuleSchema: z.ZodType<EvidenceRule> = z.lazy(() =>
 /** Detects a stack. Core maps the matched stack id onto the pack's declared `stacks`. */
 const DetectionSchema = z.strictObject({ stack: KebabId, requires: EvidenceRuleSchema });
 
-/** A test framework or linter, identified so that commands can name it in `when`. */
-const ToolSchema = z.strictObject({ id: KebabId, requires: EvidenceRuleSchema });
+/**
+ * A test framework or linter, identified so that commands can name it in `when`. An `exclusive` tool that
+ * holds for the primary pack restricts that pack to the commands gated by it, which is how a `node --test`
+ * project runs only its test step.
+ */
+const ToolSchema = z.strictObject({
+  id: KebabId,
+  requires: EvidenceRuleSchema,
+  exclusive: z.boolean().default(false),
+});
 
 /**
  * One argv for a lifecycle step. `when` names a detected tool; an absent `when` always applies.
@@ -98,7 +106,9 @@ const CommandsSchema = z.strictObject({
 const CodeIntelligenceHealthSchema = z.strictObject({
   // The read-only tool the doctor calls through the broker, e.g. an MCP health probe. Underscores are
   // allowed here and nowhere else in the schema because MCP tool names use them (rfe_health).
-  tool: z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/, 'lowercase letters, digits, hyphens or underscores'),
+  tool: z
+    .string()
+    .regex(/^[a-z][a-z0-9_-]{0,63}$/, 'lowercase letters, digits, hyphens or underscores'),
   // The envelope contract version this kit was tested against. A different version fails the doctor
   // rather than being read as if the payload still had the same shape.
   schemaVersion: z.string().min(1).max(64),
@@ -142,6 +152,12 @@ export const StackPackManifestSchema = z.strictObject({
   detection: z.array(DetectionSchema).default([]),
   tools: z.array(ToolSchema).default([]),
   commands: CommandsSchema.default({ test: [], lint: [], typecheck: [], build: [] }),
+  // Used instead of `commands` when this pack is the primary stack. A stack whose lint or typecheck tool the
+  // scan cannot confirm declares only its test step here.
+  primaryCommands: CommandsSchema.optional(),
+  // Concatenates this pack's commands, step by step, with those of the first other detected stack. Rails
+  // composes with the frontend or backend it sits beside, so both run in order.
+  composes: z.boolean().default(false),
   codeIntelligence: CodeIntelligenceContributionSchema.optional(),
   // Skills this pack provides (relative paths within the pack).
   skills: z.array(z.string()).default([]),

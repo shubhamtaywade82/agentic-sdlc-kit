@@ -16,6 +16,10 @@ export * from './config/index.js';
 export * from './host-instructions/index.js';
 export * from './project-profile/index.js';
 export * from './policy/index.js';
+// SPEC §12.2 autonomy policy engine: the Kit's authoritative decision for host
+// operations. Only the entry point is public; the rule internals stay private,
+// and the operation/context/decision types come from @agentic-sdlc-kit/contracts.
+export { decideOperation } from './autonomy/decide.js';
 export * from './artifacts/index.js';
 export * from './discovery/index.js';
 export * from './specification/index.js';

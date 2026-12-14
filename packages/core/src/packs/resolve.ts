@@ -7,14 +7,18 @@
 //   2. a claim is suppressed when a live pack supersedes that stack. Superseders are processed before the
 //      packs they supersede, so a superseder that is itself suppressed cannot suppress anything;
 //   3. a pack that keeps at least one stack is live, and its tools are evaluated;
-//   4. each step takes, from each live pack in composition order, that pack's first command whose `when` is
-//      absent or names a present tool. Contributions are concatenated, so each pack speaks once per step.
+//   4. commands are chosen in one of two shapes. A composing pack runs its own commands followed by
+//      those of the first other live stack. Otherwise only the primary stack, the first live stack in
+//      composition order, contributes, and an exclusive tool that holds narrows it to the commands it gates.
 
+import type { StackPackManifest } from '@agentic-sdlc-kit/contracts';
 import { holds, type RepoView } from './evidence.js';
 import { placeInDependencyOrder } from './graph.js';
 import { stackOwners, type LoadedPack } from './pack-model.js';
 
 export type CommandStep = 'test' | 'lint' | 'typecheck' | 'build';
+
+type CommandEntry = StackPackManifest['commands']['test'][number];
 
 export interface DetectedPack {
   readonly packId: string;
@@ -39,6 +43,8 @@ export interface CommandContribution {
 export interface ResolvedPacks {
   /** Live packs in composition order (order, then id). */
   readonly detected: readonly DetectedPack[];
+  /** Every live stack, in composition order. The first one is the primary stack. */
+  readonly stacks: readonly string[];
   /** Claims removed by a live superseder, sorted by owner then stack. */
   readonly suppressed: readonly Suppression[];
   readonly commands: Readonly<Record<CommandStep, readonly CommandContribution[]>>;
@@ -49,6 +55,8 @@ interface Live {
   readonly stacks: readonly string[];
   readonly tools: readonly string[];
 }
+
+type Commands = ResolvedPacks['commands'];
 
 export async function resolvePacks(
   packs: readonly LoadedPack[],
@@ -64,13 +72,9 @@ export async function resolvePacks(
   }
   return {
     detected: live.map(toDetected),
+    stacks: live.flatMap((l) => l.stacks),
     suppressed,
-    commands: {
-      test: commandsFor('test', live),
-      lint: commandsFor('lint', live),
-      typecheck: commandsFor('typecheck', live),
-      build: commandsFor('build', live),
-    },
+    commands: chooseCommands(live),
   };
 }
 
@@ -142,17 +146,61 @@ async function holdingTools(pack: LoadedPack, repo: RepoView): Promise<string[]>
   return tools;
 }
 
-function commandsFor(step: CommandStep, live: readonly Live[]): CommandContribution[] {
-  const contributions: CommandContribution[] = [];
-  for (const { pack, tools } of live) {
-    const applicable = pack.manifest.commands[step].find(
-      (command) => command.when === undefined || tools.includes(command.when),
-    );
-    if (applicable !== undefined) {
-      contributions.push({ packId: pack.manifest.id, argv: [...applicable.argv] });
-    }
-  }
-  return contributions;
+function chooseCommands(live: readonly Live[]): Commands {
+  const composing = live.find((l) => l.pack.manifest.composes);
+  if (composing !== undefined) return composedCommands(composing, live);
+  const primary = live[0];
+  return primary === undefined ? emptyCommands() : primaryCommands(primary);
+}
+
+/** A composing stack runs its own commands, then the first other live stack's, step by step. */
+function composedCommands(composing: Live, live: readonly Live[]): Commands {
+  const companion = live.find((l) => !l.pack.manifest.composes);
+  const parts = companion === undefined ? [composing] : [composing, companion];
+  return byStep((step) =>
+    parts.flatMap((part) =>
+      firstApplicable(part, ungated(part, part.pack.manifest.commands[step])),
+    ),
+  );
+}
+
+/**
+ * Entries gated by an exclusive tool are the primary stack's override, such as `node --test` in place of
+ * the normal test step. A composed pair never runs them, so the companion keeps its ordinary commands.
+ */
+function ungated(part: Live, entries: readonly CommandEntry[]): CommandEntry[] {
+  const gates = new Set(part.pack.manifest.tools.filter((t) => t.exclusive).map((t) => t.id));
+  return entries.filter((c) => c.when === undefined || !gates.has(c.when));
+}
+
+/** The primary stack runs its own commands; an exclusive tool that holds narrows them to what it gates. */
+function primaryCommands(primary: Live): Commands {
+  const { manifest } = primary.pack;
+  const source = manifest.primaryCommands ?? manifest.commands;
+  const exclusive = manifest.tools.find((t) => t.exclusive && primary.tools.includes(t.id));
+  return byStep((step) => {
+    const entries = source[step].filter((c) => exclusive === undefined || c.when === exclusive.id);
+    return firstApplicable(primary, entries);
+  });
+}
+
+/** One contribution per pack per step: the first entry whose `when` is absent or names a present tool. */
+function firstApplicable(part: Live, entries: readonly CommandEntry[]): CommandContribution[] {
+  const chosen = entries.find((c) => c.when === undefined || part.tools.includes(c.when));
+  return chosen === undefined ? [] : [{ packId: part.pack.manifest.id, argv: [...chosen.argv] }];
+}
+
+function byStep(build: (step: CommandStep) => CommandContribution[]): Commands {
+  return {
+    test: build('test'),
+    lint: build('lint'),
+    typecheck: build('typecheck'),
+    build: build('build'),
+  };
+}
+
+function emptyCommands(): Commands {
+  return byStep(() => []);
 }
 
 function toDetected(live: Live): DetectedPack {

@@ -1,6 +1,6 @@
 # Ruby & Rails First-Class Code Review Guide
 
-`agentic-sdlc-kit` treats Ruby and Rails code review as a deterministic-first, provenance-backed loop composed with [`rails-flow-explorer`](https://github.com/shubhamtaywade82/rails-flow-explorer) (`rfe-mcp`) and [`ruby-agent-skills`](https://github.com/shubhamtaywade82/ruby-agent-skills).
+`agentic-sdlc-kit` treats Ruby and Rails code review as a deterministic-first, provenance-backed loop composed with [`rails-flow-explorer`](https://github.com/shubhamtaywade82/rails-flow-explorer) (`rfe-mcp`) and [`ruby-agent-skills`](https://github.com/shubhamtaywade82/agentic-rails-pack).
 
 ## 1. Workflow Loop
 

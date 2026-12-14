@@ -12,7 +12,7 @@ import {
   type Result,
 } from '@agentic-sdlc-kit/contracts';
 import { detectGitState } from './git-scanner.js';
-import { detectStacks } from './stack-detector.js';
+import { detectStacks, packageJsonFault } from './stack-detector.js';
 import {
   detectAgentInstructions,
   detectCi,
@@ -39,6 +39,11 @@ export class FileSystemRepositoryScanner implements RepositoryScanner {
       }
     } catch {
       return { ok: false, error: Errors.discoveryFailed(`directory does not exist: ${root}`) };
+    }
+
+    const fault = await packageJsonFault(root);
+    if (fault !== undefined) {
+      return { ok: false, error: Errors.discoveryFailed(fault) };
     }
 
     const { detectedStacks, packageManagers, testFrameworks, packageScripts } =

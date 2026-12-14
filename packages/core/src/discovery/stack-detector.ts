@@ -46,6 +46,28 @@ async function readJsonSafe<T>(filePath: string): Promise<T | null> {
   }
 }
 
+/**
+ * A package.json that exists but is not JSON. The scan fails on it rather than treating the manifest as
+ * absent: a silent fallback would profile the repository without the Node commands it declares.
+ */
+export async function packageJsonFault(root: string): Promise<string | undefined> {
+  const file = path.join(root, 'package.json');
+  if (!(await fileExists(file))) return undefined;
+  let text: string;
+  try {
+    text = await fs.readFile(file, 'utf8');
+  } catch {
+    // A read failure is not a parse failure: naming it as invalid JSON would send the user to the wrong fix.
+    return `${file} cannot be read`;
+  }
+  try {
+    JSON.parse(text);
+    return undefined;
+  } catch {
+    return `${file} is not valid JSON`;
+  }
+}
+
 function detectNodePackageManagers(
   locks: { pnpm: boolean; npm: boolean; yarn: boolean; bun: boolean },
   pkgJsonExists: boolean,

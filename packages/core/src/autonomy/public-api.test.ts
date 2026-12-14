@@ -29,7 +29,11 @@ describe('core root exports the autonomy policy engine', () => {
   });
 
   it('decides through the root export like the engine does', () => {
-    const forcePush: AutonomyOperation = { kind: 'push', forcePushToProtectedBranch: true, evidenceFresh: true };
+    const forcePush: AutonomyOperation = {
+      kind: 'push',
+      forcePushToProtectedBranch: true,
+      evidenceFresh: true,
+    };
     const decision = core.decideOperation(forcePush, enforced);
     expect(decision.verdict).toBe('DENY');
     expect(decision.ruleIds).toEqual(['POL-01']);
@@ -71,14 +75,19 @@ describe('the autonomy contracts belong to @agentic-sdlc-kit/contracts', () => {
   });
 
   it('accepts an operation the contracts schema validated', () => {
-    const op = contracts.AutonomyOperationSchema.parse({ kind: 'write', withinContractPaths: true });
+    const op = contracts.AutonomyOperationSchema.parse({
+      kind: 'write',
+      withinContractPaths: true,
+    });
     expect(core.decideOperation(op, enforced).verdict).toBe('ALLOW');
   });
 });
 
 describe('core package exports map', () => {
   it('exposes only the root entry point', () => {
-    const manifest = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
+    const manifest = JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+    ) as {
       exports: Record<string, unknown>;
     };
     expect(Object.keys(manifest.exports)).toEqual(['.']);

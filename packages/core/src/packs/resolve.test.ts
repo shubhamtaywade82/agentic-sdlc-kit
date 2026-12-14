@@ -161,14 +161,12 @@ describe('resolvePacks: commands', () => {
     expect(r.commands.build).toEqual([]);
   });
 
-  it('concatenates contributions across packs in composition order, not in input order', async () => {
+  it('runs only the primary stack, the first in composition order, whatever the input order', async () => {
     const alpha = pack('alpha', { order: 200, commands: { test: [{ argv: ['alpha-test'] }] } });
     const beta = pack('beta', { order: 100, commands: { test: [{ argv: ['beta-test'] }] } });
     const r = await resolveFor([alpha, beta], { 'alpha.marker': '', 'beta.marker': '' });
-    expect(r.commands.test).toEqual([
-      { packId: 'beta', argv: ['beta-test'] },
-      { packId: 'alpha', argv: ['alpha-test'] },
-    ]);
+    expect(r.stacks).toEqual(['beta-stack', 'alpha-stack']);
+    expect(r.commands.test).toEqual([{ packId: 'beta', argv: ['beta-test'] }]);
   });
 
   it('gives a step with no applicable command no contribution, and leaves other steps alone', async () => {

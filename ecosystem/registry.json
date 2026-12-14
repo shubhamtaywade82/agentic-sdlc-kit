@@ -695,7 +695,7 @@
       "name": "ruby-agent-skills",
       "role": "skill-pack",
       "ownership": "canonical",
-      "repository": "shubhamtaywade82/ruby-agent-skills",
+      "repository": "shubhamtaywade82/agentic-rails-pack",
       "summary": "Ruby stack skill pack with an open Agent Skills directory and metadata.",
       "distributions": [
         {
@@ -721,8 +721,8 @@
       "archived": false,
       "integrationStatus": "verified",
       "evidence": [
-        "https://github.com/shubhamtaywade82/ruby-agent-skills",
-        "https://github.com/shubhamtaywade82/ruby-agent-skills/pull/123"
+        "https://github.com/shubhamtaywade82/agentic-rails-pack",
+        "https://github.com/shubhamtaywade82/agentic-rails-pack/pull/123"
       ],
       "confidence": "high",
       "notes": "Skill pack manifests validated and GitHub Actions SHA-pinned."

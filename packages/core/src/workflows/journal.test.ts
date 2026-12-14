@@ -160,7 +160,16 @@ describe('appendJournalEvent', () => {
 
 describe('journal lock delegation', () => {
   it('uses the shared directory lock instead of reclaiming a lock path itself', async () => {
-    const source = await fs.readFile(new URL('./journal.ts', import.meta.url), 'utf8');
+    // The journal is split into ./journal/*.ts behind the ./journal.ts barrel;
+    // the lock discipline lives in that module family, so inspect all of it.
+    const moduleDir = new URL('./journal/', import.meta.url);
+    const moduleSources = await Promise.all(
+      (await fs.readdir(moduleDir)).map((name) => fs.readFile(new URL(name, moduleDir), 'utf8')),
+    );
+    const source = [
+      await fs.readFile(new URL('./journal.ts', import.meta.url), 'utf8'),
+      ...moduleSources,
+    ].join('\n');
     expect(source).toContain('withDirectoryLock');
     expect(source).not.toContain('tryReclaimStaleLock');
   });

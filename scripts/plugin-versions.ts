@@ -64,7 +64,7 @@ export function consistencyProblems(name: string, fields: VersionFields): string
   for (const key of ['package', 'plugin', 'capabilities'] as const) {
     if (fields[key] === undefined) {
       problems.push(`${name}: ${VERSION_FILES[key]} has no "version"`);
-    } else if (key !== 'plugin' && fields[key] !== fields.plugin) {
+    } else if (key !== 'plugin' && fields.plugin !== undefined && fields[key] !== fields.plugin) {
       problems.push(
         `${name}: ${VERSION_FILES[key]} says ${fields[key]} but plugin.json says ${fields.plugin}`,
       );

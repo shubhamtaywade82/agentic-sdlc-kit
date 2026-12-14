@@ -84,6 +84,12 @@ describe('consistencyProblems', () => {
     const fields = { package: '0.9.1', plugin: '0.9.1', capabilities: undefined };
     assert.equal(consistencyProblems('sdlc-guard', fields).length, 1);
   });
+
+  test('reports only the missing field when plugin.json has no version', () => {
+    const fields = { package: '0.9.1', plugin: undefined, capabilities: '0.9.1' };
+    const problems = consistencyProblems('sdlc-guard', fields);
+    assert.deepEqual(problems, ['sdlc-guard: .claude-plugin/plugin.json has no "version"']);
+  });
 });
 
 describe('bumpProblems', () => {

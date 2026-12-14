@@ -14,17 +14,24 @@
     "packages/cli/src/application/agent/test-fixture.ts": {
       "node-typescript": 1
     },
+    "packages/cli/src/application/code-intelligence/flow-provider/status.ts": {
+      "rails": 3,
+      "rfe": 2,
+      "ruby": 1
+    },
+    "packages/cli/src/application/code-intelligence/flow-provider/wire.ts": {
+      "rfe": 2
+    },
     "packages/cli/src/application/code-intelligence/index.ts": {
       "rfe": 1
     },
     "packages/cli/src/application/code-intelligence/rails-flow-mapping.ts": {
       "rails": 6,
-      "rfe": 11
+      "rfe": 9
     },
     "packages/cli/src/application/code-intelligence/rails-flow-provider.ts": {
-      "rails": 8,
-      "rfe": 16,
-      "ruby": 1
+      "rails": 5,
+      "rfe": 14
     },
     "packages/cli/src/application/code-intelligence/rfe-bridge.ts": {
       "rails": 3,

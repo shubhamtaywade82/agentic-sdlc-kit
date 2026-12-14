@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { TaskImpactReportSchema } from '@agentic-sdlc-kit/contracts';
 import { describe, expect, it } from 'vitest';
 
 function hasRfeMcp(): boolean {
@@ -77,5 +78,19 @@ describe('rfe.adapter (XT-R2)', () => {
       token = null;
     }
     expect(token).toBeNull();
+  });
+
+  it('validates TaskImpactReport shape from RFE discovery mapping (fixture)', () => {
+    const fixture = {
+      schemaVersion: 1,
+      taskId: 'NEM-001',
+      stack: 'agentic-rails',
+      impact_paths: ['app/models/user.rb', 'app/controllers/users_controller.rb'],
+      risk: 'R2',
+      risk_hints: ['discovery-grade: RFE FeatureGraph'],
+      provenance: [{ kind: 'rails_metadata', confidence: 'inferred', source: 'rfe' }],
+    };
+    const parsed = TaskImpactReportSchema.safeParse(fixture);
+    expect(parsed.success).toBe(true);
   });
 });

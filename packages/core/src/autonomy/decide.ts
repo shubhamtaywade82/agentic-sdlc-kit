@@ -6,16 +6,18 @@
 // the never-downgradable set, and returns the verdict plus an audit
 // line. No I/O, no clock, no ambient state.
 
-import {
-  NEVER_DOWNGRADABLE,
-  type AutonomyContext,
-  type AutonomyDecision,
-  type AutonomyOperation,
-  type AutonomyOperationKind,
-  type AutonomyVerdict,
-  type PolicyRuleId,
-  type RiskBand,
-} from '@agentic-sdlc-kit/contracts';
+// Only the dependency-free vocabulary subpath, never the contracts root: the
+// lightweight entry (entry.ts) must not load zod. light-entry.test.ts pins it.
+import type {
+  AutonomyContext,
+  AutonomyDecision,
+  AutonomyOperation,
+  AutonomyOperationKind,
+  AutonomyVerdict,
+  PolicyRuleId,
+  RiskBand,
+} from '@agentic-sdlc-kit/contracts/autonomy';
+import { NEVER_DOWNGRADABLE } from '@agentic-sdlc-kit/contracts/autonomy';
 
 const RISK_LADDER: Readonly<Record<AutonomyOperationKind, RiskBand>> = {
   read: 'R0',

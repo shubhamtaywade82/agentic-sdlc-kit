@@ -31,6 +31,10 @@ export function compactContext(
   budgetTokens: number,
 ): CompactionResult {
   const violations: string[] = [];
+  if (!Number.isFinite(budgetTokens) || budgetTokens < 0) {
+    violations.push(`invalid budget ${budgetTokens}`);
+    return { ok: false, kept: [], dropped: [...sections], totalTokens: 0, violations };
+  }
   const usable = sections.filter((s) => {
     if (validTokens(s)) return true;
     violations.push(`section ${s.id}: invalid token count ${s.tokens}`);

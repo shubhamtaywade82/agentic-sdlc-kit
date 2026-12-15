@@ -69,4 +69,10 @@ describe('context.compaction (T4.3)', () => {
     const result = compactContext([{ id: 'x', tokens: -1, text: 'x' }], 100);
     expect(result.ok).toBe(false);
   });
+
+  it('rejects an invalid budget instead of reporting false success', () => {
+    expect(compactContext(invariantSections(), Number.NaN).ok).toBe(false);
+    expect(compactContext(invariantSections(), -10).ok).toBe(false);
+    expect(compactContext(invariantSections(), -10).violations.join(' ')).toContain('invalid budget');
+  });
 });

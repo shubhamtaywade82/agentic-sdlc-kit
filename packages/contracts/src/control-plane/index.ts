@@ -10,3 +10,4 @@ export * from './schemas.js';
 export * from './ports.js';
 export * from './task-contract.js';
 export * from './autonomy.js';
+export * from './tdd-gate-vocabulary.js';

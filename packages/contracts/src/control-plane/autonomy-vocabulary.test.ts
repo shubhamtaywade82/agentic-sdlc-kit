@@ -50,14 +50,18 @@ describe('autonomy vocabulary subpath', () => {
 });
 
 describe('contracts package exports map', () => {
-  it('publishes the vocabulary on the ./autonomy subpath next to the root', () => {
+  it('publishes the vocabularies on the ./autonomy and ./tdd-gate subpaths next to the root', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
     ) as { exports: Record<string, { types: string; import: string }> };
-    expect(Object.keys(manifest.exports)).toEqual(['.', './autonomy']);
+    expect(Object.keys(manifest.exports)).toEqual(['.', './autonomy', './tdd-gate']);
     expect(manifest.exports['./autonomy']).toEqual({
       types: './dist/control-plane/autonomy-vocabulary.d.ts',
       import: './dist/control-plane/autonomy-vocabulary.js',
+    });
+    expect(manifest.exports['./tdd-gate']).toEqual({
+      types: './dist/control-plane/tdd-gate-vocabulary.d.ts',
+      import: './dist/control-plane/tdd-gate-vocabulary.js',
     });
   });
 });

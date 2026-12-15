@@ -1,10 +1,10 @@
 ---
 id: NEMESIS-SPEC
 title: "NEMESIS — Policy-Governed, Evidence-Driven Agentic Software Engineering Control Plane for Claude Code CLI"
-version: 1.0.0
+version: 1.1.0
 schema_version: 1
 status: implementation-ready
-date: 2026-12-12
+date: 2026-12-15
 owner: nemesis
 supersedes: "NEMESIS-BLUEPRINT-0.9 (2026-12-12 draft)"
 runtime_target: "Claude Code CLI >= 2.1.330 (feature floors noted per capability)"
@@ -1194,3 +1194,14 @@ Build NEMESIS as a policy-governed, evidence-driven software engineering control
 - Added stable `ST-*` stage IDs; state count corrected to 13 workflow + 3 terminal (the "14-state" label in earlier drafts was a miscount).
 - Added the `G-PREFLIGHT` bootstrap row to the transition table (§6.2).
 - Defined strictness modes normatively (§12.5); POL-08 / POL-09 / POL-10 are never downgradable under `advisory` (fail-closed integrity).
+
+---
+
+## 28. Appendix E — revision notes (v1.1.0 amendment)
+
+Recorded in ADR-0050. Minor version: no ID, state, gate or schema is removed or renamed, and every rule keeps its verdict; one rule's scope widens, so hosts that relied on the narrower scope see more DENY verdicts.
+
+- POL-06 (§12.2) now covers commit, push and pull-request creation as well as release and publish, and treats failed or unknown evidence like stale or missing evidence. v1.0.0 named only "PR/release"; the engine checked only release and publish, so a host could commit or push over failing checks.
+- §9.4 states the same rule and requires hosts to pass each Git action as its own operation kind (`commit`, `push`, `pull-request`), never one kind for all three, so audit records keep the real action.
+- §12.1 places a local commit at R1 (with fresh evidence) and pull-request creation at R3 beside push. The R3 default for push and pull requests is unchanged from v1.0.0 and remains under review against the owner's approved branch, commit, push and draft-PR workflow (backlog REG-015); this amendment does not decide that question.
+- Hosts that sent `push` for commits or pull requests, or that omitted evidence for them, must pass the real kind and current evidence; see `docs/guides/12-upgrade-and-troubleshoot.md`, "Policy behaviour changes".

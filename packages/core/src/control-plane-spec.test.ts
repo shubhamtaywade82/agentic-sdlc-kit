@@ -15,7 +15,7 @@ const SPEC_DIGEST_FILE = `${ROOT}docs/architecture/NEMESIS_SPEC.sha256`;
 const ADR = `${ROOT}docs/adr/ADR-0046-nemesis-control-plane-conformance.md`;
 const AMENDMENT_ADR = `${ROOT}docs/adr/ADR-0050-nemesis-spec-1-1-pol-06-git-actions.md`;
 const EXPECTED_VERSION = '1.1.0';
-const EXPECTED_SHA256 = 'PENDING';
+const EXPECTED_SHA256 = '87057a1d6556f6388728bd4f48a1f929a0695d118e26dd25752c1d714f186b0a';
 
 const specText = (): string => readFileSync(SPEC, 'utf8');
 const specDigest = (): string => createHash('sha256').update(readFileSync(SPEC)).digest('hex');

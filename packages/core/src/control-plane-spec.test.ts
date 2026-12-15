@@ -1,6 +1,8 @@
 // The SPEC specification is pinned by digest so every repository can
 // reference the same authoritative text (ADR-0046 §1). This test makes a
-// silent edit or a truncated copy fail in CI.
+// silent edit or a truncated copy fail in CI. A deliberate edit changes the
+// spec version, records a revision note and an amendment ADR, and moves every
+// in-repository pin (this file, NEMESIS_SPEC.sha256) in the same change.
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -9,18 +11,65 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SPEC = `${ROOT}docs/architecture/NEMESIS_SPEC.md`;
+const SPEC_DIGEST_FILE = `${ROOT}docs/architecture/NEMESIS_SPEC.sha256`;
 const ADR = `${ROOT}docs/adr/ADR-0046-nemesis-control-plane-conformance.md`;
-const EXPECTED_SHA256 = 'a6fbf11e7dfe681a11b9559a8418144eae34e52be510541c7cc65893bc665595';
+const AMENDMENT_ADR = `${ROOT}docs/adr/ADR-0050-nemesis-spec-1-1-pol-06-git-actions.md`;
+const EXPECTED_VERSION = '1.1.0';
+const EXPECTED_SHA256 = 'PENDING';
 
-describe('SPEC v1.0.0 canonical spec', () => {
+const specText = (): string => readFileSync(SPEC, 'utf8');
+const specDigest = (): string => createHash('sha256').update(readFileSync(SPEC)).digest('hex');
+
+describe(`SPEC v${EXPECTED_VERSION} canonical spec`, () => {
   it('ships the canonical specification', () => {
     expect(existsSync(SPEC)).toBe(true);
     if (!existsSync(SPEC)) return;
-    const digest = createHash('sha256').update(readFileSync(SPEC)).digest('hex');
-    expect(digest).toBe(EXPECTED_SHA256);
+    expect(specDigest()).toBe(EXPECTED_SHA256);
+  });
+
+  it('declares the pinned version in its front matter', () => {
+    const frontMatter = specText().split('\n---\n')[0] ?? '';
+    expect(frontMatter).toMatch(
+      new RegExp(`^version: ${EXPECTED_VERSION.replaceAll('.', '\\.')}$`, 'm'),
+    );
+  });
+
+  it('keeps the published digest file in step with the spec', () => {
+    const [digest, path] = readFileSync(SPEC_DIGEST_FILE, 'utf8').trim().split(/\s+/);
+    expect(path).toBe('docs/architecture/NEMESIS_SPEC.md');
+    expect(digest).toBe(specDigest());
+  });
+
+  it('records a revision note for the current version', () => {
+    expect(specText()).toMatch(
+      new RegExp(`^## .*revision notes \\(v${EXPECTED_VERSION.replaceAll('.', '\\.')}`, 'm'),
+    );
   });
 
   it('ships the conformance ADR beside it', () => {
     expect(existsSync(ADR)).toBe(true);
+  });
+
+  it('ships the amendment ADR, which cites the current version and digest', () => {
+    expect(existsSync(AMENDMENT_ADR)).toBe(true);
+    if (!existsSync(AMENDMENT_ADR)) return;
+    const adr = readFileSync(AMENDMENT_ADR, 'utf8');
+    expect(adr).toContain(`v${EXPECTED_VERSION}`);
+    expect(adr).toContain(specDigest());
+  });
+
+  // The policy engine gates exactly these kinds on fresh evidence
+  // (policy.freshness.test.ts). The normative POL-06 row must name every one,
+  // so the spec and the engine cannot drift apart silently.
+  it('names every evidence-gated action in the POL-06 rule', () => {
+    const row = specText()
+      .split('\n')
+      .find((line) => line.startsWith('| POL-06 |'));
+    expect(row).toBeDefined();
+    for (const action of ['Commit', 'push', 'PR', 'release', 'publish']) {
+      expect(row).toContain(action);
+    }
+    expect(row).toMatch(/failed, stale, missing or unknown evidence/);
+    expect(row).toContain('| DENY |');
   });
 });

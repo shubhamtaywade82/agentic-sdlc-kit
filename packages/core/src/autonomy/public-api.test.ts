@@ -10,9 +10,10 @@
 //   - the rule internals (classifyOperation, evaluateRules) stay private;
 //   - core does not re-export the autonomy contracts: they belong to
 //     @agentic-sdlc-kit/contracts, the single owner of the types and schema;
-//   - the package exposes its root and the lightweight ./autonomy entry
-//     (light-entry.test.ts) and nothing else, so no deep import path can reach
-//     the internals.
+//   - the package exposes its root, the lightweight ./autonomy entry
+//     (light-entry.test.ts) and the lightweight ./tdd-gate entry
+//     (tdd/gate-entry.test.ts) and nothing else, so no deep import path can
+//     reach the internals.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -85,16 +86,20 @@ describe('the autonomy contracts belong to @agentic-sdlc-kit/contracts', () => {
 });
 
 describe('core package exports map', () => {
-  it('exposes the root and the lightweight autonomy entry only', () => {
+  it('exposes the root and the lightweight autonomy and TDD gate entries only', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
     ) as {
       exports: Record<string, unknown>;
     };
-    expect(Object.keys(manifest.exports)).toEqual(['.', './autonomy']);
+    expect(Object.keys(manifest.exports)).toEqual(['.', './autonomy', './tdd-gate']);
     expect(manifest.exports['./autonomy']).toEqual({
       types: './dist/autonomy/entry.d.ts',
       import: './dist/autonomy/entry.js',
+    });
+    expect(manifest.exports['./tdd-gate']).toEqual({
+      types: './dist/tdd/gate-entry.d.ts',
+      import: './dist/tdd/gate-entry.js',
     });
   });
 });

@@ -84,7 +84,29 @@ async function readManifest(dirName: string, dir: string): Promise<EntryRead> {
     const message = `${MANIFEST_FILE} is not a regular file of at most ${MAX_MANIFEST_BYTES} bytes`;
     return refused(manifestPath, 'unreadable', message);
   }
-  return { kind: 'source', source: { dirName, source: manifestPath, text } };
+  // Optional profile.json beside pack.yml (CT-05 ProfilePack). Missing is fine.
+  const profilePath = path.join(dir, 'profile.json');
+  let profileText: string | undefined;
+  let profileSource: string | undefined;
+  try {
+    const pstat = await fs.lstat(profilePath);
+    if (!pstat.isSymbolicLink() && pstat.isFile()) {
+      const pt = await readBoundedText(profilePath, MAX_MANIFEST_BYTES);
+      if (pt !== undefined) {
+        profileText = pt;
+        profileSource = profilePath;
+      }
+    }
+  } catch (error) {
+    // A missing profile.json is fine; any other read failure is surfaced.
+    if ((error as { code?: string }).code !== 'ENOENT') {
+      return refused(profilePath, 'unreadable', errorText(error));
+    }
+  }
+  return {
+    kind: 'source',
+    source: { dirName, source: manifestPath, text, profileText, profileSource },
+  };
 }
 
 function refused(source: string, refusal: PackRefusal, message: string): EntryRead {

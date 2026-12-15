@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ImplementationPlan } from '@agentic-sdlc-kit/contracts';
 import { topologicalSort } from './dag.js';
-import { computeOwnership, findOwnershipConflicts } from './ownership.js';
+import { computeOwnership, findOwnershipConflicts, findWorktreeOwnership } from './ownership.js';
 import { validatePlan } from './validator.js';
 
 function plan(
@@ -144,5 +144,53 @@ describe('plan validation enforces the ownership gate (G-PLAN, POL-12)', () => {
       { id: 'TASK-002', files: ['src/b.ts'] },
     ]));
     expect(result.ok).toBe(true);
+  });
+});
+
+describe('worktree-aware ownership (T3.3k)', () => {
+  it('treats unassigned tasks as sharing the main worktree (hard conflict)', () => {
+    const p = plan([
+      { id: 'TASK-001', files: ['src/shared.ts'] },
+      { id: 'TASK-002', files: ['src/shared.ts'] },
+    ]);
+    const report = findWorktreeOwnership(p);
+    expect(report.conflicts).toEqual([{ path: 'src/shared.ts', owners: ['TASK-001', 'TASK-002'] }]);
+    expect(report.integrationConflicts).toEqual([]);
+  });
+
+  it('classifies different-worktree overlap as an integration conflict, not a hard conflict', () => {
+    const p = plan([
+      { id: 'TASK-001', files: ['src/shared.ts'] },
+      { id: 'TASK-002', files: ['src/shared.ts'] },
+    ]);
+    const report = findWorktreeOwnership(p, { 'TASK-001': 'wt-a', 'TASK-002': 'wt-b' });
+    expect(report.conflicts).toEqual([]);
+    expect(report.integrationConflicts).toEqual([
+      { path: 'src/shared.ts', owners: ['TASK-001', 'TASK-002'], worktrees: ['wt-a', 'wt-b'] },
+    ]);
+  });
+
+  it('splits mixed assignments per pair', () => {
+    const p = plan([
+      { id: 'TASK-001', files: ['src/shared.ts'] },
+      { id: 'TASK-002', files: ['src/shared.ts'] },
+      { id: 'TASK-003', files: ['src/shared.ts'] },
+    ]);
+    const report = findWorktreeOwnership(p, { 'TASK-003': 'wt-c' });
+    expect(report.conflicts.map((c) => c.owners.join('|'))).toEqual(['TASK-001|TASK-002']);
+    expect(report.integrationConflicts.map((c) => c.owners.join('|')).sort()).toEqual([
+      'TASK-001|TASK-003',
+      'TASK-002|TASK-003',
+    ]);
+  });
+
+  it('never flags dependency-serialized sharing, whatever the worktrees', () => {
+    const p = plan([
+      { id: 'TASK-001', files: ['src/shared.ts'] },
+      { id: 'TASK-002', files: ['src/shared.ts'], deps: ['TASK-001'] },
+    ]);
+    const report = findWorktreeOwnership(p, { 'TASK-001': 'wt-a', 'TASK-002': 'wt-b' });
+    expect(report.conflicts).toEqual([]);
+    expect(report.integrationConflicts).toEqual([]);
   });
 });

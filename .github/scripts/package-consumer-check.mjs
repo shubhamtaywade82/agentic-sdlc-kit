@@ -12,6 +12,10 @@
 //      fails closed) from the installed tarballs, the rule internals and the
 //      autonomy contracts are not exported from core, and a strict TypeScript
 //      consumer compiles with the function from core and the types from contracts
+//   1c. the lightweight policy entry: @agentic-sdlc-kit/core/autonomy decides like the
+//      core root (same function), and its installed runtime import graph reaches only
+//      the engine and @agentic-sdlc-kit/contracts/autonomy (no zod, no node: built-ins,
+//      no other package), within a byte budget; uncompressed and gzip sizes are printed
 //   4. the MCP server shipped in the cli tarball starts and returns the documented
 //      tool schemas, with the tool count matching AGENT_TOOL_NAMES from the installed
 //      contracts package (the drift test in mcp-server.test.ts holds the same equality)
@@ -23,6 +27,7 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 const PUBLIC_PACKAGES = [
   "@agentic-sdlc-kit/contracts",
@@ -177,6 +182,10 @@ writeFileSync(
     "const ctx: AutonomyContext = { strictness: 'enforced', ceiling: 'R4' };",
     "const decision: AutonomyDecision = decideOperation(op, ctx);",
     "export const verdict: 'ALLOW' | 'ASK' | 'DENY' = decision.verdict;",
+    "import { decideOperation as decideLight } from '@agentic-sdlc-kit/core/autonomy';",
+    "import { NEVER_DOWNGRADABLE } from '@agentic-sdlc-kit/contracts/autonomy';",
+    "export const lightVerdict: AutonomyDecision['verdict'] = decideLight(op, ctx).verdict;",
+    "export const fixedRules: readonly string[] = NEVER_DOWNGRADABLE;",
     "",
   ].join("\n"),
 );
@@ -208,6 +217,116 @@ if (!existsSync(tsc)) {
   } else {
     console.log("autonomy ok: strict TypeScript consumer compiles (function from core, types from contracts)");
   }
+}
+
+// ---------------------------------------------------------------------------
+// 1c. The lightweight policy entry, as an installed hook bundles it
+// ---------------------------------------------------------------------------
+// agentic-mods inlines the Kit's policy engine into hook bundles that run with no
+// node_modules. The ./autonomy subpaths keep that payload to the engine plus the
+// dependency-free vocabulary. Walk the installed runtime import graph from the
+// entry and refuse anything else: a bare package (zod), a node: built-in, the
+// contracts root, or a file outside the two allowed directories. The byte budget
+// is a backstop; the graph check is the real guard.
+const LIGHT_ENTRY_SPECIFIER = "@agentic-sdlc-kit/core/autonomy";
+const LIGHT_ALLOWED_BARE = new Set(["@agentic-sdlc-kit/contracts/autonomy"]);
+const LIGHT_BUDGET_BYTES = 16 * 1024;
+const LIGHT_RESULT_FILE = path.join(consumerDir, "consumer-light-entry-result.json");
+const LIGHT_PROBE = `
+const { writeFileSync } = await import("node:fs");
+const light = await import("@agentic-sdlc-kit/core/autonomy");
+const core = await import("@agentic-sdlc-kit/core");
+const ctx = { strictness: "enforced", ceiling: "R4" };
+const out = { keys: Object.keys(light), sameFunction: light.decideOperation === core.decideOperation };
+if (typeof light.decideOperation === "function") {
+  out.forcePush = light.decideOperation({ kind: "push", forcePushToProtectedBranch: true, evidenceFresh: true }, ctx);
+  out.unknown = light.decideOperation({ kind: "teleport" }, ctx);
+}
+writeFileSync(process.env.LIGHT_RESULT_FILE, JSON.stringify(out));
+`;
+
+/** Resolves a Kit subpath specifier through the installed package's exports map. */
+function resolveInstalledSubpath(specifier) {
+  const parts = specifier.split("/");
+  const pkgName = parts.slice(0, 2).join("/");
+  const subpath = parts.length > 2 ? `./${parts.slice(2).join("/")}` : ".";
+  const pkgDir = path.join(consumerDir, "node_modules", pkgName);
+  const manifest = JSON.parse(readFileSync(path.join(pkgDir, "package.json"), "utf8"));
+  const target = manifest.exports?.[subpath]?.import;
+  if (typeof target !== "string") throw new Error(`${pkgName} does not export ${subpath}`);
+  return path.join(pkgDir, target);
+}
+
+/** Static and dynamic import specifiers of an installed JS file. */
+function jsImportSpecifiers(code) {
+  const found = [];
+  const re = /(?:^|[;\s])(?:import|export)\s*(?:[^'";]*?\sfrom\s*)?["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+  let m;
+  while ((m = re.exec(code)) !== null) found.push(m[1] ?? m[2]);
+  return found;
+}
+
+const light = spawnSync(process.execPath, ["--input-type=module", "-e", LIGHT_PROBE], {
+  cwd: consumerDir,
+  encoding: "utf8",
+  timeout: 60_000,
+  env: { ...process.env, LIGHT_RESULT_FILE },
+});
+if (light.status !== 0) {
+  fail(`light entry probe process failed: ${(light.stderr ?? "").slice(0, 400)}`);
+} else {
+  let r;
+  try {
+    r = JSON.parse(readFileSync(LIGHT_RESULT_FILE, "utf8"));
+  } catch (err) {
+    fail(`light entry probe produced no result file: ${String(err)}`);
+  }
+  if (r) {
+    if (JSON.stringify(r.keys) !== JSON.stringify(["decideOperation"])) {
+      fail(`${LIGHT_ENTRY_SPECIFIER} must export only decideOperation, got ${JSON.stringify(r.keys)}`);
+    }
+    if (r.sameFunction !== true) fail(`${LIGHT_ENTRY_SPECIFIER} is not the same engine as the core root export`);
+    const ok = (d, verdict, ids) => d?.verdict === verdict && JSON.stringify(d?.ruleIds) === JSON.stringify(ids);
+    if (!ok(r.forcePush, "DENY", ["POL-01"])) fail(`light entry force push: got ${JSON.stringify(r.forcePush)}`);
+    if (!ok(r.unknown, "DENY", ["POL-10"])) fail(`light entry unknown kind: got ${JSON.stringify(r.unknown)}`);
+    if (r.sameFunction === true && ok(r.forcePush, "DENY", ["POL-01"]) && ok(r.unknown, "DENY", ["POL-10"])) {
+      console.log("light entry ok: same engine as the core root; POL-01 and POL-10 deny");
+    }
+  }
+}
+
+try {
+  const allowedDirs = [
+    path.join(consumerDir, "node_modules", "@agentic-sdlc-kit", "core", "dist", "autonomy") + path.sep,
+    path.join(consumerDir, "node_modules", "@agentic-sdlc-kit", "contracts", "dist", "control-plane") + path.sep,
+  ];
+  const entryFile = resolveInstalledSubpath(LIGHT_ENTRY_SPECIFIER);
+  const seen = new Set();
+  const queue = [entryFile];
+  const problems = [];
+  while (queue.length > 0) {
+    const file = queue.shift();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    if (!allowedDirs.some((dir) => file.startsWith(dir))) problems.push(`reaches ${path.relative(consumerDir, file)}`);
+    for (const spec of jsImportSpecifiers(readFileSync(file, "utf8"))) {
+      if (spec.startsWith("./") || spec.startsWith("../")) queue.push(path.resolve(path.dirname(file), spec));
+      else if (LIGHT_ALLOWED_BARE.has(spec)) queue.push(resolveInstalledSubpath(spec));
+      else problems.push(`${path.relative(consumerDir, file)} imports ${spec}`);
+    }
+  }
+  const files = [...seen];
+  const contents = files.map((f) => readFileSync(f));
+  const raw = contents.reduce((n, b) => n + b.length, 0);
+  const gzip = gzipSync(Buffer.concat(contents), { level: 9 }).length;
+  for (const p of problems) fail(`light entry runtime graph: ${p}`);
+  if (raw > LIGHT_BUDGET_BYTES) fail(`light entry runtime payload ${raw} B exceeds the ${LIGHT_BUDGET_BYTES} B budget`);
+  console.log(
+    `light entry payload: ${files.length} files, ${raw} B uncompressed, ${gzip} B gzip ` +
+      `(${files.map((f) => path.relative(path.join(consumerDir, "node_modules"), f)).join(", ")})`,
+  );
+} catch (err) {
+  fail(`light entry runtime graph could not be resolved: ${String(err)}`);
 }
 
 // ---------------------------------------------------------------------------

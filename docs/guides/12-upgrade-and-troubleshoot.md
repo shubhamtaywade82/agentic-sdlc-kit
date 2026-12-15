@@ -26,6 +26,27 @@ Compatibility, diagnosis, rollback, token/configuration errors and the package u
 3. Run deterministic CI on the new pin before merging.
 4. For Kit CLI upgrades: `kit doctor`, then `kit verify`.
 
+## Policy behaviour changes
+
+### Evidence freshness for commit, push and pull request (POL-06)
+
+POL-06 used to gate only `release` and `publish`. It now also gates `commit`, `push` and the new `pull-request` kind. The operation kinds gain `commit` and `pull-request`. Both carry the same risk band as `push` (R3), so a host that switches from sending `push` to the real kind gets the same verdict as before, apart from the evidence check.
+
+| Operation | evidenceFresh | Before | After (enforced) | After (advisory) |
+|---|---|---|---|---|
+| `push` | `true` | ALLOW | ALLOW | ALLOW |
+| `push` | `false`, absent or not a boolean | ALLOW | DENY POL-06 | ASK POL-06 |
+| `commit`, `pull-request` | any | not a kind (DENY POL-10) | as `push` | as `push` |
+
+What a host should do:
+
+1. Send each Git action as its own kind: `commit`, `push` or `pull-request`. Don't map all three to `push`.
+2. Set `evidenceFresh: true` only when the current change's mandatory checks passed and are current (§9.4). Send `false` for failed or stale checks. Leave it unset when the status is unknown. Either way the engine fails closed.
+3. If you switch exhaustively over `AutonomyOperationKind` in TypeScript, add the two new cases.
+4. The audit line now carries `kind=<kind>` after `rules=`. A parser anchored on `verdict= risk= rules=` keeps working.
+
+Rollback: pin the previous Kit release. An older engine denies the new kinds with POL-10, which still fails closed.
+
 ## Rollback
 
 Revert the pin diff; remove optional integrations with their uninstall commands. Project profiles are preserved across integration add/remove — optional components never reset the profile.

@@ -612,7 +612,7 @@ Schema-valid example record:
 - Evidence MUST be tied to the change it verifies. If relevant files change after a successful check, invalidate or re-run the affected evidence.
 - A green test from an earlier commit is NOT proof for the current change.
 - `MISSING` / `UNAVAILABLE` results MUST be reported distinctly from `PASS` and MUST block G-VERIFY when the check is mandatory. `MANUAL` is recorded distinctly and never merged into automated PASS.
-- Stale evidence at PR/release time ⇒ POL-06 DENY.
+- Failed, stale, missing or unknown evidence at commit, push, PR, release or publish time ⇒ POL-06 DENY. Hosts pass each Git action as its own operation kind (`commit`, `push`, `pull-request`), never one kind for all three.
 
 ---
 
@@ -677,9 +677,9 @@ Task contract + acceptance criteria (never silently rewritten); current workflow
 | Level | Examples | Default policy |
 |---|---|---|
 | R0 | Read files, inspect Git, search code | Automatic |
-| R1 | Edit files within approved workspace | Automatic within task contract |
+| R1 | Edit files within approved workspace; local commit | Automatic within task contract (commit also needs fresh evidence, POL-06) |
 | R2 | Dependency changes, migrations, broad refactoring | Plan + verification required |
-| R3 | Push, create release, publish package, modify shared services | Explicit human approval |
+| R3 | Push, open a pull request, create release, publish package, modify shared services | Explicit human approval |
 | R4 | Production deploy, destructive data ops, security-control bypass | Blocked unless an explicit privileged procedure authorizes |
 
 ### 12.2 Policy rules (central authority; deterministic)
@@ -691,7 +691,7 @@ Task contract + acceptance criteria (never silently rewritten); current workflow
 | POL-03 | Secret pattern in write/prompt payload | DENY (redact before inference) | writes · `prompt.submit` |
 | POL-04 | Privileged mutation: new dependency, schema change, deploy, publish | ASK | `tool.call` · process |
 | POL-05 | HTTP egress to host outside allowlist | ASK | `$.http` |
-| POL-06 | PR/release attempted with stale or missing evidence | DENY | `pr.check_readiness` · release |
+| POL-06 | Commit, push, PR, release or publish attempted with failed, stale, missing or unknown evidence | DENY | Git commit/push · `pr.check_readiness` · release · publish |
 | POL-07 | Mutation tool under read-only profile | DENY | `tool.offer` + `tool.check` |
 | POL-08 | Guard handler failure | DENY (fail closed, never skip; never downgradable) | every hook |
 | POL-09 | Operation risk above autonomy ceiling | DENY (bounded autonomy; never downgradable) | all routes |

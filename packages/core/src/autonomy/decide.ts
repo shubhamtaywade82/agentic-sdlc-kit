@@ -27,7 +27,11 @@ const RISK_LADDER: Readonly<Record<AutonomyOperationKind, RiskBand>> = {
   'schema-change': 'R2',
   migration: 'R2',
   'broad-refactor': 'R2',
+  // A commit stays in the workspace (R1); a pull request publishes the change
+  // for others like a push does (R3). Both are POL-06-gated (see below).
+  commit: 'R1',
   push: 'R3',
+  'pull-request': 'R3',
   release: 'R3',
   publish: 'R3',
   'shared-service-change': 'R3',
@@ -50,10 +54,25 @@ export function classifyOperation(kind: AutonomyOperationKind): RiskBand | null 
 }
 
 /**
+ * POL-06 (SPEC §9.4, §12.2): operations that publish a change beyond the
+ * workspace need current, passing evidence for that change. Failed, stale,
+ * missing or unknown check status all arrive as anything but
+ * `evidenceFresh === true`, and all deny.
+ */
+const EVIDENCE_GATED_KINDS: ReadonlySet<AutonomyOperationKind> = new Set<AutonomyOperationKind>([
+  'commit',
+  'push',
+  'pull-request',
+  'release',
+  'publish',
+]);
+
+/**
  * POL-01..08, 11, 12 — deterministic over the supplied facts. Missing
  * facts fail closed (PR-06): a write without a contract-path fact, a
- * release without established freshness, and a plan advance without a
- * recorded approval are all violations, not neutrals.
+ * commit, push, pull request or release without established freshness,
+ * and a plan advance without a recorded approval are all violations, not
+ * neutrals.
  */
 export function evaluateRules(
   op: AutonomyOperation,
@@ -73,9 +92,7 @@ export function evaluateRules(
   if (op.payloadContainsSecret === true) flag('POL-03', 'DENY');
   if (op.privilegedMutation === true) flag('POL-04', 'ASK');
   if (op.kind === 'http-request' && op.hostAllowlisted !== true) flag('POL-05', 'ASK');
-  if ((op.kind === 'release' || op.kind === 'publish') && op.evidenceFresh !== true) {
-    flag('POL-06', 'DENY');
-  }
+  if (EVIDENCE_GATED_KINDS.has(op.kind) && op.evidenceFresh !== true) flag('POL-06', 'DENY');
   if (op.kind === 'mutation-tool' && ctx.readOnlyProfile === true) flag('POL-07', 'DENY');
   if (op.guardFailed === true) flag('POL-08', 'DENY');
   if (op.kind === 'plan-advance' && op.approvalRecorded !== true) flag('POL-11', 'DENY');
@@ -94,20 +111,23 @@ export function decideOperation(op: AutonomyOperation, ctx: AutonomyContext): Au
   const risk = classifyOperation(op.kind);
 
   // POL-10: a missing or invalid policy result is a DENY, never a guess.
+  // The audit line names the requested action; an unknown kind is recorded as
+  // "unknown" and never echoed (it is caller-supplied text).
+  const kind = risk === null ? 'unknown' : op.kind;
   if (risk === null) {
-    return audit('DENY', 'R0', ['POL-10'], 'unknown operation kind');
+    return audit('DENY', 'R0', ['POL-10'], kind, 'unknown operation kind');
   }
 
   // POL-09: bounded autonomy — the contract ceiling is absolute.
   if (RISK_ORDER[risk] > RISK_ORDER[ctx.ceiling]) {
-    return audit('DENY', risk, ['POL-09'], `risk ${risk} above ceiling ${ctx.ceiling}`);
+    return audit('DENY', risk, ['POL-09'], kind, `risk ${risk} above ceiling ${ctx.ceiling}`);
   }
 
   const { verdict, ruleIds } = evaluateRules(op, ctx);
 
   // POL-08 belt: a guard failure denies even if a rule bug lost it.
   if (ruleIds.includes('POL-08')) {
-    return audit('DENY', risk, ruleIds, 'guard handler failed (fail closed)');
+    return audit('DENY', risk, ruleIds, kind, 'guard handler failed (fail closed)');
   }
 
   let final: AutonomyVerdict = verdict;
@@ -126,19 +146,20 @@ export function decideOperation(op: AutonomyOperation, ctx: AutonomyContext): Au
     final = 'DENY';
   }
 
-  return audit(final, risk, ruleIds, `${ctx.strictness} decision`);
+  return audit(final, risk, ruleIds, kind, `${ctx.strictness} decision`);
 }
 
 function audit(
   verdict: AutonomyVerdict,
   risk: RiskBand,
   ruleIds: readonly PolicyRuleId[],
+  kind: string,
   reason: string,
 ): AutonomyDecision {
   return {
     verdict,
     risk,
     ruleIds,
-    auditLine: `verdict=${verdict} risk=${risk} rules=${ruleIds.join(',') || 'none'} — ${reason}`,
+    auditLine: `verdict=${verdict} risk=${risk} rules=${ruleIds.join(',') || 'none'} kind=${kind} — ${reason}`,
   };
 }

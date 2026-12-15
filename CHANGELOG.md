@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.6.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.5.0...v2.6.0) (2026-12-15)
+
+
+### Features
+
+* **core:** host TDD write gate owned by the Kit (./tdd-gate entry) ([03292bf](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/03292bf699aa89fa1094650d14710902011d6562))
+
+
+### Bug Fixes
+
+* **core:** POL-06 evidence freshness for commit, push and pull request ([cbd51e3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cbd51e3547e7748f79ca4d781d5835101e19ec00))
+
 ## [2.5.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.4.0...v2.5.0) (2026-12-15)
 
 

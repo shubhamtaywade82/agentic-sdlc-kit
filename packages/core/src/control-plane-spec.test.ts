@@ -72,4 +72,20 @@ describe(`SPEC v${EXPECTED_VERSION} canonical spec`, () => {
     expect(row).toMatch(/failed, stale, missing or unknown evidence/);
     expect(row).toContain('| DENY |');
   });
+
+  // v1.1.0 changes evidence gating only. The risk-band table (§12.1) is the
+  // authorization model and stays exactly as v1.0.0 published it; changing it
+  // is a separate governance decision (backlog REG-015).
+  it('keeps the §12.1 risk-band rows exactly as v1.0.0 published them', () => {
+    const rows = specText()
+      .split('\n')
+      .filter((line) => /^\| R[0-4] \|/.test(line));
+    expect(rows).toEqual([
+      '| R0 | Read files, inspect Git, search code | Automatic |',
+      '| R1 | Edit files within approved workspace | Automatic within task contract |',
+      '| R2 | Dependency changes, migrations, broad refactoring | Plan + verification required |',
+      '| R3 | Push, create release, publish package, modify shared services | Explicit human approval |',
+      '| R4 | Production deploy, destructive data ops, security-control bypass | Blocked unless an explicit privileged procedure authorizes |',
+    ]);
+  });
 });

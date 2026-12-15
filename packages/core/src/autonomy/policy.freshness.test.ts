@@ -35,8 +35,11 @@ describe('Git operations are distinct operation kinds', () => {
     for (const kind of GIT_KINDS) expect(AUTONOMY_OPERATION_KINDS).toContain(kind);
   });
 
-  it('classifies a commit as R1 and a pull request like a push, R3 (§12.1)', () => {
-    expect(classifyOperation('commit' as AutonomyOperationKind)).toBe('R1');
+  // Before spec v1.1.0 hosts sent commit and PR creation as `push`. Splitting the
+  // kinds must not change who may do them: both keep push's band (R3). Whether
+  // a local commit should be lower is a separate decision (backlog REG-015).
+  it('classifies a commit and a pull request like a push, R3 (authorization unchanged)', () => {
+    expect(classifyOperation('commit' as AutonomyOperationKind)).toBe('R3');
     expect(classifyOperation('push')).toBe('R3');
     expect(classifyOperation('pull-request' as AutonomyOperationKind)).toBe('R3');
   });
@@ -108,11 +111,24 @@ describe('POL-06 alongside the other rules', () => {
     expect(d.verdict).toBe('ALLOW');
   });
 
-  it('lockdown still denies a push or pull request, and lets a fresh commit through', () => {
+  it('lockdown still denies a push, a pull request and a commit, even with fresh evidence', () => {
     expect(decideOperation(op('push', true), lockdown).verdict).toBe('DENY');
     expect(decideOperation(op('pull-request', true), lockdown).verdict).toBe('DENY');
-    expect(decideOperation(op('commit', true), lockdown).verdict).toBe('ALLOW');
+    expect(decideOperation(op('commit', true), lockdown).verdict).toBe('DENY');
   });
+
+  // The split must not loosen anything a host could do when it sent `push`.
+  it.each(['R0', 'R1', 'R2', 'R3', 'R4'] as const)(
+    'a fresh commit or PR gets the same verdict as a fresh push under ceiling %s',
+    (ceiling) => {
+      for (const strictness of ['advisory', 'enforced', 'lockdown'] as const) {
+        const ctx = { strictness, ceiling } as AutonomyContext;
+        const push = decideOperation(op('push', true), ctx).verdict;
+        expect(decideOperation(op('commit', true), ctx).verdict).toBe(push);
+        expect(decideOperation(op('pull-request', true), ctx).verdict).toBe(push);
+      }
+    },
+  );
 
   it('records an unknown kind without echoing it into the audit line', () => {
     const d = decideOperation(op('teleport; rm -rf /'), enforced);

@@ -37,6 +37,25 @@ const state = createWorkflowState('RUN-001', 'feature');
 const started = transition(state, 'start'); // → in_progress
 ```
 
+### Autonomy policy engine
+
+`decideOperation` (SPEC §12.2) is exported from the root and from a lightweight
+subpath. Use the subpath when the engine is inlined into a standalone bundle,
+such as an installed hook: it loads only the engine and the dependency-free
+vocabulary in `@agentic-sdlc-kit/contracts/autonomy`, never zod.
+
+```ts
+import { decideOperation } from '@agentic-sdlc-kit/core/autonomy';
+import type { AutonomyContext, AutonomyOperation } from '@agentic-sdlc-kit/contracts/autonomy';
+
+const ctx: AutonomyContext = { strictness: 'enforced', ceiling: 'R4' };
+const decision = decideOperation({ kind: 'push', evidenceFresh: true } satisfies AutonomyOperation, ctx);
+```
+
+Both imports are the same function; the decision logic lives only in
+`src/autonomy/decide.ts`. To validate untrusted input first, use
+`AutonomyOperationSchema` from the contracts root.
+
 ## Build
 
 ```bash

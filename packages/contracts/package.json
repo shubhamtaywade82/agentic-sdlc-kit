@@ -16,6 +16,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./autonomy": {
+      "types": "./dist/control-plane/autonomy-vocabulary.d.ts",
+      "import": "./dist/control-plane/autonomy-vocabulary.js"
     }
   },
   "files": [

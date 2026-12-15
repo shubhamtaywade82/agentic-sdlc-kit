@@ -16,6 +16,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./autonomy": {
+      "types": "./dist/autonomy/entry.d.ts",
+      "import": "./dist/autonomy/entry.js"
     }
   },
   "files": [

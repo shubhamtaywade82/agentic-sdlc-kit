@@ -34,6 +34,14 @@ if (!parsed.success) {
 return ok(parsed.data);
 ```
 
+### Autonomy vocabulary subpath
+
+`@agentic-sdlc-kit/contracts/autonomy` exports the autonomy vocabulary
+(`AUTONOMY_OPERATION_KINDS`, `AUTONOMY_VERDICTS`, `STRICTNESS_MODES`,
+`POLICY_RULE_IDS`, `NEVER_DOWNGRADABLE`) and the engine's context, decision and
+operation types, with no runtime imports. The root re-exports the same values,
+and `AutonomyOperationSchema` (root only, zod) validates against them.
+
 ## Build
 
 ```bash

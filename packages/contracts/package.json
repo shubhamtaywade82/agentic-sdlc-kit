@@ -20,6 +20,10 @@
     "./autonomy": {
       "types": "./dist/control-plane/autonomy-vocabulary.d.ts",
       "import": "./dist/control-plane/autonomy-vocabulary.js"
+    },
+    "./tdd-gate": {
+      "types": "./dist/control-plane/tdd-gate-vocabulary.d.ts",
+      "import": "./dist/control-plane/tdd-gate-vocabulary.js"
     }
   },
   "files": [

@@ -20,6 +20,10 @@
     "./autonomy": {
       "types": "./dist/autonomy/entry.d.ts",
       "import": "./dist/autonomy/entry.js"
+    },
+    "./tdd-gate": {
+      "types": "./dist/tdd/gate-entry.d.ts",
+      "import": "./dist/tdd/gate-entry.js"
     }
   },
   "files": [

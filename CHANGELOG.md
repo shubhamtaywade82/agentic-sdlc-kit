@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.4.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.3.0...v2.4.0) (2026-12-15)
+
+
+### Features
+
+* **core:** export the autonomy policy engine from the core root ([c9ce467](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c9ce467b5e34759cd5f06fb1347ecb9914dd914b))
+* **core:** export the autonomy policy engine from the core root ([8566d9b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8566d9b147a1517d6e764a6149440d7b16da0797))
+* **core:** lightweight dependency-free autonomy policy entry ([9ef9d39](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9ef9d396caed1b827a407f312b6e66c3f7d5e27a))
+* **core:** lightweight dependency-free autonomy policy entry ([ae89745](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ae897457560bad17c984bfb0f3635482dca46d4d))
+
 ## [2.3.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.2.0...v2.3.0) (2026-12-14)
 
 

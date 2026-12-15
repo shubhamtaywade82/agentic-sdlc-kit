@@ -43,4 +43,11 @@ describe('agents.result (T3.4)', () => {
     expect(ingestAgentResult('nope').accepted).toBe(false);
     expect(ingestAgentResult(null).accepted).toBe(false);
   });
+
+  it('labels root-level validation failures with (root)', () => {
+    const r = ingestAgentResult(null);
+    expect(r.accepted).toBe(false);
+    if (r.accepted) return;
+    expect(r.reason.startsWith('(root):')).toBe(true);
+  });
 });

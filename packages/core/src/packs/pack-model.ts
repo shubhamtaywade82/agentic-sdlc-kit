@@ -28,6 +28,7 @@ export type PackRefusal =
   | 'unreadable'
   | 'symlink'
   | 'yaml-invalid'
+  | 'json-invalid'
   | 'schema-invalid'
   | 'id-mismatch'
   | 'kit-range-invalid'

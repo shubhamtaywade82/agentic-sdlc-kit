@@ -55,11 +55,8 @@ function ancestorsOf(plan: ImplementationPlan): Map<string, Set<string>> {
   return cache;
 }
 
-/**
- * Paths owned concurrently by independent tasks. A shared path between
- * tasks ordered by a dependency chain is serialized, never concurrent.
- */
-export function findOwnershipConflicts(plan: ImplementationPlan): OwnershipConflict[] {
+/** Every pair of independent tasks sharing a path, in plan task order. */
+function sharedIndependentPairs(plan: ImplementationPlan): OwnershipConflict[] {
   const ownership = computeOwnership(plan);
   const ancestors = ancestorsOf(plan);
 
@@ -86,4 +83,50 @@ export function findOwnershipConflicts(plan: ImplementationPlan): OwnershipConfl
     }
   }
   return conflicts;
+}
+
+/**
+ * Paths owned concurrently by independent tasks. A shared path between
+ * tasks ordered by a dependency chain is serialized, never concurrent.
+ */
+export function findOwnershipConflicts(plan: ImplementationPlan): OwnershipConflict[] {
+  return sharedIndependentPairs(plan);
+}
+
+/** Task id → worktree id. Unassigned tasks share the `main` worktree. */
+export type WorktreeAssignments = Readonly<Record<string, string>>;
+
+export interface IntegrationConflict {
+  readonly path: string;
+  readonly owners: readonly [string, string];
+  readonly worktrees: readonly [string, string];
+}
+
+export interface WorktreeOwnershipReport {
+  readonly conflicts: readonly OwnershipConflict[];
+  readonly integrationConflicts: readonly IntegrationConflict[];
+}
+
+/**
+ * Worktree-aware classification of independent overlaps (T3.3k). Same
+ * worktree (the default `main`) is a hard POL-12 conflict; different
+ * worktrees isolate execution, so the overlap becomes an integration
+ * conflict for the single integration owner to reconcile (§7.4).
+ */
+export function findWorktreeOwnership(
+  plan: ImplementationPlan,
+  assignments: WorktreeAssignments = {},
+): WorktreeOwnershipReport {
+  const conflicts: OwnershipConflict[] = [];
+  const integrationConflicts: IntegrationConflict[] = [];
+  for (const pair of sharedIndependentPairs(plan)) {
+    const [a, b] = pair.owners;
+    const worktrees: readonly [string, string] = [
+      assignments[a] ?? 'main',
+      assignments[b] ?? 'main',
+    ];
+    if (worktrees[0] === worktrees[1]) conflicts.push(pair);
+    else integrationConflicts.push({ ...pair, worktrees });
+  }
+  return { conflicts, integrationConflicts };
 }

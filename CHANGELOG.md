@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.5.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.4.0...v2.5.0) (2026-12-15)
+
+
+### Features
+
+* invariant-preserving context compaction (T4.3) ([0fb540c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0fb540c1c54ef3a458bc969bda8b04f4214c7787))
+* invariant-preserving context compaction (T4.3) ([ab94fe7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ab94fe7cd91957abd0f0ce07a58d1b4d0f3e49a1))
+* kit contracts, role/result contracts, worktree ownership, context tiers (XT-R1, XT-R2, T3.1, T3.4, T3.3k, T4.2) ([c9c2d6d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c9c2d6dea8524b2e05ab5aa84587e364d00d2845))
+
+
+### Bug Fixes
+
+* validate compaction budget (review [#329](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/329)) ([13f987c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/13f987c21c3486f48b618d8b5fa037e206920876))
+
+## [2.4.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.3.0...v2.4.0) (2026-12-15)
+
+
+### Features
+
+* **core:** export the autonomy policy engine from the core root ([c9ce467](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c9ce467b5e34759cd5f06fb1347ecb9914dd914b))
+* **core:** export the autonomy policy engine from the core root ([8566d9b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8566d9b147a1517d6e764a6149440d7b16da0797))
+* **core:** lightweight dependency-free autonomy policy entry ([9ef9d39](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9ef9d396caed1b827a407f312b6e66c3f7d5e27a))
+* **core:** lightweight dependency-free autonomy policy entry ([ae89745](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ae897457560bad17c984bfb0f3635482dca46d4d))
+
 ## [2.3.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.2.0...v2.3.0) (2026-12-14)
 
 

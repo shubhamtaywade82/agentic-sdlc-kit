@@ -4,7 +4,7 @@
 - Date: 2026-12-15
 - Deciders: nemesis (owner)
 - Amends: `docs/architecture/NEMESIS_SPEC.md` v1.0.0 (sha256 `a6fbf11e7dfe681a11b9559a8418144eae34e52be510541c7cc65893bc665595`)
-- Result: `docs/architecture/NEMESIS_SPEC.md` v1.1.0 (sha256 `87057a1d6556f6388728bd4f48a1f929a0695d118e26dd25752c1d714f186b0a`)
+- Result: `docs/architecture/NEMESIS_SPEC.md` v1.1.0 (sha256 `28807b5012ea2af3389ad43b35bf541948113d17ce097fb15a199b8f207d18c2`)
 - Related: ADR-0046 (conformance and digest pinning), ADR-ECO-007 (immutable pins), backlog KIT-018, REG-015
 
 ## Context
@@ -21,9 +21,12 @@ the engine was the weaker of the two.
    `evidenceFresh` other than `true` (failed, stale, missing, unknown) produces DENY. Advisory strictness
    still downgrades POL-06 to ASK, as it did in v1.0.0; POL-08, POL-09 and POL-10 stay never-downgradable.
 2. Hosts pass each Git action as its own operation kind. The engine records the kind in the audit line.
-3. Risk: commit is R1, pull-request is R3 beside push. Whether R3 is the right default for push and
-   pull requests under the owner's approved branch and draft-PR workflow is a separate decision
-   (REG-015) and is not changed here.
+3. The authorization model does not change. The §12.1 risk bands keep their v1.0.0 text, and `commit`
+   and `pull-request` carry push's band (R3), the band they had when hosts sent them as `push`. Under
+   every strictness and ceiling a fresh commit or pull request gets the same verdict as a fresh push,
+   and a test asserts it. Whether a local commit or a draft pull request belongs in a lower band under
+   the owner's approved branch and draft-PR workflow is a separate decision (REG-015) and is not made
+   here.
 4. The spec moves to v1.1.0. This is a minor version: no identifier, state, gate or schema is removed or
    renamed, and no rule changes its verdict; POL-06's scope widens. Documents that require
    "NEMESIS-SPEC >= 1.0.0" (for example `NEMESIS_PROGRAM.md`) remain satisfied.

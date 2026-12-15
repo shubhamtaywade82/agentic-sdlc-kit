@@ -30,7 +30,7 @@ Compatibility, diagnosis, rollback, token/configuration errors and the package u
 
 ### Evidence freshness for commit, push and pull request (POL-06)
 
-POL-06 used to gate only `release` and `publish`. It now also gates `commit`, `push` and the new `pull-request` kind. The operation kinds gain `commit` (R1) and `pull-request` (R3).
+POL-06 used to gate only `release` and `publish`. It now also gates `commit`, `push` and the new `pull-request` kind. The operation kinds gain `commit` and `pull-request`. Both carry the same risk band as `push` (R3), so a host that switches from sending `push` to the real kind gets the same verdict as before, apart from the evidence check.
 
 | Operation | evidenceFresh | Before | After (enforced) | After (advisory) |
 |---|---|---|---|---|

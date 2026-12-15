@@ -677,9 +677,9 @@ Task contract + acceptance criteria (never silently rewritten); current workflow
 | Level | Examples | Default policy |
 |---|---|---|
 | R0 | Read files, inspect Git, search code | Automatic |
-| R1 | Edit files within approved workspace; local commit | Automatic within task contract (commit also needs fresh evidence, POL-06) |
+| R1 | Edit files within approved workspace | Automatic within task contract |
 | R2 | Dependency changes, migrations, broad refactoring | Plan + verification required |
-| R3 | Push, open a pull request, create release, publish package, modify shared services | Explicit human approval |
+| R3 | Push, create release, publish package, modify shared services | Explicit human approval |
 | R4 | Production deploy, destructive data ops, security-control bypass | Blocked unless an explicit privileged procedure authorizes |
 
 ### 12.2 Policy rules (central authority; deterministic)
@@ -1203,5 +1203,5 @@ Recorded in ADR-0050. Minor version: no ID, state, gate or schema is removed or 
 
 - POL-06 (§12.2) now covers commit, push and pull-request creation as well as release and publish, and treats failed or unknown evidence like stale or missing evidence. v1.0.0 named only "PR/release"; the engine checked only release and publish, so a host could commit or push over failing checks.
 - §9.4 states the same rule and requires hosts to pass each Git action as its own operation kind (`commit`, `push`, `pull-request`), never one kind for all three, so audit records keep the real action.
-- §12.1 places a local commit at R1 (with fresh evidence) and pull-request creation at R3 beside push. The R3 default for push and pull requests is unchanged from v1.0.0 and remains under review against the owner's approved branch, commit, push and draft-PR workflow (backlog REG-015); this amendment does not decide that question.
+- The authorization model is unchanged: the §12.1 risk bands are exactly as in v1.0.0. `commit` and `pull-request` carry the same band as `push` (R3), the band they had when hosts sent them as `push`, so no host can do more than before. Whether a local commit or a draft pull request should sit in a lower band is a separate governance decision (backlog REG-015); this amendment does not decide it.
 - Hosts that sent `push` for commits or pull requests, or that omitted evidence for them, must pass the real kind and current evidence; see `docs/guides/12-upgrade-and-troubleshoot.md`, "Policy behaviour changes".

@@ -29,9 +29,11 @@ const RISK_LADDER: Readonly<Record<AutonomyOperationKind, RiskBand>> = {
   'schema-change': 'R2',
   migration: 'R2',
   'broad-refactor': 'R2',
-  // A commit stays in the workspace (R1); a pull request publishes the change
-  // for others like a push does (R3). Both are POL-06-gated (see below).
-  commit: 'R1',
+  // Hosts sent commits and pull requests as `push` before spec v1.1.0, so both
+  // keep push's band: splitting the kinds changes the audit record, not who may
+  // act. A lower band for a local commit is a separate decision (REG-015).
+  // All three are POL-06-gated (see below).
+  commit: 'R3',
   push: 'R3',
   'pull-request': 'R3',
   release: 'R3',

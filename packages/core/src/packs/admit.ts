@@ -7,7 +7,7 @@
 // never apply, and nothing would say so.
 
 import { parse as parseYaml } from 'yaml';
-import { StackPackManifestSchema, type StackPackManifest } from '@agentic-sdlc-kit/contracts';
+import { StackPackManifestSchema, type ProfilePack, type StackPackManifest } from '@agentic-sdlc-kit/contracts';
 import {
   screen,
   type Judgement,
@@ -45,7 +45,20 @@ function decodeManifest(src: PackSource, out: PackDiagnostic[]): LoadedPack | un
     out.push({ source: src.source, refusal: 'schema-invalid', message });
     return undefined;
   }
-  return { source: src.source, manifest: result.data };
+  let profile: ProfilePack | undefined;
+  if (src.profileText !== undefined) {
+    try {
+      profile = JSON.parse(src.profileText) as ProfilePack;
+    } catch (error) {
+      out.push({
+        source: src.profileSource ?? src.source,
+        refusal: 'json-invalid',
+        message: errorText(error),
+      });
+      return undefined;
+    }
+  }
+  return { source: src.source, manifest: result.data, profile };
 }
 
 function judgeAdmission(dirName: string, m: StackPackManifest, kitVersion: string): Judgement {

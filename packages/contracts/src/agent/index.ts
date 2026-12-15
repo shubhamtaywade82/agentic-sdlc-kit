@@ -18,3 +18,5 @@ export * from './execution.js';
 export * from './provider.js';
 export * from './policy.js';
 export * from './external-mcp.js';
+export * from './roles.js';
+export * from './results.js';

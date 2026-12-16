@@ -96,7 +96,7 @@ Each item names its owner repo and its precondition. Items marked "first" are th
 | S-03 | ollama-sdk SDK-001..004 (canaries) | ollama-sdk | — |
 | M-01 | kit-bridge strict parsers for `ecosystem-status/1`, `human.clarification` and review freshness; pane, band, `/nemesis`, `/nemesis doctor`; failures render as "unavailable", never "passed" | agentic-mods | kit items above are on a committed branch |
 | M-02 | `kitd` and PostgreSQL | kit | B-01 |
-| M-03 | Memory: finish SMP M0 (ADR-0031, schema v2, real `projectId`); AMK-001..005; one canonical memory authority | agent-memory-kit | the existing SMP plan |
+| M-03 | Memory: ownership established in ADR-ECO-009 (`agent-memory-kit` canonical owner via `AgentMemoryPort`, superseding ADR-0031 §§ 1, 2, 4); integration gated on MEM-018 and MEM-019 | agent-memory-kit | MEM-018 (MemoryPort conformance), MEM-019 (SQLite driver, loopback provider, persisted projectId, version pins) |
 | E-01 | Benchmark (#46), the precondition for #47 and #48 | kit | — |
 | E-02 | Host conformance suite | kit | — |
 | E-03 | Nexum NX-001..004 with held-out tasks | kit | — |

@@ -7,6 +7,8 @@
 **Reference implementation:** `thedotmack/claude-mem` (upstream README/package version inspected: 17.2.6)  
 **Delivery model:** incremental, evidence-gated implementation by an AI coding agent; no big-bang rewrite.
 
+> **Ownership supersession note (MEM-017, 2026-12-16):** Historical 2026-12-08 specification preserved below. [ADR-ECO-009](../../adr/ADR-ECO-009-memory-ownership-and-boundaries.md) supersedes the Kit-internal `packages/memory` ownership model in this bundle and in `ADR-0031` §§ 1, 2, 4: `agent-memory-kit` is the single authoritative owner of shared, cross-session, and cross-agent memory, storage, retrieval, and `AgentMemoryPort`, consumed by Kit and Nexum through versioned contracts once MEM-018 and MEM-019 pass.
+
 ---
 
 ## 0. Purpose and outcome

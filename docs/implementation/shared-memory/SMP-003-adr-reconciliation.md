@@ -1,7 +1,7 @@
 # SMP-003: ADR reconciliation
 
 **Date:** 2026-12-08
-**Decision record:** `docs/adr/ADR-0031-project-agent-memory-plane.md` (new, Accepted)
+**Decision record:** `docs/adr/ADR-0031-project-agent-memory-plane.md` (Accepted 2026-12-08; **§§ 1, 2, 4 superseded by [ADR-ECO-009](../../adr/ADR-ECO-009-memory-ownership-and-boundaries.md) on 2026-12-16**)
 **Accepted and amended:** `docs/adr/ADR-0025-engineering-memory-consolidation.md` (status Accepted; items 3 and 5 amended)
 **Accepted by the maintainer:** ADR-0026, ADR-0029 and ADR-0030 (2026-12-08). Their content is unchanged except for the status line.
 

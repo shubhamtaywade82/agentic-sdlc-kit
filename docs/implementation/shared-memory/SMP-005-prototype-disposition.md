@@ -1,6 +1,8 @@
 # SMP-005 — Existing prototype disposition
 
-**Status:** partial. Publication and disposition are done. Completion waits on SMP-004 (plan dependency), on the dependency-mechanism decision, and on the port work listed in §6.
+**Status:** superseded in part by [ADR-ECO-009](../../adr/ADR-ECO-009-memory-ownership-and-boundaries.md) (2026-12-16). Historical 2026-12-08 prototype audit preserved below; ownership and integration mechanism are now governed by ADR-ECO-009.
+
+> **Ownership note (MEM-017, 2026-12-16):** The 2026-12-08 disposition below proposed keeping storage solely in a Kit `packages/memory` package and discarding `agent-memory-kit`'s SQLite store, CLI, and MCP surface. **[ADR-ECO-009](../../adr/ADR-ECO-009-memory-ownership-and-boundaries.md) supersedes that decision:** `agent-memory-kit` is the single authoritative owner of persistent shared, cross-session, and cross-agent memory, observations, learnings, retrieval, memory storage, and adapters (`AgentMemoryPort`). `agentic-sdlc-kit` owns lifecycle state, task journals, evidence, and governance records; `nexum` owns runtime state, execution checkpoints, and recovery; both Kit and Nexum consume shared memory only through versioned `AgentMemoryPort` / `MemoryPort` contracts (gated on MEM-018 and MEM-019).
 
 ## 1. Standalone repository
 
@@ -79,7 +81,11 @@ These are open in the standalone repository and are not fixed by this step. The 
 
 F1–F4 block use with real prompts or any shared storage. They must be fixed test-first in the port.
 
-## 6. Integration boundary and mechanism
+## 6. Integration boundary and mechanism (superseded by ADR-ECO-009)
+
+Under [ADR-ECO-009](../../adr/ADR-ECO-009-memory-ownership-and-boundaries.md), `agent-memory-kit` owns persistent shared memory storage and retrieval directly, and exposes the versioned `AgentMemoryPort` adapter implementing `@agentic-sdlc-kit/contracts`'s `MemoryPort`. Kit and Nexum consume shared memory through that versioned adapter/contract boundary once MEM-018 and MEM-019 pass. No second shared-memory store (`packages/memory` or independent `memory.db`) is permitted in Kit or Nexum.
+
+*Historical 2026-12-08 evaluation (retained for reference only):*
 
 The Kit's `packages/memory` is the only memory authority, as ADR-0031 requires. The standalone repository supplies algorithms. It supplies no storage authority, and the Kit does not read its database.
 
@@ -89,17 +95,26 @@ The plan leaves the mechanism open. The options and the recommendation are in th
 - **B. Versioned npm dependency.** Requires amending ADR-0031 §4 and the architecture checker, a dependency approval, and publishing the standalone package, which is not on npm.
 - **Rejected:** git submodule (the directive forbids it) and a workspace package (the repositories are separate).
 
-**Decision needed:** A or B. This is an architecture decision and needs maintainer approval. Nothing is added to `package.json` until it is made.
+**Decision record:** Option A/B below are superseded by [ADR-ECO-009](../../adr/ADR-ECO-009-memory-ownership-and-boundaries.md): `agent-memory-kit` is the authoritative shared-memory owner consumed via versioned `AgentMemoryPort` / `MemoryPort` contracts, gated on MEM-018 and MEM-019.
 
-## 7. Migration and deprecation note
+## 7. Migration and deprecation note (superseded by ADR-ECO-009)
+
+Under ADR-ECO-009 §4:
+
+- Existing memory stores are preserved non-destructively during migration; nothing is rewritten or discarded in place.
+- `agent-memory-kit` owns SQLite schema migrations, persisted `projectId` binding, fail-closed corrupt-store handling, and `--dry-run` import/migration paths.
+- `agentic-sdlc-kit` retains legacy `MemoryEntry` / `EngineeringMemoryEntry` compatibility reads under `kitStateRoot()` and coordinates non-destructive export of shared observations/learnings into `agent-memory-kit`, while keeping lifecycle journals, evidence, and governance records (`ADR-0030`, `ADR-0038`) in Kit storage.
+- `nexum` keeps runtime execution checkpoints and recovery separate from shared memory.
+
+*Historical 2026-12-08 note:*
 
 - No data is migrated. The standalone `.agent-memory/memory.db` is not read by the Kit. Whether a one-time import tool is needed is undecided and depends on DR-3 and D4.
 - The standalone MCP server and installer are not shipped with the Kit. The Kit's MCP server and installer are the only ones.
 - The standalone repository remains an independent project with its own tests and CI. It is not declared deprecated. That is a maintainer decision.
 
-## 8. Remaining work for SMP-005
+## 8. Remaining work (re-scoped to MEM-018 and MEM-019)
 
-1. Maintainer decision on the mechanism (§6).
-2. SMP-004 completion: macOS and Windows driver runs, and the dependency approval. SMP-005 depends on SMP-004 per the plan.
-3. Port the approved modules with tests and provenance headers, test-first, after fixing F1 and F2 in the port.
-4. Add the shared fixture corpus for redaction, FTS query normalisation and RRF, and run it in both repositories.
+Per ADR-ECO-009 §5, shared-memory integration into Kit (`KIT-012`) and Nexum (`NEX-006` / `MEM-009`) is blocked until:
+
+1. **MEM-018** passes (`MemoryPort` / `AgentMemoryPort` conformance, `--dry-run` zero-write import, fail-closed corrupt-store handling, unreviewed recall returning `pending`; tests T-01..T-07).
+2. **MEM-019** passes (pinned production SQLite driver, loopback-only providers through `ollama-sdk`, persisted `projectId`, exact version pins; tests T-08..T-12 and T-18).

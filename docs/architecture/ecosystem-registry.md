@@ -6,7 +6,8 @@ The machine-readable registry of the agentic SDLC ecosystem lives in [`ecosystem
 
 | Capability | Canonical owner |
 |---|---|
-| Lifecycle contracts, project profiles, feature/fix workflows, TDD state, evidence, policy evaluation, deterministic verification, CLI and Kit MCP server | `agentic-sdlc-kit` |
+| Lifecycle state, task journals, evidence, governance records, contracts, project profiles, feature/fix workflows, TDD state, policy evaluation, deterministic verification, CLI and Kit MCP server | `agentic-sdlc-kit` |
+| Persistent shared memory, observations, learnings, retrieval, memory storage and adapters (`AgentMemoryPort`) | `agent-memory-kit` |
 | Claude Code marketplace, mod registry, presets, Claude-specific UX, mod authoring/distribution and compatibility tests | `agentic-mods` |
 | PR review, CI diagnosis, bounded autofix proposals, improvement scans, policy manifest, audit records, GitHub Action and CI Agent CLI | `ci-agent` |
 | Generic reusable Node/Ruby CI and security workflows; repository governance audit workflow | `engineering-workflows` |
@@ -15,11 +16,11 @@ The machine-readable registry of the agentic SDLC ecosystem lives in [`ecosystem
 | Ruby Ollama client | `ollama-client` |
 | TypeScript agent runtime | `agentic-runtime` |
 | Ruby agent runtime | `agent-runtime` |
-| Agent harness and autonomous engineering orchestration | `nexum` |
+| Agent harness, runtime state, execution checkpoints, runtime recovery and autonomous engineering orchestration | `nexum` |
 | Domain SDKs and gems | Their respective SDK/gem repositories |
 | Stack-specific skills and cross-cutting personas | Their respective skill-pack repositories |
 
-Boundary rules are in ADR-ECO-001; the Kit/Mods boundary specifically is ADR-ECO-003.
+Boundary rules are in ADR-ECO-001; the Kit/Mods boundary specifically is ADR-ECO-003; shared-memory ownership across `agent-memory-kit`, `agentic-sdlc-kit` and `nexum` is ADR-ECO-009.
 
 ## What the registry records — and what it deliberately does not
 

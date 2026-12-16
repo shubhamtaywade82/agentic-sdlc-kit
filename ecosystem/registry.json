@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-16",
   "inventoryEvidence": {
     "scanDate": "2026-12-05",
     "coverage": "Public repositories under shubhamtaywade82 that are evidence-linked in the ecosystem reusability plan (baseline section 2 and source references section 22). The GitHub account has 197 public repositories; this registry records only the evidence-linked subset and does not claim a complete inventory of them.",
@@ -16,7 +16,7 @@
       "capability": "sdlc-governance",
       "ownership": "canonical",
       "repository": "shubhamtaywade82/agentic-sdlc-kit",
-      "summary": "Runtime-independent Agentic SDLC Kit: lifecycle contracts, project profiles, feature/fix workflows, TDD state, evidence, policy evaluation, deterministic verification, CLI and MCP server.",
+      "summary": "Runtime-independent Agentic SDLC Kit: lifecycle state, task journals, evidence, governance records, contracts, project profiles, feature/fix workflows, TDD state, policy evaluation, deterministic verification, CLI and MCP server.",
       "distributions": [
         {
           "type": "npm",
@@ -46,9 +46,16 @@
         "ollama-sdk",
         "ollama-client",
         "agentic-runtime",
-        "agent-runtime"
+        "agent-runtime",
+        "agent-memory-kit"
       ],
-      "dependencies": [],
+      "dependencies": [
+        {
+          "name": "agent-memory-kit",
+          "integrationStatus": "planned",
+          "requirement": "Consumes persistent shared memory exclusively via versioned AgentMemoryPort / MemoryPort contracts once MEM-018 and MEM-019 pass (ADR-ECO-009)."
+        }
+      ],
       "releaseAuthority": "npm-release-kit",
       "releaseAuthorityStatus": "planned",
       "adoptionStatus": "dogfood",
@@ -61,7 +68,7 @@
         "https://github.com/shubhamtaywade82/agentic-sdlc-kit/blob/main/package.json"
       ],
       "confidence": "high",
-      "notes": "Owns lifecycle and verification authority. Its Claude Code marketplace scaffold (mods/, presets/, marketplace tooling) is deprecated in favour of the standalone agentic-mods marketplace per ADR-ECO-003 and is retained only as a migration source until MOD-001 completes. Kit-local tools/ci-agent is a migration source for the standalone ci-agent per ADR-ECO-002 and is removed after CI-006/CI-007."
+      "notes": "Owns lifecycle state, task journals, evidence, and governance authority (ADR-ECO-001, ADR-ECO-009). Its Claude Code marketplace scaffold (mods/, presets/, marketplace tooling) is deprecated in favour of the standalone agentic-mods marketplace per ADR-ECO-003 and is retained only as a migration source until MOD-001 completes. Kit-local tools/ci-agent is a migration source for the standalone ci-agent per ADR-ECO-002 and is removed after CI-006/CI-007. Shared memory ownership is delegated to agent-memory-kit per ADR-ECO-009."
     },
     {
       "name": "ci-agent",
@@ -170,10 +177,7 @@
           "path": ".github/workflows/"
         }
       ],
-      "consumers": [
-        "local-workbench",
-        "rails-flow-explorer"
-      ],
+      "consumers": ["local-workbench", "rails-flow-explorer"],
       "dependencies": [
         {
           "name": "npm-release-kit",
@@ -207,18 +211,14 @@
       "distributions": [
         {
           "type": "npm",
-          "publicPackages": [
-            "@nemesis-oss/npm-release-kit"
-          ]
+          "publicPackages": ["@nemesis-oss/npm-release-kit"]
         },
         {
           "type": "reusable-workflow",
           "path": ".github/workflows/npm-publish.yml"
         }
       ],
-      "consumers": [
-        "engineering-workflows"
-      ],
+      "consumers": ["engineering-workflows"],
       "dependencies": [],
       "releaseAuthority": "self",
       "releaseAuthorityStatus": "verified",
@@ -245,15 +245,10 @@
       "distributions": [
         {
           "type": "npm",
-          "publicPackages": [
-            "@nemesis-oss/ollama-sdk"
-          ]
+          "publicPackages": ["@nemesis-oss/ollama-sdk"]
         }
       ],
-      "consumers": [
-        "ci-agent",
-        "agentic-runtime"
-      ],
+      "consumers": ["ci-agent", "agentic-runtime"],
       "dependencies": [
         {
           "name": "ci-agent",
@@ -288,9 +283,7 @@
           "type": "gem"
         }
       ],
-      "consumers": [
-        "agent-runtime"
-      ],
+      "consumers": ["agent-runtime"],
       "dependencies": [
         {
           "name": "ci-agent",
@@ -399,7 +392,7 @@
       "capability": "agent-harness",
       "ownership": "canonical",
       "repository": "shubhamtaywade82/nexum",
-      "summary": "Agent harness and autonomous engineering orchestration that integrates with Kit-governed missions without duplicating Kit lifecycle authority.",
+      "summary": "Agent harness, runtime state, execution checkpoints, recovery, and autonomous engineering orchestration that integrates with Kit-governed missions without duplicating Kit lifecycle authority or shared-memory ownership.",
       "distributions": [
         {
           "type": "npm"
@@ -411,6 +404,11 @@
           "name": "agentic-sdlc-kit",
           "integrationStatus": "unverified",
           "requirement": "Kit protocol/contract range must be pinned and tested (plan sections F2, NEX-001). Verify the actual dependency before release gates."
+        },
+        {
+          "name": "agent-memory-kit",
+          "integrationStatus": "planned",
+          "requirement": "Consumes shared memory exclusively via versioned AgentMemoryPort / MemoryPort contracts once MEM-018 and MEM-019 pass (ADR-ECO-009); keeps runtime checkpoints separate."
         }
       ],
       "releaseAuthority": "self",
@@ -703,9 +701,7 @@
           "path": "skills/"
         }
       ],
-      "consumers": [
-        "agentic-sdlc-kit"
-      ],
+      "consumers": ["agentic-sdlc-kit"],
       "dependencies": [
         {
           "name": "agentic-sdlc-kit",
@@ -739,9 +735,7 @@
           "path": "skills/"
         }
       ],
-      "consumers": [
-        "agentic-sdlc-kit"
-      ],
+      "consumers": ["agentic-sdlc-kit"],
       "dependencies": [
         {
           "name": "agentic-sdlc-kit",
@@ -775,9 +769,7 @@
           "path": "skills/"
         }
       ],
-      "consumers": [
-        "agentic-sdlc-kit"
-      ],
+      "consumers": ["agentic-sdlc-kit"],
       "dependencies": [
         {
           "name": "agentic-sdlc-kit",
@@ -811,9 +803,7 @@
           "path": "skills/"
         }
       ],
-      "consumers": [
-        "agentic-sdlc-kit"
-      ],
+      "consumers": ["agentic-sdlc-kit"],
       "dependencies": [
         {
           "name": "agentic-sdlc-kit",
@@ -896,6 +886,42 @@
       ],
       "confidence": "high",
       "notes": "Registered after onboarding pilot PR #2 (.ai-kit/project.yml monorepo profile, .nemesis/ci-agent.yml, engineering-workflows node-ci.yml, and ai-review.yml). Internal application repository."
+    },
+    {
+      "name": "agent-memory-kit",
+      "role": "shared-memory",
+      "capability": "shared-memory",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/agent-memory-kit",
+      "summary": "Single authoritative owner of persistent shared cross-session and cross-agent memory, observations, learnings, retrieval, memory storage and adapters (AgentMemoryPort) per ADR-ECO-009.",
+      "distributions": [
+        {
+          "type": "npm",
+          "publicPackages": ["@shubhamtaywade82/agent-memory-kit"]
+        }
+      ],
+      "consumers": ["agentic-sdlc-kit", "nexum"],
+      "dependencies": [
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "verified",
+          "requirement": "Consumes @agentic-sdlc-kit/contracts (MemoryPort) and pins NEMESIS_SPEC v1.1.0 in docs/nemesis-kit-pin.md."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "unverified",
+      "adoptionStatus": "partially-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "planned",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/agent-memory-kit/blob/main/README.md",
+        "https://github.com/shubhamtaywade82/agent-memory-kit/blob/main/src/adapters/memory-port.ts",
+        "https://github.com/shubhamtaywade82/agent-memory-kit/pull/12"
+      ],
+      "confidence": "high",
+      "notes": "Canonical shared-memory owner per ADR-ECO-009 (MEM-017). Kit and Nexum consume shared memory solely through versioned AgentMemoryPort / MemoryPort contracts. Integration readiness is gated on MEM-018 and MEM-019; npm release publication remains unverified."
     }
   ]
 }

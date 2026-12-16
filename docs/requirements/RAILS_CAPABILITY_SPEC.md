@@ -10,7 +10,7 @@
 
 1. **Build on what exists.** The RFE bridge, project-profile generator, managed AGENTS.md block, evidence-gate, change-contract and `kit bench` already exist. Extend them. Do not add a second AGENTS.md generator, a second benchmark runner, or a second memory store.
 2. **Close the gap that matters most first.** An agent can weaken an earlier acceptance test and keep the suite green. Nothing in the repository detects that today (section 3). Protected acceptance contracts (S1) come first.
-3. **Memory is blocked on a maintainer decision.** The kit must not add `agent-memory-kit` as a runtime dependency or read its `.agent-memory/memory.db` until SMP-004 and SMP-005 are decided (S6).
+3. **Memory ownership and readiness gate (`ADR-ECO-009`).** `agent-memory-kit` is the authoritative owner of persistent shared memory, retrieval, storage, and adapters (`AgentMemoryPort`); the kit does not build a parallel `packages/memory` store and consumes shared memory only via versioned `AgentMemoryPort` / `MemoryPort` contracts once MEM-018 and MEM-019 pass (S6).
 4. **Gates override scores.** A critical gate failure makes a run invalid, whatever its weighted score (S7).
 
 ---
@@ -50,7 +50,7 @@ Each claim in the pasted research is marked. Only **verified** items may be used
 | Test-strength evidence (mutation testing) | `docs/adr/ADR-0022-test-strength-evidence.md` | Decided in ADR. Implementation not reviewed in this pass. |
 | Regression benchmark: suite with pinned commits, `overlay` (grader file written from a named commit after the agent finishes), acceptance argv, outcomes `success` / `agent_failed` / `infra_error` | `packages/cli/src/commands/bench.ts`, `docs/benchmarks/README.md` | Exists. Tasks run independently in disposable worktrees. |
 | Ruby skill pack (planning and review skills mapped to `ruby-rails`) | `packages/core/src/stacks/skills-pack.ts` | Exists. Contents not reviewed in this pass. |
-| Shared memory platform | `docs/implementation/shared-memory/` | Planned. SMP-004 (package boundary) and SMP-005 (prototype disposition) are open maintainer decisions. |
+| Shared memory platform | `docs/adr/ADR-ECO-009-memory-ownership-and-boundaries.md`, `docs/implementation/shared-memory/` | Ownership resolved by ADR-ECO-009 (`agent-memory-kit`); integration gated on MEM-018 and MEM-019. |
 
 ---
 
@@ -61,7 +61,7 @@ Each claim in the pasted research is marked. Only **verified** items may be used
 | P0 | Immutable acceptance contracts | **Missing** | Nothing detects a deleted example, a removed or weakened assertion, or an edited earlier test. The `grep` for weakening or modified-test logic in `packages/core`, `packages/cli` and `mods/*/src` returned no detector. Change-contract restricts paths, not test content. |
 | P0 | Adaptive Rails discovery | **Partial** | Missing: tenancy (0 matches), authorization (0), background jobs (0 for Sidekiq, Solid Queue, GoodJob, ActiveJob), deployment such as Kamal or Docker (0), Brakeman (0), schema format `schema.rb` or `structure.sql` (0). API conventions have 2 matches and need review. |
 | P0 | Evidence-backed AGENTS.md | **Partial** | The managed block and ownership trailer exist. Evidence citations in the body are unverified. |
-| P0 | Cross-session architectural memory | **Blocked** | Depends on SMP-004 and SMP-005 (section 6). |
+| P0 | Cross-session architectural memory | **Blocked** | Ownership decided (`ADR-ECO-009`); integration gated on MEM-018 and MEM-019 (section 6). |
 | P1 | Production readiness gate | **Missing** | No Rails-specific production checks found. |
 | P1 | Migration safety gate | **Missing** | Migrations are detected as a boolean only. |
 | P1 | Multi-step handoff | **Missing** | `kit bench` runs tasks independently. No sequence mode exists. |
@@ -233,16 +233,16 @@ After each ticket, the grader re-runs the acceptance contracts of every earlier 
 
 **Verification.** Export a fixture suite. Then run `lemans run --bench <dir> --agent oracle` and `--agent nop`, and record the results in the docs.
 
-### S6: Memory integration (blocked)
+### S6: Memory integration (gated on MEM-018 and MEM-019 per ADR-ECO-009)
 
-**Current state.** SMP-005 is partial. Its recommended option A is to port reusable modules from `agent-memory-kit` with provenance and keep `packages/memory` importing only contracts. Option B is not described in the parts read, and the decision is pending maintainer approval. The Kit does not read the standalone `.agent-memory/memory.db`.
+**Current state.** Ownership is resolved by [ADR-ECO-009](../adr/ADR-ECO-009-memory-ownership-and-boundaries.md): `agent-memory-kit` is the single authoritative owner of shared, cross-session, and cross-agent memory, storage, retrieval, and `AgentMemoryPort`. Kit and Nexum consume shared memory exclusively through versioned `AgentMemoryPort` / `MemoryPort` contracts, and do not create a second shared-memory store (`packages/memory` or parallel `memory.db`).
 
-**Constraints that apply regardless of option.**
+**Constraints that apply:**
 
-- One canonical memory engine and schema (SMP-005 acceptance). No second `memory.db`.
-- Retrieved memories are advisory evidence, never an enforceable rule (SMP section 0, outcome 7).
+- One canonical shared-memory owner (`agent-memory-kit`, `ADR-ECO-009`). No second `memory.db` or `packages/memory` store in Kit or Nexum.
+- Retrieved memories are untrusted advisory evidence, never an enforceable rule (`ADR-0025`, `ADR-0030`).
 - Architectural decisions are stored as decision records with provenance. They are not left in conversation.
-- The standalone `agent-memory-kit` is a source for port, not a runtime dependency.
+- Kit integration (`KIT-012`) and Nexum integration (`NEX-006`) remain blocked until **MEM-018** and **MEM-019** pass.
 
 **Work allowed now.** None that writes memory. S4 may define the handoff note format, which is a plain file and does not depend on the memory decision.
 
@@ -264,7 +264,7 @@ After each ticket, the grader re-runs the acceptance contracts of every earlier 
 4. **S4** sequence mode in `kit bench`, using S1.
 5. **S5** LeMans export, validated with `oracle` and `nop`.
 6. **S7** scorecard, after the gates exist and a pilot run is recorded.
-7. **S6** memory, when SMP-004 and SMP-005 are decided.
+7. **S6** memory, once MEM-018 and MEM-019 pass (ADR-ECO-009).
 
 Each step is its own change, test-first, with `pnpm run verify` green before the next.
 
@@ -272,7 +272,7 @@ Each step is its own change, test-first, with `pnpm run verify` green before the
 
 ## 6. Open decisions for the maintainer
 
-1. **Memory mechanism:** SMP-005 option A (port with provenance) or option B. Blocks S6.
+1. **Memory readiness:** Ownership is resolved by ADR-ECO-009 (`agent-memory-kit` via `AgentMemoryPort`); S6 integration waits on MEM-018 and MEM-019.
 2. **RFE access:** the Rails Flow Explorer repository is not on this machine and is not in this session's GitHub scope. Its interface is needed before any RFE-dependent change beyond the current bridge.
 3. **LeMans dependency:** export-only compatibility (recommended, S5) or a runtime dependency. Requires Ruby 3.4+ and Docker or Daytona.
 4. **Task licences:** reusing tasks from `rails/ai-evals` needs its licence checked first. The licence was not read.

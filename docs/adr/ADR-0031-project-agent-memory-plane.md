@@ -1,10 +1,12 @@
 # ADR-0031: Project agent memory plane has one authority, derived search, and opt-in embeddings
 
-Status: Accepted (maintainer decisions DR-1 to DR-5, 2026-12-08)
+Status: Accepted (maintainer decisions DR-1 to DR-5, 2026-12-08); **sections 1, 2, and 4 superseded by [ADR-ECO-009](./ADR-ECO-009-memory-ownership-and-boundaries.md) (2026-12-16)**
 Date: 2026-12-08
-Related ADRs: ADR-0004, ADR-0017, ADR-0024, ADR-0025 (amended by this record), ADR-0026, ADR-0027, ADR-0030
+Related ADRs: ADR-0004, ADR-0017, ADR-0024, ADR-0025 (amended by this record), ADR-0026, ADR-0027, ADR-0030, ADR-ECO-009
 Related issues: #50 (shared memory)
 Related plan: `docs/implementation/shared-memory/` (SMP-003 to SMP-005)
+
+> **Supersession notice (MEM-017, 2026-12-16):** Sections **1 (One authority)**, **2 (Derived search index)**, and **4 (Package boundary / `packages/memory`)** of this ADR are **superseded by [ADR-ECO-009](./ADR-ECO-009-memory-ownership-and-boundaries.md)**. Under ADR-ECO-009, `agent-memory-kit` is the single authoritative owner of persistent shared, cross-session, and cross-agent memory, and `agentic-sdlc-kit` + `nexum` consume shared memory exclusively through the versioned `AgentMemoryPort` / `MemoryPort` contract boundary (gated on MEM-018 and MEM-019). The historical text below is preserved for auditability; non-ownership safety, retrieval, Node floor (`>=22`), and graduation-gate principles remain governed by ADR-ECO-009 §2.
 
 ## Context
 
@@ -17,11 +19,11 @@ identity is a literal string, and the package boundary is undecided.
 
 ## Decision
 
-1. **One authority.** `EngineeringMemoryEntry` records in `engineering-memory.json`, under
+1. **One authority (superseded by ADR-ECO-009).** `EngineeringMemoryEntry` records in `engineering-memory.json`, under
    `kitStateRoot()`, are the only memory authority. Every write goes through the canonical writer
    (`writeEngineeringMemory`). Nothing else persists memory content.
 
-2. **Derived search index.** A SQLite database with FTS5 may hold a search index over the canonical
+2. **Derived search index (superseded by ADR-ECO-009).** A SQLite database with FTS5 may hold a search index over the canonical
    entries. The index is a projection. It is rebuilt from the canonical file, it can be deleted at any
    time, it is never read as authority, and it holds no field that the canonical file lacks. An
    independent `memory.db` with its own schema or its own writes is prohibited (SMP-005).
@@ -33,7 +35,7 @@ identity is a literal string, and the package boundary is undecided.
    `EngineeringMemoryEntry` as an additive field through a `schemaVersion` bump to 2, with a migration
    that assigns it (DR-4).
 
-4. **Package boundary.** The memory plane lives in a new `packages/memory`, which imports only
+4. **Package boundary (superseded by ADR-ECO-009).** The memory plane lives in a new `packages/memory`, which imports only
    `@agentic-sdlc-kit/contracts`. It receives paths and entries from the composition root and does not
    import `core`. `packages/cli` composes `core`, `contracts` and `memory`. `packages/core` stays
    runtime-independent and does not import `memory`. Plugins do not import `memory` or any storage module;

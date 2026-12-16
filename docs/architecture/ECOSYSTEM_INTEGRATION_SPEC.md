@@ -1,9 +1,9 @@
 # Ecosystem Integration Specification
 
-Status: **Draft for maintainer review.** Not an ADR. Nothing here changes behaviour.
+Status: **Draft for maintainer review (2026-12-08 snapshot); memory ownership and `ADR-0031` sections 1, 2, 4 superseded by [ADR-ECO-009](../adr/ADR-ECO-009-memory-ownership-and-boundaries.md) (2026-12-16).** Not an ADR. Nothing here changes behaviour.
 Evidence date: 2026-12-08.
 Evidence heads: `agentic-sdlc-kit` `5da957c`, `agent-memory-kit` `8d81914`, `agentic-mods` `ea2769b`, all on branch `ccr-a41122fe-l8ckii`. Read-only shallow clone: `rails-flow-explorer` `b0918d6`.
-Governing records: ADR-ECO-001 (ownership), ADR-ECO-002 (CI agent), ADR-ECO-008 (AI execution boundary), ADR-0021 (host protocol), ADR-0025 (memory consolidation), `ecosystem/registry.json`.
+Governing records: ADR-ECO-001 (ownership), ADR-ECO-002 (CI agent), ADR-ECO-008 (AI execution boundary), ADR-ECO-009 (shared memory ownership), ADR-0021 (host protocol), ADR-0025 (memory consolidation), `ecosystem/registry.json`.
 
 ## 1. Scope and evidence limits
 
@@ -14,7 +14,7 @@ Governing records: ADR-ECO-001 (ownership), ADR-ECO-002 (CI agent), ADR-ECO-008 
 ## 2. Decisions
 
 1. **Authority.** Keep ADR-ECO-001. `agentic-sdlc-kit` owns lifecycle state, evidence, policy, deterministic verification and completion. No host, mod, runtime or CI job may declare a task complete (ADR-ECO-008, Consequences).
-2. **Memory.** One persisted store, owned by `agentic-sdlc-kit`. `agent-memory-kit` supplies algorithms only, as its `docs/INTEGRATION.md` §2 already states. It keeps its own standalone SQLite file and is never a second authority inside the Kit.
+2. **Memory (superseded by ADR-ECO-009, 2026-12-16).** Under `ADR-ECO-009`, `agent-memory-kit` is the single authoritative owner of persistent shared memory, observations, learnings, retrieval, memory storage and adapters (`AgentMemoryPort`). `agentic-sdlc-kit` retains lifecycle state, task journals, evidence and governance records; `nexum` retains runtime state, execution checkpoints and recovery; both consume shared memory exclusively through versioned `AgentMemoryPort` / `MemoryPort` contracts (gated on MEM-018 and MEM-019). *(2026-12-08 snapshot text preserved for historical context: one persisted store owned by Kit via `packages/memory`, `agent-memory-kit` algorithms-only.)*
 3. **Distribution.** `agentic-mods` is the Claude Code marketplace and nothing else (ADR-ECO-001). Multi-host instruction generation belongs to `agentic-sdlc-kit` (`kit host install`).
 4. **Orchestration.** The question "SDLC Kit or Nexum as orchestrator" is already answered by ADR-ECO-001: Nexum "must not duplicate Kit-owned lifecycle authority for Kit-bound missions." Nexum-side conformance is unverified here.
 5. **Sequencing.** No new capability work starts until the P0 blockers in §10 are closed. This accepts the analysis's recommendation to finish contracts before features.
@@ -59,9 +59,8 @@ ADR-ECO-001 is the rule. This table records what each repository actually holds 
 
 | Capability                                                         | Owner                                                                                                            | Must not                                          | Current state                                              |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
-| Lifecycle, TDD phases, evidence, completion                        | `agentic-sdlc-kit`                                                                                               | Any host, mod or runtime self-asserting success   | Implemented. Gate is flaky (INV-6).                        |
-| Persisted engineering memory and canonical schema                  | `agentic-sdlc-kit` (`EngineeringMemoryEntry`)                                                                    | A second store                                    | Migration in progress. ADR-0025 Proposed.                  |
-| Memory algorithms (redaction, RRF, FTS query, compression, cosine) | `agent-memory-kit` as source, ported into the Kit with provenance                                                | Own storage; deploy its MCP server inside the Kit | Source complete. Port not started.                         |
+| Persisted shared memory, observations, learnings, retrieval, storage and adapters (`AgentMemoryPort`) | `agent-memory-kit` (per **ADR-ECO-009**, superseding the 2026-12-08 `packages/memory` plan) | Bypass `MemoryPort` / `AgentMemoryPort` or decide Kit verification/gates | Implemented in `agent-memory-kit`; Kit/Nexum integration gated on MEM-018 and MEM-019. |
+| Lifecycle, TDD phases, evidence, task journals, governance records (`EngineeringMemoryEntry` / CLSE rules) | `agentic-sdlc-kit` | Any host, mod or runtime self-asserting success; a second shared-memory store | Implemented; `packages/memory` not created per ADR-ECO-009. |
 | Claude Code marketplace and mod UX                                 | `agentic-mods`                                                                                                   | Define lifecycle state; mods call the Kit CLI     | Implemented. Claude-only. Unsandboxed.                     |
 | Multi-host instruction generation                                  | `agentic-sdlc-kit` (`kit host install`)                                                                          | Silent overwrite of user-edited files             | Seven targets. One host documented with hook interception. |
 | Container execution                                                | `agentic-sdlc-kit` (`packages/core/src/execution`)                                                               | Claims of a sandbox                               | Argv built and unit-tested. Live path unproven.            |

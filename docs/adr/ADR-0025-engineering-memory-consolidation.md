@@ -1,9 +1,11 @@
 # ADR-0025: Consolidate engineering memory into `EngineeringMemoryEntry`
 
-Status: Accepted (2026-12-08), amended by ADR-0031 (items 3 and 5 below)
+Status: Accepted (2026-12-08), amended by ADR-0031 (items 3 and 5 below); **shared-memory storage and cross-session ownership superseded by [ADR-ECO-009](./ADR-ECO-009-memory-ownership-and-boundaries.md) (2026-12-16)**
 Date: 2026-11-28
-Related ADRs: ADR-0016, ADR-0017, ADR-0023, ADR-0031
+Related ADRs: ADR-0016, ADR-0017, ADR-0023, ADR-0031, ADR-ECO-009
 Related issues: #47 (CLSE graduation), #50 (shared memory)
+
+> **Ownership note (MEM-017, 2026-12-16):** Under [ADR-ECO-009](./ADR-ECO-009-memory-ownership-and-boundaries.md), `agent-memory-kit` is the single authoritative owner of shared, cross-session, and cross-agent memory storage, retrieval, and `AgentMemoryPort`. `agentic-sdlc-kit` retains legacy `MemoryEntry` → `EngineeringMemoryEntry` compatibility reads, task journals, evidence, and CLSE rule graduation (`ADR-0030`), and preserves existing memory data non-destructively during migration. Item 4 below ("Memory is evidence, never an enforceable rule") remains in full effect.
 
 ## Context
 

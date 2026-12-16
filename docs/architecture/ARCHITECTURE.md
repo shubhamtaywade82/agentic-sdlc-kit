@@ -172,22 +172,15 @@ This is by design and is documented in ADR-0005. The package is not
 presented as a working feature; it is the contract surface future milestones
 implement against.
 
-### 2.6 Standalone Agent Memory Kit (reference, not a dependency)
+### 2.6 `agent-memory-kit` (authoritative shared-memory owner, ADR-ECO-009)
 
-**Role:** an independent TypeScript project,
-`shubhamtaywade82/agent-memory-kit`, that prototyped agent memory before the
-shared memory plan. It is a source of reusable algorithms: redaction, token
-estimation, FTS5 query normalisation, RRF, deterministic compression and cosine
-distance. It is not a runtime dependency and holds no storage authority.
+**Role:** `shubhamtaywade82/agent-memory-kit` is the **single authoritative owner** of persistent shared, cross-session, and cross-agent memory, observations, learnings, retrieval, memory storage, and adapters (`AgentMemoryPort`).
 
 **Rules:**
 
-- The Kit does not import the standalone package, its SQLite database, its MCP
-  server or its installer.
-- Each ported module keeps a provenance header naming the upstream commit SHA.
-- The mechanism and boundary are in
-  `docs/implementation/shared-memory/SMP-005-prototype-disposition.md` §6 and in
-  the standalone repository's `docs/INTEGRATION.md`.
+- `agentic-sdlc-kit` owns lifecycle state, task journals, evidence, and governance records; `nexum` owns runtime state, execution checkpoints, and runtime recovery. Neither maintains a second authoritative shared-memory store (`packages/memory` or an independent shared `memory.db`).
+- Kit and Nexum consume shared memory exclusively through versioned `AgentMemoryPort` / `MemoryPort` contracts (`@agentic-sdlc-kit/contracts` `MemoryPort`, implemented by `agent-memory-kit`'s `AgentMemoryPort`), never by reading `agent-memory-kit` SQLite files directly.
+- Shared-memory integration is gated on passing MEM-018 and MEM-019 per [ADR-ECO-009](../adr/ADR-ECO-009-memory-ownership-and-boundaries.md) (which supersedes the earlier 2026-12-08 disposition in `docs/implementation/shared-memory/SMP-005-prototype-disposition.md`).
 
 ## 3. Data flow
 

@@ -559,7 +559,7 @@ For developers contributing to or testing the kit directly from source:
 
 ### Requirements & Setup
 
-- **Node.js**: `>= 22` (root `engines` floor — ADR-0031 §10; CI matrix runs Node 22 and 24)
+- **Node.js**: `>= 22` (root `engines` floor — ADR-0031 §10, retained under ADR-ECO-009; CI matrix runs Node 22 and 24)
 - **pnpm**: `>= 12.0.0` (pinned via `packageManager` in `package.json`)
 
 ```bash
@@ -637,7 +637,7 @@ Enforced by `scripts/check-architecture.ts` in CI:
 - [`docs/workflows/WORKFLOWS.md`](docs/workflows/WORKFLOWS.md) — State machine specifications for feature, app, fix, and refactor.
 - [`docs/product/PRODUCT.md`](docs/product/PRODUCT.md) — Vision, target personas, and non-goals.
 - [`docs/security/SECURITY.md`](docs/security/SECURITY.md) — Threat model, security boundaries, and redaction rules.
-- [`docs/adr/`](docs/adr/) — Architecture Decision Records (ADR-0001 through ADR-0031, plus the ADR-ECO ecosystem series).
+- [`docs/adr/`](docs/adr/) — Architecture Decision Records (ADR-0001 through ADR-0051, plus the ADR-ECO-001 through ADR-ECO-009 ecosystem series).
 
 ---
 

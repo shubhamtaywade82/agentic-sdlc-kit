@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.7.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.6.0...v2.7.0) (2026-12-16)
+
+
+### Features
+
+* **core:** add lightweight evidence verdict engine ([#338](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/338)) ([d6ba9dc](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d6ba9dc5b85bd359a27ad72ecb95ac211e9f9aac))
+
+
+### Bug Fixes
+
+* **core:** install signal forwarding before the fork (KIT-021) ([04071f3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/04071f3aa7fc957d90c60585e387f16f3dbcc54d))
+* **core:** install signal forwarding before the fork (KIT-021) ([2e06f1a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2e06f1aaa3c245d8a39808b3fb54fce186bb9481))
+* **packages:** exclude test sources from the tarballs (KIT-020) ([d957e50](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d957e50cb7e8dbda4d23df1bfcb0722f9342a9ce))
+* **packages:** exclude test sources from the tarballs (KIT-020) ([d2cec96](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d2cec9616d873eef1e99e1c8c2a8444ccc18cc60))
+* **testing:** declare vitest as a peer dependency (KIT-019) ([abd7fb8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/abd7fb81c2b0a9d375a355b195bd23f68be41207))
+* **testing:** declare vitest as a peer dependency (KIT-019) ([acd85ba](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/acd85bac054dce479212c5296b358dc02c473900))
+
 ## [2.6.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.5.0...v2.6.0) (2026-12-15)
 
 

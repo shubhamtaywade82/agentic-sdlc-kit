@@ -6,7 +6,14 @@
 // leaves no member of the command's process group alive.
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { DETACH_GROUP, groupState, signalGroup, trackGroup, untrackGroup } from './process-group.js';
+import {
+  DETACH_GROUP,
+  groupState,
+  installForwarding,
+  signalGroup,
+  trackGroup,
+  untrackGroup,
+} from './process-group.js';
 
 const TERM_GRACE_MS = 2_000;
 const SETTLE_GRACE_MS = 1_000;
@@ -92,6 +99,11 @@ class CommandRun {
     done: (outcome: RunOutcome) => void,
     extraEnv: Readonly<Record<string, string>> = {},
   ) {
+    // KIT-021: forwarding must be installed BEFORE the fork. Installing after
+    // spawn() leaves a window where the child can publish (its own pid, a pid
+    // file) while the parent holds no handler; a signal in that window kills
+    // the parent by default disposition and the group is never swept.
+    if (DETACH_GROUP) installForwarding();
     this.child = spawn(file, [...args], {
       cwd,
       shell: false,

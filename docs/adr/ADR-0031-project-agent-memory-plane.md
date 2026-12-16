@@ -6,6 +6,12 @@ Related ADRs: ADR-0004, ADR-0017, ADR-0024, ADR-0025 (amended by this record), A
 Related issues: #50 (shared memory)
 Related plan: `docs/implementation/shared-memory/` (SMP-003 to SMP-005)
 
+## Supersession note (MEM-017)
+
+Sections 1, 2 and 4 of this ADR are superseded by ADR-ECO-009 for shared memory ownership.
+Sections 3, 5, 6, 7, 8, 9, 10, 11 and 12 remain in force for the kit's legacy memory plane until
+MEM-018 and MEM-019 complete.
+
 ## Context
 
 An external shared-memory product (`claude-mem` 17.2.6) stores observations in SQLite with FTS and

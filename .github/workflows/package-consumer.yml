@@ -9,6 +9,8 @@
 #                - import every public entry point from the installed packages
 #                - call the autonomy policy engine through the core root, and
 #                  compile a strict TypeScript consumer (types from contracts)
+#                - import the host TDD gate from core/tdd-gate and check its table,
+#                  fail-closed cases and runtime import graph (ADR-0051)
 #                - assert no workspace:/file: protocol leaked into any manifest
 #                - assert inter-package ^ ranges are satisfied by the installed versions
 #                - start `kit mcp` from the consumer and check tools/list matches

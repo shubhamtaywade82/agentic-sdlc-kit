@@ -16,6 +16,11 @@
 //      core root (same function), and its installed runtime import graph reaches only
 //      the engine and @agentic-sdlc-kit/contracts/autonomy (no zod, no node: built-ins,
 //      no other package), within a byte budget; uncompressed and gzip sizes are printed
+//   1d. the host TDD write gate entry: @agentic-sdlc-kit/core/tdd-gate exports exactly the
+//      three gate functions, is the same code as the core root, keeps the shipped table and
+//      fails closed, and its runtime import graph reaches only the gate and
+//      @agentic-sdlc-kit/contracts/tdd-gate (ADR-0051); the strict TypeScript consumer
+//      compiles against both tdd-gate subpaths
 //   4. the MCP server shipped in the cli tarball starts and returns the documented
 //      tool schemas, with the tool count matching AGENT_TOOL_NAMES from the installed
 //      contracts package (the drift test in mcp-server.test.ts holds the same equality)
@@ -186,6 +191,11 @@ writeFileSync(
     "import { NEVER_DOWNGRADABLE } from '@agentic-sdlc-kit/contracts/autonomy';",
     "export const lightVerdict: AutonomyDecision['verdict'] = decideLight(op, ctx).verdict;",
     "export const fixedRules: readonly string[] = NEVER_DOWNGRADABLE;",
+    "import { isTestPath, nextTddGatePhase, productionWriteAllowed } from '@agentic-sdlc-kit/core/tdd-gate';",
+    "import type { TddGatePhase, TddGateTransition } from '@agentic-sdlc-kit/contracts/tdd-gate';",
+    "const gatePhase: TddGatePhase = 'idle';",
+    "export const gateStep: TddGateTransition = nextTddGatePhase(gatePhase, 'red-verified');",
+    "export const gateWrite: boolean = productionWriteAllowed(gatePhase) || isTestPath('src/a.test.ts');",
     "",
   ].join("\n"),
 );
@@ -327,6 +337,118 @@ try {
   );
 } catch (err) {
   fail(`light entry runtime graph could not be resolved: ${String(err)}`);
+}
+
+// ---------------------------------------------------------------------------
+// 1d. The host TDD write gate entry, as agentic-mods tdd-conductor bundles it
+// ---------------------------------------------------------------------------
+// tdd-conductor (agentic-mods) inlines @agentic-sdlc-kit/core/tdd-gate into a hook
+// bundle that runs with no node_modules (ADR-0051). Prove from the installed
+// tarballs that the subpath resolves, exports exactly the three gate functions,
+// is the same code as the core root, decides like the shipped table (including
+// fail-closed on unknown input), takes its vocabulary from
+// @agentic-sdlc-kit/contracts/tdd-gate, and that its runtime import graph reaches
+// only the gate and that vocabulary (no zod, no node: built-ins, no other package).
+const TDD_ENTRY_SPECIFIER = "@agentic-sdlc-kit/core/tdd-gate";
+const TDD_ALLOWED_BARE = new Set(["@agentic-sdlc-kit/contracts/tdd-gate"]);
+const TDD_BUDGET_BYTES = 16 * 1024;
+const TDD_EXPECTED_KEYS = ["isTestPath", "nextTddGatePhase", "productionWriteAllowed"];
+const TDD_RESULT_FILE = path.join(consumerDir, "consumer-tdd-gate-result.json");
+const TDD_PROBE = `
+const { writeFileSync } = await import("node:fs");
+const gate = await import("@agentic-sdlc-kit/core/tdd-gate");
+const core = await import("@agentic-sdlc-kit/core");
+const vocab = await import("@agentic-sdlc-kit/contracts/tdd-gate");
+const out = {
+  keys: Object.keys(gate).sort(),
+  sameFunctions: ["isTestPath", "nextTddGatePhase", "productionWriteAllowed"].every((n) => gate[n] === core[n]),
+  phases: vocab.TDD_GATE_PHASES,
+  events: vocab.TDD_GATE_EVENTS,
+};
+if (typeof gate.nextTddGatePhase === "function") {
+  out.idleRed = gate.nextTddGatePhase("idle", "red-verified");
+  out.redGreen = gate.nextTddGatePhase("red", "green-verified");
+  out.idleRefactor = gate.nextTddGatePhase("idle", "refactor");
+  out.unknownPhase = gate.nextTddGatePhase("teleport", "red-verified");
+  out.unknownEvent = gate.nextTddGatePhase("idle", "teleport");
+}
+if (typeof gate.productionWriteAllowed === "function") {
+  out.writes = ["idle", "red", "green", "refactor", "complete"].map((p) => gate.productionWriteAllowed(p));
+}
+if (typeof gate.isTestPath === "function") {
+  out.paths = ["src/a.test.ts", "pkg/__tests__/x.js", "foo_test.go", "tests/test_x.py", "src/app.ts", "src\\\\b.spec.ts"].map((p) => gate.isTestPath(p));
+}
+writeFileSync(process.env.TDD_RESULT_FILE, JSON.stringify(out));
+`;
+const tddProbe = spawnSync(process.execPath, ["--input-type=module", "-e", TDD_PROBE], {
+  cwd: consumerDir,
+  encoding: "utf8",
+  timeout: 60_000,
+  env: { ...process.env, TDD_RESULT_FILE },
+});
+if (tddProbe.status !== 0) {
+  fail(`tdd-gate entry probe process failed: ${(tddProbe.stderr ?? "").slice(0, 400)}`);
+} else {
+  let r;
+  try {
+    r = JSON.parse(readFileSync(TDD_RESULT_FILE, "utf8"));
+  } catch (err) {
+    fail(`tdd-gate entry probe produced no result file: ${String(err)}`);
+  }
+  if (r) {
+    const problems = [];
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    if (!same(r.keys, TDD_EXPECTED_KEYS)) problems.push(`must export exactly ${JSON.stringify(TDD_EXPECTED_KEYS)}, got ${JSON.stringify(r.keys)}`);
+    if (r.sameFunctions !== true) problems.push("is not the same code as the core root exports");
+    if (!same(r.phases, ["idle", "red", "green", "refactor", "complete"])) problems.push(`contracts phases: ${JSON.stringify(r.phases)}`);
+    if (!same(r.events, ["red-verified", "red-rejected", "green-verified", "green-rejected", "refactor", "complete", "exception"])) {
+      problems.push(`contracts events: ${JSON.stringify(r.events)}`);
+    }
+    if (!same(r.idleRed, { ok: true, phase: "red" })) problems.push(`idle + red-verified: ${JSON.stringify(r.idleRed)}`);
+    if (!same(r.redGreen, { ok: true, phase: "green" })) problems.push(`red + green-verified: ${JSON.stringify(r.redGreen)}`);
+    if (!same(r.idleRefactor, { ok: false, reason: "REFACTOR needs GREEN first; now idle" })) problems.push(`idle + refactor: ${JSON.stringify(r.idleRefactor)}`);
+    if (!same(r.unknownPhase, { ok: false, reason: "unknown TDD gate phase: teleport" })) problems.push(`unknown phase: ${JSON.stringify(r.unknownPhase)}`);
+    if (!same(r.unknownEvent, { ok: false, reason: "unknown TDD gate event: teleport" })) problems.push(`unknown event: ${JSON.stringify(r.unknownEvent)}`);
+    if (!same(r.writes, [false, true, false, true, false])) problems.push(`productionWriteAllowed by phase: ${JSON.stringify(r.writes)}`);
+    if (!same(r.paths, [true, true, true, true, false, true])) problems.push(`isTestPath corpus: ${JSON.stringify(r.paths)}`);
+    for (const p of problems) fail(`${TDD_ENTRY_SPECIFIER}: ${p}`);
+    if (problems.length === 0) {
+      console.log("tdd-gate entry ok: three functions, same code as the core root, table and fail-closed cases hold");
+    }
+  }
+}
+
+try {
+  const allowedDirs = [
+    path.join(consumerDir, "node_modules", "@agentic-sdlc-kit", "core", "dist", "tdd") + path.sep,
+    path.join(consumerDir, "node_modules", "@agentic-sdlc-kit", "contracts", "dist", "control-plane") + path.sep,
+  ];
+  const seen = new Set();
+  const queue = [resolveInstalledSubpath(TDD_ENTRY_SPECIFIER)];
+  const problems = [];
+  while (queue.length > 0) {
+    const file = queue.shift();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    if (!allowedDirs.some((dir) => file.startsWith(dir))) problems.push(`reaches ${path.relative(consumerDir, file)}`);
+    for (const spec of jsImportSpecifiers(readFileSync(file, "utf8"))) {
+      if (spec.startsWith("./") || spec.startsWith("../")) queue.push(path.resolve(path.dirname(file), spec));
+      else if (TDD_ALLOWED_BARE.has(spec)) queue.push(resolveInstalledSubpath(spec));
+      else problems.push(`${path.relative(consumerDir, file)} imports ${spec}`);
+    }
+  }
+  const files = [...seen];
+  const contents = files.map((f) => readFileSync(f));
+  const raw = contents.reduce((n, b) => n + b.length, 0);
+  const gzip = gzipSync(Buffer.concat(contents), { level: 9 }).length;
+  for (const p of problems) fail(`tdd-gate entry runtime graph: ${p}`);
+  if (raw > TDD_BUDGET_BYTES) fail(`tdd-gate entry runtime payload ${raw} B exceeds the ${TDD_BUDGET_BYTES} B budget`);
+  console.log(
+    `tdd-gate entry payload: ${files.length} files, ${raw} B uncompressed, ${gzip} B gzip ` +
+      `(${files.map((f) => path.relative(path.join(consumerDir, "node_modules"), f)).join(", ")})`,
+  );
+} catch (err) {
+  fail(`tdd-gate entry runtime graph could not be resolved: ${String(err)}`);
 }
 
 // ---------------------------------------------------------------------------

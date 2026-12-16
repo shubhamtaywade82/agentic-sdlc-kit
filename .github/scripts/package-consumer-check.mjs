@@ -30,7 +30,7 @@
 
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -133,6 +133,36 @@ if (probe.status !== 0) {
   } catch (err) {
     fail(`cannot read the installed testing manifest (KIT-019): ${String(err)}`);
   }
+}
+
+// ---------------------------------------------------------------------------
+// 1a2. KIT-020: no test sources ship in the package tarballs
+// ---------------------------------------------------------------------------
+// Every public package ships its src/ for debuggability; the test sources are
+// excluded (files: !src/**/*.test.ts): they import vitest and are not
+// consumable product code. Scan each installed package's src/ for *.test.ts.
+{
+  let shipped = 0;
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return; // directory does not exist: the package ships no src/
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".test.ts")) {
+        shipped += 1;
+        fail(`test source shipped: ${path.relative(consumerDir, full)} (KIT-020)`);
+      }
+    }
+  };
+  for (const name of PUBLIC_PACKAGES) {
+    walk(path.join(consumerDir, "node_modules", ...name.split("/"), "src"));
+  }
+  if (shipped === 0) console.log("kit-020 ok: no test sources ship in any package tarball");
 }
 
 // ---------------------------------------------------------------------------

@@ -24,6 +24,10 @@
     "./tdd-gate": {
       "types": "./dist/tdd/gate-entry.d.ts",
       "import": "./dist/tdd/gate-entry.js"
+    },
+    "./evidence": {
+      "types": "./dist/evidence/entry.d.ts",
+      "import": "./dist/evidence/entry.js"
     }
   },
   "files": [

@@ -42,6 +42,14 @@ return ok(parsed.data);
 operation types, with no runtime imports. The root re-exports the same values,
 and `AutonomyOperationSchema` (root only, zod) validates against them.
 
+### Evidence vocabulary subpath
+
+`@agentic-sdlc-kit/contracts/evidence` exports `EVIDENCE_VERDICTS` and the host
+evidence-gate shapes (`EvidenceCheckRecord`, `EvidenceCheckStatus`,
+`EvidenceFreshnessInput`, `StrengthVerdict`, `StrengthFreshnessInput`,
+`StrengthFreshnessResult`) with no runtime imports. The root re-exports the same
+values; the engine lives in `@agentic-sdlc-kit/core/evidence`.
+
 ## Build
 
 ```bash

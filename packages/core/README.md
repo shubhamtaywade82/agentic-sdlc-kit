@@ -56,6 +56,41 @@ Both imports are the same function; the decision logic lives only in
 `src/autonomy/decide.ts`. To validate untrusted input first, use
 `AutonomyOperationSchema` from the contracts root.
 
+### Evidence verdict engine
+
+`evaluateEvidenceChecks`, `overallEvidenceVerdict`, `worstEvidenceVerdict`,
+`parseStrengthVerdict` and `evaluateStrengthFreshness` (CD-02, ENF-05) decide
+whether recorded checks and test-strength runs are current. They are exported
+from the root and from the lightweight `@agentic-sdlc-kit/core/evidence` subpath,
+which loads only `src/evidence/` and the dependency-free vocabulary in
+`@agentic-sdlc-kit/contracts/evidence`, never zod.
+
+```ts
+import { evaluateEvidenceChecks } from '@agentic-sdlc-kit/core/evidence';
+import type {
+  EvidenceCheckRecord,
+  EvidenceFreshnessInput,
+} from '@agentic-sdlc-kit/contracts/evidence';
+
+const record: EvidenceCheckRecord<'build'> = {
+  check: 'build',
+  argv: ['npm', 'run', 'build'],
+  exitCode: 0,
+  fingerprint: 'sha256:current',
+  ranAt: Date.now(),
+  durationMs: 1000,
+  source: 'run',
+};
+const input: EvidenceFreshnessInput<'build'> = {
+  required: ['build'],
+  latest: new Map([['build', record]]),
+  currentFingerprint: 'sha256:current',
+  nowMs: Date.now(),
+  maxAgeMs: 30 * 60_000,
+};
+evaluateEvidenceChecks(input)[0]?.verdict; // 'PASS'
+```
+
 ## Build
 
 ```bash

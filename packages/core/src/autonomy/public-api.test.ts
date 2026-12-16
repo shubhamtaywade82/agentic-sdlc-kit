@@ -86,13 +86,13 @@ describe('the autonomy contracts belong to @agentic-sdlc-kit/contracts', () => {
 });
 
 describe('core package exports map', () => {
-  it('exposes the root and the lightweight autonomy and TDD gate entries only', () => {
+  it('exposes the root and the lightweight autonomy, TDD gate and evidence entries only', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
     ) as {
       exports: Record<string, unknown>;
     };
-    expect(Object.keys(manifest.exports)).toEqual(['.', './autonomy', './tdd-gate']);
+    expect(Object.keys(manifest.exports)).toEqual(['.', './autonomy', './tdd-gate', './evidence']);
     expect(manifest.exports['./autonomy']).toEqual({
       types: './dist/autonomy/entry.d.ts',
       import: './dist/autonomy/entry.js',
@@ -100,6 +100,10 @@ describe('core package exports map', () => {
     expect(manifest.exports['./tdd-gate']).toEqual({
       types: './dist/tdd/gate-entry.d.ts',
       import: './dist/tdd/gate-entry.js',
+    });
+    expect(manifest.exports['./evidence']).toEqual({
+      types: './dist/evidence/entry.d.ts',
+      import: './dist/evidence/entry.js',
     });
   });
 });

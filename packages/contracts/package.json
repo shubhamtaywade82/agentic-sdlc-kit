@@ -24,6 +24,10 @@
     "./tdd-gate": {
       "types": "./dist/control-plane/tdd-gate-vocabulary.d.ts",
       "import": "./dist/control-plane/tdd-gate-vocabulary.js"
+    },
+    "./evidence": {
+      "types": "./dist/control-plane/evidence-vocabulary.d.ts",
+      "import": "./dist/control-plane/evidence-vocabulary.js"
     }
   },
   "files": [

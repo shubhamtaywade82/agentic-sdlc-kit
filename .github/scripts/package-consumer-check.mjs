@@ -21,6 +21,11 @@
 //      fails closed, and its runtime import graph reaches only the gate and
 //      @agentic-sdlc-kit/contracts/tdd-gate (ADR-0051); the strict TypeScript consumer
 //      compiles against both tdd-gate subpaths
+//   1e. the evidence verdict entry: @agentic-sdlc-kit/core/evidence exports exactly the
+//      five evidence functions, is the same code as the core root, decides check freshness
+//      and rollup fail-closed and reads the strength verdict, and its runtime import graph
+//      reaches only the evidence modules (no zod, no node: built-ins, no other package);
+//      the strict TypeScript consumer compiles against both evidence subpaths
 //   4. the MCP server shipped in the cli tarball starts and returns the documented
 //      tool schemas, with the tool count matching AGENT_TOOL_NAMES from the installed
 //      contracts package (the drift test in mcp-server.test.ts holds the same equality)
@@ -255,6 +260,14 @@ writeFileSync(
     "const gatePhase: TddGatePhase = 'idle';",
     "export const gateStep: TddGateTransition = nextTddGatePhase(gatePhase, 'red-verified');",
     "export const gateWrite: boolean = productionWriteAllowed(gatePhase) || isTestPath('src/a.test.ts');",
+    "import { evaluateEvidenceChecks } from '@agentic-sdlc-kit/core';",
+    "import { evaluateEvidenceChecks as evaluateEvidenceLight } from '@agentic-sdlc-kit/core/evidence';",
+    "import type { EvidenceCheckStatus, EvidenceVerdict } from '@agentic-sdlc-kit/contracts/evidence';",
+    "import { EVIDENCE_VERDICTS } from '@agentic-sdlc-kit/contracts/evidence';",
+    "const evidenceStatus: EvidenceCheckStatus[] = evaluateEvidenceLight({ required: ['build'], latest: new Map(), currentFingerprint: null, nowMs: 0, maxAgeMs: 1 });",
+    "export const evidenceVerdict: EvidenceVerdict = evidenceStatus[0]?.verdict ?? 'UNKNOWN';",
+    "export const evidenceRoot = evaluateEvidenceChecks({ required: ['build'], latest: new Map(), currentFingerprint: null, nowMs: 0, maxAgeMs: 1 });",
+    "export const evidenceVocabulary: readonly string[] = EVIDENCE_VERDICTS;",
     "",
   ].join("\n"),
 );
@@ -508,6 +521,115 @@ try {
   );
 } catch (err) {
   fail(`tdd-gate entry runtime graph could not be resolved: ${String(err)}`);
+}
+
+// ---------------------------------------------------------------------------
+// 1e. The evidence verdict entry, as agentic-mods evidence-gate bundles it
+// ---------------------------------------------------------------------------
+// evidence-gate inlines @agentic-sdlc-kit/core/evidence into a hook bundle that
+// runs with no node_modules (CD-02, ENF-05). Prove from the installed tarballs
+// that the subpath resolves, exports exactly the five evidence functions, is
+// the same code as the core root, judges current/failed/stale checks fail-closed
+// and reads the strength verdict, and that its runtime import graph reaches only
+// the evidence modules (no zod, no node: built-ins, no other package).
+const EVIDENCE_ENTRY_SPECIFIER = "@agentic-sdlc-kit/core/evidence";
+const EVIDENCE_BUDGET_BYTES = 16 * 1024;
+const EVIDENCE_EXPECTED_KEYS = [
+  "evaluateEvidenceChecks",
+  "evaluateStrengthFreshness",
+  "overallEvidenceVerdict",
+  "parseStrengthVerdict",
+  "worstEvidenceVerdict",
+];
+const EVIDENCE_RESULT_FILE = path.join(consumerDir, "consumer-evidence-entry-result.json");
+const EVIDENCE_PROBE = `
+const { writeFileSync } = await import("node:fs");
+const evidence = await import("@agentic-sdlc-kit/core/evidence");
+const core = await import("@agentic-sdlc-kit/core");
+const vocab = await import("@agentic-sdlc-kit/contracts/evidence");
+const keys = ["evaluateEvidenceChecks", "evaluateStrengthFreshness", "overallEvidenceVerdict", "parseStrengthVerdict", "worstEvidenceVerdict"];
+const out = {
+  keys: Object.keys(evidence).sort(),
+  sameFunctions: keys.every((n) => evidence[n] === core[n]),
+  verdicts: vocab.EVIDENCE_VERDICTS,
+};
+if (typeof evidence.evaluateEvidenceChecks === "function") {
+  const record = { check: "build", argv: [], exitCode: 0, fingerprint: "sha256:now", ranAt: 1000, durationMs: 1, source: "run" };
+  const input = (over) => ({ required: ["build"], latest: new Map([["build", { ...record, ...over }]]), currentFingerprint: "sha256:now", nowMs: 2000, maxAgeMs: 1000 });
+  out.current = evidence.evaluateEvidenceChecks(input({}));
+  out.failed = evidence.evaluateEvidenceChecks(input({ exitCode: 1 }));
+  out.stale = evidence.evaluateEvidenceChecks(input({ fingerprint: "sha256:old" }));
+  out.overall = evidence.overallEvidenceVerdict(out.failed);
+  out.worst = evidence.worstEvidenceVerdict(["PASS", "STALE", "UNKNOWN"]);
+}
+if (typeof evidence.parseStrengthVerdict === "function") {
+  out.strength = evidence.parseStrengthVerdict(JSON.stringify({ strength: { status: "passed", score: 70, threshold: 60, tool: "stryker" } })).verdict;
+}
+writeFileSync(process.env.EVIDENCE_RESULT_FILE, JSON.stringify(out));
+`;
+const evidenceProbe = spawnSync(process.execPath, ["--input-type=module", "-e", EVIDENCE_PROBE], {
+  cwd: consumerDir,
+  encoding: "utf8",
+  timeout: 60_000,
+  env: { ...process.env, EVIDENCE_RESULT_FILE },
+});
+if (evidenceProbe.status !== 0) {
+  fail(`evidence entry probe process failed: ${(evidenceProbe.stderr ?? "").slice(0, 400)}`);
+} else {
+  let r;
+  try {
+    r = JSON.parse(readFileSync(EVIDENCE_RESULT_FILE, "utf8"));
+  } catch (err) {
+    fail(`evidence entry probe produced no result file: ${String(err)}`);
+  }
+  if (r) {
+    const problems = [];
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    if (!same(r.keys, EVIDENCE_EXPECTED_KEYS)) problems.push(`must export exactly ${JSON.stringify(EVIDENCE_EXPECTED_KEYS)}, got ${JSON.stringify(r.keys)}`);
+    if (r.sameFunctions !== true) problems.push("is not the same code as the core root exports");
+    if (!same(r.verdicts, ["PASS", "FAIL", "STALE", "UNKNOWN"])) problems.push(`contracts verdicts: ${JSON.stringify(r.verdicts)}`);
+    if (r.current?.[0]?.verdict !== "PASS") problems.push(`current check: ${JSON.stringify(r.current)}`);
+    if (r.failed?.[0]?.verdict !== "FAIL") problems.push(`failed check: ${JSON.stringify(r.failed)}`);
+    if (r.stale?.[0]?.verdict !== "STALE") problems.push(`stale check: ${JSON.stringify(r.stale)}`);
+    if (r.overall !== "FAIL") problems.push(`overall verdict: ${JSON.stringify(r.overall)}`);
+    if (r.worst !== "UNKNOWN") problems.push(`worst verdict: ${JSON.stringify(r.worst)}`);
+    if (r.strength !== "PASS") problems.push(`strength verdict: ${JSON.stringify(r.strength)}`);
+    for (const p of problems) fail(`${EVIDENCE_ENTRY_SPECIFIER}: ${p}`);
+    if (problems.length === 0) {
+      console.log("evidence entry ok: five functions, same code as the core root, freshness and strength cases hold");
+    }
+  }
+}
+
+try {
+  const allowedDirs = [
+    path.join(consumerDir, "node_modules", "@agentic-sdlc-kit", "core", "dist", "evidence") + path.sep,
+  ];
+  const seen = new Set();
+  const queue = [resolveInstalledSubpath(EVIDENCE_ENTRY_SPECIFIER)];
+  const problems = [];
+  while (queue.length > 0) {
+    const file = queue.shift();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    if (!allowedDirs.some((dir) => file.startsWith(dir))) problems.push(`reaches ${path.relative(consumerDir, file)}`);
+    for (const spec of jsImportSpecifiers(readFileSync(file, "utf8"))) {
+      if (spec.startsWith("./") || spec.startsWith("../")) queue.push(path.resolve(path.dirname(file), spec));
+      else problems.push(`${path.relative(consumerDir, file)} imports ${spec}`);
+    }
+  }
+  const files = [...seen];
+  const contents = files.map((f) => readFileSync(f));
+  const raw = contents.reduce((n, b) => n + b.length, 0);
+  const gzip = gzipSync(Buffer.concat(contents), { level: 9 }).length;
+  for (const p of problems) fail(`evidence entry runtime graph: ${p}`);
+  if (raw > EVIDENCE_BUDGET_BYTES) fail(`evidence entry runtime payload ${raw} B exceeds the ${EVIDENCE_BUDGET_BYTES} B budget`);
+  console.log(
+    `evidence entry payload: ${files.length} files, ${raw} B uncompressed, ${gzip} B gzip ` +
+      `(${files.map((f) => path.relative(path.join(consumerDir, "node_modules"), f)).join(", ")})`,
+  );
+} catch (err) {
+  fail(`evidence entry runtime graph could not be resolved: ${String(err)}`);
 }
 
 // ---------------------------------------------------------------------------

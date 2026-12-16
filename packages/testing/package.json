@@ -30,6 +30,9 @@
   "dependencies": {
     "@agentic-sdlc-kit/contracts": "workspace:*"
   },
+  "peerDependencies": {
+    "vitest": "^5.1.2"
+  },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "typescript": "^6.0.3",

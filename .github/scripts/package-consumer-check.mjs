@@ -107,6 +107,35 @@ if (probe.status !== 0) {
 }
 
 // ---------------------------------------------------------------------------
+// 1a. KIT-019: the testing package's published code imports vitest
+// ---------------------------------------------------------------------------
+// The assertion helpers (dist/assertions, dist/validators) call vitest's
+// `expect` at runtime: they run under the consumer's test runner. The manifest
+// must therefore DECLARE vitest, or a clean install cannot import the package.
+// The consumer lives outside the repository checkout (workflow KIT-019 note),
+// so an undeclared import fails the entry-point probe above instead of
+// resolving by accident from the monorepo's own node_modules.
+{
+  const testingManifestPath = path.join(
+    consumerDir, "node_modules", "@agentic-sdlc-kit", "testing", "package.json",
+  );
+  try {
+    const testingManifest = JSON.parse(readFileSync(testingManifestPath, "utf8"));
+    const declared = {
+      ...testingManifest.dependencies,
+      ...testingManifest.peerDependencies,
+    };
+    if (!declared.vitest) {
+      fail("@agentic-sdlc-kit/testing imports vitest in published code but its manifest does not declare it (KIT-019)");
+    } else {
+      console.log(`kit-019 ok: @agentic-sdlc-kit/testing declares vitest@${declared.vitest}`);
+    }
+  } catch (err) {
+    fail(`cannot read the installed testing manifest (KIT-019): ${String(err)}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 1b. The autonomy policy API, as a consumer reaches it
 // ---------------------------------------------------------------------------
 // agentic-mods calls the Kit's policy engine through the core root and takes the
@@ -472,8 +501,7 @@ for (const name of PUBLIC_PACKAGES) {
   }
 }
 
-/** Minimal ^X.Y.Z / ~X.Y.Z / exact satisfier for the inter-package check. */
-function satisfies(range, version) {
+/** Minimal ^X.Y.Z / ~X.Y.Z / exact satisfier for the inter-package check. */function satisfies(range, version) {
   const r = String(range);
   const v = String(version).split(".").map(Number);
   const caret = /^\^(\d+)\.(\d+)\.(\d+)/.exec(r);

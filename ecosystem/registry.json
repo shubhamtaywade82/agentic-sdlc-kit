@@ -896,6 +896,36 @@
       ],
       "confidence": "high",
       "notes": "Registered after onboarding pilot PR #2 (.ai-kit/project.yml monorepo profile, .nemesis/ci-agent.yml, engineering-workflows node-ci.yml, and ai-review.yml). Internal application repository."
+    },
+    {
+      "name": "agent-memory-kit",
+      "role": "memory-authority",
+      "capability": "durable-memory",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/agent-memory-kit",
+      "summary": "Durable shared memory persistence and retrieval; sole authority for shared memory behind MemoryPort (ADR-ECO-009).",
+      "distributions": [
+        {
+          "type": "npm"
+        }
+      ],
+      "consumers": [
+        "agentic-sdlc-kit",
+        "nexum"
+      ],
+      "dependencies": [],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "unverified",
+      "adoptionStatus": "partially-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "unverified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/agent-memory-kit"
+      ],
+      "confidence": "medium",
+      "notes": "Sole authority for shared memory per ADR-ECO-009. Kit and Nexum consume via MemoryPort."
     }
   ]
 }

@@ -1,12 +1,12 @@
 {
   "source": "shubhamtaywade82/ci-agent",
   "sourcePath": "action/",
-  "pinnedSha": "45c98c5698eb02f1311e271a1789d4c30fc5143c",
-  "vendoredAt": "Refreshed to ci-agent main 45c98c5 (PR #83): a PR diff GitHub refuses as too large (406 above 20,000 lines) is rebuilt from per-file patches instead of failing the review; also carries the review changes merged upstream since 493f6a1",
+  "pinnedSha": "e0a812698fc1efb1a6869e7ca531328b88675b5c",
+  "vendoredAt": "Refreshed to ci-agent main e0a8126 (v0.7.0 + #88 ollama-sdk 1.29.0 + #92 contracts 2.2.0): verifies chunked coverage, verifier evidence requests, and updated dependencies",
   "files": {
     "README.md": "80c7a47753eeea35fffa290d1fc6aed2b68824a577208808a07c67dc2910ba23",
     "action.yml": "e2cffc896a1225b6b3267f20cd2d3a5bead89f7b2856d3dd0fa607252bda1930",
-    "dist/index.js": "51016f3005033f8a49fce33acddcd4ce353fa96730c5cf5b103aaacc1b02875c",
+    "dist/index.js": "a2d1505c8e19ffbb77e21be554072c34e18e0c4c2d05dc5828d97862269a872a",
     "examples/README.md": "5988ff2739fa110f625ba8c955aed515f61335c4eeab93a1f8bed1d686683dcb",
     "examples/bun.yml": "fafcd18efe5ca28ff7457b305010e74786150b7b579bc835b70e94a43887260e",
     "examples/cargo.yml": "ef107477586e3b62fe4c2da166f3e9d8fa131b0552f77d9b846fa40d84692443",

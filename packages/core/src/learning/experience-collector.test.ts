@@ -104,7 +104,7 @@ describe('ExperienceCollector.saveToDisk (atomic write hygiene)', () => {
     const second = new ExperienceCollector();
     second.record(input);
     const spy = vi.spyOn(fs, 'rename');
-    let tmps: string[] = [];
+    let tmps: string[];
     try {
       await first.saveToDisk(root);
       await second.saveToDisk(root);

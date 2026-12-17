@@ -8,8 +8,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SESSION_BRIEF_CHAR_CAP, composeSessionBrief, renderSessionBrief } from './session-brief.js';
-import { readStopGateRecord, stopGateRecordPath } from '../verification/stop-gate.js';
 import { exemptionPath } from '../elicitation/clarification.js';
+import { LESSON_JOURNAL_CHAIN } from '../learning/lesson-store.js';
+import { readStopGateRecord, stopGateRecordPath } from '../verification/stop-gate.js';
+import { appendJournalEvent } from '../workflows/journal.js';
 
 /** A minimal repo with a profile; run state is written per test. */
 async function setupProject(profileYaml?: string): Promise<string> {
@@ -269,12 +271,8 @@ describe('composeSessionBrief (PORT-12)', () => {
 });
 
 describe('protected lessons in the brief (PORT-6)', () => {
-  /** One activated lesson: file + human decision on the trail, exactly as transitionLesson writes them. */
-  async function activateLesson(root: string, id: string, severity: string, correction: string): Promise<void> {
-    const dir = path.join(root, '.ai-kit', 'state', 'learning', 'lessons');
-    await fs.mkdir(dir, { recursive: true });
-    const now = new Date().toISOString();
-    const file = [
+  function lessonFile(id: string, severity: string, correction: string, now: string): string {
+    return [
       '---',
       `id: ${id}`,
       `title: T`,
@@ -295,12 +293,31 @@ describe('protected lessons in the brief (PORT-6)', () => {
       correction,
       '',
     ].join('\n');
-    await fs.writeFile(path.join(dir, `${id}-t.md`), file, 'utf8');
+  }
+
+  /** Trail line plus a journaled human activation. A trail line alone is not proof. */
+  async function journalActivation(root: string, id: string): Promise<void> {
+    const journaled = await appendJournalEvent(root, {
+      featureId: LESSON_JOURNAL_CHAIN,
+      kind: 'lesson.activated',
+      actor: { kind: 'human' },
+      payload: { lessonId: id, from: 'proposed', to: 'active', by: 'Priya' },
+    });
+    if (!journaled.ok) throw new Error(journaled.error.message);
+  }
+
+  /** One activated lesson: file, trail line, and a journaled human activation. */
+  async function activateLesson(root: string, id: string, severity: string, correction: string): Promise<void> {
+    const dir = path.join(root, '.ai-kit', 'state', 'learning', 'lessons');
+    await fs.mkdir(dir, { recursive: true });
+    const now = new Date().toISOString();
+    await fs.writeFile(path.join(dir, `${id}-t.md`), lessonFile(id, severity, correction, now), 'utf8');
     await fs.writeFile(
       path.join(dir, 'decisions.jsonl'),
       `${JSON.stringify({ id, status: 'active', by: 'human', at: now })}\n`,
       'utf8',
     );
+    await journalActivation(root, id);
   }
 
   it('injects an active lesson with its correction line', async () => {

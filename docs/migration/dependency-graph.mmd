@@ -8,6 +8,7 @@ flowchart TD
     nexum --> ollama["ollama-sdk"]
     nexum --> ci["ci-agent"]
     ci --> ollama
+    ollama --> kit
     kit -. "vendored CI Action" .-> ci
     rails["agentic-rails-pack"] --> kit
     rails --> rfe["rails-flow-explorer"]

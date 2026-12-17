@@ -89,3 +89,7 @@ export * from './control-plane/index.js';
 
 // Ecosystem link snapshot (ecosystem-status/1): read-only facts about linked tools.
 export * from './ecosystem/index.js';
+
+export * from './canonical/canonical.js';
+export * from './canonical/sign.js';
+export * from './canonical/keys.js';

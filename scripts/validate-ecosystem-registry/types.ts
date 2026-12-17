@@ -37,6 +37,8 @@ export interface RepositoryRecord {
   confidence: string;
   notes?: string;
   sourceCommit?: string;
+  /** Former names (REG-016). References must use `name`; an alias only identifies history. */
+  aliases?: string[];
 }
 
 export interface DistributionRecord {
@@ -51,6 +53,16 @@ export interface DependencyRecord {
   name: string;
   integrationStatus: string;
   requirement?: string;
+}
+
+/** REG-016 inputs beyond the registry itself. Each enables its rules only when present. */
+export interface ValidateOptions {
+  /** Parsed ecosystem/observed.json. */
+  observed?: unknown;
+  /** Run date (YYYY-MM-DD) for staleness; omit for date-independent checks. */
+  today?: string;
+  /** Full SHAs of every commit that edits ecosystem/registry.json. */
+  registryCommits?: readonly string[];
 }
 
 export interface ValidationResult {

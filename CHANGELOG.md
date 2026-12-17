@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.7.0...v2.7.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **lint:** satisfy the two new @eslint/js 10 recommended rules ([cd64300](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cd6430074c991c8ac32afe96150b83c687c39391))
+
 ## [2.7.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.6.0...v2.7.0) (2026-12-16)
 
 

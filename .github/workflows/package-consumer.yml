@@ -9,6 +9,8 @@
 #                - import every public entry point from the installed packages
 #                - call the autonomy policy engine through the core root, and
 #                  compile a strict TypeScript consumer (types from contracts)
+#                - import the host TDD gate from core/tdd-gate and check its table,
+#                  fail-closed cases and runtime import graph (ADR-0051)
 #                - assert no workspace:/file: protocol leaked into any manifest
 #                - assert inter-package ^ ranges are satisfied by the installed versions
 #                - start `kit mcp` from the consumer and check tools/list matches
@@ -83,38 +85,48 @@ jobs:
           ls release-tarballs/
 
       - name: Install the tarballs into a clean consumer
+        # KIT-019: the consumer lives OUTSIDE the repository checkout. Inside it,
+        # Node's bare-specifier resolution walks up from the consumer into the
+        # monorepo's own node_modules, so undeclared imports (like the testing
+        # package's vitest) resolve by accident and the check masks real defects.
         run: |
           set -euo pipefail
-          mkdir consumer
-          cd consumer
+          mkdir -p "$CONSUMER_DIR"
+          cd "$CONSUMER_DIR"
           npm init -y >/dev/null
-          npm install ../release-tarballs/*.tgz
+          npm install "$GITHUB_WORKSPACE"/release-tarballs/*.tgz
           ls node_modules/@agentic-sdlc-kit/
+        env:
+          CONSUMER_DIR: ${{ runner.temp }}/kit-consumer
 
       - name: TypeScript and Node types for the strict consumer type check (pinned, as the workspace)
         # Its own npm project, so the tooling never changes the consumer's tree.
         run: |
           set -euo pipefail
-          mkdir -p consumer/autonomy-types-check
-          cd consumer/autonomy-types-check
+          mkdir -p "$CONSUMER_DIR/autonomy-types-check"
+          cd "$CONSUMER_DIR/autonomy-types-check"
           npm init -y >/dev/null
           npm install typescript@6.0.3 @types/node@26.6.11
+        env:
+          CONSUMER_DIR: ${{ runner.temp }}/kit-consumer
 
       - name: Entry points, autonomy policy API, manifest hygiene, inter-package semver, MCP tools/list
-        run: node .github/scripts/package-consumer-check.mjs consumer
+        run: node .github/scripts/package-consumer-check.mjs "$CONSUMER_DIR"
+        env:
+          CONSUMER_DIR: ${{ runner.temp }}/kit-consumer
 
       - name: CLI binary — kit --version and kit doctor (clean project)
-        working-directory: consumer
+        working-directory: ${{ runner.temp }}/kit-consumer
         run: |
           node_modules/.bin/kit --version
           node_modules/.bin/kit doctor
 
       - name: CLI read-only — kit inspect over a real fixture
-        working-directory: consumer
+        working-directory: ${{ runner.temp }}/kit-consumer
         run: |
-          cp -r ../fixtures/fixture-node-fullstack fixture
+          cp -r "$GITHUB_WORKSPACE/fixtures/fixture-node-fullstack" fixture
           node_modules/.bin/kit inspect fixture
 
       - name: CLI — kit doctor validates a real fixture profile
-        working-directory: consumer/fixture
+        working-directory: ${{ runner.temp }}/kit-consumer/fixture
         run: ../node_modules/.bin/kit doctor

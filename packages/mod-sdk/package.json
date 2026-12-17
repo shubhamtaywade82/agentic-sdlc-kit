@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/mod-sdk",
-  "version": "2.3.0",
+  "version": "2.7.0",
   "description": "Mod Development Framework: typed event registration, Mods API surface, MockRuntime for tests, capability manifest, middleware composition. Runtime-independent; does not import claude-code.",
   "repository": {
     "type": "git",
@@ -24,7 +24,8 @@
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "!src/**/*.test.ts"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

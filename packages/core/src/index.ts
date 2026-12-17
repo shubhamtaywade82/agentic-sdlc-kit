@@ -20,6 +20,9 @@ export * from './policy/index.js';
 // operations. Only the entry point is public; the rule internals stay private,
 // and the operation/context/decision types come from @agentic-sdlc-kit/contracts.
 export { decideOperation } from './autonomy/decide.js';
+// CD-02/ENF-05 evidence verdict engine: freshness, rollup and strength reading
+// for hosts. The lightweight ./evidence entry exports the same functions.
+export * from './evidence/index.js';
 export * from './artifacts/index.js';
 export * from './discovery/index.js';
 export * from './specification/index.js';

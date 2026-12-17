@@ -81,6 +81,8 @@ F1–F4 block use with real prompts or any shared storage. They must be fixed te
 
 ## 6. Integration boundary and mechanism
 
+Ownership note (MEM-017): `agent-memory-kit` is the sole authority for shared memory (ADR-ECO-009). The Kit consumes it through `MemoryPort`; it is not merely an algorithm source.
+
 The Kit's `packages/memory` is the only memory authority, as ADR-0031 requires. The standalone repository supplies algorithms. It supplies no storage authority, and the Kit does not read its database.
 
 The plan leaves the mechanism open. The options and the recommendation are in the standalone `docs/INTEGRATION.md` §3:

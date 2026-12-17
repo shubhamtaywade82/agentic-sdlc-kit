@@ -3,6 +3,7 @@
 Status: accepted (2026-12-12)
 Related specs: `docs/architecture/NEMESIS_SPEC.md` (v1.0.0, sha256 `a6fbf11e7dfe681a11b9559a8418144eae34e52be510541c7cc65893bc665595`)
 Related ADRs: ADR-0018, ADR-0024, ADR-ECO-003
+Amended by: ADR-0050 (spec v1.1.0, POL-06 gates commit, push and pull requests; the current digest is in `docs/architecture/NEMESIS_SPEC.sha256`)
 Related tasks: NEMESIS T1.1, T1.4, T1.5
 
 ## Context

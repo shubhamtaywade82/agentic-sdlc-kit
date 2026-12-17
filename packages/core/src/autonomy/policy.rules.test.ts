@@ -5,7 +5,11 @@
 // risk above the contract ceiling is POL-09. Both are fail-closed.
 
 import { describe, expect, it } from 'vitest';
-import type { AutonomyContext, AutonomyDecision, AutonomyOperation } from '@agentic-sdlc-kit/contracts';
+import type {
+  AutonomyContext,
+  AutonomyDecision,
+  AutonomyOperation,
+} from '@agentic-sdlc-kit/contracts';
 import { classifyOperation, decideOperation, evaluateRules } from './decide.js';
 
 function ctx(over: Partial<AutonomyContext> = {}): AutonomyContext {
@@ -39,18 +43,19 @@ describe('risk ladder (§12.1)', () => {
 describe('the twelve rules (§12.2)', () => {
   it('POL-01 denies a force-push to a protected branch', () => {
     expectDecision(
-      decideOperation({ kind: 'push', forcePushToProtectedBranch: true }, ctx()),
+      decideOperation(
+        { kind: 'push', forcePushToProtectedBranch: true, evidenceFresh: true },
+        ctx(),
+      ),
       'DENY',
       ['POL-01'],
     );
   });
 
   it('POL-02 denies a write outside the change-contract paths', () => {
-    expectDecision(
-      decideOperation({ kind: 'write', withinContractPaths: false }, ctx()),
-      'DENY',
-      ['POL-02'],
-    );
+    expectDecision(decideOperation({ kind: 'write', withinContractPaths: false }, ctx()), 'DENY', [
+      'POL-02',
+    ]);
   });
 
   it('POL-02 fails closed when the write carries no contract-path fact', () => {
@@ -59,7 +64,10 @@ describe('the twelve rules (§12.2)', () => {
 
   it('POL-03 denies a secret in the write payload', () => {
     expectDecision(
-      decideOperation({ kind: 'write', withinContractPaths: true, payloadContainsSecret: true }, ctx()),
+      decideOperation(
+        { kind: 'write', withinContractPaths: true, payloadContainsSecret: true },
+        ctx(),
+      ),
       'DENY',
       ['POL-03'],
     );
@@ -82,11 +90,9 @@ describe('the twelve rules (§12.2)', () => {
   });
 
   it('POL-06 denies a release attempt with stale or missing evidence', () => {
-    expectDecision(
-      decideOperation({ kind: 'release', evidenceFresh: false }, ctx()),
-      'DENY',
-      ['POL-06'],
-    );
+    expectDecision(decideOperation({ kind: 'release', evidenceFresh: false }, ctx()), 'DENY', [
+      'POL-06',
+    ]);
   });
 
   it('POL-06 fails closed when freshness was never established', () => {
@@ -110,11 +116,9 @@ describe('the twelve rules (§12.2)', () => {
   });
 
   it('POL-09 denies an operation above the autonomy ceiling', () => {
-    expectDecision(
-      decideOperation({ kind: 'dependency-change' }, ctx({ ceiling: 'R1' })),
-      'DENY',
-      ['POL-09'],
-    );
+    expectDecision(decideOperation({ kind: 'dependency-change' }, ctx({ ceiling: 'R1' })), 'DENY', [
+      'POL-09',
+    ]);
   });
 
   it('POL-10 denies an operation the classifier does not know', () => {
@@ -133,7 +137,10 @@ describe('the twelve rules (§12.2)', () => {
 
   it('POL-12 denies a write with a concurrent ownership conflict', () => {
     expectDecision(
-      decideOperation({ kind: 'write', withinContractPaths: true, ownershipConflicts: true }, ctx()),
+      decideOperation(
+        { kind: 'write', withinContractPaths: true, ownershipConflicts: true },
+        ctx(),
+      ),
       'DENY',
       ['POL-12'],
     );
@@ -148,12 +155,21 @@ describe('non-triggers stay allowed', () => {
   });
 
   it('an allowlisted http request allows', () => {
-    expectDecision(decideOperation({ kind: 'http-request', hostAllowlisted: true }, ctx()), 'ALLOW', []);
+    expectDecision(
+      decideOperation({ kind: 'http-request', hostAllowlisted: true }, ctx()),
+      'ALLOW',
+      [],
+    );
   });
 
-  it('a push without force and with approval allows at R3', () => {
+  // Before POL-06 covered Git operations this push carried no evidence fact and
+  // still allowed; it now needs current evidence (policy.freshness.test.ts).
+  it('a push without force, with approval and fresh evidence, allows at R3', () => {
     expectDecision(
-      decideOperation({ kind: 'push', approvalRecorded: true }, ctx({ ceiling: 'R3' })),
+      decideOperation(
+        { kind: 'push', approvalRecorded: true, evidenceFresh: true },
+        ctx({ ceiling: 'R3' }),
+      ),
       'ALLOW',
       [],
     );

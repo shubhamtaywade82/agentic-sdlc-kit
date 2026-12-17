@@ -18,6 +18,7 @@ Adopt the canonical ownership matrix from the ecosystem reusability plan (§3.2)
 - `ollama-sdk` / `ollama-client` — the TypeScript and Ruby Ollama clients respectively.
 - `agentic-runtime` / `agent-runtime` — the TypeScript and Ruby agent runtimes respectively.
 - `nexum` — the agent harness; it must not duplicate Kit-owned lifecycle authority for Kit-bound missions.
+- `agent-memory-kit` — durable shared memory persistence and retrieval (MemoryPort). Sole authority for shared memory (ADR-ECO-009).
 - Domain SDKs and gems — their respective repositories.
 - Skill packs — their respective repositories.
 

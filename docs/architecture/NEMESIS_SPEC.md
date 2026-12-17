@@ -1,10 +1,10 @@
 ---
 id: NEMESIS-SPEC
 title: "NEMESIS — Policy-Governed, Evidence-Driven Agentic Software Engineering Control Plane for Claude Code CLI"
-version: 1.0.0
+version: 1.1.0
 schema_version: 1
 status: implementation-ready
-date: 2026-12-12
+date: 2026-12-15
 owner: nemesis
 supersedes: "NEMESIS-BLUEPRINT-0.9 (2026-12-12 draft)"
 runtime_target: "Claude Code CLI >= 2.1.330 (feature floors noted per capability)"
@@ -612,7 +612,7 @@ Schema-valid example record:
 - Evidence MUST be tied to the change it verifies. If relevant files change after a successful check, invalidate or re-run the affected evidence.
 - A green test from an earlier commit is NOT proof for the current change.
 - `MISSING` / `UNAVAILABLE` results MUST be reported distinctly from `PASS` and MUST block G-VERIFY when the check is mandatory. `MANUAL` is recorded distinctly and never merged into automated PASS.
-- Stale evidence at PR/release time ⇒ POL-06 DENY.
+- Failed, stale, missing or unknown evidence at commit, push, PR, release or publish time ⇒ POL-06 DENY. Hosts pass each Git action as its own operation kind (`commit`, `push`, `pull-request`), never one kind for all three.
 
 ---
 
@@ -691,7 +691,7 @@ Task contract + acceptance criteria (never silently rewritten); current workflow
 | POL-03 | Secret pattern in write/prompt payload | DENY (redact before inference) | writes · `prompt.submit` |
 | POL-04 | Privileged mutation: new dependency, schema change, deploy, publish | ASK | `tool.call` · process |
 | POL-05 | HTTP egress to host outside allowlist | ASK | `$.http` |
-| POL-06 | PR/release attempted with stale or missing evidence | DENY | `pr.check_readiness` · release |
+| POL-06 | Commit, push, PR, release or publish attempted with failed, stale, missing or unknown evidence | DENY | Git commit/push · `pr.check_readiness` · release · publish |
 | POL-07 | Mutation tool under read-only profile | DENY | `tool.offer` + `tool.check` |
 | POL-08 | Guard handler failure | DENY (fail closed, never skip; never downgradable) | every hook |
 | POL-09 | Operation risk above autonomy ceiling | DENY (bounded autonomy; never downgradable) | all routes |
@@ -1194,3 +1194,14 @@ Build NEMESIS as a policy-governed, evidence-driven software engineering control
 - Added stable `ST-*` stage IDs; state count corrected to 13 workflow + 3 terminal (the "14-state" label in earlier drafts was a miscount).
 - Added the `G-PREFLIGHT` bootstrap row to the transition table (§6.2).
 - Defined strictness modes normatively (§12.5); POL-08 / POL-09 / POL-10 are never downgradable under `advisory` (fail-closed integrity).
+
+---
+
+## 28. Appendix E — revision notes (v1.1.0 amendment)
+
+Recorded in ADR-0050. Minor version: no ID, state, gate or schema is removed or renamed, and every rule keeps its verdict; one rule's scope widens, so hosts that relied on the narrower scope see more DENY verdicts.
+
+- POL-06 (§12.2) now covers commit, push and pull-request creation as well as release and publish, and treats failed or unknown evidence like stale or missing evidence. v1.0.0 named only "PR/release"; the engine checked only release and publish, so a host could commit or push over failing checks.
+- §9.4 states the same rule and requires hosts to pass each Git action as its own operation kind (`commit`, `push`, `pull-request`), never one kind for all three, so audit records keep the real action.
+- The authorization model is unchanged: the §12.1 risk bands are exactly as in v1.0.0. `commit` and `pull-request` carry the same band as `push` (R3), the band they had when hosts sent them as `push`, so no host can do more than before. Whether a local commit or a draft pull request should sit in a lower band is a separate governance decision (backlog REG-015); this amendment does not decide it.
+- Hosts that sent `push` for commits or pull requests, or that omitted evidence for them, must pass the real kind and current evidence; see `docs/guides/12-upgrade-and-troubleshoot.md`, "Policy behaviour changes".

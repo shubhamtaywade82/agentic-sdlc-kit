@@ -1,5 +1,58 @@
 # Changelog
 
+## [2.7.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.6.0...v2.7.0) (2026-12-16)
+
+
+### Features
+
+* **core:** add lightweight evidence verdict engine ([#338](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/338)) ([d6ba9dc](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d6ba9dc5b85bd359a27ad72ecb95ac211e9f9aac))
+
+
+### Bug Fixes
+
+* **core:** install signal forwarding before the fork (KIT-021) ([04071f3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/04071f3aa7fc957d90c60585e387f16f3dbcc54d))
+* **core:** install signal forwarding before the fork (KIT-021) ([2e06f1a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2e06f1aaa3c245d8a39808b3fb54fce186bb9481))
+* **packages:** exclude test sources from the tarballs (KIT-020) ([d957e50](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d957e50cb7e8dbda4d23df1bfcb0722f9342a9ce))
+* **packages:** exclude test sources from the tarballs (KIT-020) ([d2cec96](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d2cec9616d873eef1e99e1c8c2a8444ccc18cc60))
+* **testing:** declare vitest as a peer dependency (KIT-019) ([abd7fb8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/abd7fb81c2b0a9d375a355b195bd23f68be41207))
+* **testing:** declare vitest as a peer dependency (KIT-019) ([acd85ba](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/acd85bac054dce479212c5296b358dc02c473900))
+
+## [2.6.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.5.0...v2.6.0) (2026-12-15)
+
+
+### Features
+
+* **core:** host TDD write gate owned by the Kit (./tdd-gate entry) ([03292bf](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/03292bf699aa89fa1094650d14710902011d6562))
+
+
+### Bug Fixes
+
+* **core:** POL-06 evidence freshness for commit, push and pull request ([cbd51e3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cbd51e3547e7748f79ca4d781d5835101e19ec00))
+
+## [2.5.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.4.0...v2.5.0) (2026-12-15)
+
+
+### Features
+
+* invariant-preserving context compaction (T4.3) ([0fb540c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0fb540c1c54ef3a458bc969bda8b04f4214c7787))
+* invariant-preserving context compaction (T4.3) ([ab94fe7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ab94fe7cd91957abd0f0ce07a58d1b4d0f3e49a1))
+* kit contracts, role/result contracts, worktree ownership, context tiers (XT-R1, XT-R2, T3.1, T3.4, T3.3k, T4.2) ([c9c2d6d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c9c2d6dea8524b2e05ab5aa84587e364d00d2845))
+
+
+### Bug Fixes
+
+* validate compaction budget (review [#329](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/329)) ([13f987c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/13f987c21c3486f48b618d8b5fa037e206920876))
+
+## [2.4.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.3.0...v2.4.0) (2026-12-15)
+
+
+### Features
+
+* **core:** export the autonomy policy engine from the core root ([c9ce467](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c9ce467b5e34759cd5f06fb1347ecb9914dd914b))
+* **core:** export the autonomy policy engine from the core root ([8566d9b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8566d9b147a1517d6e764a6149440d7b16da0797))
+* **core:** lightweight dependency-free autonomy policy entry ([9ef9d39](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9ef9d396caed1b827a407f312b6e66c3f7d5e27a))
+* **core:** lightweight dependency-free autonomy policy entry ([ae89745](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ae897457560bad17c984bfb0f3635482dca46d4d))
+
 ## [2.3.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.2.0...v2.3.0) (2026-12-14)
 
 

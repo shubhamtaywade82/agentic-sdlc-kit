@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/contracts",
-  "version": "2.3.0",
+  "version": "2.7.0",
   "description": "Shared contracts (types + zod schemas) for the Agentic SDLC Kit. Depends on nothing.",
   "repository": {
     "type": "git",
@@ -16,11 +16,24 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./autonomy": {
+      "types": "./dist/control-plane/autonomy-vocabulary.d.ts",
+      "import": "./dist/control-plane/autonomy-vocabulary.js"
+    },
+    "./tdd-gate": {
+      "types": "./dist/control-plane/tdd-gate-vocabulary.d.ts",
+      "import": "./dist/control-plane/tdd-gate-vocabulary.js"
+    },
+    "./evidence": {
+      "types": "./dist/control-plane/evidence-vocabulary.d.ts",
+      "import": "./dist/control-plane/evidence-vocabulary.js"
     }
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "!src/**/*.test.ts"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

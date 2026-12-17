@@ -47,3 +47,17 @@ Enforced by `scripts/check-architecture.ts` (fails build on violation):
 2. Tagging and releases.
 3. Destructive git operations (force-push, history rewrite).
 4. Publishing packages or modifying external infrastructure.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked locally as markdown files under `.scratch/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five canonical triage roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.

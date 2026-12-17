@@ -38,6 +38,7 @@ import {
   type LessonSeverity,
   type LessonStatus,
   type LessonTarget,
+  type JournalEvent,
   type ProtectedLesson,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
@@ -46,7 +47,7 @@ import {
   ProtectedLessonSchema,
 } from '@agentic-sdlc-kit/contracts';
 import { kitStateRoot } from '../workflows/state-root.js';
-import { appendJournalEvent } from '../workflows/journal.js';
+import { appendJournalEvent, journalPath, readJournal, verifyJournal } from '../workflows/journal.js';
 
 /** The journal chain that records lesson transitions (one per repository). */
 export const LESSON_JOURNAL_CHAIN = 'protected-lessons';
@@ -175,6 +176,55 @@ async function latestDecisions(projectRoot: string, env: NodeJS.ProcessEnv): Pro
   return ok(map);
 }
 
+async function verifiedDecisions(
+  projectRoot: string,
+  env: NodeJS.ProcessEnv,
+): Promise<Result<Map<string, LessonDecision>>> {
+  const decisions = await latestDecisions(projectRoot, env);
+  if (!decisions.ok) return decisions;
+  const events = await verifiedLessonEvents(projectRoot);
+  if (!events.ok) return events;
+  return ok(matchDecisions(decisions.value, events.value));
+}
+
+async function verifiedLessonEvents(projectRoot: string): Promise<Result<JournalEvent[]>> {
+  let journalExists = true;
+  try {
+    await fs.access(journalPath(projectRoot, LESSON_JOURNAL_CHAIN));
+  } catch (cause) {
+    if ((cause as { code?: string }).code !== 'ENOENT') {
+      return err(Errors.internal('cannot access the protected-lessons journal', {}, cause));
+    }
+    journalExists = false;
+  }
+  if (!journalExists) return ok([]);
+  const verified = await verifyJournal(projectRoot, LESSON_JOURNAL_CHAIN);
+  if (!verified.ok) return verified;
+  if (verified.value.anchor !== 'match') {
+    return err(Errors.contractInvalid('the protected-lessons journal has no matching tail anchor', {}));
+  }
+  return readJournal(projectRoot, LESSON_JOURNAL_CHAIN);
+}
+
+function matchDecisions(
+  decisions: Map<string, LessonDecision>,
+  events: JournalEvent[],
+): Map<string, LessonDecision> {
+  const proof = new Map<string, { status: LessonStatus; actor: string }>();
+  for (const event of events) {
+    if (!['lesson.activated', 'lesson.encoded', 'lesson.rejected'].includes(event.kind)) continue;
+    const id = event.payload['lessonId'];
+    const status = event.payload['to'];
+    if (typeof id === 'string' && typeof status === 'string') {
+      proof.set(id, { status: status as LessonStatus, actor: event.actor.kind });
+    }
+  }
+  return new Map([...decisions].filter(([id, decision]) => {
+    const event = proof.get(id);
+    return decision.by === 'human' && event?.actor === 'human' && event.status === decision.status;
+  }));
+}
+
 export interface LoadedLessons {
   readonly lessons: ProtectedLesson[];
   /** Bodies keyed by lesson id (for the correction line). */
@@ -240,7 +290,7 @@ export async function activeProtectedLessons(
 ): Promise<Result<BriefLesson[]>> {
   const loaded = await loadLessons(projectRoot, env);
   if (!loaded.ok) return loaded;
-  const trail = await latestDecisions(projectRoot, env);
+  const trail = await verifiedDecisions(projectRoot, env);
   if (!trail.ok) return trail;
   const order: Record<LessonSeverity, number> = { high: 0, medium: 1, low: 2 };
   const active = loaded.value.lessons
@@ -271,7 +321,7 @@ export async function forgedActiveLessons(
 ): Promise<Result<string[]>> {
   const loaded = await loadLessons(projectRoot, env);
   if (!loaded.ok) return loaded;
-  const trail = await latestDecisions(projectRoot, env);
+  const trail = await verifiedDecisions(projectRoot, env);
   if (!trail.ok) return trail;
   const forged = loaded.value.lessons
     .filter((l) => {

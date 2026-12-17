@@ -199,6 +199,35 @@ describe('transitionLesson', () => {
 });
 
 describe('forged active lessons', () => {
+  it('does not trust a human-shaped decision without a journal event', async () => {
+    const lesson = await propose();
+    const file = (await loadLessons(root)).value?.paths.get(lesson.id);
+    expect(file).toBeDefined();
+    const text = await readFile(file as string, 'utf8');
+    await writeFile(file as string, text.replace('status: proposed', 'status: active'), 'utf8');
+    await writeFile(
+      path.join(lessonsDir(root), 'decisions.jsonl'),
+      `${JSON.stringify({ id: lesson.id, status: 'active', by: 'human', at: new Date().toISOString() })}\n`,
+    );
+
+    const forged = await forgedActiveLessons(root);
+    expect(forged.ok).toBe(true);
+    if (forged.ok) expect(forged.value).toEqual([lesson.id]);
+    const active = await activeProtectedLessons(root);
+    expect(active.ok).toBe(true);
+    if (active.ok) expect(active.value).toEqual([]);
+  });
+
+  it('a corrupted journal cannot prove an otherwise human decision', async () => {
+    const lesson = await propose();
+    await transitionLesson(root, { id: lesson.id, to: 'active', actor: { kind: 'human' }, by: 'Priya' });
+    const journal = path.join(root, '.ai-kit', 'journal', 'feature-runs', `${LESSON_JOURNAL_CHAIN}.jsonl`);
+    await writeFile(journal, '{"broken":true}\n');
+
+    const active = await activeProtectedLessons(root);
+    expect(active.ok).toBe(false);
+  });
+
   it('a file edited to active without a trail decision is detected and never injected', async () => {
     const lesson = await propose();
     const file = (await loadLessons(root)).value?.paths.get(lesson.id);

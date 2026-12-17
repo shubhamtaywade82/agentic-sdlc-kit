@@ -7,6 +7,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import {
   readCriteriaLock,
   scaffoldSpecification,
@@ -44,6 +45,7 @@ afterEach(() => {
 
 async function setupProject(): Promise<string> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-accept-'));
+  await exemptFeatureFromClarification(root, 'FEATURE-001');
   ROOTS.push(root);
 
   await fs.mkdir(path.join(root, '.git'), { recursive: true });
@@ -190,6 +192,25 @@ describe('kit accept-changes', () => {
     const after = (await readCriteriaLock(root, 'FEATURE-001')).value;
     expect(after?.lockHash).not.toBe(before?.lockHash);
     expect(after?.entries[0]?.criteria).toEqual(['TASK-001 works', 'extra criterion']);
+  });
+
+  it('a spec change outside the criteria moves only the spec pin, and the report says so', async () => {
+    const root = await setupProject();
+    await startRun(root);
+    const note = path.join(root, 'docs', 'specifications', 'features', 'FEATURE-001', 'NOTES.md');
+    await fs.writeFile(note, 'A deliberate note added mid-run.\n');
+
+    const preview = makeCtx(['FEATURE-001', '--preview'], root);
+    expect((await acceptChangesCommand.run(preview)).exitCode).toBe(0);
+    expect(preview.out.join('')).toContain(
+      'Preview — control pins drift for FEATURE-001 (nothing written): spec.',
+    );
+
+    const ctx = makeCtx(['FEATURE-001', '--json'], root);
+    const res = await acceptChangesCommand.run(ctx);
+    expect(res.exitCode).toBe(0);
+    const parsed = JSON.parse(ctx.out.join('')) as { controlPlane: { changed: string[] } | null };
+    expect(parsed.controlPlane?.changed).toEqual(['spec']);
   });
 
   it('reports a no-op when the lock already matches', async () => {

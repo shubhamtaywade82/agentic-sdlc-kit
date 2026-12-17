@@ -7,6 +7,15 @@ import { scaffoldGreenfieldApp } from './app-workflow.js';
 import { scaffoldSpecification } from '../specification/scaffolder.js';
 import { startFeatureRun } from './feature-workflow.js';
 import { featureRunPath } from './tdd-run-store.js';
+import { exemptionPath } from '../elicitation/clarification.js';
+
+/** The fixture feature predates the clarification gate: a human exemption stands in for its answers. */
+async function exemptFromClarification(root: string, featureId: string): Promise<void> {
+  const file = exemptionPath(root, featureId);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  await fs.writeFile(file, JSON.stringify(body));
+}
 
 describe('scaffoldGreenfieldApp (M8)', () => {
   it('scaffolds a complete greenfield application repository', async () => {
@@ -33,6 +42,7 @@ describe('scaffoldGreenfieldApp (M8)', () => {
   it('refuses to overwrite a corrupted feature run state file in startFeatureRun', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-corrupt-run-'));
     try {
+      await exemptFromClarification(tmp, 'FEATURE-001');
       await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
       await fs.writeFile(
         path.join(tmp, '.ai-kit', 'project.yml'),

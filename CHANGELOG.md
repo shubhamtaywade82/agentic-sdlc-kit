@@ -1,5 +1,163 @@
 # Changelog
 
+## [2.7.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.7.0...v2.7.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **lint:** satisfy the two new @eslint/js 10 recommended rules ([cd64300](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cd6430074c991c8ac32afe96150b83c687c39391))
+
+## [2.7.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.6.0...v2.7.0) (2026-12-16)
+
+
+### Features
+
+* **core:** add lightweight evidence verdict engine ([#338](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/338)) ([d6ba9dc](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d6ba9dc5b85bd359a27ad72ecb95ac211e9f9aac))
+
+
+### Bug Fixes
+
+* **core:** install signal forwarding before the fork (KIT-021) ([04071f3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/04071f3aa7fc957d90c60585e387f16f3dbcc54d))
+* **core:** install signal forwarding before the fork (KIT-021) ([2e06f1a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2e06f1aaa3c245d8a39808b3fb54fce186bb9481))
+* **packages:** exclude test sources from the tarballs (KIT-020) ([d957e50](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d957e50cb7e8dbda4d23df1bfcb0722f9342a9ce))
+* **packages:** exclude test sources from the tarballs (KIT-020) ([d2cec96](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d2cec9616d873eef1e99e1c8c2a8444ccc18cc60))
+* **testing:** declare vitest as a peer dependency (KIT-019) ([abd7fb8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/abd7fb81c2b0a9d375a355b195bd23f68be41207))
+* **testing:** declare vitest as a peer dependency (KIT-019) ([acd85ba](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/acd85bac054dce479212c5296b358dc02c473900))
+
+## [2.6.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.5.0...v2.6.0) (2026-12-15)
+
+
+### Features
+
+* **core:** host TDD write gate owned by the Kit (./tdd-gate entry) ([03292bf](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/03292bf699aa89fa1094650d14710902011d6562))
+
+
+### Bug Fixes
+
+* **core:** POL-06 evidence freshness for commit, push and pull request ([cbd51e3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cbd51e3547e7748f79ca4d781d5835101e19ec00))
+
+## [2.5.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.4.0...v2.5.0) (2026-12-15)
+
+
+### Features
+
+* invariant-preserving context compaction (T4.3) ([0fb540c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0fb540c1c54ef3a458bc969bda8b04f4214c7787))
+* invariant-preserving context compaction (T4.3) ([ab94fe7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ab94fe7cd91957abd0f0ce07a58d1b4d0f3e49a1))
+* kit contracts, role/result contracts, worktree ownership, context tiers (XT-R1, XT-R2, T3.1, T3.4, T3.3k, T4.2) ([c9c2d6d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c9c2d6dea8524b2e05ab5aa84587e364d00d2845))
+
+
+### Bug Fixes
+
+* validate compaction budget (review [#329](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/329)) ([13f987c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/13f987c21c3486f48b618d8b5fa037e206920876))
+
+## [2.4.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.3.0...v2.4.0) (2026-12-15)
+
+
+### Features
+
+* **core:** export the autonomy policy engine from the core root ([c9ce467](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c9ce467b5e34759cd5f06fb1347ecb9914dd914b))
+* **core:** export the autonomy policy engine from the core root ([8566d9b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8566d9b147a1517d6e764a6149440d7b16da0797))
+* **core:** lightweight dependency-free autonomy policy entry ([9ef9d39](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9ef9d396caed1b827a407f312b6e66c3f7d5e27a))
+* **core:** lightweight dependency-free autonomy policy entry ([ae89745](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ae897457560bad17c984bfb0f3635482dca46d4d))
+
+## [2.3.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.2.0...v2.3.0) (2026-12-14)
+
+
+### Features
+
+* **ci:** enforce plugin version consistency and bump-on-change ([3889547](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3889547737005099bde51c2abb0266c96ec5f48f))
+* **contracts,core:** primary-stack commands, composition, and fail-closed manifests ([235ce56](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/235ce569d4378ecaa2158b225b7f0aa52158ee09))
+* **contracts,core:** primary-stack commands, composition, and fail-closed manifests ([#318](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/318)) ([235ce56](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/235ce569d4378ecaa2158b225b7f0aa52158ee09))
+* **contracts:** declare primary-only commands, exclusive tools and composition ([9e1682c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9e1682cd11baaf5d9dd3d4b7d5de31115e20bab3))
+
+
+### Bug Fixes
+
+* **ci:** report only the missing version when plugin.json has none ([2bc2d26](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2bc2d26a28be3ec522a24f37d5a8de7d61813c56))
+* **core:** a package.json that is not valid JSON fails the scan ([9527c61](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9527c61f392e386188edd6952637d9e0d0d1b20c))
+* **core:** report an unreadable package.json as unreadable ([fbc93a9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/fbc93a92df8facc1eb6ccef856cee8698217f817))
+* **plugins:** bump sdlc-guard and secret-guard to 0.10.0 ([93cd42b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/93cd42bf0f7049eea83691b59483700aab10daa6))
+* **plugins:** enforce plugin version rules and bump the guards to 0.10.0 ([cad326c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cad326cfe4c5a72f87212b13043a75eb5f7d675b))
+
+## [2.2.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.1.0...v2.2.0) (2026-12-13)
+
+
+### Features
+
+* **ecosystem:** govern Claude settings writes; report packs, code intelligence and kit-bridge status ([#316](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/316)) ([c82af7b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c82af7b7bc621e5f20f7236f46edbd46f83edcd4))
+* **sdlc-dashboard:** add Metrics and Delivery tabs and marketplace listing ([b813613](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b8136134763e730ba8defd5f6c58e2c178668e62))
+* **sdlc-dashboard:** add Metrics and Delivery tabs, list in marketplace ([c91bafa](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c91bafacac0a19af30557433308903168ffefaac))
+
+
+### Bug Fixes
+
+* **sdlc-dashboard:** refuse at compile time a tally value outside its keys ([72354d4](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/72354d4d98e73696cdbc8d00f6b6e8cc8b8f8e1f))
+
+## [2.1.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.0.0...v2.1.0) (2026-12-13)
+
+
+### Features
+
+* **ecosystem:** linking slice — review integrity, clarification gate, cross-host commands, packs ([d8dee99](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d8dee99cc605e7dc5d0e06deb1ee84d43943061a))
+* **ecosystem:** review integrity, control-plane guard and host commands ([cc3bf1b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cc3bf1bf603675c8dc2f42e2a778124229f396b7))
+* **host:** ship Cursor project commands and record unverified formats ([c81f3bb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c81f3bb0377b0f35bd405aa96e95433476b5fe05))
+* **kit:** pin plan, spec and profile at start; accept changes as one decision ([217c66f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/217c66f96a3e17d5a83f2820e8f1e0fc7174aa41))
+* **review:** add review-status/1 verdict and freshness contract ([523550f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/523550f2a98802d8a25d5b67b99a30162a95a1d9))
+* sdlc-dashboard live mission control over snapshot schema v2 ([ffd4abd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ffd4abdc58e330ef65264ad913aeb15099ecdc00))
+* **sdlc-guard:** govern agent writes to control-plane state ([ed426b6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ed426b69d01b10ae3cc21c64ef91e67ab4ad6197))
+* **sdlc-guard:** govern Bash writes to control-plane state, fail closed ([d040378](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d040378923936f173796eab2919e99642ed1ffd5))
+* **sdlc-guard:** govern kit-state relocation and runner human-only calls (B-01 c) ([f1046df](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f1046df2e06028a9d2a0efaf073fdbd55738af07))
+
+
+### Bug Fixes
+
+* **core:** a run whose builders throw no longer aborts the dashboard snapshot ([db37e9c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/db37e9c97fbd2278e0de9fe65fced1d2630503d0))
+* **dashboard:** accept the fixed-pending-verify review disposition ([22b1633](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/22b16338de2597c5a3d739633b3954a16b2a01f3))
+* **kit:** a review fix is verified only by re-collection on changed content ([8629705](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8629705a594618e473a2f44f4d6e3b54fd96673a))
+* **kit:** refuse tampered control-pin journals (B-01 c) ([4e5bfb3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4e5bfb3c463dc5e2887554f5194bd4f51f2c858a))
+* **kit:** register elicit --exempt as a flag-gated human-only entry ([0ecc51e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0ecc51e70be07232f90ceda52a31bcbd2b772d1c))
+* **plugins:** align four capabilities.json versions with their plugin.json ([193f379](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/193f379db46e2cc8ebc239fb14f20e7eb25a0185))
+* **sdlc-dashboard:** a failed live-state write keeps the timer armed ([b2f7174](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b2f71740ec5086cc13af259ca8c0a98daf9e14e1))
+* **sdlc-dashboard:** a stale poll tick no longer cancels a newer timer ([656525d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/656525db6a421c4c39431235b3240723c77a735d))
+* **sdlc-dashboard:** accept the human.clarification action ([05d37bb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/05d37bbe6eb6286482dffaf7599965778ad06109))
+* **sdlc-dashboard:** clear the open flag when the pane does not draw ([89b2ae7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/89b2ae7b0359da31399152332135c52c29e915ce))
+* **sdlc-dashboard:** keep subagents visible on Activity without a run ([3a84415](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3a8441573d1afee72bbc2d8200b2a800d6c100d0))
+* **sdlc-dashboard:** retire the polling state when its timer cannot start ([2d6a740](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2d6a740416a885f849bad94c867df97052179290))
+* **sdlc-dashboard:** show the newest agents and close three edge cases ([d6d3c54](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d6d3c54a84d02e9031e87870d8947b005749ec9b))
+* **sdlc-guard:** default decideControlPlaneWrite to repository-relative paths ([9e77f3d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9e77f3d7d2175a78aeae6437d4de73ee73e6bf81))
+* **sdlc-guard:** scope the global-config rule to outside targets; name every Bash reason ([c6b2491](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c6b24918d9c69311572cf560075eac4bfe1c46b1))
+
+## [2.0.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.32.1...v2.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* retire the kit-internal CI agent — one CI authority (CD-01)
+
+### Features
+
+* application recovery and interruption/resume proofs ([5d3cada](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5d3cada8b4a745ef4eb7d2fd5c01af5048fcaa3f))
+* application recovery and interruption/resume proofs ([478fe64](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/478fe64997619f3f112e88854aa3429716e73f14))
+* autonomy policy engine — POL-01..12 rules and strictness modes ([1a2ea9c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/1a2ea9cc9a22a9ebecbe5fcb63d54043bab2985d))
+* autonomy policy engine — POL-01..12 rules and strictness modes ([2465a8a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2465a8ae9aaf425b315269be8f47b39cf15e9552))
+* control-plane contracts authority — fingerprint, schemas, ports, CD-01/CD-03 records ([edf0773](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/edf0773c25ae3d8b87cb20b9c4d3f00dbd0163c9))
+* control-plane contracts authority — fingerprint, schemas, ports, CD-01/CD-03 records ([0c3bdce](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0c3bdcee699d54bf93d0a635da5e9673e883348f))
+* DAG ownership map — disjoint write ownership enforced at plan validation ([94f3502](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/94f350256ebe497c838f16ee9497ab28fef81640))
+* DAG ownership map — disjoint write ownership enforced at plan validation ([271062c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/271062c2eee0b10b26c60d771823078b1f9e44e5))
+* impact-based verification selection and recorded red exceptions ([4a386d0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4a386d0ccdd9d8f4cb0c4d1eb27043dfbbebf114))
+* impact-based verification selection and recorded red exceptions ([e7b7dbb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e7b7dbbdf56e45eeb686670c9a091798e7751335))
+* NEMESIS v1.0.0 Phase 1 control-plane foundations (K1/K2) ([cd55630](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cd55630bddaaead7ce54cd086931f0d84ce5866f))
+* NEMESIS v1.0.0 Phase 1 control-plane foundations (K1/K2) ([76bdf5c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/76bdf5c4e675ef2c430f777cbe361e8e6e148a4e))
+* port-based discovery engine with path budget and profile activation ([0f1a4cd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0f1a4cd70b62f4247d84fdac1fd29f575e4e5a2f))
+* port-based discovery engine with path budget and profile activation ([f8628a6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f8628a6eb05631dd16a5ca6d6b3eca9887fc0e28))
+* retire the kit-internal CI agent — one CI authority (CD-01) ([59dfc27](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/59dfc27a74d1c76fbb0c59b5a0343188291c43bd))
+* reviewer independence gate and release readiness verdicts ([58c9661](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/58c966127d066074afe8c927112150edaf2536e7))
+* reviewer independence gate and release readiness verdicts ([cc1e31b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cc1e31bbb1a4453e4602478224e346a1109083d0))
+* ST-* state model mapping, table-legality proofs, application checkpoints ([a0a74c5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a0a74c509144990e2f34930b474fd0045f72c141))
+* ST-* state model mapping, table-legality proofs, application checkpoints ([fb384f9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/fb384f9c53d68f5e26c8cd5d93a1044b39b60e46))
+* task-contract/1 validation, append-only amendments, G-INTAKE wiring ([5fa1ccb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5fa1ccb12b6306eb91b495e8f00f2b804f18616e))
+* task-contract/1 validation, append-only amendments, G-INTAKE wiring ([0166851](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0166851feff0acedd07b7bdcfbff2a5a8cc0cea0))
+
 ## [1.32.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v1.32.0...v1.32.1) (2026-12-12)
 
 

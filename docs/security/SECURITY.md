@@ -143,6 +143,21 @@ What this is NOT:
 - Not a default: isolation is opt-in (`kind: host` remains the default) and
   its overhead is unmeasured until the #46 benchmark exists.
 
+### 4.2 Review waivers: enforced in core, actor declared by the host
+
+- A review waiver (`kit review <run> resolve <id> --waive`, or MCP
+  `kit_review_resolve` with `disposition: "waived"`) is refused unless the
+  actor is a human. Missing actors are refused too. The refusal is in core
+  (`resolveReviewFinding`, error `waiver.requires-human`), not in the
+  human-only registry: the registry is keyed by subcommand, and
+  `resolve --fixed` must stay available to agents.
+- The actor is whatever the host declares (`--host` or `KIT_HOST`). A host
+  that lies about itself is indistinguishable from a human. This is the
+  ADR-0021 limit; the kit does not prove a waiver came from a person.
+- Known gap: the sdlc-guard does not classify `kit review … --waive` as
+  human-only, so a Bash call can reach the core refusal instead of being
+  asked of the human first. Closing it needs flag-aware registry entries.
+
 ## 5. Secret handling (M11 detailed; M0 baseline here)
 
 - The kit MUST NOT log full secret values.

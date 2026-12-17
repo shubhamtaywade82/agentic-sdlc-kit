@@ -97,8 +97,11 @@ async function readManifest(dirName: string, dir: string): Promise<EntryRead> {
         profileSource = profilePath;
       }
     }
-  } catch {
-    // no profile.json present
+  } catch (error) {
+    // A missing profile.json is fine; any other read failure is surfaced.
+    if ((error as { code?: string }).code !== 'ENOENT') {
+      return refused(profilePath, 'unreadable', errorText(error));
+    }
   }
   return {
     kind: 'source',

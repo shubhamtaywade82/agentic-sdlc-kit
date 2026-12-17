@@ -61,28 +61,55 @@ function parseJsonObject(text: string | null): JsonObject | null {
 }
 
 /**
- * Merges one `mcpServers` entry into a JSON config that may hold other servers. Other entries and keys are kept.
- * An entry the user changed is refused unless --force, the same rule as an edited whole file.
+ * The object at `keys`. An absent or null segment reads as an empty object; a segment that is present but not an
+ * object returns null, so the caller refuses rather than overwrite what the user put there.
+ */
+function objectAt(doc: JsonObject, keys: readonly string[]): JsonObject | null {
+  let cur: JsonObject = doc;
+  for (const k of keys) {
+    const v = cur[k];
+    if (v === undefined || v === null) return {};
+    if (typeof v !== 'object' || Array.isArray(v)) return null;
+    cur = v as JsonObject;
+  }
+  return cur;
+}
+
+/** A copy of `doc` with `value` at `keys`, creating or replacing only the objects along that path. */
+function setAt(doc: JsonObject, keys: readonly string[], value: unknown): JsonObject {
+  const [head, ...rest] = keys;
+  if (head === undefined) return doc;
+  if (rest.length === 0) return { ...doc, [head]: value };
+  const child = doc[head];
+  const childObj = typeof child === 'object' && child !== null && !Array.isArray(child) ? (child as JsonObject) : {};
+  return { ...doc, [head]: setAt(childObj, rest, value) };
+}
+
+/**
+ * Merges one server entry into a JSON config that may hold other servers, under the target's key path (default
+ * `mcpServers`). Other entries and keys are kept. An entry the user changed is refused unless --force, the same rule
+ * as an edited whole file.
  */
 function decideMcpServer(existing: string | null, target: HostTarget, force: boolean): Decision {
   const doc = parseJsonObject(existing);
   if (doc === null)
     return { action: 'refused', reason: 'existing file is not a JSON object; fix or remove it' };
-  const servers = doc.mcpServers ?? {};
-  if (typeof servers !== 'object' || servers === null || Array.isArray(servers)) {
-    return { action: 'refused', reason: '"mcpServers" is not an object; fix the file first' };
+  const keys = target.keyPath ?? ['mcpServers'];
+  const servers = objectAt(doc, keys);
+  if (servers === null) {
+    return { action: 'refused', reason: `"${keys.join('.')}" is not an object; fix the file first` };
   }
   const id = target.serverId ?? 'kit';
   const entry: unknown = JSON.parse(target.content);
-  const current = (servers as JsonObject)[id];
+  const current = servers[id];
   if (current !== undefined && isDeepStrictEqual(current, entry)) return { action: 'unchanged' };
   if (current !== undefined && !force) {
     return {
       action: 'refused',
-      reason: `mcpServers.${id} differs from the kit entry; re-run with --force to replace`,
+      reason: `${keys.join('.')}.${id} differs from the kit entry; re-run with --force to replace`,
     };
   }
-  const next = `${JSON.stringify({ ...doc, mcpServers: { ...(servers as JsonObject), [id]: entry } }, null, 2)}\n`;
+  const next = `${JSON.stringify(setAt(doc, [...keys, id], entry), null, 2)}\n`;
   return { action: existing === null ? 'created' : 'updated', next };
 }
 

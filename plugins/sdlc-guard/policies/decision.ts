@@ -21,3 +21,11 @@ export function decideBash(command: string, context: PolicyContext = { interacti
   }
   return pending === null ? { kind: 'allow' } : { kind: 'ask', reason: pending };
 }
+
+/** Combines two verdicts for the same command: deny beats ask beats allow. */
+export function strictestDecision(a: HookDecision, b: HookDecision): HookDecision {
+  if (a.kind === 'deny') return a;
+  if (b.kind === 'deny') return b;
+  if (a.kind === 'ask') return a;
+  return b;
+}

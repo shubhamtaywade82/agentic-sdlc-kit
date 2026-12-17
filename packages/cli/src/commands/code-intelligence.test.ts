@@ -15,7 +15,7 @@ import {
   healthFromEnvelope,
   contributingPacks,
 } from './code-intelligence.js';
-import { loadShippedPacks, SHIPPED_PACK_DIR } from '../application/first-party-packs.js';
+import { loadPacks, SHIPPED_PACK_DIR } from '../application/first-party-packs.js';
 import type { CommandContext } from './types.js';
 
 function ctx(cwd: string, argv: string[]): { ctx: CommandContext; out: string[]; err: string[] } {
@@ -26,7 +26,7 @@ function ctx(cwd: string, argv: string[]): { ctx: CommandContext; out: string[];
 
 describe('the shipped pack directory', () => {
   it('loads without diagnostics and contributes exactly one provider', async () => {
-    const load = await loadShippedPacks(SHIPPED_PACK_DIR);
+    const load = await loadPacks(SHIPPED_PACK_DIR);
     expect(load.diagnostics).toEqual([]);
     const contributors = contributingPacks(load);
     expect(contributors.length).toBeGreaterThan(0);
@@ -41,7 +41,7 @@ describe('the shipped pack directory', () => {
     try {
       await fs.mkdir(path.join(project, 'config'), { recursive: true });
       await fs.writeFile(path.join(project, 'config', 'routes.rb'), '');
-      const load = await loadShippedPacks(project);
+      const load = await loadPacks(project);
       const contributors = contributingPacks(load);
       for (const { pack, contribution } of contributors) {
         if (contribution.provider === 'rails-flow-explorer') {
@@ -65,7 +65,7 @@ describe('the shipped pack directory', () => {
       await fs.symlink(real, linked);
       await fs.mkdir(path.join(real, 'config'), { recursive: true });
       await fs.writeFile(path.join(real, 'config', 'routes.rb'), '');
-      const load = await loadShippedPacks(linked);
+      const load = await loadPacks(linked);
       const rails = contributingPacks(load).find(
         (c) => c.contribution.provider === 'rails-flow-explorer',
       );
@@ -229,7 +229,7 @@ describe('healthFromEnvelope (data-driven judgement, ADR-0045)', () => {
   // against, the status that means reachable, and the display label. Loaded in each test so this
   // suite fails when the pack stops matching what the provider adapter enforces.
   const healthOf = async () => {
-    const load = await loadShippedPacks(SHIPPED_PACK_DIR);
+    const load = await loadPacks(SHIPPED_PACK_DIR);
     const health = contributingPacks(load)
       .map((c) => c.contribution.health)
       .find((h): h is NonNullable<typeof h> => h !== undefined);

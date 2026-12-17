@@ -38,7 +38,8 @@ export const REVIEW_TOOL_DEFINITIONS = [
   },
   {
     name: 'kit_review_resolve',
-    description: 'Mark an open review finding as fixed or waived with an explicit waiver reason.',
+    description:
+      'Mark an open review finding as fixed. Waiving is human-only: a disposition of "waived" from an agent is refused with waiver.requires-human.',
     inputSchema: KitReviewResolveInputSchema,
   },
 ] as const;

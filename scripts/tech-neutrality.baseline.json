@@ -14,17 +14,24 @@
     "packages/cli/src/application/agent/test-fixture.ts": {
       "node-typescript": 1
     },
+    "packages/cli/src/application/code-intelligence/flow-provider/status.ts": {
+      "rails": 3,
+      "rfe": 2,
+      "ruby": 1
+    },
+    "packages/cli/src/application/code-intelligence/flow-provider/wire.ts": {
+      "rfe": 2
+    },
     "packages/cli/src/application/code-intelligence/index.ts": {
       "rfe": 1
     },
     "packages/cli/src/application/code-intelligence/rails-flow-mapping.ts": {
       "rails": 6,
-      "rfe": 11
+      "rfe": 9
     },
     "packages/cli/src/application/code-intelligence/rails-flow-provider.ts": {
-      "rails": 8,
-      "rfe": 16,
-      "ruby": 1
+      "rails": 5,
+      "rfe": 14
     },
     "packages/cli/src/application/code-intelligence/rfe-bridge.ts": {
       "rails": 3,
@@ -41,13 +48,6 @@
     "packages/cli/src/commands/doctor.ts": {
       "pnpm": 3
     },
-    "packages/cli/src/commands/elicit.ts": {
-      "node-typescript": 1,
-      "python": 1,
-      "rails": 1,
-      "react-typescript": 1,
-      "ruby": 2
-    },
     "packages/cli/src/commands/host-mcp.ts": {
       "rails": 4,
       "rfe": 2
@@ -61,7 +61,7 @@
       "rails": 1,
       "ruby": 2
     },
-    "packages/cli/src/commands/install.ts": {
+    "packages/cli/src/commands/install/format.ts": {
       "node-typescript": 1,
       "rails": 1,
       "ruby": 1
@@ -125,11 +125,20 @@
       "ruby": 21
     },
     "packages/core/src/stacks/skills-pack.ts": {
-      "node-typescript": 11,
+      "ruby": 1
+    },
+    "packages/core/src/stacks/skills-pack/registry.ts": {
+      "node-typescript": 2,
       "python": 2,
-      "rails": 17,
-      "react-typescript": 11,
-      "ruby": 41
+      "rails": 4,
+      "react-typescript": 2,
+      "ruby": 15
+    },
+    "packages/core/src/stacks/skills-pack/workflow-skills.ts": {
+      "node-typescript": 9,
+      "rails": 13,
+      "react-typescript": 9,
+      "ruby": 25
     },
     "packages/core/src/stacks/stack-commands.ts": {
       "pnpm": 4,
@@ -148,7 +157,7 @@
       "rspec": 6,
       "ruby": 11
     },
-    "packages/core/src/tdd/strength.ts": {
+    "packages/core/src/tdd/strength/tool-spec.ts": {
       "node-typescript": 1,
       "pnpm": 2,
       "python": 1,

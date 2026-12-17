@@ -1,20 +1,20 @@
 // packages/cli/src/commands/refactor.ts
 //
-// `kit refactor` — informational. The /kit:refactor workflow is driven
-// by the /kit:refactor slash command in the host runtime.
+// `kit refactor` — informational. The refactor workflow is not yet a shipped host
+// slash command (docs/roadmap/ECOSYSTEM-BACKLOG.md, section 5). This prints its
+// planned lifecycle so an assistant can be asked to follow it.
 
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 export const refactorCommand: Command = {
   name: 'refactor',
-  summary: 'Show how to start a refactoring workflow (/kit:refactor).',
+  summary: 'Show the refactoring workflow guidance (not yet a host slash command).',
   run(ctx: CommandContext): CommandResult {
     const lines: string[] = [];
     lines.push('kit refactor — Refactoring workflow');
     lines.push('');
-    lines.push('The /kit:refactor workflow is driven by your AI assistant.');
-    lines.push('');
-    lines.push('  /kit:refactor <target module and goal>');
+    lines.push('The refactor workflow is not yet a shipped host command. Ask your AI assistant');
+    lines.push('to follow this lifecycle for a named target module and goal.');
     lines.push('');
     lines.push('Lifecycle (M9):');
     lines.push('  contract → discover-deps → characterization-tests →');

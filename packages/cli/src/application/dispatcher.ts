@@ -42,7 +42,10 @@ import { importCommand } from '../commands/import.js';
 import { startCommand } from '../commands/start.js';
 import { optimizeCommand } from '../commands/optimize.js';
 import { nextCommand } from '../commands/next.js';
+import { dashboardCommand } from '../commands/dashboard.js';
 import { mcpCommand } from '../commands/mcp.js';
+import { ecosystemCommand } from '../commands/ecosystem.js';
+import { packsCommand } from '../commands/packs.js';
 import { codeIntelCommand } from '../commands/code-intelligence.js';
 import { journalCommand } from '../commands/journal.js';
 import { skillsCommand } from '../commands/skills.js';
@@ -100,9 +103,12 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('refactor')) registry.register(refactorCommand);
   if (!registry.get('optimize')) registry.register(optimizeCommand);
   if (!registry.get('next')) registry.register(nextCommand);
+  if (!registry.get('dashboard')) registry.register(dashboardCommand);
   if (!registry.get('code')) registry.register(codeCommand);
   if (!registry.get('journal')) registry.register(journalCommand);
   if (!registry.get('mcp')) registry.register(mcpCommand);
+  if (!registry.get('ecosystem')) registry.register(ecosystemCommand);
+  if (!registry.get('packs')) registry.register(packsCommand);
   if (!registry.get('codeintel')) registry.register(codeIntelCommand);
   if (!registry.get('skills')) registry.register(skillsCommand);
   if (!registry.get('attach')) registry.register(attachCommand);
@@ -142,7 +148,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
       // when the invocation is declared as an agent host. Per-command
       // checks remain for direct subcommand calls; this is the belt.
       const sub = rest.find((a) => !a.startsWith('-')) ?? null;
-      const humanOnly = isHumanOnly(first, sub);
+      const humanOnly = isHumanOnly(first, sub, argv);
       const declared = resolveDeclaredActor(argv);
       if (humanOnly && declared.kind === 'agent') {
         const message = humanOnlyRefusal(humanOnly.what, `${first}${sub ? ' ' + sub : ''}`, declared.host ?? 'unknown');

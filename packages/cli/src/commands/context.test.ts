@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import { contextCommand } from './context.js';
 import type { CommandContext } from './types.js';
 
@@ -15,6 +16,7 @@ function ctx(argv: string[], cwd: string): CommandContext & { out: string[]; err
 let root: string;
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-context-'));
+  await exemptFeatureFromClarification(root, 'FEATURE-001');
 });
 afterEach(async () => {
   await fs.rm(root, { recursive: true, force: true });

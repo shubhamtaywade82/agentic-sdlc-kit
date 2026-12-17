@@ -1,14 +1,14 @@
 // packages/cli/src/commands/optimize.ts
 //
-// `kit optimize` — informational. The /kit:optimize workflow is an
-// optional M9 extension (post-M7 §3.3). Declared in 0.6.0; full state
+// `kit optimize` — informational. The optimize workflow is an optional M9 extension
+// (post-M7 §3.3) and is not yet a shipped host slash command. Declared in 0.6.0; full state
 // machine lands in a later release.
 
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 export const optimizeCommand: Command = {
   name: 'optimize',
-  summary: 'Show how to start a performance optimization workflow (/kit:optimize).',
+  summary: 'Show the performance optimization workflow (not yet a host slash command).',
   run(ctx: CommandContext): CommandResult {
     const lines: string[] = [];
     lines.push('kit optimize — Performance optimization workflow (M9 optional)');

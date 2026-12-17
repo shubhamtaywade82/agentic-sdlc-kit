@@ -52,7 +52,7 @@ function decodeManifest(src: PackSource, out: PackDiagnostic[]): LoadedPack | un
     } catch (error) {
       out.push({
         source: src.profileSource ?? src.source,
-        refusal: 'yaml-invalid',
+        refusal: 'json-invalid',
         message: errorText(error),
       });
       return undefined;

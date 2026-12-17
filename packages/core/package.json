@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/core",
-  "version": "1.32.1",
+  "version": "2.7.1",
   "description": "Runtime-independent core: workflow engine, project-profile generator/validator, artifacts writer, policy evaluator, verification runner.",
   "repository": {
     "type": "git",
@@ -16,11 +16,24 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./autonomy": {
+      "types": "./dist/autonomy/entry.d.ts",
+      "import": "./dist/autonomy/entry.js"
+    },
+    "./tdd-gate": {
+      "types": "./dist/tdd/gate-entry.d.ts",
+      "import": "./dist/tdd/gate-entry.js"
+    },
+    "./evidence": {
+      "types": "./dist/evidence/entry.d.ts",
+      "import": "./dist/evidence/entry.js"
     }
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "!src/**/*.test.ts"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

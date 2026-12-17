@@ -28,6 +28,7 @@ export type PackRefusal =
   | 'unreadable'
   | 'symlink'
   | 'yaml-invalid'
+  | 'json-invalid'
   | 'schema-invalid'
   | 'id-mismatch'
   | 'kit-range-invalid'
@@ -39,7 +40,13 @@ export type PackRefusal =
   | 'unloadable-dependency'
   | 'dependency-cycle'
   | 'invalid-supersedes'
-  | 'supersedes-cycle';
+  | 'supersedes-cycle'
+  | 'not-a-directory'
+  | 'too-large'
+  | 'lock-invalid'
+  | 'pack-missing'
+  | 'digest-mismatch'
+  | 'unlocked-pack';
 
 export interface PackDiagnostic {
   readonly source: string;

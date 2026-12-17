@@ -104,4 +104,30 @@ describe('structural checks and scanner runner', () => {
     );
     expect(applicable).toBe(false);
   });
+
+  it('stamps required on every run: a passing blocking scanner is required, a passing optional scanner is not', async () => {
+    const root = await setupRailsLikeRepo();
+    const exec: ReviewCommandExecutor = async (argv) => {
+      const clean = (stdout: string) => ({
+        exitCode: 0,
+        stdout,
+        stderr: '',
+        timedOut: false,
+        truncated: false,
+        durationMs: 5,
+      });
+      if (argv.includes('rubocop')) return clean(JSON.stringify({ files: [] }));
+      if (argv.includes('reek')) return clean(JSON.stringify([]));
+      return { exitCode: null, stdout: '', stderr: 'ENOENT', timedOut: false, truncated: false, durationMs: 1, spawnError: 'ENOENT' };
+    };
+    const res = await runReviewScanners({
+      projectRoot: root,
+      changedFiles: ['app/models/order.rb'],
+      stacks: ['ruby-rails'],
+      executor: exec,
+    });
+    expect(res.scannerRuns.find((r) => r.scannerId === 'rubocop')).toMatchObject({ status: 'passed', required: true });
+    expect(res.scannerRuns.find((r) => r.scannerId === 'reek')).toMatchObject({ status: 'passed', required: false });
+    expect(res.scannerRuns.find((r) => r.scannerId === 'constitution')).toMatchObject({ required: true });
+  });
 });

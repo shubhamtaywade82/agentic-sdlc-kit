@@ -1,0 +1,65 @@
+# MIG-001 repository cross-walk (read-only)
+# Canonical machine-readable repository metadata lives in `ecosystem/registry.json` (ADR-ECO-005).
+# This cross-walk maps all 19 repositories from `docs/migration/NAMING-INVENTORY.md` without redefining roles.
+authority: ecosystem/registry.json
+repositories:
+  - name: agentic-sdlc-kit
+    registry_role: sdlc-governance
+    registered_in_ecosystem_json: true
+  - name: agent-memory-kit
+    registry_role: memory-authority
+    registered_in_ecosystem_json: true
+  - name: nexum
+    registry_role: agent-harness
+    registered_in_ecosystem_json: true
+  - name: ci-agent
+    registry_role: ci-automation
+    registered_in_ecosystem_json: true
+  - name: ollama-sdk
+    registry_role: model-adapter-sdk
+    registered_in_ecosystem_json: true
+  - name: agentic-mods
+    registry_role: claude-marketplace
+    registered_in_ecosystem_json: true
+  - name: agentic-rails-pack
+    registry_role: skill-pack
+    registered_in_ecosystem_json: true
+    notes: Registered in ecosystem/registry.json under name "ruby-agent-skills" (repository shubhamtaywade82/agentic-rails-pack).
+  - name: rails-flow-explorer
+    registry_role: monorepo
+    registered_in_ecosystem_json: true
+  - name: engineering-workflows
+    registry_role: reusable-workflows
+    registered_in_ecosystem_json: true
+  - name: npm-release-kit
+    registry_role: npm-release-authority
+    registered_in_ecosystem_json: true
+  - name: ruby-agent-skills
+    registry_role: skill-pack
+    registered_in_ecosystem_json: true
+    notes: Registry entry name for shubhamtaywade82/agentic-rails-pack; legacy alias in NAMING-INVENTORY.md.
+  - name: node-agent-skills
+    registry_role: skill-pack
+    registered_in_ecosystem_json: true
+  - name: react-agent-skills
+    registry_role: skill-pack
+    registered_in_ecosystem_json: true
+  - name: operator-persona-skills
+    registry_role: skill-pack
+    registered_in_ecosystem_json: true
+  - name: claude-config
+    registry_role: config-distribution
+    registered_in_ecosystem_json: true
+  - name: local-workbench
+    registry_role: workbench
+    registered_in_ecosystem_json: true
+  - name: contractful-ts
+    registry_role: domain-sdk
+    registered_in_ecosystem_json: true
+  - name: agentic-runtime
+    registry_role: agent-runtime-typescript
+    registered_in_ecosystem_json: true
+  - name: toolery-ts
+    registry_role: unregistered_in_ecosystem_json
+    registered_in_ecosystem_json: false
+    notes: Present in MIG-001 NAMING-INVENTORY.md; not yet registered in ecosystem/registry.json.

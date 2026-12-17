@@ -1,0 +1,246 @@
+# Read-only legacy naming inventory across all 19 repositories from NAMING-INVENTORY.md.
+# Baseline ref: origin/main (2026-12-17).
+# observed_files: exact distinct file count on origin/main matching the legacy pattern(s) in that entry.
+# Note: /nemesis counts verified slash/comment commands only (excluding /home/nemesis/*, github.com/nemesis-oss/*, and filenames).
+# Note: agentic-sdlc-kit distinct file union across NAME-001..NAME-005 and NAME-024 is 84 files.
+# Classification and proposed targets are non-binding until MIG-002 is ratified.
+
+- id: NAME-001
+  repository: agentic-sdlc-kit
+  legacy: NEMESIS
+  surface: identity_and_constants
+  classification: identity_or_env
+  observed_files: 55
+  canonical_proposed: Agentic SDLC / AGENTIC_SDLC_* (pending MIG-002)
+  compatibility_rule: dual_read_preserve_historical_ids
+  status: inventory_only
+
+- id: NAME-002
+  repository: agentic-sdlc-kit
+  legacy: nemesis://
+  surface: uri_scheme
+  classification: uri_scheme
+  observed_files: 5
+  canonical_proposed: agentic-sdlc:// (pending MIG-002)
+  compatibility_rule: dual_read_emit_canonical
+  status: inventory_only
+
+- id: NAME-003
+  repository: agentic-sdlc-kit
+  legacy: .nemesis/
+  surface: config_dir
+  classification: config_dir
+  observed_files: 22
+  canonical_proposed: .agentic-sdlc/ (pending MIG-002)
+  compatibility_rule: dual_lookup_fail_closed_conflict
+  status: inventory_only
+
+- id: NAME-004
+  repository: agentic-sdlc-kit
+  legacy: '@nemesis-oss/'
+  surface: package_scope
+  classification: package_scope
+  observed_files: 13
+  canonical_proposed: unchanged (scope migration out of MIG-002 scope)
+  compatibility_rule: preserve_existing_package_scope
+  status: inventory_only
+
+- id: NAME-005
+  repository: agentic-sdlc-kit
+  legacy: /nemesis
+  surface: cli_and_command_surface
+  classification: command_alias
+  observed_files: 5
+  canonical_proposed: canonical kit / command alias (pending MIG-002)
+  compatibility_rule: preserve_legacy_alias_pending_deprecation
+  status: inventory_only
+
+- id: NAME-006
+  repository: agent-memory-kit
+  legacy: 'NEMESIS (1)'
+  surface: docs_and_metadata
+  classification: historical_or_doc_ref
+  observed_files: 1
+  canonical_proposed: agent-memory-kit independent naming (ADR-ECO-009)
+  compatibility_rule: preserve_historical_refs
+  status: inventory_only
+
+- id: NAME-007
+  repository: nexum
+  legacy: 'NEMESIS (7), .nemesis/ (1), @nemesis-oss/ (112), nemesis: (1)'
+  surface: package_config_and_labels
+  classification: config_label_and_package_scope
+  observed_files: 121
+  canonical_proposed: .agentic-sdlc/ and unchanged @nemesis-oss/* scope (pending MIG-002)
+  compatibility_rule: dual_lookup_and_preserve_scope
+  status: inventory_only
+
+- id: NAME-008
+  repository: ci-agent
+  legacy: '.nemesis/ (32), @nemesis-oss/ (38), /nemesis (4), nemesis: (20)'
+  surface: config_command_labels_and_packages
+  classification: config_command_label_and_package_scope
+  observed_files: 67
+  canonical_proposed: .agentic-sdlc/ / command alias (pending MIG-002)
+  compatibility_rule: dual_lookup_and_preserve_aliases
+  status: inventory_only
+
+- id: NAME-009
+  repository: ollama-sdk
+  legacy: 'NEMESIS (1), .nemesis/ (4), @nemesis-oss/ (62), nemesis: (4)'
+  surface: config_labels_and_package_scope
+  classification: config_label_and_package_scope
+  observed_files: 68
+  canonical_proposed: .agentic-sdlc/ and unchanged @nemesis-oss/* scope (pending MIG-002)
+  compatibility_rule: dual_lookup_and_preserve_scope
+  status: inventory_only
+
+- id: NAME-010
+  repository: agentic-mods
+  legacy: 'NEMESIS (2), /nemesis (7)'
+  surface: command_and_docs
+  classification: command_alias_and_docs
+  observed_files: 9
+  canonical_proposed: /nemesis alias preservation (pending MIG-002)
+  compatibility_rule: preserve_legacy_alias_pending_deprecation
+  status: inventory_only
+
+- id: NAME-011
+  repository: agentic-rails-pack
+  legacy: 'NEMESIS (4), .nemesis/ (4), nemesis: (1)'
+  surface: config_and_labels
+  classification: config_and_label
+  observed_files: 7
+  canonical_proposed: .agentic-sdlc/ (pending MIG-002)
+  compatibility_rule: dual_lookup_fail_closed_conflict
+  status: inventory_only
+
+- id: NAME-012
+  repository: rails-flow-explorer
+  legacy: '.nemesis/ (1), nemesis: (1)'
+  surface: config_and_labels
+  classification: config_and_label
+  observed_files: 2
+  canonical_proposed: .agentic-sdlc/ (pending MIG-002)
+  compatibility_rule: dual_lookup_fail_closed_conflict
+  status: inventory_only
+
+- id: NAME-013
+  repository: engineering-workflows
+  legacy: none
+  surface: none_observed
+  classification: clean_of_legacy_patterns
+  observed_files: 0
+  canonical_proposed: none required
+  compatibility_rule: none_required
+  status: inventory_only
+
+- id: NAME-014
+  repository: npm-release-kit
+  legacy: '@nemesis-oss/ (12)'
+  surface: package_scope
+  classification: package_scope
+  observed_files: 12
+  canonical_proposed: unchanged @nemesis-oss/* scope (out of MIG-002 scope)
+  compatibility_rule: preserve_existing_package_scope
+  status: inventory_only
+
+- id: NAME-015
+  repository: ruby-agent-skills
+  legacy: 'NEMESIS (4), .nemesis/ (4), nemesis: (1)'
+  surface: config_and_labels
+  classification: config_and_label
+  observed_files: 7
+  canonical_proposed: alias of agentic-rails-pack pending reconciliation (REG-013)
+  compatibility_rule: alias_to_canonical_repo
+  status: inventory_only
+
+- id: NAME-016
+  repository: node-agent-skills
+  legacy: none
+  surface: none_observed
+  classification: clean_of_legacy_patterns
+  observed_files: 0
+  canonical_proposed: none required
+  compatibility_rule: none_required
+  status: inventory_only
+
+- id: NAME-017
+  repository: react-agent-skills
+  legacy: none
+  surface: none_observed
+  classification: clean_of_legacy_patterns
+  observed_files: 0
+  canonical_proposed: none required
+  compatibility_rule: none_required
+  status: inventory_only
+
+- id: NAME-018
+  repository: operator-persona-skills
+  legacy: none
+  surface: none_observed
+  classification: clean_of_legacy_patterns
+  observed_files: 0
+  canonical_proposed: none required
+  compatibility_rule: none_required
+  status: inventory_only
+
+- id: NAME-019
+  repository: claude-config
+  legacy: 'NEMESIS (1)'
+  surface: docs_and_metadata
+  classification: historical_or_doc_ref
+  observed_files: 1
+  canonical_proposed: Agentic SDLC / archive reconciliation
+  compatibility_rule: preserve_historical_refs
+  status: inventory_only
+
+- id: NAME-020
+  repository: local-workbench
+  legacy: '.nemesis/ (1), @nemesis-oss/ (6), nemesis: (1)'
+  surface: config_labels_and_package_scope
+  classification: config_label_and_package_scope
+  observed_files: 8
+  canonical_proposed: .agentic-sdlc/ and unchanged @nemesis-oss/* scope (pending MIG-002)
+  compatibility_rule: dual_lookup_and_preserve_scope
+  status: inventory_only
+
+- id: NAME-021
+  repository: contractful-ts
+  legacy: '.nemesis/ (1), nemesis: (1)'
+  surface: config_and_labels
+  classification: config_and_label
+  observed_files: 2
+  canonical_proposed: .agentic-sdlc/ (pending MIG-002)
+  compatibility_rule: dual_lookup_fail_closed_conflict
+  status: inventory_only
+
+- id: NAME-022
+  repository: agentic-runtime
+  legacy: '.nemesis/ (1), @nemesis-oss/ (13), nemesis: (1)'
+  surface: config_labels_and_package_scope
+  classification: config_label_and_package_scope
+  observed_files: 15
+  canonical_proposed: .agentic-sdlc/ and unchanged @nemesis-oss/* scope (pending MIG-002)
+  compatibility_rule: dual_lookup_and_preserve_scope
+  status: inventory_only
+
+- id: NAME-023
+  repository: toolery-ts
+  legacy: '@nemesis-oss/ (9)'
+  surface: package_scope
+  classification: package_scope
+  observed_files: 9
+  canonical_proposed: unchanged @nemesis-oss/* scope (out of MIG-002 scope)
+  compatibility_rule: preserve_existing_package_scope
+  status: inventory_only
+
+- id: NAME-024
+  repository: agentic-sdlc-kit
+  legacy: 'nemesis:'
+  surface: issue_and_pr_labels
+  classification: label_prefix
+  observed_files: 17
+  canonical_proposed: workflow label alignment (pending MIG-002)
+  compatibility_rule: preserve_legacy_labels_pending_deprecation
+  status: inventory_only

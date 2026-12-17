@@ -13,7 +13,7 @@ export function ingestAgentResult(payload: unknown): IngestResult {
   const parsed = AgentResultSchema.safeParse(payload);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
-    const where = first !== undefined ? first.path.join('.') : '(root)';
+    const where = first !== undefined && first.path.length > 0 ? first.path.join('.') : '(root)';
     return { accepted: false, reason: `${where}: ${first?.message ?? 'invalid agent result'}` };
   }
   return {

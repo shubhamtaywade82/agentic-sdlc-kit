@@ -1,6 +1,6 @@
 {
   "name": "agentic-sdlc-kit",
-  "version": "1.32.1",
+  "version": "2.7.1",
   "private": true,
   "description": "Runtime-independent Agentic SDLC Kit. M0+M1 foundation: contracts, core, cli, testing, and the Claude Code adapter boundary. Also hosts the agentic-mods Claude Code marketplace scaffold (mods/, workflows/, presets, marketplace tooling).",
   "license": "MIT",
@@ -22,9 +22,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r --workspace-concurrency=4 --filter \"./packages/*\" --filter \"./plugins/*\" --filter \"./mods/*\" test",
-    "test:tooling": "node --import tsx --test scripts/release-preflight.test.ts scripts/workflow-permissions.test.ts scripts/sdk-boundary.test.ts scripts/validate-ecosystem-registry.test.ts scripts/tech-neutrality.test.ts scripts/dup.ci.test.ts",
+    "test:tooling": "node --import tsx --test scripts/release-preflight.test.ts scripts/workflow-permissions.test.ts scripts/sdk-boundary.test.ts scripts/validate-ecosystem-registry.test.ts scripts/tech-neutrality.test.ts scripts/dup.ci.test.ts scripts/plugin-versions.test.ts",
     "check:architecture": "tsx scripts/check-architecture.ts",
     "check:tech-neutrality": "tsx scripts/check-tech-neutrality.ts",
+    "check:plugin-versions": "tsx scripts/plugin-versions.ts",
     "milestones:check": "tsx scripts/milestone-status.ts --check",
     "milestones:write": "tsx scripts/milestone-status.ts --write",
     "marketplace:generate": "node tooling/generate-marketplace/generate.js",
@@ -39,10 +40,10 @@
     "mcp:smoke": "tsx scripts/mcp-filesystem-smoke.ts"
   },
   "devDependencies": {
-    "@eslint/js": "^9.9.0",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "prettier": "^3.10.2",

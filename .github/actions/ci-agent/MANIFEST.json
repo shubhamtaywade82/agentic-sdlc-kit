@@ -1,12 +1,12 @@
 {
   "source": "shubhamtaywade82/ci-agent",
   "sourcePath": "action/",
-  "pinnedSha": "493f6a136db711bffd68f42dc6a622d17e05d3ed",
-  "vendoredAt": "SEC-01 (deep-audit round 4): workflows consume this vendored copy, not the external repo; refreshed for the review-output fix (hidden/minimized ledger), the inline-anchor fix (absolute new-file line numbers), and the quote-verified anchor fix (review-3)",
+  "pinnedSha": "e0a812698fc1efb1a6869e7ca531328b88675b5c",
+  "vendoredAt": "Refreshed to ci-agent main e0a8126 (v0.7.0 + #88 ollama-sdk 1.29.0 + #92 contracts 2.2.0): verifies chunked coverage, verifier evidence requests, and updated dependencies",
   "files": {
     "README.md": "80c7a47753eeea35fffa290d1fc6aed2b68824a577208808a07c67dc2910ba23",
     "action.yml": "e2cffc896a1225b6b3267f20cd2d3a5bead89f7b2856d3dd0fa607252bda1930",
-    "dist/index.js": "2cefe2f3b338097142fc273f7b1e4294c73c6b5297fc29a23993ebcf99f56581",
+    "dist/index.js": "a2d1505c8e19ffbb77e21be554072c34e18e0c4c2d05dc5828d97862269a872a",
     "examples/README.md": "5988ff2739fa110f625ba8c955aed515f61335c4eeab93a1f8bed1d686683dcb",
     "examples/bun.yml": "fafcd18efe5ca28ff7457b305010e74786150b7b579bc835b70e94a43887260e",
     "examples/cargo.yml": "ef107477586e3b62fe4c2da166f3e9d8fa131b0552f77d9b846fa40d84692443",
@@ -16,6 +16,7 @@
     "examples/pnpm.yml": "38898b8ac28fe46d98084fe783d8866ac90672429d8b96dd10dbb45f31cfde55",
     "examples/ruby.yml": "7209780bddf44474e61280c291f59b8b1b575cbf88e3dd52f31341052d902812",
     "fixture/README.md": "e8db637bb9936be94084c172cbc223eb498dd9dee9aca06bd4335675336554da",
+    "fixture/ci-agent-improve.yml": "42a637adaf65c52c8a407bcf1d7291f91db6974f409c52d303f69c56704391d7",
     "fixture/ci-agent-review.yml": "fd77de1841948f451ada254a68d02184ff8ff2ac26c8a9dc12c0b415c1e0be4c",
     "fixture/validate.yml": "dee4de8839330b59ecbbcf3ad7e7f4acfb0adf131877738b619be39c559831ef",
     "src/actions-core.ts": "48559d901a1b41ef5ea98a74b9a612d2f41634352d08dd9a7d2471b2b711bfa1",

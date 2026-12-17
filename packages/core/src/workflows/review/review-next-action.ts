@@ -15,6 +15,8 @@ import { constitutionLessons } from '../../constitution/lessons.js';
 import { resolveCommandTimeoutMs } from '../../verification/process-runner.js';
 import { readJournal } from '../journal.js';
 import { validateFeatureId } from '../tdd-run-store.js';
+import { computeReviewContentFingerprint } from './content-fingerprint.js';
+import { unverifiedFixes } from './finding-ownership.js';
 import { loadReviewRunState, reviewRunPath } from './review-run-store.js';
 
 const DEFAULT_MAX_OUTPUT_BYTES = 10 * 1024 * 1024;
@@ -24,15 +26,50 @@ export interface ReviewNextActionOptions {
   readonly runId: string;
 }
 
-export async function journalRecordsPassedReview(
+export interface PassedReviewRecord {
+  readonly revision: string;
+  readonly fingerprint: string;
+}
+
+/** The most recent review.finalized event for the run, when that review passed. */
+export async function latestPassedReview(
   projectRoot: string,
   runId: string,
-): Promise<boolean> {
+): Promise<PassedReviewRecord | undefined> {
   const journalRes = await readJournal(projectRoot, runId);
-  if (!journalRes.ok) return false;
-  return journalRes.value.some(
-    (e) => e.kind === 'review.finalized' && e.payload['status'] === 'passed',
-  );
+  if (!journalRes.ok) return undefined;
+  const finalized = journalRes.value.filter((e) => e.kind === 'review.finalized');
+  const latest = finalized[finalized.length - 1];
+  if (!latest || latest.payload['status'] !== 'passed') return undefined;
+  const revision = latest.payload['revision'];
+  const fingerprint = latest.payload['fingerprint'];
+  if (typeof revision !== 'string' || typeof fingerprint !== 'string') return undefined;
+  return { revision, fingerprint };
+}
+
+export type ReviewGateStatus = { readonly ok: true } | { readonly ok: false; readonly reason: string };
+
+/**
+ * Feature completion gate. Passes only when the latest review passed AND the content it reviewed
+ * is still the content present now. An older passed review, or one followed by a change, does not
+ * satisfy the gate.
+ */
+export async function reviewGateStatus(projectRoot: string, runId: string): Promise<ReviewGateStatus> {
+  const latest = await latestPassedReview(projectRoot, runId);
+  if (!latest) {
+    return { ok: false, reason: `no passed review is recorded; run \`kit review ${runId} start\` through \`verify\`` };
+  }
+  const current = await computeReviewContentFingerprint(projectRoot, latest.revision);
+  if (!current.ok) {
+    return { ok: false, reason: `the current content cannot be established: ${current.error.message}` };
+  }
+  if (current.value !== latest.fingerprint) {
+    return {
+      ok: false,
+      reason: 'the content changed after the latest passed review; run the review again for the current content',
+    };
+  }
+  return { ok: true };
 }
 
 function buildAction(
@@ -71,8 +108,15 @@ function actionForStage(state: ReviewRunState): {
       return { status: 'in_progress', requiredAction: 'review.analyze', nextInvocation: `kit review ${id} analyze` };
     case 'resolve':
       return { status: 'in_progress', requiredAction: 'review.resolve', nextInvocation: `kit review ${id} resolve` };
-    case 'verify':
+    case 'verify': {
+      // A fix is verified only by a collection on changed content; verify would refuse until then.
+      const awaitingRecollect =
+        state.contentFingerprint !== undefined && unverifiedFixes(state.findings, state.contentFingerprint).length > 0;
+      if (awaitingRecollect) {
+        return { status: 'in_progress', requiredAction: 'review.collect', nextInvocation: `kit review ${id} collect` };
+      }
       return { status: 'in_progress', requiredAction: 'review.verify', nextInvocation: `kit review ${id} verify` };
+    }
     case 'completed':
       return { status: 'completed', requiredAction: 'run.completed', nextInvocation: `kit review ${id} status` };
   }

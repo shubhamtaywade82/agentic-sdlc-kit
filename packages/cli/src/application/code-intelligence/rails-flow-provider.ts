@@ -5,6 +5,7 @@
 
 import path from 'node:path';
 import type {
+  CallerVerificationSummary,
   CodeIntelligenceProvider,
   CodeIntelligenceToolCaller,
   EdgeExplanation,
@@ -13,7 +14,6 @@ import type {
   SearchFeatureResult,
   SnapshotProvenance,
   SymbolDetail,
-  CallerVerificationSummary,
   SymbolImpact,
   TypedImpactAnalysis,
 } from '@agentic-sdlc-kit/contracts';
@@ -25,112 +25,27 @@ import {
   toImpactCaller,
   STATIC_CALLER_CAVEAT,
   toSymbolSummary,
+  toCallerVerification,
+  readRfeVerification,
+  railsClassAnchors,
   type RfeEdgeItem,
   type RfeEvidenceItem,
   type RfeNodeItem,
   type RfeRepoItem,
-  dedupeCallers,
-  mergeNodeLists,
-  railsClassAnchors,
-  readRfeVerification,
-  toCallerVerification,
-  type RfeVerificationItem,
 } from './rails-flow-mapping.js';
-
-interface RfeHealth {
-  readonly status: string;
-  readonly provider: {
-    readonly status: string;
-    readonly version?: string;
-    readonly error?: string;
-  };
-}
-
-interface RfeChangedImpactPayload {
-  readonly repository: string;
-  readonly revision: string;
-  readonly changedFiles: string[];
-  readonly matchedSymbols: RfeNodeItem[];
-  readonly directCallers: RfeNodeItem[];
-  readonly transitiveCallers: RfeNodeItem[];
-  readonly dataDependents?: RfeNodeItem[];
-  readonly relatedTests: RfeNodeItem[];
-  readonly unverifiedNotes: string[];
-  readonly textualReferences?: RfeNodeItem[];
-  readonly verification?: RfeVerificationItem;
-}
-
-interface RfeImpactPayload {
-  readonly repository: string;
-  readonly revision: string;
-  readonly focusNodeId: string;
-  readonly directCallers: RfeNodeItem[];
-  readonly transitiveCallers: RfeNodeItem[];
-  readonly dataDependents?: RfeNodeItem[];
-  readonly relatedTests: RfeNodeItem[];
-  readonly textualReferences?: RfeNodeItem[];
-  readonly verification?: RfeVerificationItem;
-}
+import { dedupeCallers } from './flow-provider/dedupe.js';
+import {
+  anchorQueryFor,
+  changedCallerVerification,
+  mergeChangedImpact,
+} from './flow-provider/changed-impact.js';
+import type { RfeChangedImpactPayload, RfeImpactPayload } from './flow-provider/payloads.js';
+import { checkHealth, railsFlowCapabilities } from './flow-provider/status.js';
 
 export interface RailsFlowProviderOptions {
   readonly caller: CodeIntelligenceToolCaller;
   readonly expectedRevision?: string;
   readonly requireFreshRevision?: boolean;
-}
-
-/** The class name a node id names, when the node is a class; undefined for files and routes. */
-function anchorQueryFor(symbolId: string): string | undefined {
-  return /^(model|service|controller|job):(.+)$/.exec(symbolId)?.[2];
-}
-
-/** One entry per caller id across the queries. The strongest verdict wins, so a confirmed caller is never shown as unverified. */
-function mergeCallers(reports: readonly RfeChangedImpactPayload[]): RfeNodeItem[] {
-  const byId = new Map<string, RfeNodeItem>();
-  for (const node of reports.flatMap((r) => r.directCallers)) {
-    const prior = byId.get(node.id);
-    if (!prior || (node.verification === 'confirmed' && prior.verification !== 'confirmed'))
-      byId.set(node.id, node);
-  }
-  return [...byId.values()];
-}
-
-/** The changed-file verdict: counts come from the merged callers, and the status from the weakest report. */
-function changedCallerVerification(
-  raw: RfeChangedImpactPayload,
-  reports: readonly RfeChangedImpactPayload[],
-): CallerVerificationSummary | undefined {
-  const summaries = reports.flatMap((r) => (r.verification ? [r.verification] : []));
-  const [first] = summaries;
-  if (!first) return undefined;
-  const weakest = summaries.find((s) => s.status !== 'ok') ?? first;
-  return toCallerVerification({
-    status: weakest.status,
-    ...(weakest.reason ? { reason: weakest.reason } : {}),
-    confirmed: raw.directCallers.filter((c) => c.verification === 'confirmed').length,
-    unverified: raw.directCallers.filter((c) => c.verification === 'unverified').length,
-    addedFromSource: raw.directCallers.filter((c) => c.id.startsWith('source-reference:')).length,
-    limitations: [...new Set(summaries.flatMap((s) => s.limitations))],
-  });
-}
-
-/** One changed-impact answer from several: the first report's snapshot, every relationship from all. */
-function mergeChangedImpact(reports: readonly RfeChangedImpactPayload[]): RfeChangedImpactPayload {
-  const [first] = reports;
-  if (first === undefined) throw new Error('no changed-impact report to merge');
-  const from = (pick: (r: RfeChangedImpactPayload) => RfeNodeItem[]): RfeNodeItem[] =>
-    mergeNodeLists(reports.map(pick));
-  return {
-    repository: first.repository,
-    revision: first.revision,
-    changedFiles: first.changedFiles,
-    matchedSymbols: from((r) => r.matchedSymbols),
-    directCallers: mergeCallers(reports),
-    transitiveCallers: from((r) => r.transitiveCallers),
-    textualReferences: from((r) => r.textualReferences ?? []),
-    dataDependents: from((r) => r.dataDependents ?? []),
-    relatedTests: from((r) => r.relatedTests),
-    unverifiedNotes: [...new Set(reports.flatMap((r) => r.unverifiedNotes))],
-  };
 }
 
 export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
@@ -149,27 +64,11 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
   }
 
   async capabilities(): Promise<ProviderCapabilities> {
-    return {
-      providerId: 'rails-flow-explorer',
-      version: '0.1.0',
-      languages: ['ruby', 'erb'],
-      frameworks: ['rails'],
-      supportsImpactAnalysis: true,
-      supportsChangedFilesImpact: true,
-      supportsRuntimeObservation: false,
-    };
+    return railsFlowCapabilities();
   }
 
-  /** Reachability of rails-ai-context as RFE reports it, not merely that the server answers. */
   async health(): Promise<{ ok: boolean; details?: string }> {
-    try {
-      const res = await this.caller.call<RfeHealth>('rfe_health', {});
-      if (res.provider.status === 'reachable')
-        return { ok: true, details: res.provider.version ?? 'reachable' };
-      return { ok: false, details: res.provider.error ?? res.status };
-    } catch (err) {
-      return { ok: false, details: err instanceof Error ? err.message : String(err) };
-    }
+    return checkHealth(this.caller);
   }
 
   async discoverProject(
@@ -270,6 +169,19 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
     query: string,
     changedFiles: string[],
   ): Promise<TypedImpactAnalysis> {
+    const checked = await this.collectChangedImpact(repoId, query, changedFiles);
+    const raw = mergeChangedImpact(checked);
+    const callerVerification = changedCallerVerification(raw, checked, toCallerVerification);
+    const callers = dedupeCallers(raw.directCallers, raw.transitiveCallers);
+    return this.typedImpact(raw, callers, callerVerification);
+  }
+
+  /** One changed-impact report per query: each changed class under its own name, then the feature query. */
+  private async collectChangedImpact(
+    repoId: string,
+    query: string,
+    changedFiles: string[],
+  ): Promise<RfeChangedImpactPayload[]> {
     // Callers depend on the query that scopes the analysis, so each changed class is analysed under its
     // own name, and the feature query adds its context. The answers are merged, keeping every node once.
     const queries = [...new Set([...railsClassAnchors(changedFiles), query])];
@@ -284,13 +196,17 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
       );
     }
     // Each report's verification is checked here, and only the checked reports go on to the merge.
-    const checked = reports.map((report) => ({
+    return reports.map((report) => ({
       ...report,
       verification: readRfeVerification(report.verification, 'rfe_get_changed_impact'),
     }));
-    const raw = mergeChangedImpact(checked);
-    const callerVerification = changedCallerVerification(raw, checked);
-    const callers = dedupeCallers(raw.directCallers, raw.transitiveCallers);
+  }
+
+  private typedImpact(
+    raw: RfeChangedImpactPayload,
+    callers: { direct: RfeNodeItem[]; transitive: RfeNodeItem[] },
+    callerVerification: CallerVerificationSummary | undefined,
+  ): TypedImpactAnalysis {
     return TypedImpactAnalysisSchema.parse({
       provenance: this.provenance(raw.repository, raw.revision),
       changedFiles: raw.changedFiles,

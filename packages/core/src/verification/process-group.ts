@@ -52,6 +52,14 @@ export function trackGroup(child: ChildProcess): void {
   if (IS_POSIX) installForwarding();
 }
 
+/**
+ * Installs the signal forwarding handlers. Idempotent. Callers that are about
+ * to spawn a tracked group MUST call this BEFORE forking: a handler installed
+ * only after `spawn()` leaves a fork→install window in which a descheduled
+ * parent can let the child publish its pid before any handler exists, and a
+ * signal arriving in that window kills the parent by default disposition with
+ * no sweep (KIT-021).
+ */
 export function untrackGroup(child: ChildProcess): void {
   liveGroups.delete(child);
 }
@@ -60,7 +68,15 @@ function signalTracked(signal: NodeJS.Signals): void {
   for (const child of liveGroups) signalGroup(child, signal);
 }
 
-function installForwarding(): void {
+/**
+ * Installs the signal forwarding handlers. Idempotent. Callers that are about
+ * to spawn a tracked group MUST call this BEFORE forking: a handler installed
+ * only after `spawn()` leaves a fork→install window in which a descheduled
+ * parent can let the child publish its pid before any handler exists, and a
+ * signal arriving in that window kills the parent by default disposition with
+ * no sweep (KIT-021).
+ */
+export function installForwarding(): void {
   if (forwarding) return;
   forwarding = true;
   process.on('exit', () => signalTracked('SIGKILL'));

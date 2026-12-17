@@ -134,13 +134,9 @@ describe('hooks manifest', () => {
     for (const name of eventNames) {
       seen.set(name, (seen.get(name) ?? 0) + 1);
     }
-    // sdlc-guard registers tool.call once (Bash matcher) and tool.check
-    // once (Bash matcher) — each event at most once per matcher.
-    for (const [name, count] of seen) {
-      expect(count, `on('${name}') registered ${count} times`).toBeLessThanOrEqual(2);
-    }
-    expect(seen.get('tool.call')).toBe(1);
-    expect(seen.get('tool.check')).toBe(1);
+    // One registration per distinct matcher: tool.call has a Bash matcher, an Edit matcher and a
+    // Write/NotebookEdit matcher; tool.check is Bash-only; session.start is unmatched.
+    expect(Object.fromEntries(seen)).toEqual({ 'tool.call': 3, 'tool.check': 1, 'session.start': 1 });
   });
 
   it('chains .catch on every gating registration (fail closed)', async () => {

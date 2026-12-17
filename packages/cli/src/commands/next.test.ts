@@ -6,6 +6,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import { scaffoldSpecification, serializeProfileYaml } from '@agentic-sdlc-kit/core';
 import type { NextAction } from '@agentic-sdlc-kit/contracts';
 import { featureCommand } from './feature.js';
@@ -31,6 +32,7 @@ const makeCtx = (
 
 async function setupProject(featureIds: readonly string[] = ['FEATURE-001']): Promise<string> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-next-'));
+  for (const id of featureIds) await exemptFeatureFromClarification(tmp, id);
   const marker = path.join(tmp, '.done');
 
   await fs.mkdir(path.join(tmp, '.git'), { recursive: true });
@@ -234,12 +236,14 @@ describe('kit journal', () => {
       kind: string;
       actor: { kind: string; host?: string };
     }>;
-    // start (agent-declared) locks the acceptance criteria first thing
-    // (ADR-0033): workflow.started, then criteria.locked.
-    expect(events).toHaveLength(2);
-    expect(events[0]?.kind).toBe('workflow.started');
-    expect(events[1]?.kind).toBe('criteria.locked');
+    // start (agent-declared) pins the control artifacts (B-01), then locks the acceptance
+    // criteria (ADR-0033): control.pinned, workflow.started, criteria.locked.
+    expect(events).toHaveLength(3);
+    expect(events[0]?.kind).toBe('control.pinned');
+    expect(events[1]?.kind).toBe('workflow.started');
+    expect(events[2]?.kind).toBe('criteria.locked');
     expect(events.map((e) => e.actor)).toEqual([
+      { kind: 'agent', host: 'cursor' },
       { kind: 'agent', host: 'cursor' },
       { kind: 'agent', host: 'cursor' },
     ]);

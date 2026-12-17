@@ -25,14 +25,24 @@ import {
   featureRunPath,
   readFeatureRunCheckpoint,
 } from './tdd-run-store.js';
+import { exemptionPath } from '../elicitation/clarification.js';
 
 interface Project {
   readonly root: string;
   readonly marker: string;
 }
 
+/** The fixture feature predates the clarification gate: a human exemption stands in for its answers. */
+async function exemptFromClarification(root: string, featureId: string): Promise<void> {
+  const file = exemptionPath(root, featureId);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  await fs.writeFile(file, JSON.stringify(body));
+}
+
 async function setupProject(): Promise<Project> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-recovery-resume-'));
+  await exemptFromClarification(root, 'FEATURE-001');
   const marker = path.join(root, '.done');
   await fs.mkdir(path.join(root, 'src'), { recursive: true });
   await fs.writeFile(path.join(root, 'src', 'TASK-001.ts'), 'export const value = 1;\n');

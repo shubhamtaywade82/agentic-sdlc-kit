@@ -47,7 +47,7 @@ The fixture has **no dependencies**. It uses Node's built-in `http` and
   `node-typescript`-adjacent stack, produces a `RepositoryScan` and a
   proposed `ProjectProfile`. The scan must NOT modify any file in the
   fixture.
-- **M7 `/kit:feature`**: the kit takes a feature request (e.g., "add a
+- **M7 `/kit-feature`**: the kit takes a feature request (e.g., "add a
   POST /echo endpoint"), produces a spec, a plan, an implementation with
   tests, a verification report, and a review — without losing the original
   fixture state.

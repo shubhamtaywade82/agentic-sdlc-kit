@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { scaffoldSpecification, serializeProfileYaml } from '@agentic-sdlc-kit/core';
-import { MockAgentProvider } from '@agentic-sdlc-kit/testing';
+import { exemptFeatureFromClarification, MockAgentProvider } from '@agentic-sdlc-kit/testing';
 import type { AgentProvider } from '@agentic-sdlc-kit/contracts';
 import { buildOrchestrationFixture } from '../application/agent/test-fixture.js';
 import { createFeatureCommand, featureCommand } from './feature.js';
@@ -28,6 +28,7 @@ const makeCtx = (
 
 async function setupProject(): Promise<{ root: string; marker: string }> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-feature-'));
+  await exemptFeatureFromClarification(tmp, 'FEATURE-001');
   const marker = path.join(tmp, '.done');
 
   await fs.mkdir(path.join(tmp, '.git'), { recursive: true });

@@ -17,6 +17,7 @@ import {
   runTddPhase,
   startFeatureRun,
 } from './feature-workflow.js';
+import { exemptionPath } from '../elicitation/clarification.js';
 
 interface BoundProject {
   readonly root: string;
@@ -24,8 +25,17 @@ interface BoundProject {
   readonly relevant: string;
 }
 
+/** The fixture feature predates the clarification gate: a human exemption stands in for its answers. */
+async function exemptFromClarification(root: string, featureId: string): Promise<void> {
+  const file = exemptionPath(root, featureId);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  await fs.writeFile(file, JSON.stringify(body));
+}
+
 async function setupProject(): Promise<BoundProject> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-evidence-stale-'));
+  await exemptFromClarification(root, 'FEATURE-001');
   const marker = path.join(root, '.done');
   const relevant = path.join(root, 'src', 'TASK-001.ts');
 

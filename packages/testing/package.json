@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/testing",
-  "version": "1.32.1",
+  "version": "2.7.1",
   "description": "Shared test utilities: fixtures, assertions, validators, helpers.",
   "repository": {
     "type": "git",
@@ -19,7 +19,8 @@
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "!src/**/*.test.ts"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -29,6 +30,9 @@
   },
   "dependencies": {
     "@agentic-sdlc-kit/contracts": "workspace:*"
+  },
+  "peerDependencies": {
+    "vitest": "^5.1.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

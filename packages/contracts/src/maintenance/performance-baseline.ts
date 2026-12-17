@@ -2,7 +2,7 @@
 //
 // Performance optimization contract (M9 optional extension — §3.3).
 //
-// Declared in 0.6.0; full /kit:optimize workflow lands in a later release.
+// Declared in 0.6.0; the full optimize workflow (not yet a host command) lands in a later release.
 //
 // INVARIANT: performance optimization requires baseline measurements. The
 // kit MUST NOT propose an optimization without an established baseline.

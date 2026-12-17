@@ -13,8 +13,11 @@ import readline from 'node:readline/promises';
 import {
   applicableQuestions,
   emptyRecord,
+  exemptionPath,
   gateStatus,
   QUESTION_BANK,
+  QUESTION_STACKS,
+  readQuestionStacks,
   recordAnswer,
   unanswered,
   type AnswerSource,
@@ -22,12 +25,13 @@ import {
   type Question,
   type QuestionStack,
 } from '@agentic-sdlc-kit/core';
+import { humanOnlyRefusal, resolveDeclaredActor } from '../application/human-only.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const FEATURE_ID = /^[A-Za-z][A-Za-z0-9-]{1,63}$/;
-const KNOWN_STACKS: ReadonlySet<string> = new Set(['ruby', 'ruby-rails', 'node-typescript', 'react-typescript', 'python', 'go']);
 
-const VALUE_FLAGS: ReadonlySet<string> = new Set(['--stack', '--answers']);
+const VALUE_FLAGS: ReadonlySet<string> = new Set(['--stack', '--answers', '--reason']);
+const MIN_EXEMPTION_REASON = 5;
 
 /** First argument that is neither a flag nor the value of a value-taking flag. */
 function firstPositional(argv: ReadonlyArray<string>): string | undefined {
@@ -47,18 +51,32 @@ function flagValue(argv: ReadonlyArray<string>, flag: string): string | undefine
   return i === -1 ? undefined : argv[i + 1];
 }
 
-/** Stacks from --stack, else the `stack:` list in .ai-kit/project.yml. */
-async function resolveStacks(ctx: CommandContext): Promise<{ stacks: QuestionStack[]; unknown: string[] }> {
+/**
+ * Stacks from --stack (validated), else the profile's `stack` list. The profile
+ * read is the same one the clarification gate uses, so the two cannot disagree.
+ */
+async function resolveStacks(
+  ctx: CommandContext,
+): Promise<{ stacks: QuestionStack[]; unknown: string[]; error?: string }> {
   const flag = flagValue(ctx.argv, '--stack');
-  let names: string[] = [];
-  if (flag !== undefined) {
-    names = flag.split(',').map((s) => s.trim()).filter(Boolean);
-  } else {
-    const raw = await fs.readFile(path.join(ctx.cwd, '.ai-kit', 'project.yml'), 'utf8').catch(() => '');
-    names = [...raw.matchAll(/^\s*-\s+([a-z-]+)\s*$/gm)].map((m) => m[1] as string);
+  if (flag === undefined) {
+    const res = await readQuestionStacks(ctx.cwd);
+    return res.ok
+      ? { stacks: res.value, unknown: [] }
+      : { stacks: [], unknown: [], error: res.error.message };
   }
-  const unknown = names.filter((n) => !KNOWN_STACKS.has(n));
-  return { stacks: names.filter((n) => KNOWN_STACKS.has(n)) as QuestionStack[], unknown };
+  const names = flag.split(',').map((s) => s.trim()).filter(Boolean);
+  const unknown = names.filter((n) => !QUESTION_STACKS.has(n));
+  return { stacks: names.filter((n) => QUESTION_STACKS.has(n)) as QuestionStack[], unknown };
+}
+
+/** ADR-0021: a declared agent host may record assumptions, never a user's answer. */
+function refuseAgentAnswers(ctx: CommandContext, host: string | undefined): CommandResult {
+  ctx.stderr(
+    `kit elicit: clarification.requires-human: answers are human decisions; declared agent host ` +
+      `'${host ?? '(unnamed)'}' may record only assumptions for non-blocking questions (nothing saved)\n`,
+  );
+  return { exitCode: 3, message: 'clarification requires a human' };
 }
 
 async function loadRecord(file: string, featureId: string): Promise<ElicitationRecord> {
@@ -136,6 +154,37 @@ function report(ctx: CommandContext, featureId: string, file: string, applicable
   return gate.open ? 0 : 1;
 }
 
+/**
+ * A human decision: a feature that predates the clarification gate is exempt
+ * from it. A declared agent host is refused (ADR-0021). Without this exemption
+ * a feature with no record cannot start.
+ */
+async function exempt(ctx: CommandContext, featureId: string): Promise<CommandResult> {
+  const actor = resolveDeclaredActor(ctx.argv);
+  if (actor.kind === 'agent') {
+    ctx.stderr(`kit elicit: ${humanOnlyRefusal('exempting a feature from clarification', featureId, actor.host ?? '(unnamed)')}\n`);
+    return { exitCode: 3, message: 'exemption requires a human' };
+  }
+  const reason = (flagValue(ctx.argv, '--reason') ?? '').trim();
+  if (reason.length < MIN_EXEMPTION_REASON) {
+    ctx.stderr(`kit elicit: --exempt needs --reason with at least ${MIN_EXEMPTION_REASON} characters\n`);
+    return { exitCode: 1, message: 'reason required' };
+  }
+  const file = exemptionPath(ctx.cwd, featureId);
+  const body = { schemaVersion: 1, featureId, reason, exemptedBy: 'human', exemptedAt: new Date().toISOString() };
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  try {
+    // 'wx' creates the file only if it is absent, so two concurrent exemptions cannot both succeed.
+    await fs.writeFile(file, JSON.stringify(body, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    ctx.stderr(`kit elicit: ${featureId} is already exempt (${file})\n`);
+    return { exitCode: 1, message: 'already exempt' };
+  }
+  ctx.stdout(`kit elicit: ${featureId} is exempt from clarification: ${reason}\n`);
+  return { exitCode: 0 };
+}
+
 async function run(ctx: CommandContext): Promise<CommandResult> {
   if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
     ctx.stdout(
@@ -158,7 +207,12 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     ctx.stderr('kit elicit: a feature id such as FEATURE-001 is required\n');
     return { exitCode: 1, message: 'missing feature id' };
   }
-  const { stacks, unknown } = await resolveStacks(ctx);
+  if (ctx.argv.includes('--exempt')) return exempt(ctx, positional);
+  const { stacks, unknown, error } = await resolveStacks(ctx);
+  if (error !== undefined) {
+    ctx.stderr(`kit elicit: ${error}\n`);
+    return { exitCode: 1, message: 'profile unreadable' };
+  }
   if (unknown.length > 0) {
     ctx.stderr(`kit elicit: unknown stack(s): ${unknown.join(', ')}\n`);
     return { exitCode: 1, message: 'unknown stack' };
@@ -175,8 +229,10 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
   const answersPath = flagValue(ctx.argv, '--answers');
   if (answersPath !== undefined) {
     const entries = parseAnswersFile(await fs.readFile(path.resolve(ctx.cwd, answersPath), 'utf8'));
+    const actor = resolveDeclaredActor(ctx.argv);
     let next = record;
     for (const e of entries) {
+      if (actor.kind === 'agent' && e.source === 'user') return refuseAgentAnswers(ctx, actor.host);
       const res = recordAnswer(next, QUESTION_BANK, e.id, e.value, e.source, new Date());
       if (!res.ok) {
         ctx.stderr(`kit elicit: rejected ${e.id}: ${JSON.stringify(res.error)} (nothing saved)\n`);
@@ -193,6 +249,8 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     ctx.stdout(`kit elicit: ${pending.length} question(s) pending; no TTY, so nothing was asked. Use --answers <file.json>.\n`);
     return { exitCode: report(ctx, positional, file, applicable, record, json) };
   }
+  const declared = resolveDeclaredActor(ctx.argv);
+  if (declared.kind === 'agent') return refuseAgentAnswers(ctx, declared.host);
   record = await interactive(pending, file, record, ctx);
   return { exitCode: report(ctx, positional, file, applicable, record, json) };
 }

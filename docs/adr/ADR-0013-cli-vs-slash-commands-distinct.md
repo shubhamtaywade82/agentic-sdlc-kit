@@ -4,12 +4,19 @@ Status: Accepted
 Date: 2026-11-19
 Milestone: M8+ (frozen)
 
+> **Amended 2026-12-12 (naming only).** Slash commands are hyphenated: `/kit-feature`,
+> `/kit-fix`, `/kit-resume`, and so on. The colon form (`/kit:feature`) was never installed
+> by any host adapter. The adapters write `.claude/commands/kit-feature.md` and
+> `.opencode/commands/kit-feature.md`, so the file name is the command the user types. The
+> decision itself (CLI commands and slash commands are distinct) is unchanged.
+> Remaining `/kit:` mentions outside this ADR are tracked in `docs/roadmap/ECOSYSTEM-BACKLOG.md`.
+
 ## Context
 
 The kit exposes two kinds of user-facing operations:
 
-1. **Slash commands** (`/kit:feature`, `/kit:app`, `/kit:fix`,
-   `/kit:refactor`) — AI-facing, initiate a guided workflow that an agent
+1. **Slash commands** (`/kit-feature`, `/kit-app`, `/kit-fix`,
+   `/kit-refactor`) — AI-facing, initiate a guided workflow that an agent
    executes with the kit's contracts and state machines.
 2. **CLI commands** (`kit init`, `kit inspect`, `kit verify`, `kit doctor`,
    `kit runs`, `kit install`) — deterministic, well-defined operations
@@ -31,20 +38,20 @@ The two command surfaces are **distinct** and are not interchangeable.
 - **CLI commands** live under `packages/cli/src/commands/`. They are
   TypeScript modules that implement the `Command` interface and execute
   deterministic operations. They never initiate an AI-guided workflow; if a
-  workflow is needed, they print "run `/kit:<name>` from your AI assistant"
+  workflow is needed, they print "run `/kit-<name>` from your AI assistant"
   and exit.
 
 The naming convention keeps them visually distinct:
 
-- Slash commands: `/kit:feature`, `/kit:app`, `/kit:fix`, `/kit:refactor`,
-  `/kit:optimize`, `/kit:review`, `/kit:release`.
+- Slash commands: `/kit-feature`, `/kit-app`, `/kit-fix`, `/kit-refactor`,
+  `/kit-optimize`, `/kit-review`, `/kit-release`.
 - CLI commands: `kit init`, `kit inspect`, `kit doctor`, `kit verify`,
   `kit validate-spec`, `kit validate-plan`, `kit runs`, `kit audit`,
   `kit release-check`, `kit install`, `kit update`, `kit uninstall`.
 
 A CLI command MAY report workflow state (e.g., `kit runs show RUN-001`)
 but MAY NOT drive a workflow forward. A slash command MAY invoke a CLI
-command (e.g., `/kit:feature` runs `kit verify` as its verification step)
+command (e.g., `/kit-feature` runs `kit verify` as its verification step)
 but the slash command itself is the workflow driver.
 
 ## Alternatives considered
@@ -66,7 +73,7 @@ but the slash command itself is the workflow driver.
 - `packages/cli/src/commands/` grows deterministic commands only.
 - `plugins/commands/` (M3+) grows slash commands only.
 - The CLI `app`, `fix`, `refactor`, `optimize` commands shipped in 0.6.0
-  are **skeletons that print "use /kit:app from your AI assistant"** and
+  are **skeletons that print "use /kit-app from your AI assistant"** and
   optionally show workflow state. They are NOT workflow drivers.
 - The dispatcher in `packages/cli/src/application/dispatcher.ts` registers
   CLI commands only; it never registers a slash command.

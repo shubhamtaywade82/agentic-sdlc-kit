@@ -48,4 +48,10 @@ describe('context.tiers (T4.2)', () => {
     expect(checkTierBudgets([{ tier: 1, tokens: -5 }]).ok).toBe(false);
     expect(checkTierBudgets([{ tier: 2, tokens: Number.NaN }]).ok).toBe(false);
   });
+
+  it('rejects an out-of-range tier instead of miscounting it', () => {
+    const report = checkTierBudgets([{ tier: 9 as never, tokens: 10 }]);
+    expect(report.ok).toBe(false);
+    expect(report.violations.join(' ')).toContain('invalid tier');
+  });
 });

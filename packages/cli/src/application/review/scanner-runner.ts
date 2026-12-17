@@ -120,24 +120,24 @@ async function runOneScanner(
   });
   if (res.spawnError !== undefined) {
     return {
-      run: { scannerId: preset.id, status: 'skipped', findingCount: 0, command: argv, durationMs: res.durationMs, reason: res.spawnError },
+      run: { scannerId: preset.id, status: 'skipped', findingCount: 0, command: argv, required: preset.optional !== true, durationMs: res.durationMs, reason: res.spawnError },
       findings: [],
     };
   }
   if (res.timedOut || res.truncated) {
     const reason = res.timedOut ? 'timed out' : 'output truncated';
-    return { run: { scannerId: preset.id, status: 'failed', findingCount: 0, command: argv, durationMs: res.durationMs, reason }, findings: [] };
+    return { run: { scannerId: preset.id, status: 'failed', findingCount: 0, command: argv, required: preset.optional !== true, durationMs: res.durationMs, reason }, findings: [] };
   }
   const parsed = parseScannerJson(preset.id, res.stdout, realRoot, offset);
   if (parsed === null) {
     return {
-      run: { scannerId: preset.id, status: 'failed', findingCount: 0, command: argv, durationMs: res.durationMs, reason: 'malformed scanner JSON output' },
+      run: { scannerId: preset.id, status: 'failed', findingCount: 0, command: argv, required: preset.optional !== true, durationMs: res.durationMs, reason: 'malformed scanner JSON output' },
       findings: [],
     };
   }
   const status = parsed.findings.length > 0 ? 'failed' : res.exitCode === 0 ? 'passed' : 'failed';
   return {
-    run: { scannerId: preset.id, status, findingCount: parsed.findings.length, command: argv, durationMs: res.durationMs },
+    run: { scannerId: preset.id, status, findingCount: parsed.findings.length, command: argv, required: preset.optional !== true, durationMs: res.durationMs },
     findings: parsed.findings,
   };
 }
@@ -153,7 +153,7 @@ async function collectConstitutionFindings(
     adapters: constitutionAdapters(),
   });
   if (!evalRes.ok) {
-    return { run: { scannerId: 'constitution', status: 'failed', findingCount: 0, reason: evalRes.error.message }, findings: [] };
+    return { run: { scannerId: 'constitution', status: 'failed', findingCount: 0, required: true, reason: evalRes.error.message }, findings: [] };
   }
   const findings: ReviewFinding[] = [];
   for (const r of evalRes.value.results) {
@@ -179,7 +179,8 @@ async function collectConstitutionFindings(
     }
   }
   const status = evalRes.value.gate === 'passed' ? 'passed' : 'failed';
-  return { run: { scannerId: 'constitution', status, findingCount: findings.length }, findings };
+  // Constitution is never optional: a rule violation or an unevaluable constitution must block.
+  return { run: { scannerId: 'constitution', status, findingCount: findings.length, required: true }, findings };
 }
 
 export async function runReviewScanners(

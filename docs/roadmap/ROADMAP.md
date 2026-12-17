@@ -240,7 +240,7 @@ verifiable report with command, result, duration, and evidence.
 
 ## 9. M7 — Complete incremental feature workflow (first major product release)
 
-**Public command:** `/kit:feature`.
+**Public command:** `/kit-feature`.
 
 **End-to-end experience:** inspect → profile → identify affected modules →
 generate spec → generate acceptance+BDD → architecture analysis → recommend
@@ -269,7 +269,7 @@ of the entire production app.
 
 ## 11. M9 — Bug-fix and refactoring workflows
 
-**Commands:** `/kit:fix`, `/kit:refactor`.
+**Commands:** `/kit-fix`, `/kit:refactor`.
 
 **Acceptance:** the system distinguishes behavior change, structural
 refactor, bug correction, and performance optimization. It does not silently

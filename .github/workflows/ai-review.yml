@@ -19,7 +19,8 @@
 #   - The dispatch instruction is passed through env, never interpolated into a script.
 #   - The agent posts exactly one advisory COMMENT review. It never approves, never requests
 #     changes, never merges, and it is never a required check.
-#   - Review is capped at 6 files per request, and superseded runs are cancelled per PR.
+#   - Review partitions the diff into exhaustive token-budgeted chunks (default `maxChunks: 6`
+#     per run, tracked in the resumable coverage ledger), and superseded runs are cancelled per PR.
 #   - Automatic fixes (off by default) push only low-risk suggestions and formatting, to a same-repository PR
 #     head that has not moved, under the App token, with a commit marker and a per-PR cap. See
 #     the standalone product's autofix policy for every gate. Nothing is ever approved or merged.

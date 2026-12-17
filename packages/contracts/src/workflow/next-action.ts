@@ -55,6 +55,13 @@ export const NextRequiredActionSchema = z.enum([
   'review.resolve',
   /** Verify freshness and close the review run. */
   'review.verify',
+  /**
+   * The feature is held until a human answers its blocking clarification
+   * questions (`kit elicit <id>`). No feature action is offered while held,
+   * and `blockingQuestions` lists the open ones. A host that does not know
+   * a requiredAction must stop here rather than proceed.
+   */
+  'human.clarification',
 ]);
 export type NextRequiredAction = z.infer<typeof NextRequiredActionSchema>;
 

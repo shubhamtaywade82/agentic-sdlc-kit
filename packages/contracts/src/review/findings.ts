@@ -18,7 +18,9 @@ export type ReviewAxis = z.infer<typeof ReviewAxisSchema>;
 export const ReviewAdjudicationSchema = z.enum(['confirmed', 'hypothesis', 'rejected']);
 export type ReviewAdjudication = z.infer<typeof ReviewAdjudicationSchema>;
 
-export const ReviewDispositionSchema = z.enum(['open', 'fixed', 'waived']);
+// `fixed-pending-verify` is set by resolve; finalization promotes it to `fixed` only once a later
+// collection records content that differs from the content it was fixed against.
+export const ReviewDispositionSchema = z.enum(['open', 'fixed-pending-verify', 'fixed', 'waived']);
 export type ReviewDisposition = z.infer<typeof ReviewDispositionSchema>;
 
 export const ReviewClassificationSchema = z.enum([
@@ -72,9 +74,17 @@ export const ReviewFindingSchema = z
     action: z.string().min(1),
     waiverReason: z.string().min(5).optional(),
     waivedBy: z.enum(['human', 'agent']).optional(),
+    fixedAtFingerprint: z.string().min(1).optional(),
   })
   .strict()
   .superRefine((finding, ctx) => {
+    if (finding.disposition === 'fixed-pending-verify' && finding.fixedAtFingerprint === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['fixedAtFingerprint'],
+        message: 'a pending fix must record the fingerprint it was made against',
+      });
+    }
     if (finding.disposition !== 'waived') return;
     if (!finding.waiverReason || finding.waiverReason.trim().length < 5) {
       ctx.addIssue({
@@ -101,6 +111,11 @@ export const ScannerRunSummarySchema = z
     command: z.array(z.string().min(1)).optional(),
     durationMs: z.number().nonnegative().optional(),
     reason: z.string().optional(),
+    /**
+     * A required scanner that ends `failed` or `skipped` blocks verification. Absent means required:
+     * a legacy run is treated as required, so the gate fails closed.
+     */
+    required: z.boolean().optional(),
   })
   .strict();
 export type ScannerRunSummary = z.infer<typeof ScannerRunSummarySchema>;
@@ -139,6 +154,8 @@ export const ReviewRunStateSchema = z
     specificationAssessment: z.string().min(1).optional(),
     scannerRuns: z.array(ScannerRunSummarySchema).default([]),
     codeIntelProvenance: CodeIntelProvenanceSchema.optional(),
+    /** Digest of the reviewed content relative to `revision`, recorded at collect (see review content-fingerprint). */
+    contentFingerprint: z.string().min(1).optional(),
     findings: z.array(ReviewFindingSchema).default([]),
     createdAt: z.string().min(1),
     updatedAt: z.string().min(1),

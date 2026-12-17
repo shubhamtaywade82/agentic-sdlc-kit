@@ -121,7 +121,7 @@ async function prompt(ctx: CommandContext, root: string): Promise<CommandResult>
 
 async function status(ctx: CommandContext, root: string): Promise<CommandResult> {
   const dir = path.join(root, '.ai-kit', 'reports', 'audits');
-  let names: string[] = [];
+  let names: string[];
   try {
     names = await fs.readdir(dir);
   } catch {

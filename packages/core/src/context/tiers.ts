@@ -27,6 +27,10 @@ export function checkTierBudgets(items: readonly TieredItem[]): TierBudgetReport
   const perTier: Record<ContextTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
   const violations: string[] = [];
   for (const item of items) {
+    if (!TIERS.includes(item.tier)) {
+      violations.push(`invalid tier ${item.tier}`);
+      continue;
+    }
     if (!Number.isFinite(item.tokens) || item.tokens < 0) {
       violations.push(`tier ${item.tier}: invalid token count ${item.tokens}`);
       continue;

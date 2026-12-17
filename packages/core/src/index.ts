@@ -16,6 +16,13 @@ export * from './config/index.js';
 export * from './host-instructions/index.js';
 export * from './project-profile/index.js';
 export * from './policy/index.js';
+// SPEC §12.2 autonomy policy engine: the Kit's authoritative decision for host
+// operations. Only the entry point is public; the rule internals stay private,
+// and the operation/context/decision types come from @agentic-sdlc-kit/contracts.
+export { decideOperation } from './autonomy/decide.js';
+// CD-02/ENF-05 evidence verdict engine: freshness, rollup and strength reading
+// for hosts. The lightweight ./evidence entry exports the same functions.
+export * from './evidence/index.js';
 export * from './artifacts/index.js';
 export * from './discovery/index.js';
 export * from './specification/index.js';
@@ -44,3 +51,5 @@ export * from './knowledge/namespace-store.js';
 
 // Continuous improvement, Phase 1 (deterministic findings). Namespaced to avoid name clashes.
 export * as improvement from './improvement/index.js';
+export * from './dashboard/run-snapshot.js';
+export * from './dashboard/review-snapshot.js';

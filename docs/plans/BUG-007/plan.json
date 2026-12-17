@@ -1,0 +1,38 @@
+{
+  "featureId": "BUG-007",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Require a matching verified protected-lessons journal event for active lesson injection and forged-state checks",
+      "acceptanceCriteria": [
+        "ACC-001: A forged by: human decision line plus an active lesson file without a journal event is not injected and is reported as forged.",
+        "ACC-002: A valid human transition recorded by transitionLesson remains injectable.",
+        "ACC-003: A corrupted or truncated protected-lessons journal cannot authorize lesson injection.",
+        "ACC-004: An agent decision remains non-authoritative even when its JSONL line is present."
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--dir",
+          "packages/core",
+          "exec",
+          "vitest",
+          "run",
+          "--reporter=verbose",
+          "src/learning/lesson-store.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/learning/lesson-store.ts",
+        "packages/core/src/learning/lesson-store.test.ts",
+        "packages/core/src/workflows/journal.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

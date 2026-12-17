@@ -5,16 +5,14 @@
 // zod-validated front matter, plus an append-only decisions.jsonl
 // trail in the same directory.
 //
-// The trail is the trust boundary: `transitionLesson` appends the
-// human's decision to decisions.jsonl BEFORE rewriting the lesson
-// file, and every consumer (injection, index) cross-checks the file's
-// status against the trail. A lesson whose file says 'active' with no
-// matching 'active' decision in the trail is FORGED — an agent edit —
+// The trail is a claim, not proof by itself. `transitionLesson` appends
+// the human's decision to decisions.jsonl BEFORE rewriting the lesson
+// file, then journals the transition. Injection trusts an 'active' file
+// only when the trail and a verified human journal event agree. A lesson
+// whose file says 'active' without that proof is FORGED — an agent edit —
 // and is ignored with a warning, never injected. The order matters:
 // if the file rewrite fails after the trail append, the lesson stays
-// unactivated in its file and the stray trail line is harmless (the
-// file is the claim, the trail is the proof, and the CHECK always
-// requires both to agree).
+// unactivated in its file and the stray trail line is harmless.
 //
 // Agents may: new, recur, list, candidates, index, and supply lesson
 // CONTENT for the human to review. Only `transitionLesson` changes

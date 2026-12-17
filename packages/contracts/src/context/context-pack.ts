@@ -51,6 +51,8 @@ export const ModuleCardSchema = z.object({
   files: z.array(z.string().min(1)).min(1).max(50),
   /** sha256 over the concatenated file contents at card-write time. */
   contentHash: z.string().regex(/^[0-9a-f]{64}$/),
+  /** Optional per-file seals for precise stale-file reporting. */
+  fileHashes: z.record(z.string(), z.string().regex(/^[0-9a-f]{64}$/)).optional(),
   /** When the card was written (ISO). */
   writtenAt: z.string().min(1),
   /** The agent host that wrote it (recorded, not trusted). */

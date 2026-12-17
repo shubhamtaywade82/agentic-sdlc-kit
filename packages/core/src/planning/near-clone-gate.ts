@@ -66,6 +66,17 @@ export function symbolTokens(label: string): ReadonlySet<string> {
   return new Set(parts);
 }
 
+function normalizeIdentifier(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+function taskNamesSymbol(text: string, label: string): boolean {
+  const normalizedLabel = normalizeIdentifier(label);
+  return (text.match(/[a-z0-9_-]+/gi) ?? []).some(
+    (candidate) => normalizeIdentifier(candidate) === normalizedLabel,
+  );
+}
+
 export interface NearCloneFinding {
   readonly taskId: string;
   readonly symbol: string;
@@ -124,7 +135,7 @@ export async function evaluateNearCloneGate(
     for (const match of matches) {
       const symTokens = symbolTokens(match.label);
       const shared = [...symTokens].filter((t) => taskTokens.has(t));
-      const exact = taskTokens.has(match.label.toLowerCase().replace(/[^a-z0-9]+/g, ''));
+      const exact = taskNamesSymbol(text, match.label);
       if (exact || shared.length >= 2) {
         findings.push({
           taskId: task.id,

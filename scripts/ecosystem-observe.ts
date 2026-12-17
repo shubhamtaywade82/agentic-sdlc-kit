@@ -170,7 +170,7 @@ export async function observe(
       repositories.push(await observeOne(record, source, opts.selfRepository, sourceCommit));
     } catch (err) {
       const where = `${String(record.name)} (${String(record.repository)})`;
-      throw new Error(`${where}: ${(err as Error).message}`);
+      throw new Error(`${where}: ${(err as Error).message}`, { cause: err });
     }
   }
   return { generatedBy: GENERATED_BY, observedOn: opts.observedOn, repositories };

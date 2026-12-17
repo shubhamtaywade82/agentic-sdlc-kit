@@ -203,12 +203,13 @@ describe('REG-016 generator', () => {
 
   test('observe fails closed when a repository cannot be read', async () => {
     const src = fakeSource();
+    const original = new Error('unreachable');
     src.headOf = async () => {
-      throw new Error('unreachable');
+      throw original;
     };
     await assert.rejects(
       observe(registry([kitRecord()]), src, { observedOn: '2026-12-17', selfRepository: SELF }),
-      /agentic-sdlc-kit.*unreachable/,
+      (err: Error) => /agentic-sdlc-kit.*unreachable/.test(err.message) && err.cause === original,
     );
   });
 

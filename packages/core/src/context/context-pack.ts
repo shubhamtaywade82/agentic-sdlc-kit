@@ -16,11 +16,16 @@ import {
   err,
   ok,
   type ContextPack,
+  type ImplementationPlan,
   type ModuleCard,
   type PackedCard,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
-import { CONTEXT_PACK_SCHEMA_VERSION, MAX_PACK_CHARS } from '@agentic-sdlc-kit/contracts';
+import {
+  CONTEXT_PACK_SCHEMA_VERSION,
+  MAX_PACK_CHARS,
+  ModuleCardSchema,
+} from '@agentic-sdlc-kit/contracts';
 import { kitStateRoot } from '../workflows/state-root.js';
 import { loadPlan } from '../planning/parser.js';
 
@@ -43,7 +48,11 @@ async function readCardFile(file: string): Promise<Result<ModuleCard>> {
   } catch (cause) {
     return err(Errors.contractInvalid('a module card is not valid JSON', { file }, cause));
   }
-  return ok(json as ModuleCard);
+  const parsed = ModuleCardSchema.safeParse(json);
+  if (!parsed.success) {
+    return err(Errors.contractInvalid('a module card does not match its schema', { file, issues: parsed.error.issues }));
+  }
+  return ok(parsed.data);
 }
 
 /** List the stored module cards; an empty store is an honest empty list. */
@@ -70,35 +79,48 @@ export async function cardFreshness(
   projectRoot: string,
   card: ModuleCard,
 ): Promise<PackedCard> {
-  const hash = createHash('sha256');
-  const changed: string[] = [];
+  const files = await hashCardFiles(projectRoot, card);
+  const fresh = files.aggregateHash !== null && files.aggregateHash === card.contentHash;
+  const changedFiles = changedCardFiles(card, files);
+  return {
+    ...card,
+    freshness: fresh ? 'fresh' : files.missing === card.files.length ? 'missing-files' : 'stale',
+    changedFiles: fresh ? [] : changedFiles.slice(0, 10),
+  };
+}
+
+interface CardFileHashes {
+  readonly aggregateHash: string | null;
+  readonly current: Readonly<Record<string, string>>;
+  readonly missing: number;
+}
+
+async function hashCardFiles(projectRoot: string, card: ModuleCard): Promise<CardFileHashes> {
+  const aggregate = createHash('sha256');
+  const current: Record<string, string> = {};
   let missing = 0;
   for (const rel of card.files) {
     try {
-      hash.update(await fs.readFile(path.join(projectRoot, rel)));
+      const contents = await fs.readFile(path.join(projectRoot, rel));
+      aggregate.update(contents);
+      current[rel] = createHash('sha256').update(contents).digest('hex');
     } catch {
       missing += 1;
     }
   }
-  const current = missing === card.files.length ? null : hash.digest('hex');
-  // Per-file drift list, bounded: the pack says WHICH files changed.
+  return { aggregateHash: missing === card.files.length ? null : aggregate.digest('hex'), current, missing };
+}
+
+function changedCardFiles(card: ModuleCard, files: CardFileHashes): string[] {
+  const changed: string[] = [];
   for (const rel of card.files) {
-    let fileHash: string | null;
-    try {
-      fileHash = createHash('sha256').update(await fs.readFile(path.join(projectRoot, rel))).digest('hex');
-    } catch {
-      fileHash = null;
-    }
-    // A missing file is drift too, unless the whole card is fresh (renames
-    // are recorded honestly by the changed-files list, not guessed).
-    if (current !== null && fileHash === null) changed.push(`${rel} (gone)`);
+    const current = files.current[rel];
+    if (current === undefined) changed.push(`${rel} (gone)`);
+    else if (card.fileHashes === undefined) changed.push(`${rel} (unverified)`);
+    else if (card.fileHashes[rel] === undefined) changed.push(`${rel} (unverified)`);
+    else if (card.fileHashes[rel] !== current) changed.push(`${rel} (changed)`);
   }
-  const fresh = current !== null && current === card.contentHash;
-  return {
-    ...card,
-    freshness: fresh ? 'fresh' : missing > 0 && current === null ? 'missing-files' : 'stale',
-    changedFiles: fresh ? [] : changed.slice(0, 10),
-  };
+  return changed;
 }
 
 export interface ComposePackInput {
@@ -116,74 +138,76 @@ export interface ComposePackInput {
  * silent.
  */
 export async function composeContextPack(input: ComposePackInput): Promise<Result<ContextPack>> {
-  const projectRoot = input.projectRoot;
-  const planDir = path.join(projectRoot, 'docs', 'plans', input.featureId);
-  const planRes = await loadPlan(planDir);
-  if (!planRes.ok) return planRes;
-  const task = planRes.value.plan.tasks.find((t) => t.id === input.taskId);
-  if (task === undefined) {
-    return err(Errors.contractInvalid(`task ${input.taskId} is not in the plan for ${input.featureId}`, { featureId: input.featureId, taskId: input.taskId }));
-  }
-
-  const cardsRes = await listModuleCards(projectRoot, input.env);
-  if (!cardsRes.ok) return cardsRes;
-  const notes: string[] = [];
-
-  // Map likely files to cards: a card covers a file when the file is in
-  // its list. Newest card per module wins (later cards supersede).
-  const byModule = new Map<string, ModuleCard>();
-  for (const card of cardsRes.value) {
-    const prev = byModule.get(card.module);
-    if (prev === undefined || prev.writtenAt < card.writtenAt) byModule.set(card.module, card);
-  }
-  const coveredFiles = new Set<string>();
-  const chosen: ModuleCard[] = [];
-  for (const file of task.likelyFiles) {
-    const card = cardsRes.value.find((c) => c.files.includes(file));
-    if (card !== undefined) {
-      coveredFiles.add(file);
-      if (!chosen.some((c) => c.module === card.module)) chosen.push(card);
-    }
-  }
-  const uncovered = task.likelyFiles.filter((f) => !coveredFiles.has(f));
-  if (uncovered.length > 0) {
-    notes.push(`no module card covers: ${uncovered.slice(0, 10).join(', ')}`);
-  }
-
-  // Freshness per card (honest hash arithmetic), fresh first for the
-  // capped head of the pack; stale cards still ride along, marked.
-  const packed: PackedCard[] = [];
-  for (const card of chosen) {
-    packed.push(await cardFreshness(projectRoot, card));
-  }
-  packed.sort((a, b) => (a.freshness === 'fresh' ? -1 : 0) - (b.freshness === 'fresh' ? -1 : 0));
-
-  const pack: ContextPack = {
+  const task = await loadPackTask(input.projectRoot, input.featureId, input.taskId);
+  if (!task.ok) return task;
+  const cards = await listModuleCards(input.projectRoot, input.env);
+  if (!cards.ok) return cards;
+  const selected = selectCards(cards.value, task.value.likelyFiles);
+  const packed = await packCards(input.projectRoot, selected.cards);
+  return fitContextPack({
     schemaVersion: CONTEXT_PACK_SCHEMA_VERSION,
     featureId: input.featureId,
     taskId: input.taskId,
-    acceptanceCriteria: [...task.acceptanceCriteria],
-    likelyFiles: [...task.likelyFiles],
+    acceptanceCriteria: [...task.value.acceptanceCriteria],
+    likelyFiles: [...task.value.likelyFiles],
     cards: packed,
-    notes,
+    notes: selected.notes,
     renderedChars: 0,
     truncated: false,
-  };
+  });
+}
 
-  let text = renderContextPack(pack);
-  if (text.length > MAX_PACK_CHARS) {
-    pack.truncated = true;
-    // Truncate the card bodies (bounded, oldest-stale first), never the
-    // criteria or the [STALE] verdicts: re-render until it fits.
-    while (text.length > MAX_PACK_CHARS && pack.cards.length > 0) {
-      pack.cards = pack.cards.slice(0, Math.max(1, Math.floor(pack.cards.length / 2)));
-      text = renderContextPack(pack);
+type PlanTask = ImplementationPlan['tasks'][number];
+
+async function loadPackTask(projectRoot: string, featureId: string, taskId: string): Promise<Result<PlanTask>> {
+  const planRes = await loadPlan(path.join(projectRoot, 'docs', 'plans', featureId));
+  if (!planRes.ok) return planRes;
+  const task = planRes.value.plan.tasks.find((item) => item.id === taskId);
+  return task === undefined
+    ? err(Errors.contractInvalid(`task ${taskId} is not in the plan for ${featureId}`, { featureId, taskId }))
+    : ok(task);
+}
+
+function selectCards(cards: ReadonlyArray<ModuleCard>, likelyFiles: ReadonlyArray<string>): {
+  cards: ModuleCard[];
+  notes: string[];
+} {
+  const newestByModule = new Map<string, ModuleCard>();
+  for (const card of cards) if (!newestByModule.has(card.module)) newestByModule.set(card.module, card);
+  const chosen: ModuleCard[] = [];
+  const covered = new Set<string>();
+  for (const file of likelyFiles) {
+    const card = [...newestByModule.values()].find((candidate) => candidate.files.includes(file));
+    if (card !== undefined) {
+      covered.add(file);
+      if (!chosen.some((existing) => existing.module === card.module)) chosen.push(card);
     }
   }
-  pack.renderedChars = text.length;
-  if (pack.truncated && pack.cards.length === 1) {
-    notes.push('pack hit the char cap: only the first card is included');
+  const uncovered = likelyFiles.filter((file) => !covered.has(file));
+  return { cards: chosen, notes: uncovered.length ? [`no module card covers: ${uncovered.slice(0, 10).join(', ')}`] : [] };
+}
+
+async function packCards(projectRoot: string, cards: ReadonlyArray<ModuleCard>): Promise<PackedCard[]> {
+  const packed: PackedCard[] = [];
+  for (const card of cards) packed.push(await cardFreshness(projectRoot, card));
+  return packed.sort((a, b) => Number(b.freshness === 'fresh') - Number(a.freshness === 'fresh'));
+}
+
+function fitContextPack(pack: ContextPack): Result<ContextPack> {
+  const originalNotes = [...pack.notes];
+  const originalCardCount = pack.cards.length;
+  let text = renderContextPack(pack);
+  while (text.length > MAX_PACK_CHARS && pack.cards.length > 0) {
+    pack.cards = pack.cards.slice(0, -1);
+    pack.truncated = true;
+    const omitted = originalCardCount - pack.cards.length;
+    pack.notes = [...originalNotes, `pack hit the char cap; ${omitted} card(s) omitted`];
+    text = renderContextPack(pack);
   }
+  if (text.length > MAX_PACK_CHARS) {
+    return err(Errors.contractInvalid('required context-pack content exceeds MAX_PACK_CHARS', { renderedChars: text.length, maxChars: MAX_PACK_CHARS }));
+  }
+  pack.renderedChars = text.length;
   return ok(pack);
 }
 

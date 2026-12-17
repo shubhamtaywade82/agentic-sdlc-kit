@@ -1,8 +1,8 @@
 // packages/core/src/learning/lesson-store/trail.ts
 //
-// The append-only decisions trail (decisions.jsonl). The trail is the proof
-// for a lesson's status: a file that says 'active' without a human 'active'
-// decision here is forged.
+// The append-only decisions trail (decisions.jsonl). A trail line is a claim.
+// Injection trusts it only when the protected-lessons journal records the same
+// human transition: a file that says 'active' without that proof is forged.
 
 import { promises as fs } from 'node:fs';
 import {
@@ -10,10 +10,15 @@ import {
   LessonDecisionSchema,
   err,
   ok,
+  type JournalEvent,
   type LessonDecision,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
+import { journalPath, readJournal, verifyJournal } from '../../workflows/journal.js';
 import { decisionsPath } from './paths.js';
+import { LESSON_JOURNAL_CHAIN } from './transition.js';
+
+const TRANSITION_KINDS = new Set(['lesson.activated', 'lesson.encoded', 'lesson.rejected']);
 
 export async function readDecisions(
   projectRoot: string,
@@ -60,4 +65,67 @@ export async function latestDecisions(
 export function hasHumanActivation(trail: ReadonlyMap<string, LessonDecision>, id: string): boolean {
   const decision = trail.get(id);
   return decision !== undefined && decision.status === 'active' && decision.by === 'human';
+}
+
+/** Trail decisions that a verified human journal event still corroborates. */
+export async function verifiedDecisions(
+  projectRoot: string,
+  env: NodeJS.ProcessEnv,
+): Promise<Result<Map<string, LessonDecision>>> {
+  const decisions = await latestDecisions(projectRoot, env);
+  if (!decisions.ok) return decisions;
+  const events = await verifiedLessonEvents(projectRoot);
+  if (!events.ok) return events;
+  return ok(decisionsProvenByJournal(decisions.value, events.value));
+}
+
+async function verifiedLessonEvents(projectRoot: string): Promise<Result<JournalEvent[]>> {
+  const present = await lessonJournalPresent(projectRoot);
+  if (!present.ok) return present;
+  if (!present.value) return ok([]);
+  const verified = await verifyJournal(projectRoot, LESSON_JOURNAL_CHAIN);
+  if (!verified.ok) return verified;
+  if (verified.value.anchor !== 'match') {
+    return err(Errors.contractInvalid('the protected-lessons journal has no matching tail anchor', {}));
+  }
+  return readJournal(projectRoot, LESSON_JOURNAL_CHAIN);
+}
+
+async function lessonJournalPresent(projectRoot: string): Promise<Result<boolean>> {
+  try {
+    await fs.access(journalPath(projectRoot, LESSON_JOURNAL_CHAIN));
+    return ok(true);
+  } catch (cause) {
+    if ((cause as { code?: string }).code === 'ENOENT') return ok(false);
+    return err(Errors.internal('cannot access the protected-lessons journal', {}, cause));
+  }
+}
+
+function decisionsProvenByJournal(
+  decisions: Map<string, LessonDecision>,
+  events: readonly JournalEvent[],
+): Map<string, LessonDecision> {
+  const proof = journalProof(events);
+  return new Map([...decisions].filter(([id, decision]) => decisionProven(decision, proof.get(id))));
+}
+
+function journalProof(events: readonly JournalEvent[]): Map<string, { status: string; actor: string }> {
+  const proof = new Map<string, { status: string; actor: string }>();
+  for (const event of events) {
+    const entry = transitionProof(event);
+    if (entry !== undefined) proof.set(entry.id, entry.proof);
+  }
+  return proof;
+}
+
+function transitionProof(event: JournalEvent): { id: string; proof: { status: string; actor: string } } | undefined {
+  if (!TRANSITION_KINDS.has(event.kind)) return undefined;
+  const id = event.payload['lessonId'];
+  const status = event.payload['to'];
+  if (typeof id !== 'string' || typeof status !== 'string') return undefined;
+  return { id, proof: { status, actor: event.actor.kind } };
+}
+
+function decisionProven(decision: LessonDecision, proof: { status: string; actor: string } | undefined): boolean {
+  return decision.by === 'human' && proof?.actor === 'human' && proof.status === decision.status;
 }

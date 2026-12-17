@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-007",
+  "lockedAt": "2026-12-12T17:22:10.530Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "codex"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: A forged by: human decision line plus an active lesson file without a journal event is not injected and is reported as forged.",
+        "ACC-002: A valid human transition recorded by transitionLesson remains injectable.",
+        "ACC-003: A corrupted or truncated protected-lessons journal cannot authorize lesson injection.",
+        "ACC-004: An agent decision remains non-authoritative even when its JSONL line is present."
+      ],
+      "criteriaHash": "1fbcd2c22634471c8e64e1e3348064789b9fd86017033e909bd45dfa700e7795"
+    }
+  ],
+  "lockHash": "dbbd35225ecff04d6784d3dc9f3ccb4ad6c6d42dcc14be59f67ea59793ebd43e"
+}

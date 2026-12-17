@@ -100,6 +100,18 @@ describe('evaluateNearCloneGate', () => {
     expect(f.message).toContain('Extend the existing symbol');
   });
 
+  it('recognizes an exact symbol name written with separators', async () => {
+    const provider = fakeProvider([{ label: 'parse_user_session', kind: 'method' }]);
+    const res = await evaluateNearCloneGate(
+      plan(['mention parse_user_session in the task']),
+      provider,
+      'repo-1',
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.findings[0]?.match).toBe('exact');
+  });
+
   it('flags >= 2 shared distinctive tokens as a partial match', async () => {
     const provider = fakeProvider([{ label: 'SessionParser', kind: 'class' }]);
     const res = await evaluateNearCloneGate(

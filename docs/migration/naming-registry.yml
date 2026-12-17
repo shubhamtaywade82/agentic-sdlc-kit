@@ -1,83 +1,211 @@
-# MIG-001 naming registry (partial; read-only)
+# MIG-001 naming inventory registry (read-only census across all 19 NAMING-INVENTORY repositories)
+# Status: inventory_only (proposed canonical targets require MIG-002 ratification before implementation)
 schema_version: 1
 entries:
-# MIG-001 naming registry (read-only)
   - id: NAME-001
     repository: agentic-sdlc-kit
     legacy: NEMESIS
-    canonical: Agentic SDLC
+    observed_files: 55
+    canonical_proposed: Agentic SDLC
     classification: product_branding
     compatibility_required: true
-    migration_strategy: documentation_first
+    migration_strategy: proposed_documentation_first
+    affects_fingerprint: false
   - id: NAME-002
     repository: agentic-sdlc-kit
     legacy: nemesis://
-    canonical: agentic-sdlc://
+    observed_files: 5
+    canonical_proposed: agentic-sdlc://
     classification: protocol_identifier
     compatibility_required: true
-    migration_strategy: normalize_legacy
+    migration_strategy: proposed_dual_scheme_pending_mig_002
+    affects_fingerprint: false
   - id: NAME-003
     repository: agentic-sdlc-kit
     legacy: .nemesis/
-    canonical: .agentic-sdlc/
+    observed_files: 22
+    canonical_proposed: .agentic-sdlc/
     classification: configuration_directory
     compatibility_required: true
-    migration_strategy: dual_discovery
-
-# Additional repositories (partial)
-  - id: NAME-agent-memory-kit
+    migration_strategy: proposed_dual_lookup_pending_mig_002
+    affects_fingerprint: false
+  - id: NAME-004
+    repository: agentic-sdlc-kit
+    legacy: '@nemesis-oss/'
+    observed_files: 13
+    canonical_proposed: unchanged_out_of_scope
+    classification: npm_package_scope
+    compatibility_required: true
+    migration_strategy: out_of_scope_until_separate_decision
+    affects_fingerprint: false
+  - id: NAME-005
+    repository: agentic-sdlc-kit
+    legacy: /nemesis
+    observed_files: 8
+    canonical_proposed: slash_command_pending_mig_002
+    classification: cli_and_command_surface
+    compatibility_required: true
+    migration_strategy: proposed_alias_pending_mig_002
+    affects_fingerprint: false
+  - id: NAME-006
     repository: agent-memory-kit
     legacy: NEMESIS
-    canonical: Agentic SDLC
+    observed_files: 1
+    canonical_proposed: Agentic SDLC
     classification: product_branding
     compatibility_required: true
-    migration_strategy: documentation_first
+    migration_strategy: proposed_documentation_first
     affects_fingerprint: false
-  - id: NAME-nexum
+  - id: NAME-007
     repository: nexum
-    legacy: NEMESIS
-    canonical: Agentic SDLC
-    classification: product_branding
+    legacy: 'NEMESIS (7), .nemesis/ (1), @nemesis-oss/ (112), /nemesis (1), nemesis: (1)'
+    observed_files: 112
+    canonical_proposed: Agentic SDLC (branding); @nemesis-oss/* out of scope
+    classification: mixed_branding_config_and_package_scope
     compatibility_required: true
-    migration_strategy: documentation_first
+    migration_strategy: proposed_documentation_and_scope_split
     affects_fingerprint: false
-  - id: NAME-ci-agent
+  - id: NAME-008
     repository: ci-agent
-    legacy: NEMESIS
-    canonical: Agentic SDLC
-    classification: product_branding
+    legacy: '.nemesis/ (32), @nemesis-oss/ (38), /nemesis (4), nemesis: (20); NEMESIS=0'
+    observed_files: 38
+    canonical_proposed: .agentic-sdlc/ (config, pending MIG-002); @nemesis-oss/* out of scope
+    classification: config_command_label_and_package_scope
     compatibility_required: true
-    migration_strategy: documentation_first
+    migration_strategy: proposed_pending_mig_002
     affects_fingerprint: false
-  - id: NAME-ollama-sdk
+  - id: NAME-009
     repository: ollama-sdk
-    legacy: NEMESIS
-    canonical: Agentic SDLC
-    classification: product_branding
+    legacy: 'NEMESIS (1), .nemesis/ (4), @nemesis-oss/ (62), nemesis: (4)'
+    observed_files: 62
+    canonical_proposed: Agentic SDLC (branding); @nemesis-oss/* out of scope
+    classification: mixed_branding_config_and_package_scope
     compatibility_required: true
-    migration_strategy: documentation_first
+    migration_strategy: proposed_pending_mig_002
     affects_fingerprint: false
-  - id: NAME-agentic-mods
+  - id: NAME-010
     repository: agentic-mods
-    legacy: NEMESIS
-    canonical: Agentic SDLC
-    classification: product_branding
+    legacy: 'NEMESIS (2), /nemesis (7)'
+    observed_files: 9
+    canonical_proposed: Agentic SDLC / slash alias (pending MIG-002)
+    classification: branding_and_command_surface
     compatibility_required: true
-    migration_strategy: documentation_first
+    migration_strategy: proposed_pending_mig_002
     affects_fingerprint: false
-  - id: NAME-agentic-rails-pack
+  - id: NAME-011
     repository: agentic-rails-pack
-    legacy: NEMESIS
-    canonical: Agentic SDLC
-    classification: product_branding
+    legacy: 'NEMESIS (4), .nemesis/ (4), nemesis: (1)'
+    observed_files: 8
+    canonical_proposed: Agentic SDLC / .agentic-sdlc/ (pending MIG-002)
+    classification: branding_config_and_label
     compatibility_required: true
-    migration_strategy: documentation_first
+    migration_strategy: proposed_pending_mig_002
     affects_fingerprint: false
-  - id: NAME-rails-flow-explorer
+  - id: NAME-012
     repository: rails-flow-explorer
-    legacy: NEMESIS
-    canonical: Agentic SDLC
+    legacy: '.nemesis/ (1), /nemesis (37), nemesis: (1); NEMESIS=0'
+    observed_files: 37
+    canonical_proposed: .agentic-sdlc/ / command alias (pending MIG-002)
+    classification: config_command_and_label
+    compatibility_required: true
+    migration_strategy: proposed_pending_mig_002
+    affects_fingerprint: false
+  - id: NAME-013
+    repository: engineering-workflows
+    legacy: none_observed
+    observed_files: 0
+    canonical_proposed: unchanged
+    classification: clean_baseline
+    compatibility_required: false
+    migration_strategy: none_required
+    affects_fingerprint: false
+  - id: NAME-014
+    repository: npm-release-kit
+    legacy: '@nemesis-oss/ (12), /nemesis (3)'
+    observed_files: 12
+    canonical_proposed: '@nemesis-oss/* out of scope'
+    classification: package_scope_and_command
+    compatibility_required: true
+    migration_strategy: out_of_scope_until_separate_decision
+    affects_fingerprint: false
+  - id: NAME-015
+    repository: ruby-agent-skills
+    legacy: 'NEMESIS (4), .nemesis/ (4), nemesis: (1) [alias of agentic-rails-pack]'
+    observed_files: 8
+    canonical_proposed: alias_of_agentic-rails-pack
+    classification: legacy_repository_alias
+    compatibility_required: true
+    migration_strategy: track_via_agentic-rails-pack
+    affects_fingerprint: false
+  - id: NAME-016
+    repository: node-agent-skills
+    legacy: none_observed
+    observed_files: 0
+    canonical_proposed: unchanged
+    classification: clean_baseline
+    compatibility_required: false
+    migration_strategy: none_required
+    affects_fingerprint: false
+  - id: NAME-017
+    repository: react-agent-skills
+    legacy: none_observed
+    observed_files: 0
+    canonical_proposed: unchanged
+    classification: clean_baseline
+    compatibility_required: false
+    migration_strategy: none_required
+    affects_fingerprint: false
+  - id: NAME-018
+    repository: operator-persona-skills
+    legacy: none_observed
+    observed_files: 0
+    canonical_proposed: unchanged
+    classification: clean_baseline
+    compatibility_required: false
+    migration_strategy: none_required
+    affects_fingerprint: false
+  - id: NAME-019
+    repository: claude-config
+    legacy: 'NEMESIS (1)'
+    observed_files: 1
+    canonical_proposed: Agentic SDLC
     classification: product_branding
     compatibility_required: true
-    migration_strategy: documentation_first
+    migration_strategy: proposed_documentation_first
+    affects_fingerprint: false
+  - id: NAME-020
+    repository: local-workbench
+    legacy: '.nemesis/ (1), @nemesis-oss/ (6), /nemesis (4), nemesis: (1)'
+    observed_files: 6
+    canonical_proposed: .agentic-sdlc/ (pending MIG-002); @nemesis-oss/* out of scope
+    classification: config_command_label_and_package_scope
+    compatibility_required: true
+    migration_strategy: proposed_pending_mig_002
+    affects_fingerprint: false
+  - id: NAME-021
+    repository: contractful-ts
+    legacy: '.nemesis/ (1), nemesis: (1)'
+    observed_files: 2
+    canonical_proposed: .agentic-sdlc/ (pending MIG-002)
+    classification: config_and_label
+    compatibility_required: true
+    migration_strategy: proposed_pending_mig_002
+    affects_fingerprint: false
+  - id: NAME-022
+    repository: agentic-runtime
+    legacy: '.nemesis/ (1), @nemesis-oss/ (13), nemesis: (1)'
+    observed_files: 13
+    canonical_proposed: .agentic-sdlc/ (pending MIG-002); @nemesis-oss/* out of scope
+    classification: config_label_and_package_scope
+    compatibility_required: true
+    migration_strategy: proposed_pending_mig_002
+    affects_fingerprint: false
+  - id: NAME-023
+    repository: toolery-ts
+    legacy: '@nemesis-oss/ (9)'
+    observed_files: 9
+    canonical_proposed: '@nemesis-oss/* out of scope'
+    classification: npm_package_scope
+    compatibility_required: true
+    migration_strategy: out_of_scope_until_separate_decision
     affects_fingerprint: false

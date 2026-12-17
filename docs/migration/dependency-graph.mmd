@@ -1,11 +1,13 @@
-%% Legend: arrows mean "depends on / consumes"
+%% Legend: arrows mean "depends on / consumes" (A --> B means A depends on B).
+%% Per ADR-0047, @agentic-sdlc-kit/contracts lives inside agentic-sdlc-kit (not a separate repo).
 flowchart TD
-    contracts["Contracts"] --> kit["Agentic SDLC Kit"]
-    kit --> memory["Agent Memory Kit"]
-    kit --> nexum["Nexum"]
-    kit --> ci["CI Agent"]
-    memory --> nexum
-    ollama["Ollama SDK"] --> nexum
-    ci --> nexum
-    mods["Agentic Mods"] --> kit
-    rails["Rails Pack"] --> kit
+    mods["agentic-mods"] --> kit["agentic-sdlc-kit"]
+    memory["agent-memory-kit"] --> kit
+    nexum["nexum"] --> kit
+    nexum --> memory
+    nexum --> ollama["ollama-sdk"]
+    nexum --> ci["ci-agent"]
+    ci --> ollama
+    kit -. "vendored CI Action" .-> ci
+    rails["agentic-rails-pack"] --> kit
+    rails --> rfe["rails-flow-explorer"]

@@ -1,15 +1,9 @@
-# Migration risk register (MIG-001)
+# Migration risk register (MIG-001 — read-only inventory)
 
-- R1: Namespace changes may invalidate fingerprints if semantics change. Mitigation: preserve fingerprint inputs.
-- R2: Configuration discovery changes may break installs. Mitigation: dual discovery + conflict detection.
-- R3: Memory migration may lose data. Mitigation: backups + idempotent migrations.
-- R4: Package changes may break consumers. Mitigation: additive APIs + compatibility tests.
-- R5: Agents may remove aliases early. Mitigation: deprecation policy + independent review.
+Baseline: 2026-12-17. Read-only risk inventory; no normative rules or behavior changes are ratified here.
 
-
-## Fail-closed conflict rules
-- NAME-002 (nemesis:// -> agentic-sdlc://): normalization occurs before scheme validation and before fingerprint hashing. Historical identifiers remain readable; new writes emit canonical. No implicit fingerprint recalculation.
-- NAME-003 (.nemesis/ -> .agentic-sdlc/): canonical directory takes precedence; if both exist and differ materially, report a configuration conflict and fail closed. No automatic merge, overwrite, migration, or deletion. Symlinks are not followed for discovery.
-
-## Deprecation policy
-- Legacy aliases are retained until a separately approved deprecation/removal proposal with usage evidence, migration path, and versioning approval. No automatic removal deadline.
+- `MIG-R01`: URI/scheme changes could affect fingerprints if inputs change. Observed invariant: `computeFingerprint` (`packages/contracts/src/control-plane/fingerprint.ts`) hashes repo-relative paths and file byte hashes/`DELETED`, not URI schemes.
+- `MIG-R02`: Configuration directory transitions could collide with existing `.nemesis/` (`ci-agent` manifest `.nemesis/ci-agent.yml`) or `~/.agentic-sdlc/projects` (`kit attach global` symlink store in `packages/cli/src/commands/attach-store.ts`). Any future dual-lookup or symlink rules require explicit `MIG-002` ratification.
+- `MIG-R03`: Memory migration could risk data loss if destructive. Governed by `ADR-ECO-009` (`agent-memory-kit` ownership, non-destructive migration, dry-run first) and gated on `MEM-018`/`MEM-019`.
+- `MIG-R04`: Package/API renames could break downstream consumers. `@nemesis-oss/*`, `@agentic-sdlc-kit/*`, and `@shubhamtaywade82/*` remain out of scope until separate versioning approval.
+- `MIG-R05`: Premature removal of legacy aliases could break historical artifacts (`NEM-*`, `NEMESIS-*`, `NEMESIS-001..011`, `/nemesis`). Legacy removal is deferred until a separately approved deprecation proposal.

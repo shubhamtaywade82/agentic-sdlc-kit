@@ -24,6 +24,7 @@ export const PackLockEntrySchema = z.strictObject({
 export const PackLockSchema = z
   .strictObject({
     schema: z.literal(PACK_LOCK_SCHEMA),
+    schemaVersion: z.number().int().positive().default(1),
     packs: z.array(PackLockEntrySchema),
   })
   .superRefine((lock, ctx) => {

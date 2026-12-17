@@ -7,7 +7,9 @@
     "evidenceSource": "agentic-ecosystem-reusability-implementation-plan.md (sections 2, 3.2, 22) plus direct repository reads on 2026-12-05",
     "publicRepositoriesSeen": 22,
     "privateRepositoriesSeen": 0,
-    "confidence": "medium"
+    "confidence": "medium",
+    "sourceCommit": "41beb11cd9544e95a07e9382fb08ab0f35cbafac",
+    "maxStalenessDays": 14
   },
   "repositories": [
     {

@@ -11,6 +11,8 @@ export interface EcosystemRegistry {
     publicRepositoriesSeen?: number;
     privateRepositoriesSeen?: number;
     confidence: string;
+    sourceCommit?: string;
+    maxStalenessDays?: number;
   };
   repositories: RepositoryRecord[];
 }
@@ -34,6 +36,7 @@ export interface RepositoryRecord {
   evidence: string[];
   confidence: string;
   notes?: string;
+  sourceCommit?: string;
 }
 
 export interface DistributionRecord {

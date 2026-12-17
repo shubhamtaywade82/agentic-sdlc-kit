@@ -22,6 +22,10 @@ export function validateRegistry(input: unknown): ValidationResult {
   const reg = input as Record<string, unknown>;
   checkTopLevel(reg, fail);
   checkInventory(reg.inventoryEvidence, fail);
+  const inv = reg.inventoryEvidence as Record<string, unknown> | undefined;
+  if (inv && typeof inv.scanDate === 'string' && typeof reg.updated === 'string' && inv.scanDate > reg.updated) {
+    fail('inventoryEvidence.scanDate: must not be later than registry.updated');
+  }
 
   const repos = reg.repositories;
   if (!Array.isArray(repos) || repos.length === 0) {

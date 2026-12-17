@@ -92,3 +92,4 @@ export * from './ecosystem/index.js';
 
 export * from './canonical/canonical.js';
 export * from './canonical/sign.js';
+export * from './canonical/keys.js';

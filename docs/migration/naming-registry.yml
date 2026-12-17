@@ -1,0 +1,22 @@
+# MIG-001 naming registry (read-only)
+- id: NAME-001
+  repository: agentic-sdlc-kit
+  legacy: NEMESIS
+  canonical: Agentic SDLC
+  classification: product_branding
+  compatibility_required: true
+  migration_strategy: documentation_first
+- id: NAME-002
+  repository: agentic-sdlc-kit
+  legacy: nemesis://
+  canonical: agentic-sdlc://
+  classification: protocol_identifier
+  compatibility_required: true
+  migration_strategy: normalize_legacy
+- id: NAME-003
+  repository: agentic-sdlc-kit
+  legacy: .nemesis/
+  canonical: .agentic-sdlc/
+  classification: configuration_directory
+  compatibility_required: true
+  migration_strategy: dual_discovery

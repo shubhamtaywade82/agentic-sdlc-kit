@@ -1,0 +1,10 @@
+flowchart TD
+    contracts["Contracts"] --> kit["Agentic SDLC Kit"]
+    kit --> memory["Agent Memory Kit"]
+    kit --> nexum["Nexum"]
+    kit --> ci["CI Agent"]
+    memory --> nexum
+    ollama["Ollama SDK"] --> nexum
+    ci --> nexum
+    mods["Agentic Mods"] --> kit
+    rails["Rails Pack"] --> kit

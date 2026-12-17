@@ -1,0 +1,18 @@
+# MIG-001 repository registry (read-only)
+repositories:
+  - name: agentic-sdlc-kit
+    role: control-plane
+  - name: agent-memory-kit
+    role: durable-memory
+  - name: nexum
+    role: execution-runtime
+  - name: ci-agent
+    role: ci-automation
+  - name: ollama-sdk
+    role: model-adapter
+  - name: agentic-mods
+    role: host-integration
+  - name: agentic-rails-pack
+    role: rails-capabilities
+  - name: rails-flow-explorer
+    role: code-intelligence

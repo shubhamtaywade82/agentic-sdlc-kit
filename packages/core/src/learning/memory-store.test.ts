@@ -114,7 +114,7 @@ describe('MemoryStore.saveToDisk (atomic write hygiene)', () => {
     const second = new MemoryStore();
     second.put(validEntry);
     const spy = vi.spyOn(fs, 'rename');
-    let tmps: string[] = [];
+    let tmps: string[];
     try {
       await first.saveToDisk(root);
       await second.saveToDisk(root);

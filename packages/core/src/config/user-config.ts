@@ -48,7 +48,9 @@ export function readGlobalConfig(env: NodeJS.ProcessEnv, home: string | undefine
     text = readFileSync(file, 'utf8');
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return {};
-    throw new Error(`cannot read the global config ${file}: ${(err as Error).message}`);
+    throw new Error(`cannot read the global config ${file}: ${(err as Error).message}`, {
+      cause: err,
+    });
   }
   return parseGlobalConfig(text, file);
 }
@@ -58,7 +60,7 @@ function parseGlobalConfig(text: string, label: string): GlobalConfig {
   try {
     raw = parseYaml(text) ?? {};
   } catch (err) {
-    throw new Error(`${label} is not valid YAML: ${(err as Error).message}`);
+    throw new Error(`${label} is not valid YAML: ${(err as Error).message}`, { cause: err });
   }
   const checked = GlobalConfigSchema.safeParse(raw);
   if (!checked.success) {

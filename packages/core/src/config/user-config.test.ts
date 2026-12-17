@@ -93,6 +93,11 @@ describe('readGlobalConfig', () => {
     expect(() => read()).toThrow(/is not valid YAML/);
   });
 
+  it('keeps the YAML parser error as the cause', async () => {
+    await writeConfig('stateDir: [unclosed\n');
+    expect(() => read()).toThrow(expect.objectContaining({ cause: expect.any(Error) }));
+  });
+
   it('fails closed on a top-level value that is not a mapping', async () => {
     await writeConfig('- one\n- two\n');
     expect(() => read()).toThrow(/is invalid/);
@@ -101,5 +106,12 @@ describe('readGlobalConfig', () => {
   it('fails closed when the path exists but cannot be read as a file', async () => {
     await fs.mkdir(configFile(), { recursive: true });
     expect(() => read()).toThrow(/cannot read the global config/);
+  });
+
+  it('keeps the file system error as the cause', async () => {
+    await fs.mkdir(configFile(), { recursive: true });
+    expect(() => read()).toThrow(
+      expect.objectContaining({ cause: expect.objectContaining({ code: 'EISDIR' }) }),
+    );
   });
 });

@@ -29,7 +29,7 @@ export async function runVerify(inv: Invocation, dryRun: boolean): Promise<Comma
   } else {
     ctx.stdout(formatSummary(res.value));
   }
-  let impact: string | null = null;
+  let impact: string | null;
   try {
     impact = dryRun ? null : await impactLine(root, featureId);
   } catch (err) {

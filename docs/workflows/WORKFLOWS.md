@@ -1,9 +1,8 @@
 # WORKFLOWS.md — Agentic SDLC Kit
 
-Status: M0 frozen. Declares the four workflow lifecycles the kit will support
-across milestones. M1 implements only the state-transition table for
-`WorkflowStatus` in `packages/core`; the orchestration logic ships in later
-milestones.
+Status: current as of v2.7.1 (2026-12-17). Historical M0/M1 descriptions
+are preserved in docs/archive/ for reference. The kit now implements full
+workflow orchestration, evidence gating, and review integration.
 
 ## 1. Workflow modes
 

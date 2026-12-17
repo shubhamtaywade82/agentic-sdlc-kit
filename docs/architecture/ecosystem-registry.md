@@ -27,6 +27,10 @@ Each record carries: `name`, `role`, optional `capability` (shared platform capa
 
 The registry **does not copy facts that can be derived** from a repository's own manifest or release metadata: package versions, engines, tarball contents. Store references and policy; derive facts wherever possible.
 
+Derived facts live in a separate, generated file: [`ecosystem/observed.json`](../../ecosystem/observed.json) (REG-016). `pnpm run registry:observe -- --write` records, for every registered repository, the default branch and its HEAD SHA, the latest `X.Y.Z` release tag (a `v` or package-name prefix is allowed), the npm version of each listed public package, and repository-specific counts (for `agentic-mods`, native mods and vendored Kit plugins from `registry/native-mods.json`). It reads only public endpoints (`git ls-remote`, raw files at a pinned SHA, the npm dist-tags endpoint), sorts its output, and fails closed when a repository cannot be read. Nobody edits the file by hand. The registry's own repository is recorded at `inventoryEvidence.sourceCommit`, because committing the file moves this repository's HEAD.
+
+A record may carry `aliases`: former names, such as `ruby-agent-skills` for `agentic-rails-pack`. An alias is never a registered name and never shared between records; references use `name`.
+
 `inventoryEvidence` states the scan date, the honest coverage statement (22 evidence-linked public repositories of the account's 197 public repositories; no private repositories inspected), the evidence source and the confidence level. A repository is never marked more audited than its evidence warrants: `confidence: low` records were checked at README/manifest level only.
 
 ## Adoption status vocabulary
@@ -49,6 +53,18 @@ pnpm run test:tooling           # includes scripts/validate-ecosystem-registry.t
 ```
 
 The validator enforces the schema plus semantic rules the JSON Schema cannot express: unique names/slugs, registered cross-references, one canonical owner per shared capability, evidence links on audited repositories, and no adjacent repository claiming verified integration. It runs in CI as part of `verify`.
+
+REG-016 adds rules that tie the registry to its generated evidence:
+
+| Rule | Where it runs |
+|---|---|
+| `observed.json` has exactly one well-formed entry per record; the registry's own entry equals `sourceCommit` | `test:tooling` on every PR (offline) |
+| Counts written into `summary` or `notes` (for example "49 mods", "four vendored Kit plugins") equal the generated counts | `test:tooling` on every PR (offline) |
+| `scanDate` and `observedOn` are no older than `maxStalenessDays` on the day the validator runs | `registry:validate`, in the Ecosystem sync workflow |
+| `sourceCommit` is not a commit that edits `registry.json` (needs full history; a shallow clone fails closed) | `registry:validate`, in the Ecosystem sync workflow |
+| `observed.json` equals a fresh scan | `registry:observe -- --check`, Ecosystem sync on schedule and manual runs only; it never writes |
+
+`test:tooling` checks no dates against the clock, so an unrelated PR never fails because time passed; the scheduled run does.
 
 ## Synchronization
 

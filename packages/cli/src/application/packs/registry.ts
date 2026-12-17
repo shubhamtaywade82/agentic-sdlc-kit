@@ -75,6 +75,7 @@ export async function removePack(root: string, id: string): Promise<Outcome<{ re
   try {
     await writePackLock(root, {
       schema: lock.lock.schema,
+      schemaVersion: lock.lock.schemaVersion,
       packs: lock.lock.packs.filter((p) => p.id !== id),
     });
   } catch (error) {
@@ -144,6 +145,7 @@ async function writeInstall(root: string, staged: Staged, id: string): Promise<O
     await verifyCopy(dest, staged.digest);
     await writePackLock(root, {
       schema: lock.lock.schema,
+      schemaVersion: lock.lock.schemaVersion,
       packs: [...lock.lock.packs, { id, digest: staged.digest }],
     });
   } catch (error) {

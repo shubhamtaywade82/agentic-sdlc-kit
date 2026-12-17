@@ -232,6 +232,6 @@ describe('writePackLock / readPackLock', () => {
 
   it('reads a missing lock as an empty lock, not as an error', async () => {
     const back = await readPackLock(await tempRoot());
-    expect(back).toEqual({ ok: true, lock: { schema: 'packs-lock/1', packs: [] } });
+    expect(back).toEqual({ ok: true, lock: { schema: 'packs-lock/1', schemaVersion: 1, packs: [] } });
   });
 });

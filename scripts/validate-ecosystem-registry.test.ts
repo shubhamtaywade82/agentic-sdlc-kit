@@ -49,32 +49,32 @@ function registryWith(...repos: unknown[]): unknown {
 describe('validateRegistry — ECO-001 source provenance', () => {
   test('rejects missing sourceCommit', () => {
     const r = registryWith(baseRepo) as Record<string, unknown>;
-    delete (r as any).inventoryEvidence.sourceCommit;
+    delete (r as { inventoryEvidence: Record<string, unknown> }).inventoryEvidence.sourceCommit;
     assert.equal(validateRegistry(r).ok, false);
   });
 
   test('rejects invalid SHA format', () => {
     const r = registryWith(baseRepo) as Record<string, unknown>;
-    (r as any).inventoryEvidence.sourceCommit = 'not-a-sha';
-    (r as any).inventoryEvidence.updated = undefined;
-    (r as any).updated = '2026-12-17';
-    (r as any).inventoryEvidence.scanDate = '2026-12-05';
+    (r as { inventoryEvidence: Record<string, unknown> }).inventoryEvidence.sourceCommit = 'not-a-sha';
+    (r as { inventoryEvidence: Record<string, unknown> }).inventoryEvidence.updated = undefined;
+    (r as { updated: string }).updated = '2026-12-17';
+    (r as { inventoryEvidence: Record<string, unknown> }).inventoryEvidence.scanDate = '2026-12-05';
     assert.equal(validateRegistry(r).ok, false);
   });
 
   test('rejects future scanDate (scanDate > updated)', () => {
     const r = registryWith(baseRepo) as Record<string, unknown>;
-    (r as any).inventoryEvidence.sourceCommit = 'abc1234';
-    (r as any).updated = '2026-12-05';
-    (r as any).inventoryEvidence.scanDate = '2026-12-31';
+    (r as { inventoryEvidence: Record<string, unknown> }).inventoryEvidence.sourceCommit = 'abc1234';
+    (r as { updated: string }).updated = '2026-12-05';
+    (r as { inventoryEvidence: Record<string, unknown> }).inventoryEvidence.scanDate = '2026-12-31';
     assert.equal(validateRegistry(r).ok, false);
   });
 
   test('accepts valid sourceCommit', () => {
     const r = registryWith(baseRepo) as Record<string, unknown>;
-    (r as any).inventoryEvidence.sourceCommit = 'abc1234';
-    (r as any).updated = '2026-12-17';
-    (r as any).inventoryEvidence.scanDate = '2026-12-05';
+    (r as { inventoryEvidence: Record<string, unknown> }).inventoryEvidence.sourceCommit = 'abc1234';
+    (r as { updated: string }).updated = '2026-12-17';
+    (r as { inventoryEvidence: Record<string, unknown> }).inventoryEvidence.scanDate = '2026-12-05';
     assert.equal(validateRegistry(r).ok, true, JSON.stringify(validateRegistry(r).errors));
   });
 });

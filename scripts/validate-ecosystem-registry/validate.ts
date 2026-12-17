@@ -26,6 +26,14 @@ export function validateRegistry(input: unknown): ValidationResult {
   if (inv && typeof inv.scanDate === 'string' && typeof reg.updated === 'string' && inv.scanDate > reg.updated) {
     fail('inventoryEvidence.scanDate: must not be later than registry.updated');
   }
+  if (inv && typeof inv.maxStalenessDays === 'number' && typeof inv.scanDate === 'string' && typeof reg.updated === 'string') {
+    const msDay = 24 * 60 * 60 * 1000;
+    const scan = new Date(inv.scanDate).getTime();
+    const upd = new Date(reg.updated).getTime();
+    if (Number.isFinite(scan) && Number.isFinite(upd) && (upd - scan) / msDay > inv.maxStalenessDays) {
+      fail(`inventoryEvidence: scanDate is older than maxStalenessDays (${inv.maxStalenessDays})`);
+    }
+  }
 
   const repos = reg.repositories;
   if (!Array.isArray(repos) || repos.length === 0) {

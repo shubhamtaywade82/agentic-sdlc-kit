@@ -11,7 +11,7 @@ export interface EcosystemRegistry {
     publicRepositoriesSeen?: number;
     privateRepositoriesSeen?: number;
     confidence: string;
-    sourceCommit?: string;
+    sourceCommit: string;
     maxStalenessDays?: number;
   };
   repositories: RepositoryRecord[];

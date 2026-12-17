@@ -11,7 +11,7 @@ Legacy config namespace: .nemesis/
 Env prefix: AGENTIC_SDLC_
 Legacy env prefix: NEMESIS_
 GitHub owner: shubhamtaywade82 (unchanged)
-NPM scopes: @agentic-sdlc-kit/_, @nemesis-oss/_, @shubhamtaywade82/* (unchanged until separate decision)
+NPM scopes: `@agentic-sdlc-kit/*`, `@nemesis-oss/*`, `@shubhamtaywade82/*` (unchanged until separate decision)
 
 Compatibility rules:
 
@@ -36,7 +36,7 @@ Acceptance criteria:
 - Fingerprint stability under namespace change (no recalculation).
 - Config precedence and material-conflict fail-closed diagnostic (identical effective values resolve canonical with diagnostic; differing non-default values or invalid schema fail closed).
 - Env precedence and empty handling (empty canonical suppresses fallback).
-- API alias parity (only for verified exports).
+- API and `/nemesis` command alias parity (only for verified exports).
 - Historical ID preservation (no rewrite).
 
 Compatibility test matrix:
@@ -44,7 +44,7 @@ Compatibility test matrix:
 - URI parsing round-trip (read legacy, write canonical, read canonical).
 - Config discovery precedence (canonical vs legacy, identical-value diagnostic, material-conflict fail-closed).
 - Env resolution (canonical present/absent/empty, legacy fallback).
-- API alias signature parity (verified exports only).
+- API and `/nemesis` command alias signature parity (verified exports only).
 - Historical ID preservation (fingerprint unchanged).
 - Fingerprint stability across dual-scheme reads/writes.
 - Empty canonical env handling.

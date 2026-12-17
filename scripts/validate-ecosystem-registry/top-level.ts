@@ -25,7 +25,7 @@ export function checkInventory(value: unknown, fail: Fail): void {
     return;
   }
   const inv = value as Record<string, unknown>;
-  for (const key of ['scanDate', 'coverage', 'evidenceSource', 'confidence']) {
+  for (const key of ['scanDate', 'coverage', 'evidenceSource', 'confidence', 'sourceCommit']) {
     if (!(key in inv)) fail(`inventoryEvidence.${key}: missing`);
   }
   if (!isString(inv.scanDate) || !DATE_RE.test(inv.scanDate)) {
@@ -40,4 +40,8 @@ export function checkInventory(value: unknown, fail: Fail): void {
   if (!oneOf(ALLOWED_CONFIDENCE, inv.confidence)) {
     fail(`inventoryEvidence.confidence: expected one of ${ALLOWED_CONFIDENCE.join('|')}`);
   }
+  if (!isString(inv.sourceCommit) || !/^[0-9a-f]{7,40}$/.test(inv.sourceCommit)) {
+    fail('inventoryEvidence.sourceCommit: expected a git commit SHA');
+  }
+  // scanDate must not be later than the registry's own updated date (checked in checkTopLevel via closure not available here; enforced by caller)
 }

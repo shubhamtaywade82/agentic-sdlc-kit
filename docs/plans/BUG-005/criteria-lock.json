@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-005",
+  "lockedAt": "2026-12-12T10:18:37.536Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "codex"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: Invalid module-card JSON shape returns a contract error and does not throw during list or compose operations.",
+        "ACC-002: Fresh cards report no changed files; changed and missing files are identified when per-file hashes exist; stale legacy cards label their files as unverified.",
+        "ACC-003: A single oversized card cannot cause a non-terminating truncation loop, and successful rendered packs never exceed MAX_PACK_CHARS.",
+        "ACC-004: Acceptance criteria remain intact when cards are truncated; if required content alone exceeds the cap, composition returns a clear error."
+      ],
+      "criteriaHash": "2f45dd521b99859430ba078b12fcd3d67194324b699f0cde31759e1479da817f"
+    }
+  ],
+  "lockHash": "90949c917bd36edea3576c45d6706bfcaf7759db955569927c151c44b7e4530c"
+}

@@ -7,7 +7,7 @@
 import { ok, type BriefLesson, type LessonSeverity, type ProtectedLesson, type Result } from '@agentic-sdlc-kit/contracts';
 import { correctionLine } from './correction.js';
 import { loadLessons } from './load.js';
-import { hasHumanActivation, latestDecisions } from './trail.js';
+import { hasHumanActivation, verifiedDecisions } from './trail.js';
 
 const SEVERITY_ORDER: Record<LessonSeverity, number> = { high: 0, medium: 1, low: 2 };
 const MAX_INJECTED = 15;
@@ -30,7 +30,7 @@ export async function activeProtectedLessons(
 ): Promise<Result<BriefLesson[]>> {
   const loaded = await loadLessons(projectRoot, env);
   if (!loaded.ok) return loaded;
-  const trail = await latestDecisions(projectRoot, env);
+  const trail = await verifiedDecisions(projectRoot, env);
   if (!trail.ok) return trail;
   const active = loaded.value.lessons
     .filter((l) => l.status === 'active' && hasHumanActivation(trail.value, l.id))
@@ -53,7 +53,7 @@ export async function forgedActiveLessons(
 ): Promise<Result<string[]>> {
   const loaded = await loadLessons(projectRoot, env);
   if (!loaded.ok) return loaded;
-  const trail = await latestDecisions(projectRoot, env);
+  const trail = await verifiedDecisions(projectRoot, env);
   if (!trail.ok) return trail;
   const forged = loaded.value.lessons
     .filter((l) => l.status === 'active' && !hasHumanActivation(trail.value, l.id))

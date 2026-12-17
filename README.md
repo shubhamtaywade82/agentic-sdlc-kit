@@ -647,6 +647,16 @@ Claude Code Mods and host-runtime plugins execute with the host process's system
 
 ---
 
+## Name and related projects
+
+This repository is the **Agentic SDLC Kit** (`@agentic-sdlc-kit/cli`): a runtime-independent, evidence-gated software development lifecycle engine with a tamper-evident journal and host-neutral protocol.
+
+It is distinct from the GitHub-native governance tool `sdlc` (SobSoft) and from the lightweight Agent Skills pipeline (zeeshanhanif/agentic-sdlc-kit). Those projects are complementary: SobSoft is stronger on human/organizational approval gates; the skills pipeline is stronger on lightweight, portable process definition. This kit is strongest on technical completion evidence and auditability.
+
+See [`docs/architecture/ECOSYSTEM_INTEGRATION_SPEC.md`](docs/architecture/ECOSYSTEM_INTEGRATION_SPEC.md) for the ecosystem boundary and ownership matrix.
+
+---
+
 ## License
 
 MIT. See [`LICENSE`](LICENSE).

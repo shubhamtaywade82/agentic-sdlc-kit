@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-006",
+  "lockedAt": "2026-12-12T16:34:51.968Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "codex"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: A task naming parseUserSession produces one finding with match: exact and the exact-match message.",
+        "ACC-002: A task describing a concept with two shared symbol tokens but not naming the full label remains a partial finding.",
+        "ACC-003: Provider-disabled and unhealthy cases continue to skip honestly without findings."
+      ],
+      "criteriaHash": "6b0901e9f8c352d24b7127635941a6fdedbb8aeb1dd892a365f3e41b1f068489"
+    }
+  ],
+  "lockHash": "5e3f914861126e2c118eb148117f3bae7fbe9f599df3057bfb6eea3b6da9bba8"
+}

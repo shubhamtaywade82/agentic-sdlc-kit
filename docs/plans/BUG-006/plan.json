@@ -1,0 +1,35 @@
+{
+  "featureId": "BUG-006",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Match complete existing symbol labels against normalized plan task text while preserving partial overlap behavior",
+      "acceptanceCriteria": [
+        "ACC-001: A task naming parseUserSession produces one finding with match: exact and the exact-match message.",
+        "ACC-002: A task describing a concept with two shared symbol tokens but not naming the full label remains a partial finding.",
+        "ACC-003: Provider-disabled and unhealthy cases continue to skip honestly without findings."
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--dir",
+          "packages/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/planning/near-clone-gate.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/planning/near-clone-gate.ts",
+        "packages/core/src/planning/near-clone-gate.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

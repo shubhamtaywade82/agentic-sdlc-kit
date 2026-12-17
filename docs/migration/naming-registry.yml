@@ -1,22 +1,83 @@
+# MIG-001 naming registry (partial; read-only)
+schema_version: 1
+entries:
 # MIG-001 naming registry (read-only)
-- id: NAME-001
-  repository: agentic-sdlc-kit
-  legacy: NEMESIS
-  canonical: Agentic SDLC
-  classification: product_branding
-  compatibility_required: true
-  migration_strategy: documentation_first
-- id: NAME-002
-  repository: agentic-sdlc-kit
-  legacy: nemesis://
-  canonical: agentic-sdlc://
-  classification: protocol_identifier
-  compatibility_required: true
-  migration_strategy: normalize_legacy
-- id: NAME-003
-  repository: agentic-sdlc-kit
-  legacy: .nemesis/
-  canonical: .agentic-sdlc/
-  classification: configuration_directory
-  compatibility_required: true
-  migration_strategy: dual_discovery
+  - id: NAME-001
+    repository: agentic-sdlc-kit
+    legacy: NEMESIS
+    canonical: Agentic SDLC
+    classification: product_branding
+    compatibility_required: true
+    migration_strategy: documentation_first
+  - id: NAME-002
+    repository: agentic-sdlc-kit
+    legacy: nemesis://
+    canonical: agentic-sdlc://
+    classification: protocol_identifier
+    compatibility_required: true
+    migration_strategy: normalize_legacy
+  - id: NAME-003
+    repository: agentic-sdlc-kit
+    legacy: .nemesis/
+    canonical: .agentic-sdlc/
+    classification: configuration_directory
+    compatibility_required: true
+    migration_strategy: dual_discovery
+
+# Additional repositories (partial)
+  - id: NAME-agent-memory-kit
+    repository: agent-memory-kit
+    legacy: NEMESIS
+    canonical: Agentic SDLC
+    classification: product_branding
+    compatibility_required: true
+    migration_strategy: documentation_first
+    affects_fingerprint: false
+  - id: NAME-nexum
+    repository: nexum
+    legacy: NEMESIS
+    canonical: Agentic SDLC
+    classification: product_branding
+    compatibility_required: true
+    migration_strategy: documentation_first
+    affects_fingerprint: false
+  - id: NAME-ci-agent
+    repository: ci-agent
+    legacy: NEMESIS
+    canonical: Agentic SDLC
+    classification: product_branding
+    compatibility_required: true
+    migration_strategy: documentation_first
+    affects_fingerprint: false
+  - id: NAME-ollama-sdk
+    repository: ollama-sdk
+    legacy: NEMESIS
+    canonical: Agentic SDLC
+    classification: product_branding
+    compatibility_required: true
+    migration_strategy: documentation_first
+    affects_fingerprint: false
+  - id: NAME-agentic-mods
+    repository: agentic-mods
+    legacy: NEMESIS
+    canonical: Agentic SDLC
+    classification: product_branding
+    compatibility_required: true
+    migration_strategy: documentation_first
+    affects_fingerprint: false
+  - id: NAME-agentic-rails-pack
+    repository: agentic-rails-pack
+    legacy: NEMESIS
+    canonical: Agentic SDLC
+    classification: product_branding
+    compatibility_required: true
+    migration_strategy: documentation_first
+    affects_fingerprint: false
+  - id: NAME-rails-flow-explorer
+    repository: rails-flow-explorer
+    legacy: NEMESIS
+    canonical: Agentic SDLC
+    classification: product_branding
+    compatibility_required: true
+    migration_strategy: documentation_first
+    affects_fingerprint: false

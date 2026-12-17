@@ -71,7 +71,7 @@ async function verify(ctx: CommandContext, root: string, args: string[]): Promis
     return { exitCode: 1, message: 'kit verify-lock: lock not found' };
   }
   const canonical = canonicalizeJson(lock);
-  let sig: Buffer | null = null;
+  let sig: Buffer | null;
   try {
     sig = Buffer.from(await fs.readFile(sigPath, 'utf8'), 'base64');
   } catch {

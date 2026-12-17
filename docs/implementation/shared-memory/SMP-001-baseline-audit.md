@@ -1,5 +1,7 @@
 # SMP-001 — Fresh baseline audit
 
+> **Superseded in part by ADR-ECO-009 (2026-12-16).** Kept as history. Where this document describes the Kit's `packages/memory` as the memory authority, or `agent-memory-kit` as only a source of algorithms, ADR-ECO-009 replaces it: `agent-memory-kit` owns shared durable memory behind `MemoryPort`; the Kit keeps lifecycle state, task journals, evidence and governance records and decides when memory is used; Nexum consumes memory through an adapter. `packages/memory` was never created.
+
 **Task:** SMP-001 (Fresh baseline audit) · **Milestone:** M0 (architecture freeze) · **Date:** 2026-12-08
 **Result:** Done. Evidence recorded below. No product code was changed.
 **Companion files:** `parity-matrix.json` (SMP-002), `PROGRESS.md` (ledger).

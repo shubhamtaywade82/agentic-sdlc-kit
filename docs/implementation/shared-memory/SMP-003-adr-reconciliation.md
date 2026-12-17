@@ -1,5 +1,7 @@
 # SMP-003: ADR reconciliation
 
+> **Superseded in part by ADR-ECO-009 (2026-12-16).** Kept as history. Where this document describes the Kit's `packages/memory` as the memory authority, or `agent-memory-kit` as only a source of algorithms, ADR-ECO-009 replaces it: `agent-memory-kit` owns shared durable memory behind `MemoryPort`; the Kit keeps lifecycle state, task journals, evidence and governance records and decides when memory is used; Nexum consumes memory through an adapter. `packages/memory` was never created.
+
 **Date:** 2026-12-08
 **Decision record:** `docs/adr/ADR-0031-project-agent-memory-plane.md` (new, Accepted)
 **Accepted and amended:** `docs/adr/ADR-0025-engineering-memory-consolidation.md` (status Accepted; items 3 and 5 amended)

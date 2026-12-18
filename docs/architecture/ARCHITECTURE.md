@@ -1,340 +1,259 @@
 # ARCHITECTURE.md — Agentic SDLC Kit
 
-Status: current as of v2.7.1 (2026-12-17). Historical M0/M1 descriptions
-are preserved in docs/archive/ for reference. Where this text and an accepted
-ADR or the code disagree, the ADR and the code are current. Boundary changes
-require an ADR.
+Status: describes the code on `main`. `pnpm run docs:check` (scripts/docs-currency.ts, also run by
+`test:tooling` on every pull request) fails when a workspace directory, a default `kit` command or
+a docs path named here drifts from the repository. The release 0.1 text (M0 + M1) is kept in
+docs/archive/ARCHITECTURE-0.1.md. Where this document and an accepted ADR disagree, the ADR is
+current. Boundary changes require an ADR.
 
 ## 1. System boundaries
 
 ```
-┌──────────────────────────────────────────────────────────────────────┐
-│                         Host Runtime                                  │
-│   (Claude Code in M1; Codex and others via M18 adapters)             │
-│                                                                       │
-│   ┌────────────────────────────────────────────────────────────┐    │
-│   │              Claude Code Adapter (packages/)                │    │
-│   │   contracts/  events/  middleware/                           │    │
-│   │   Translates host events <-> core contracts. NO host APIs   │    │
-│   │   leak below this line.                                      │    │
-│   └────────────────────────────────────────────────────────────┘    │
-│                                  ▲                                    │
-└──────────────────────────────────┼──────────────────────────────────┘
-                                   │ contracts only
-┌──────────────────────────────────┼──────────────────────────────────┐
-│                                  ▼                                    │
-│   ┌────────────────────────────────────────────────────────────┐    │
-│   │   CORE (packages/core)  — runtime-independent               │    │
-│   │   discovery/  workflows/  project-profile/  artifacts/      │    │
-│   │   policy/  verification/                                    │    │
-│   └────────────────────────────────────────────────────────────┘    │
-│                                  ▲                                    │
-│                                   │ contracts only                    │
-│   ┌────────────────────────────────────────────────────────────┐    │
-│   │   CLI (packages/cli) — uses core + contracts                 │    │
-│   │   commands/  application/  output/                           │    │
-│   └────────────────────────────────────────────────────────────┘    │
-│                                                                       │
-│   ┌────────────────────────────────────────────────────────────┐    │
-│   │   TESTING (packages/testing) — uses contracts                │    │
-│   │   fixtures/  assertions/  validators/  helpers/              │    │
-│   └────────────────────────────────────────────────────────────┘    │
-│                                                                       │
-│   ┌────────────────────────────────────────────────────────────┐    │
-│   │   CONTRACTS (packages/contracts) — depended on by everyone;  │    │
-│   │   depends on nothing.                                        │    │
-│   │   project/  workflow/  specification/  planning/             │    │
-│   │   verification/  policy/  common/  index.ts                  │    │
-│   └────────────────────────────────────────────────────────────┘    │
-└──────────────────────────────────────────────────────────────────────┘
+ Host runtimes (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Aider, AGY)
+   │  standing instructions written by `kit host` / `kit start`
+   │  MCP tools served by `kit mcp`
+   │  Claude Code hooks shipped as runtime plugins (plugins/*)
+   ▼
+ ┌──────────────────────────────────────────────────────────────────────┐
+ │ CLI  packages/cli         the `kit` executable; composes core with    │
+ │                           the filesystem, subprocesses and agent      │
+ │                           providers                                   │
+ ├──────────────────────────────────────────────────────────────────────┤
+ │ CORE packages/core        runtime-independent lifecycle logic:        │
+ │                           workflows, TDD machine, evidence, policy,   │
+ │                           planning, review, verification, learning    │
+ ├──────────────────────────────────────────────────────────────────────┤
+ │ CONTRACTS packages/contracts   types and zod schemas; imports nothing │
+ └──────────────────────────────────────────────────────────────────────┘
+   side packages: testing · claude-code-adapter · mod-sdk
+   scaffold kept as a migration source (ADR-ECO-003): Agentic Mods packages, mods/, workflows/
 ```
+
+The Kit is the lifecycle and governance authority: workflow state, the TDD machine, evidence,
+policy decisions and the task journal live here. Shared durable memory is owned by
+agent-memory-kit (ADR-ECO-009). The Claude Code marketplace is owned by agentic-mods
+(ADR-ECO-003).
 
 ## 2. Component responsibilities
 
 ### 2.1 `packages/contracts`
 
-**Role:** The single source of truth for shared types and zod schemas.
-
-**Rules:**
-
-- Imports nothing from sibling packages.
-- Every public type is exported from `src/index.ts`.
-- Every zod schema is exported alongside its inferred type.
-- Schemas are versioned by `schemaVersion` where persistent.
-
-**Public surface (M1):**
-
-- `common/result.ts` — `Result<T, E>`, `ok`, `err`.
-- `common/errors.ts` — `KitError`, `KitErrorCode`, error helpers.
-- `project/project-profile.ts` — `ProjectProfile`, `ProjectProfileSchema`.
-- `workflow/workflow.ts` — `WorkflowMode`, `WorkflowStatus`, `WorkflowState`.
-- `specification/specification.ts` — `FeatureId`, `SpecificationSection`.
-- `planning/task.ts` — `TaskId`, `Task`, `DependencyEdge`.
-- `verification/report.ts` — `VerificationReport`, `CheckStatus`, `Check`.
-- `policy/policy.ts` — `PolicyDecision`, `PolicyAction`, `Approval`.
-- `index.ts` — barrel.
+Shared types and zod schemas for every other package. It imports nothing from sibling packages,
+exports every public type from `src/index.ts`, and versions persistent schemas with
+`schemaVersion`. Areas include workflow, planning, specification, verification, policy, review,
+agent execution, control-plane ports, packs, installer, learning, evolution and ecosystem.
 
 ### 2.2 `packages/core`
 
-**Role:** Runtime-independent application logic — the workflow engine,
-project-profile generator, artifact writer, policy evaluator, and
-verification orchestrator.
+Runtime-independent application logic. It imports only from `@agentic-sdlc-kit/contracts` and
+never from a host SDK, `claude-code-adapter` or a model-provider SDK. Main areas:
 
-**Rules:**
-
-- Imports only from `@agentic-sdlc-kit/contracts`.
-- Never imports from `@anthropic-ai/*`, `claude-code-adapter`, or any host
-  SDK.
-- Provides pure functions wherever practical; side effects are isolated to
-  the `artifacts/` and `verification/` modules.
-
-**M1 surface (minimal, not placeholder):**
-
-- `discovery/repository-scanner.ts` — interface and a no-op default
-  implementation that future milestones will replace with real detection.
-- `project-profile/generator.ts` — produces a `ProjectProfile` from a
-  `RepositoryScan` (M2 fills the scan).
-- `project-profile/validator.ts` — validates a profile against the zod
-  schema; throws `KitError` with structured code on failure.
-- `workflows/engine.ts` — `WorkflowEngine` interface and a state-transition
-  table for `WorkflowStatus`. No orchestration logic yet.
-- `artifacts/writer.ts` — writes JSON and Markdown artifacts to
-  `.ai-kit/state/` and `docs/`.
-- `policy/evaluator.ts` — pure `evaluate(action, policy): PolicyDecision`.
-- `verification/runner.ts` — interface for executing structured commands
-  (`shell: false`, argument arrays, bounded timeouts). The M1 implementation
-  supports dry-run only; full execution lands in M6.
+- `workflows/` — the `WorkflowStatus` transition table (docs/workflows/WORKFLOWS.md §2), the
+  hash-chained run journal, the next-action protocol behind `kit next` (ADR-0021) and the review
+  run store.
+- `tdd/`, `planning/`, `specification/`, `acceptance-contracts/` — the feature lifecycle: spec and
+  plan validation, the Red → Green → Refactor machine, criteria locks.
+- `evidence/`, `verification/`, `readiness/`, `review/` — evidence records, verification runs, the
+  stop gate and evidence-gated review.
+- `policy/`, `constitution/`, `autonomy/`, `secret-guard/`, `locking/` — policy evaluation, rules,
+  autonomy levels, secret detection and pack locks.
+- `discovery/`, `project-profile/`, `stacks/`, `packs/`, `onboard/`, `scaffolding/`,
+  `host-instructions/` — repository inspection, the project profile, stack packs and host setup.
+- `learning/`, `knowledge/`, `improvement/`, `measured-routing/`, `bench/` — outcome learning,
+  knowledge bundles, improvement findings, routing measurements and the benchmark suite.
+- `context/`, `dashboard/`, `execution/`, `agents/`, `intake/`, `elicitation/`, `recovery/`,
+  `config/`, `artifacts/` — context briefs, the read-only dashboard snapshot, execution isolation
+  checks and supporting stores.
 
 ### 2.3 `packages/cli`
 
-**Role:** The user-facing entry point. `kit <command>`.
+The `kit` executable. It imports from `@agentic-sdlc-kit/core` and `@agentic-sdlc-kit/contracts`.
+Each command is a module under `src/commands/`; `src/application/dispatcher.ts` is the only place
+that lists the default commands. `kit --version` prints the version from `package.json`.
 
-**Rules:**
+| Area | Commands |
+| --- | --- |
+| Setup | `kit start`, `kit init`, `kit inspect`, `kit install`, `kit uninstall`, `kit attach`, `kit host`, `kit onboard`, `kit state-root`, `kit doctor`, `kit version`, `kit help` |
+| Lifecycle | `kit feature`, `kit fix`, `kit new`, `kit refactor`, `kit optimize`, `kit review`, `kit next`, `kit elicit`, `kit import` |
+| Validation and evidence | `kit validate-spec`, `kit validate-plan`, `kit accept-changes`, `kit verify`, `kit quick-check`, `kit stop-gate`, `kit journal`, `kit dashboard` |
+| Rules and packs | `kit rules`, `kit packs`, `kit lock`, `kit skills`, `kit codeintel`, `kit code` |
+| Learning and memory | `kit learning`, `kit lesson`, `kit knowledge`, `kit memory`, `kit tune`, `kit improve`, `kit evolve`, `kit routing`, `kit bench` |
+| Integration | `kit mcp`, `kit ecosystem`, `kit context`, `kit audit` |
 
-- Imports from `@agentic-sdlc-kit/core` and `@agentic-sdlc-kit/contracts`.
-- Each command is a separate module under `src/commands/` and implements a
-  `Command` interface.
-- The dispatcher in `src/application/dispatcher.ts` is the only place that
-  knows the full command list. Adding a command = adding one file and one
-  registry entry.
-
-**M1 commands (working, not placeholders):**
-
-- `kit --version` — prints `0.1.0` from `package.json`.
-- `kit --help` / `kit help` — lists commands.
-- `kit doctor` — checks Node version, pnpm version, and that every workspace
-  package builds. Reports a structured result.
+`kit refactor` and `kit optimize` print workflow guidance; they are not engine-driven runs. Agent
+execution (Mode 1, §7) lives in `src/application/agent/`.
 
 ### 2.4 `packages/testing`
 
-**Role:** Shared test utilities for the kit's own tests (and for fixture
-assertions later).
-
-**Rules:**
-
-- Imports only from `@agentic-sdlc-kit/contracts` and `vitest`.
-- Provides reusable fixtures, assertions, validators, helpers, and the
-  host conformance harness.
-
-**M1 surface:**
-
-- `fixtures/project-profile.ts` — sample valid and invalid profiles.
-- `fixtures/repository-scan.ts` — sample scans for unit tests.
-- `assertions/result.ts` — `assertOk`, `assertErr`.
-- `validators/contracts.ts` — round-trip validators for every zod schema.
-- `helpers/temp-dir.ts` — creates and cleans up temp directories.
+Shared test utilities: fixtures, assertions, validators, helpers and the host conformance harness
+(`src/conformance/`, including the Tier C golden trace). It imports only from
+`@agentic-sdlc-kit/contracts` and its test runner.
 
 ### 2.5 `packages/claude-code-adapter`
 
-**Role:** The architectural boundary between the host runtime (Claude Code)
-and the runtime-independent core.
+The declared boundary between a host runtime and core. It exports `RuntimeEvent`, an
+`EventTranslator` interface with an identity implementation, and an `ApprovalGate` whose default
+never turns a `deny` into a host allow (ADR-0009). It imports only from contracts, and no other
+package imports it today: Claude Code integration runs through the runtime plugins (§2.7), the
+standing instructions written by `kit host`, and `kit mcp`.
 
-**Rules:**
+### 2.6 `packages/mod-sdk`
 
-- Imports from `@agentic-sdlc-kit/contracts` and (in M10+) Claude Code
-  plugin APIs.
-- Exports adapter contracts (`RuntimeEvent`, `RuntimeDecision`) that the
-  core understands, plus middleware that translates host events to those
-  contracts.
-- **The core never imports from this package.**
+The Mod development framework: typed event registration, capability manifests, middleware, a
+Claude Code shim and a `MockRuntime` for tests. It imports from contracts and core.
 
-**M1 surface (intentionally minimal boundary):**
+### 2.7 Runtime plugins (`plugins/`)
 
-- `contracts/runtime-event.ts` — `RuntimeEvent` union (lifecycle, tool-call,
-  model-request, verification). No Claude Code SDK import in M1.
-- `events/translator.ts` — interface for `translateHostEvent(event):
-RuntimeEvent`. Concrete implementation lands with M10.
-- `middleware/approval-gate.ts` — interface only. Wired in M10.
+Claude Code plugins built from Kit code. Each imports only from contracts, mod-sdk and, for the
+two guards, core; none imports the CLI or another plugin.
 
-The M1 adapter is a **boundary declaration**, not a working integration.
-This is by design and is documented in ADR-0005. The package is not
-presented as a working feature; it is the contract surface future milestones
-implement against.
+| Plugin | Role (from its package description) |
+| --- | --- |
+| plugins/sdlc-guard | Runtime governance |
+| plugins/secret-guard | Secret detection |
+| plugins/model-router | Model and effort routing |
+| plugins/run-observer | Execution telemetry |
+| plugins/stop-gate | Stop-hook quality gate (`kit stop-gate`) |
+| plugins/session-brief | Session-start context injection |
+| plugins/sdlc-dashboard | Claude Code pane over the read-only dashboard snapshot |
 
-### 2.6 Standalone Agent Memory Kit (reference, not a dependency)
+agentic-mods vendors sdlc-guard, secret-guard, model-router and run-observer; its provenance file
+records the Kit commit each copy came from.
 
-**Role:** an independent TypeScript project,
-`shubhamtaywade82/agent-memory-kit`, that prototyped agent memory before the
-shared memory plan. It is a source of reusable algorithms: redaction, token
-estimation, FTS5 query normalisation, RRF, deterministic compression and cosine
-distance. It is not a runtime dependency and holds no storage authority.
+### 2.8 Agentic Mods scaffold (migration source only)
 
-**Rules:**
+These directories hold Agentic Mods marketplace code that predates the standalone agentic-mods
+repository. ADR-ECO-003 deprecates them as an authority; MOD-001 removes or delegates them. No
+Kit runtime code loads them.
 
-- The Kit does not import the standalone package, its SQLite database, its MCP
-  server or its installer.
-- Each ported module keeps a provenance header naming the upstream commit SHA.
-- The mechanism and boundary are in
-  `docs/implementation/shared-memory/SMP-005-prototype-disposition.md` §6 and in
-  the standalone repository's `docs/INTEGRATION.md`.
+- Scaffold packages under `@agentic-mods/*` names: packages/cockpit,
+  packages/external-mod-adapters, packages/preset-resolver, packages/sdlc-bridge,
+  packages/workflow-ui. Each is a typed stub.
+- Scaffold mods, each marked "not yet enforced": mods/architecture-guard, mods/audit-visualizer,
+  mods/change-contract, mods/evidence-gate, mods/pr-readiness, mods/regression-orchestrator,
+  mods/release-conductor, mods/sdlc-controller, mods/tdd-conductor.
+- Stage definitions (`workflow.yaml`): workflows/bug-fix, workflows/feature-development,
+  workflows/refactoring, workflows/regression, workflows/release, workflows/review,
+  workflows/tdd. The Kit's own lifecycle is the engine in §2.2, not these files.
+- `marketplace/presets/` and `tooling/generate-marketplace/` (`marketplace:generate`,
+  `marketplace:validate`).
+
+`scripts/check-architecture.ts` still scans the scaffold, so a new import into it fails CI.
+
+### 2.9 Durable memory boundary
+
+ADR-ECO-009 makes agent-memory-kit the sole owner of shared durable memory, behind `MemoryPort`.
+The Kit decides when memory is used and keeps lifecycle state, the task journal, evidence and
+governance records. Nexum consumes memory through an adapter. The Kit's `kit memory`, `kit
+learning` and `kit knowledge` stores predate that decision; moving them behind `MemoryPort` is
+backlog work (KIT-012, MEM-009) and has not happened.
 
 ## 3. Data flow
 
-### 3.1 Init / inspect flow (M2+)
+### 3.1 Profile
 
 ```
-Host event ─▶ adapter ─▶ core.discovery ─▶ RepositoryScan
-                                              │
-                                              ▼
-                                  core.project-profile.generator
-                                              │
-                                              ▼
-                                    ProjectProfile (validated)
-                                              │
-                                              ▼
-                                  core.artifacts.writer
-                                              │
-                                              ▼
-                                    .ai-kit/project.yml
+kit start | kit init ─▶ core.discovery ─▶ RepositoryScan ─▶ core.project-profile ─▶ .ai-kit/project.yml
 ```
 
-### 3.2 Verify flow (M6+)
+### 3.2 Feature run (Mode 2, agent-led)
 
 ```
-ProjectProfile.commands ─▶ core.verification.runner
-                                       │
-                                       ▼
-                              VerificationReport
-                                       │
-                                       ▼
-                              .ai-kit/reports/verify/<runId>.json
+kit feature <id> start ─▶ validate spec + plan ─▶ run state (.ai-kit/state/feature-runs/<id>.json)
+kit feature <id> red|green|refactor <task> ─▶ core TDD machine ─▶ evidence on the task
+                                          └▶ journal event (.ai-kit/journal/feature-runs/<id>.jsonl)
+kit feature <id> verify ─▶ audit chain + whole-profile verification ─▶ completed | failed
 ```
 
-### 3.3 Approval flow (M10+)
+Mode 1 (`kit feature <id> run`) drives the same machine through an agent provider (§7).
+
+### 3.3 Approval
 
 ```
-ProposedAction ─▶ core.policy.evaluator ─▶ PolicyDecision
-                                                  │
-                                                  ▼
-                          adapter.middleware.approval-gate
-                                                  │
-                                                  ▼
-                              host-side approval (allow / deny)
+Proposed action ─▶ core policy evaluation ─▶ PolicyDecision ─▶ enforcement in the host
+                                                               (runtime plugin hook)
 ```
+
+Host events reach core as `RuntimeEvent` values (§2.5); core validates them at the boundary and
+does not trust the host.
 
 ## 4. Trust boundaries
 
-| Boundary               | What is trusted on each side                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Host runtime ↔ adapter | Host emits lifecycle events. Adapter is trusted to translate them faithfully; core does not trust the host.   |
-| Adapter ↔ core         | Adapter produces `RuntimeEvent` values that conform to the contract. Core validates them at the boundary.     |
-| Core ↔ CLI             | CLI is trusted to call core functions with valid arguments. Core still validates against zod schemas.         |
-| Core ↔ filesystem      | Core writes only under `.ai-kit/` and `docs/`. Any write outside those roots requires explicit user approval. |
-| Core ↔ subprocess (M6) | Verification commands are executed with `shell: false`, argument arrays, scoped cwd, bounded timeouts.        |
+| Boundary | What is trusted on each side |
+| --- | --- |
+| Host runtime ↔ Kit | The host emits events and runs hooks. The Kit does not trust host input and validates it against contracts. |
+| CLI ↔ core | The CLI passes arguments; core still validates against zod schemas. |
+| Core ↔ filesystem | Kit state lives under the state root (`kit state-root`, default `.ai-kit/`). Writes elsewhere need explicit user approval. |
+| Core ↔ subprocess | Verification commands run with `shell: false`, argument arrays, scoped cwd and bounded timeouts. |
+| Kit ↔ agent provider | A provider's `completed` result is never sufficient; the TDD gate decides every transition (ADR-0018). Resume tokens are credentials and are stored encrypted. |
 
-## 5. Extension points (M18 ready, M1 declared)
+## 5. Extension points
 
-| Extension       | Mechanism                                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| Stack pack      | Drop a directory under `stack-packs/<name>/` with a `manifest.json` declaring compatibility.    |
-| Skill           | Markdown file under `plugins/skills/<name>/SKILL.md` with a `manifest` block.                   |
-| Agent           | Markdown file under `plugins/agents/<name>/AGENT.md` declaring required capabilities.           |
-| Command         | A module under `packages/cli/src/commands/<name>.ts` implementing the `Command` interface.      |
-| Validator       | A module under `packages/testing/src/validators/<name>.ts` exporting a `Validator<T>`.          |
-| Policy pack     | A directory under `plugins/policies/<name>/` exporting `Policy[]`.                              |
-| Runtime adapter | A new package under `packages/<runtime>-adapter/` mirroring the `claude-code-adapter` boundary. |
-
-The extension API itself is finalized in M18. M1 only declares the contract
-surface so that later milestones do not have to refactor the core.
+| Extension | Mechanism |
+| --- | --- |
+| Command | A module under `packages/cli/src/commands/` registered in the dispatcher |
+| Stack pack or project pack | Installed with `kit packs` / `kit skills`; digest-pinned in the pack lock (`kit lock`) |
+| Rule | Constitution rules under `.ai-kit/constitution/rules/` (`kit rules`) |
+| Host | A target in core `host-instructions/` (`kit host`) |
+| Agent provider | An `AgentProvider` registered with the agent gateway (§7) |
+| Runtime plugin | A directory under `plugins/` registered in `scripts/check-architecture.ts` |
+| Validator | A module under `packages/testing/src/validators/` |
 
 ## 6. Architectural invariants (must not be violated without an ADR)
 
-1. `contracts` imports nothing.
+Enforced by `scripts/check-architecture.ts` on every pull request:
+
+1. `contracts` imports nothing from sibling packages.
 2. `core` imports only from `contracts`.
-3. `cli` imports from `core` and `contracts`.
-4. `testing` imports from `contracts` (and dev-deps).
-5. `claude-code-adapter` imports from `contracts`; the host SDK import lives
-   inside this package only.
-6. No package imports from a sibling's `dist/`; cross-package imports go
-   through the source via the workspace package name.
-7. No timestamp or random ID is emitted into a build artifact.
-8. No destructive operation is performed without an explicit approval.
-9. `*.test.ts` files (and `test-*.ts` test-support files) may additionally
-   import `@agentic-sdlc-kit/testing` (PR3, ADR-0019 §4): the runtime
-   surface keeps its discipline; tests use the shared fixtures and the
-   canonical mock provider.
-10. `packages/core` never imports a provider SDK; agent execution lives
-    behind the `AgentProvider` interface (ADR-0019 §6).
+3. `cli` imports only from `core` and `contracts`.
+4. `testing` imports only from `contracts`.
+5. `claude-code-adapter` imports only from `contracts`.
+6. No package imports from a sibling's `dist/`.
+7. Only the external-MCP layer and the Kit's MCP server import `@modelcontextprotocol/*`
+   (ADR-0029, checked over the whole repository by `scripts/sdk-boundary.ts`).
+8. `mod-sdk` imports only from `contracts` and `core`; each plugin imports only from its allow-list
+   (§2.7) and never from the CLI or another plugin.
+9. `*.test.ts` files may also import `@agentic-sdlc-kit/testing` (ADR-0019 §4).
 
-These invariants are enforced by:
+Carried from accepted ADRs:
 
-- A `scripts/check-architecture.ts` script (M1-11) that fails CI if any
-  invariant is violated. It runs in the verify job on every PR
-  (`.github/workflows/ci.yml`) and at publish time.
-- Unit tests exercising the public surface of each package; the
-  `check-architecture.ts` import scan makes a cyclic dependency a
-  CI failure rather than a test-only concern.
+10. `packages/core` never imports a provider SDK; agent execution sits behind the `AgentProvider`
+    interface (ADR-0019 §6).
+11. No destructive operation runs without explicit approval.
+12. No timestamp or random ID is emitted into a build artifact.
 
-## 7. Agent execution modes (M36, ADR-0019)
+## 7. Agent execution modes (ADR-0019)
 
-The kit has two interaction modes around ONE deterministic workflow
-engine — they never become two implementations:
+The Kit has two ways to drive ONE deterministic workflow engine; they never become two
+implementations.
 
-| | Mode 2 — agent-led (existing) | Mode 1 — kit-orchestrated (PR3+) |
+| | Mode 2 — agent-led | Mode 1 — Kit-orchestrated |
 | --- | --- | --- |
-| Who drives | An external agent (or developer) between steps | Kit itself, end to end |
+| Who drives | An external agent or developer between steps | The Kit, end to end |
 | Entry | `kit feature <id> start\|red\|green\|refactor\|verify` | `kit feature <id> run --provider <id>` |
-| Engine | `packages/core` TDD state machine (authoritative) | The SAME state machine — the orchestrator only coordinates |
-| Evidence | Persisted per phase by `runTddPhase` | Identical store, written by the same functions inside an isolated git worktree |
-| Agent role | Writes tests/implementations between invocations | Executes bounded per-phase tasks through a provider |
+| Engine | The `packages/core` TDD machine | The same machine; the orchestrator only coordinates |
+| Evidence | Persisted per phase by `runTddPhase` | Same store, written by the same functions inside an isolated git worktree |
 
-Mode 1 lives in `packages/cli/src/application/agent/` (ADR-0019 §4 — no
-new packages until proven responsibilities demand extraction):
+Mode 1 lives in `packages/cli/src/application/agent/`:
 
-- `gateway.ts` — the `AgentGateway`: freezes the original request and the
-  canonical policy snapshot per execution (ADR-0020 §1), persists events
-  idempotently with fail-closed `policyHash` checks (rev D), enforces the
-  duration and tool-call budgets itself, validates result correlation,
-  and holds resume tokens in memory ONLY (they are credentials).
-- `workspace.ts` — git-worktree-per-run isolation (ADR-0020 §7). A
-  worktree isolates repository changes; it is NOT an OS sandbox.
-- `orchestrator.ts` — derives the next pending task/phase from the
-  feature run state (the authority), invokes the provider, and lets
-  `runTddPhase`/`finalizeFeatureRun` decide every transition. A provider
-  `completed` result is NEVER sufficient (ADR-0018).
-- `execution-store.ts` — durable execution records under
-  `.ai-kit/state/agent-executions/`; orchestration linkage under
-  `.ai-kit/state/orchestrations/`.
-- `journal.ts` (core) + `next-action.ts` (core) — the host-driven agent
-  protocol surface (ADR-0021): `computeNextAction` derives the bounded
-  `NextAction` payload behind `kit next`; every feature-workflow
-  transition appends a hash-chained event to
-  `.ai-kit/journal/feature-runs/<featureId>.jsonl` (runtime data,
-  gitignored like `.ai-kit/state/`; observability, never authority).
-  `packages/testing/src/conformance/tier-c.ts` defines the Tier C
-  golden trace — the protocol conformance target every host must
-  reproduce, proven for the CLI by
-  `packages/cli/src/commands/tier-c-conformance.test.ts`.
+- `gateway.ts` — the `AgentGateway`: freezes the request and the canonical policy snapshot per
+  execution (ADR-0020 §1), persists events idempotently with fail-closed `policyHash` checks,
+  enforces duration and tool-call budgets, validates result correlation, and keeps resume tokens
+  in memory only.
+- `workspace.ts` — a git worktree per run (ADR-0020 §7). It isolates repository changes; it is not
+  an OS sandbox.
+- `orchestrator.ts` — derives the next pending task and phase from the run state (the authority),
+  invokes the provider, and lets `runTddPhase` and `finalizeFeatureRun` decide every transition.
+- `execution-store.ts` — execution records under `.ai-kit/state/agent-executions/` and
+  orchestration links under `.ai-kit/state/orchestrations/`.
+- Core `workflows/journal.ts` and `workflows/next-action.ts` — the host-driven protocol behind
+  `kit next` (ADR-0021). Every feature-workflow transition appends a hash-chained event to the
+  run's journal; the journal is observability, never authority.
+  `packages/testing/src/conformance/tier-c.ts` defines the Tier C golden trace that every host
+  must reproduce.
 
-Providers are INJECTED (`AgentGatewayOptions.providers`). Since PR4 the
-shipped CLI registers the first real provider — claude-code
-(`packages/cli/src/application/agent/providers/claude-code/`) — and gates
-`run` on its healthCheck: an unavailable runtime fails with
-`AGENT_PROVIDER_UNAVAILABLE` (exit 3), never a silent fallback and never
-`bypassPermissions` (ADR-0019 §6.5). The provider derives the session's
-permission configuration from the canonical snapshot (ADR-0020 §2),
-links the runtime Mods into the worktree (parity, ADR-0020 §2/§3),
-streams events live so the gateway's counters fire mid-run, and keeps
-resume tokens only in the AES-256-GCM store (ADR-0020 §6.8). The
-integration direction table (host adapter vs provider adapter) is in
-ADR-0019 §2 — `claude-code-adapter` keeps its host-adapter role.
+Providers are injected. The shipped CLI registers claude-code
+(`packages/cli/src/application/agent/providers/claude-code/`) and gates `run` on its health
+check: an unavailable runtime fails with `AGENT_PROVIDER_UNAVAILABLE` (exit 3), never a silent
+fallback and never `bypassPermissions` (ADR-0019 §6.5). Host conformance levels are defined in
+docs/architecture/HOST_CONFORMANCE.md.

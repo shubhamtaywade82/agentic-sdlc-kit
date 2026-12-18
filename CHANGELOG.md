@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.8.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.7.1...v2.8.0) (2026-12-18)
+
+
+### Features
+
+* **cli:** add kit lock sign/verify-lock commands (PR1d) ([38d5a30](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/38d5a3082818f66fceba0e180b2c7fd03cb80946))
+* **cli:** kit lock sign/verify-lock (PR1d) ([051012c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/051012cc864dfe08f03415b6a202f94a1127d222))
+* **contracts:** add schemaVersion to PackLockSchema (PR1 slice) ([#350](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/350)) ([13fd363](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/13fd3631114dc5bdbce41791ca1b6c4d6894cb3e))
+* **ecosystem:** require sourceCommit and validate scanDate in registry (ECO-001) ([a53be0e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a53be0e776f84bb04be5568a78524a815987c24d))
+* interactive SDLC workflow bridge (Workstreams A+B+C) ([#361](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/361)) ([1e5a9b5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/1e5a9b55310be41c4750cd1b60e3091ed6fdc3af))
+* **REG-016:** generated registry evidence, run-date staleness and sourceCommit provenance ([8f058ac](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8f058ac904e488557444aee61e306fbef1289509))
+* **registry:** generated per-repo evidence and staleness checks (REG-016) ([4be19f9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4be19f937bb9e27f340320bfe340341f082ecbb5))
+
+
+### Bug Fixes
+
+* **cli:** clear lock-sign lint failures ([20ef74b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/20ef74b859424e5cd5b039da5f05feac692750af))
+* **core:** validate module cards, enforce journal proof for lessons, and improve exact-match gating ([f778ce7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f778ce7377f25fe6af499342e19db471da996936))
+* **ecosystem:** enforce maxStaleness, type sourceCommit, fix lint (ECO-001) ([4845696](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/48456961927299bee692c7e603c3d61f644a2d8c))
+* **reg-016:** keep the original error as cause when observe fails ([ca79966](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ca799667699d8224dd34f6c223d5c021dfaf6cb2))
+
 ## [2.7.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.7.0...v2.7.1) (2026-12-17)
 
 

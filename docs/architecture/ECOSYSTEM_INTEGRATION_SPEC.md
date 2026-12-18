@@ -16,7 +16,7 @@ Governing records: ADR-ECO-001 (ownership), ADR-ECO-002 (CI agent), ADR-ECO-008 
 ## 2. Decisions
 
 1. **Authority.** Keep ADR-ECO-001. `agentic-sdlc-kit` owns lifecycle state, evidence, policy, deterministic verification and completion. No host, mod, runtime or CI job may declare a task complete (ADR-ECO-008, Consequences).
-2. **Memory.** One persisted store, owned by `agentic-sdlc-kit`. `agent-memory-kit` supplies algorithms only, as its `docs/INTEGRATION.md` §2 already states. It keeps its own standalone SQLite file and is never a second authority inside the Kit.
+2. **Memory.** _Replaced by ADR-ECO-009 (accepted 2026-12-16)._ `agent-memory-kit` owns shared durable memory behind `MemoryPort`. `agentic-sdlc-kit` decides when memory is used and keeps lifecycle state, the task journal and evidence. Nexum keeps runtime state and consumes memory through an adapter. No second authoritative shared-memory implementation is permitted. The text this replaced made the Kit the single persisted store and `agent-memory-kit` a source of algorithms only.
 3. **Distribution.** `agentic-mods` is the Claude Code marketplace and nothing else (ADR-ECO-001). Multi-host instruction generation belongs to `agentic-sdlc-kit` (`kit host install`).
 4. **Orchestration.** The question "SDLC Kit or Nexum as orchestrator" is already answered by ADR-ECO-001: Nexum "must not duplicate Kit-owned lifecycle authority for Kit-bound missions." Nexum-side conformance is unverified here.
 5. **Sequencing.** No new capability work starts until the P0 blockers in §10 are closed. This accepts the analysis's recommendation to finish contracts before features.
@@ -59,16 +59,16 @@ Governing records: ADR-ECO-001 (ownership), ADR-ECO-002 (CI agent), ADR-ECO-008 
 
 ADR-ECO-001 is the rule. This table records what each repository actually holds today.
 
-| Capability                                                         | Owner                                                                                                            | Must not                                          | Current state                                              |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
-| Lifecycle, TDD phases, evidence, completion                        | `agentic-sdlc-kit`                                                                                               | Any host, mod or runtime self-asserting success   | Implemented. Gate is flaky (INV-6).                        |
-| Persisted engineering memory and canonical schema                  | `agentic-sdlc-kit` (`EngineeringMemoryEntry`)                                                                    | A second store                                    | Migration in progress. ADR-0025 Proposed.                  |
-| Memory algorithms (redaction, RRF, FTS query, compression, cosine) | `agent-memory-kit` as source, ported into the Kit with provenance                                                | Own storage; deploy its MCP server inside the Kit | Source complete. Port not started.                         |
-| Claude Code marketplace and mod UX                                 | `agentic-mods`                                                                                                   | Define lifecycle state; mods call the Kit CLI     | Implemented. Claude-only. Unsandboxed.                     |
-| Multi-host instruction generation                                  | `agentic-sdlc-kit` (`kit host install`)                                                                          | Silent overwrite of user-edited files             | Seven targets. One host documented with hook interception. |
-| Container execution                                                | `agentic-sdlc-kit` (`packages/core/src/execution`)                                                               | Claims of a sandbox                               | Argv built and unit-tested. Live path unproven.            |
-| PR review and CI diagnosis                                         | `ci-agent` (out of scope)                                                                                        | A Kit-local copy after CI-007                     | Kit still has `tools/ci-agent`.                            |
-| Rails impact analysis                                              | `rails-flow-explorer` (read-only clone checked; no push access), consumed via the Kit's code-intelligence bridge | Interpreting partial graphs as complete           | Bridge consumes `evidence` and `unverifiedNotes`.          |
+| Capability                                                       | Owner                                                                                                            | Must not                                         | Current state                                              |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------- |
+| Lifecycle, TDD phases, evidence, completion                      | `agentic-sdlc-kit`                                                                                               | Any host, mod or runtime self-asserting success  | Implemented. Gate is flaky (INV-6).                        |
+| Shared durable memory (storage, retrieval, `MemoryPort` adapter) | `agent-memory-kit` (ADR-ECO-009)                                                                                 | A second authoritative store in the Kit or Nexum | Integration not built. MEM-018 and MEM-019 open.           |
+| Legacy engineering memory (`EngineeringMemoryEntry`)             | `agentic-sdlc-kit`, until migration (ADR-ECO-009)                                                                | Become a second shared-memory authority          | Readable for one release under ADR-0025/ADR-0031 fallback. |
+| Claude Code marketplace and mod UX                               | `agentic-mods`                                                                                                   | Define lifecycle state; mods call the Kit CLI    | Implemented. Claude-only. Unsandboxed.                     |
+| Multi-host instruction generation                                | `agentic-sdlc-kit` (`kit host install`)                                                                          | Silent overwrite of user-edited files            | Seven targets. One host documented with hook interception. |
+| Container execution                                              | `agentic-sdlc-kit` (`packages/core/src/execution`)                                                               | Claims of a sandbox                              | Argv built and unit-tested. Live path unproven.            |
+| PR review and CI diagnosis                                       | `ci-agent` (out of scope)                                                                                        | A Kit-local copy after CI-007                    | Kit still has `tools/ci-agent`.                            |
+| Rails impact analysis                                            | `rails-flow-explorer` (read-only clone checked; no push access), consumed via the Kit's code-intelligence bridge | Interpreting partial graphs as complete          | Bridge consumes `evidence` and `unverifiedNotes`.          |
 
 ## 5. Invariants
 
@@ -229,3 +229,14 @@ Each test must fail before its fix and pass after it.
 | A-6 | Node floor check fails if root engines and `AGENTS.md` disagree                                                 | Would fail today                                                                                                                |
 | A-7 | Claude Code pin check fails if CI and mods registry disagree                                                    | Would fail today                                                                                                                |
 | A-8 | Memory migration: round-trip `MemoryEntry` → `EngineeringMemoryEntry` loses no field without an explicit report | Not implemented                                                                                                                 |
+
+## 13. Reconciliation with ADR-ECO-009 (2026-12-18)
+
+This section records what changed after the 2026-12-08 evidence date. The verdict tables in §3, §8 and §10 are kept as they were observed on that date.
+
+- §2 decision 2 and the two memory rows in §4 now follow ADR-ECO-009. The earlier text made the Kit the single persisted store and ported `agent-memory-kit` algorithms into it.
+- D-5 (port with provenance, or versioned dependency): porting the algorithms into the Kit is ruled out, because ADR-ECO-009 makes `agent-memory-kit` responsible for storage, retrieval and the adapter. How the Kit and Nexum take the package (npm or pinned tarball) is still open, and is tracked as D-6.
+- D-9 and G9: `docs/adr/ADR-0031-project-agent-memory-plane.md` now exists. ADR-ECO-009 supersedes its sections 1, 2 and 4.
+- G8 and P3: the memory port belongs to `agent-memory-kit` (`MemoryPort` / `AgentMemoryPort`), not to a Kit `packages/memory`. Readiness is gated on MEM-018 and MEM-019 (`agent-memory-kit` `docs/SECURITY_EVIDENCE_MATRIX.md`).
+- §6.2: `EngineeringMemoryEntry` remains the Kit's legacy record, readable for one release under the ADR-0025 and ADR-0031 fallback rules.
+- Identifier note: in this document ECO-002 means ADR-ECO-002, the CI agent consolidation (G14, P4). It is not the Nexum completion gate that later reviews call ECO-002.

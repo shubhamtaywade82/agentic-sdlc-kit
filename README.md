@@ -403,7 +403,7 @@ kit host install cursor --dir .
 
 ### Agent tools over MCP (`kit mcp`)
 
-Instead of shelling out, a host can call thirty-one typed tools served over the Model Context Protocol on stdio. The server runs on the official TypeScript SDK v2 (`@modelcontextprotocol/server`).
+Instead of shelling out, a host can call thirty-two typed tools served over the Model Context Protocol on stdio. The server runs on the official TypeScript SDK v2 (`@modelcontextprotocol/server`).
 
 Workflow tools:
 
@@ -429,6 +429,10 @@ Read-only context tools (`kit_rules_resolve`, `kit_rules_evaluate`, `kit_project
 Learning tool:
 
 - `kit_learning_record`: record one privacy-safe learning event. Free text is refused by the schema.
+
+Workflow facade:
+
+- `kit_workflow`: high-level start/advance/status/finalize over the deterministic core workflow.
 
 Human approval tools (in-session MCP elicitation; return `needs_human` when unavailable):
 

@@ -222,6 +222,7 @@ export function clarificationHoldAction(
     requiredAction: 'human.clarification',
     verificationCommand: [],
     nextInvocation: `kit elicit ${featureId}`,
+    nextTool: { name: 'kit_elicit', input: { featureId } },
     blockingQuestions: missing.map((q) => `${q.id}: ${q.prompt}`),
     advisoryLessons: [],
     constraints,

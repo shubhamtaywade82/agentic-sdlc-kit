@@ -205,6 +205,13 @@ export const NextActionSchema = z.object({
   verificationCommand: z.array(z.string()),
   /** The literal CLI invocation that executes the required action. */
   nextInvocation: z.string().min(1),
+  /** Structured MCP tool recommendation for MCP-first hosts (Workstream E). */
+  nextTool: z
+    .object({
+      name: z.string().min(1),
+      input: z.record(z.string(), z.unknown()).optional(),
+    })
+    .optional(),
   /** Questions the kit is waiting on a human to answer. Honest, possibly empty. */
   blockingQuestions: z.array(z.string()),
   /** Advisory lessons (ADVISORY ONLY — never authority; ADR-0021 §4). */

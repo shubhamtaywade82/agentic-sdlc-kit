@@ -20,6 +20,7 @@ import {
   KitSearchInputSchema,
   KitStatusInputSchema,
   KitVerificationStatusInputSchema,
+  KitWorkflowInputSchema,
   KitLearningRecordInputSchema,
   KitElicitInputSchema,
   KitAcceptChangesInputSchema,
@@ -57,6 +58,11 @@ export const TOOLS = [
     name: 'kit_status',
     description: 'The state of each task in a feature run: its phase and how many attempts it has had.',
     inputSchema: KitStatusInputSchema,
+  },
+  {
+    name: 'kit_workflow',
+    description: 'High-level workflow facade: start, advance, status, finalize. Derives permitted actions from core state.',
+    inputSchema: KitWorkflowInputSchema,
   },
   {
     name: 'kit_rules_resolve',

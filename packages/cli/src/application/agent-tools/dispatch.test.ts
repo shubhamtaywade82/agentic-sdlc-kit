@@ -31,6 +31,7 @@ describe('agent tool surface', () => {
       'kit_next',
       'kit_phase',
       'kit_status',
+      'kit_workflow',
       'kit_rules_resolve',
       'kit_rules_evaluate',
       'kit_project_context',

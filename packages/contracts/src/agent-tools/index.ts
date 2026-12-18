@@ -18,6 +18,7 @@ export const AGENT_TOOL_NAMES = [
   'kit_next',
   'kit_phase',
   'kit_status',
+  'kit_workflow',
   'kit_rules_resolve',
   'kit_rules_evaluate',
   'kit_project_context',
@@ -115,3 +116,11 @@ export const KitReviewWaiveInputSchema = z
   })
   .strict();
 export type KitReviewWaiveInput = z.infer<typeof KitReviewWaiveInputSchema>;
+
+export const KitWorkflowInputSchema = z
+  .object({
+    featureId: z.string().min(1),
+    operation: z.enum(['start', 'advance', 'status', 'finalize']),
+  })
+  .strict();
+export type KitWorkflowInput = z.infer<typeof KitWorkflowInputSchema>;

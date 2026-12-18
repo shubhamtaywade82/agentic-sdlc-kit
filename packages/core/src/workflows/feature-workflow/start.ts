@@ -8,6 +8,8 @@ import { Errors, type JournalActor, type Result } from '@agentic-sdlc-kit/contra
 import { clarificationStatus } from '../../elicitation/clarification.js';
 import { ensureControlPins } from '../../planning/control-pins.js';
 import type { TaskTddPhase } from '../tdd-run-store.js';
+import type { StoryKind } from '@agentic-sdlc-kit/contracts';
+import { initialPhaseFor } from '../workflow-policy/index.js';
 import { ensureCriteriaLock } from '../../planning/criteria-lock.js';
 import {
   FEATURE_RUN_SCHEMA_VERSION,
@@ -65,7 +67,7 @@ async function existingRunRefusal(opts: FeatureWorkflowOptions): Promise<Result<
 function initialRunState(
   featureId: string,
   executionOrder: readonly string[],
-  initialPhase: 'red' | 'baseline' = 'red',
+  initialPhase: TaskTddPhase = 'red',
 ): FeatureRunState {
   const now = new Date().toISOString();
   const state: FeatureRunState = {
@@ -145,8 +147,7 @@ export async function startFeatureRun(opts: FeatureWorkflowOptions): Promise<Res
   if (!pinRes.ok) return pinRes;
 
   const { executionOrder, plan } = ctxRes.value;
-  const initialPhase: TaskTddPhase =
-    (plan as { storyKind?: string }).storyKind === 'refactor' ? 'baseline' : 'red';
+  const initialPhase = initialPhaseFor((plan as { storyKind?: StoryKind }).storyKind) as TaskTddPhase;
   const state = initialRunState(opts.featureId, executionOrder, initialPhase);
   await saveFeatureRunState(opts.projectRoot, state);
   await journalRunStarted(opts, actor, executionOrder);

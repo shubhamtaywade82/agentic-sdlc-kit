@@ -16,7 +16,7 @@ import {
 } from '../tdd-run-store.js';
 import { bindEvidence, evidenceFromProcessResult, evidenceIdOf, type EvidenceBinding } from './evidence.js';
 import { checkLockAndPins } from './gates.js';
-import { featurePlanDir, journal, unknownTaskRefusal } from './context.js';
+import { featurePlanDir, journal, loadProfile, unknownTaskRefusal } from './context.js';
 import type { TddPhaseRequest } from './types.js';
 
 type PlanTask = ImplementationPlan['tasks'][number];
@@ -278,9 +278,47 @@ async function executePhase(
   return classifyAndPersist(opts, target, attempt.value, binding.value);
 }
 
+async function runBaselinePhase(opts: TddPhaseRequest, target: PhaseTarget): Promise<Result<FeatureRunState>> {
+  const profileRes = await loadProfile(opts.projectRoot);
+  if (!profileRes.ok) return profileRes;
+  const profile = profileRes.value;
+  const runner = new ProcessVerificationRunner();
+  const runRes = await runner.run(profile, { cwd: opts.projectRoot });
+  if (!runRes.ok) return runRes;
+  const result = runRes.value;
+  const status: 'passed' | 'failed' = result.status === 'passed' ? 'passed' : 'failed';
+
+  const session = new TddSession(opts.taskId, { phase: target.task.phase, records: target.task.records });
+  if (status === 'passed') {
+    const advanced = session.advance({ status, evidence: `baseline:${result.status}` });
+    if (!advanced.ok) return { ok: false, error: advanced.error };
+  } else {
+    session.recordRejected({ status, evidence: `baseline:${result.status}` });
+  }
+  target.task.phase = session.getCurrentPhase();
+  target.task.records = [...session.getHistory()];
+  target.state.updatedAt = new Date().toISOString();
+  await saveFeatureRunState(opts.projectRoot, target.state);
+  await journal(opts.projectRoot, {
+    featureId: opts.featureId,
+    taskId: opts.taskId,
+    kind: 'phase.recorded',
+    actor: opts.actor ?? { kind: 'human' },
+    payload: { phase: 'baseline', status, advancedTo: status === 'passed' ? session.getCurrentPhase() : null },
+  });
+  if (status !== 'passed') {
+    return { ok: false, error: Errors.verificationFailed(`Baseline verification failed for ${opts.featureId}`) };
+  }
+  return { ok: true, value: target.state };
+}
+
 export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<FeatureRunState>> {
   const target = await loadPhaseTarget(opts);
   if (!target.ok) return target;
+
+  if (opts.phase === 'baseline') {
+    return runBaselinePhase(opts, target.value);
+  }
 
   const verifiable = await loadVerifiableTask(opts);
   if (!verifiable.ok) return verifiable;

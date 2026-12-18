@@ -44,7 +44,7 @@ export const KitPhaseInputSchema = z
   .object({
     featureId: z.string().min(1),
     taskId: z.string().min(1),
-    phase: z.enum(['red', 'green', 'refactor']),
+    phase: z.enum(['red', 'green', 'refactor', 'baseline']),
   })
   .strict();
 export type KitPhaseInput = z.infer<typeof KitPhaseInputSchema>;

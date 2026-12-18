@@ -23,7 +23,7 @@ export type OrchestrationStatus =
   | 'phase_gate_rejected'
   | 'verification_failed';
 
-export type TddPhase = 'red' | 'green' | 'refactor';
+export type TddPhase = 'red' | 'green' | 'refactor' | 'baseline';
 
 /** One agent execution, linked to the workflow task and phase it served. */
 export interface OrchestrationExecutionLink {

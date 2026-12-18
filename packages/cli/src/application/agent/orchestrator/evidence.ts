@@ -30,7 +30,7 @@ async function verifyClaim(run: RunContext, pending: PendingPhase): Promise<Step
     featureId: run.opts.featureId,
     projectRoot: run.worktreeRoot,
     taskId: pending.taskId,
-    phase: pending.phase,
+    phase: pending.phase as 'red' | 'green' | 'refactor',
     actor: { kind: 'kit' },
   });
   const nextRunDigest = await captureRunStateDigest(run.worktreeRoot, run.opts.featureId);

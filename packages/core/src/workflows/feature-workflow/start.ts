@@ -7,6 +7,7 @@ import { promises as fs } from 'node:fs';
 import { Errors, type JournalActor, type Result } from '@agentic-sdlc-kit/contracts';
 import { clarificationStatus } from '../../elicitation/clarification.js';
 import { ensureControlPins } from '../../planning/control-pins.js';
+import type { TaskTddPhase } from '../tdd-run-store.js';
 import { ensureCriteriaLock } from '../../planning/criteria-lock.js';
 import {
   FEATURE_RUN_SCHEMA_VERSION,
@@ -61,7 +62,11 @@ async function existingRunRefusal(opts: FeatureWorkflowOptions): Promise<Result<
   return hasCorruptFile ? existing : null;
 }
 
-function initialRunState(featureId: string, executionOrder: readonly string[]): FeatureRunState {
+function initialRunState(
+  featureId: string,
+  executionOrder: readonly string[],
+  initialPhase: 'red' | 'baseline' = 'red',
+): FeatureRunState {
   const now = new Date().toISOString();
   const state: FeatureRunState = {
     schemaVersion: FEATURE_RUN_SCHEMA_VERSION,
@@ -71,7 +76,7 @@ function initialRunState(featureId: string, executionOrder: readonly string[]): 
     tasks: {},
   };
   for (const taskId of executionOrder) {
-    state.tasks[taskId] = { taskId, phase: 'red', records: [] };
+    state.tasks[taskId] = { taskId, phase: initialPhase, records: [] };
   }
   return state;
 }
@@ -139,8 +144,10 @@ export async function startFeatureRun(opts: FeatureWorkflowOptions): Promise<Res
   const pinRes = await ensureControlPins(opts.projectRoot, opts.featureId, actor);
   if (!pinRes.ok) return pinRes;
 
-  const { executionOrder } = ctxRes.value;
-  const state = initialRunState(opts.featureId, executionOrder);
+  const { executionOrder, plan } = ctxRes.value;
+  const initialPhase: TaskTddPhase =
+    (plan as { storyKind?: string }).storyKind === 'refactor' ? 'baseline' : 'red';
+  const state = initialRunState(opts.featureId, executionOrder, initialPhase);
   await saveFeatureRunState(opts.projectRoot, state);
   await journalRunStarted(opts, actor, executionOrder);
   // `created: false` means the journal already carries the lock's hash.

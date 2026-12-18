@@ -104,7 +104,7 @@ export async function resolveReviewFinding(
   await emitJournal(
     { projectRoot: input.projectRoot, runId: input.runId },
     'review.resolved',
-    { findingId: input.findingId, disposition: input.disposition },
+    { findingId: input.findingId, disposition: input.disposition, authorization: input.authorization ?? null },
     input.actor,
   );
   return { ok: true, value: next };

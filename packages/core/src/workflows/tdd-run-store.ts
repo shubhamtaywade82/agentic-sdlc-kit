@@ -36,7 +36,7 @@ export const FEATURE_RUN_SCHEMA_VERSION = 2 as const;
 const READABLE_SCHEMA_VERSIONS: readonly number[] = [1, FEATURE_RUN_SCHEMA_VERSION];
 
 /** TDD phase of a single planned task within a feature run. */
-export type TaskTddPhase = 'red' | 'green' | 'refactor' | 'completed';
+export type TaskTddPhase = 'red' | 'green' | 'refactor' | 'baseline' | 'completed';
 
 /** A human-approved exception to the Red requirement (SPEC §7.6). */
 export interface RedException {

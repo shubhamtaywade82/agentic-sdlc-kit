@@ -56,7 +56,7 @@ describe('kit human-only classification (PORT-10)', () => {
     const acts = classifyCommand('kit tune apply T-1 --by me --ref PR#1');
     expect(acts.some((a) => a.category === 'kit.human-only')).toBe(true);
     const interactive = decideBash('kit tune apply T-1 --by me', { interactive: true });
-    expect(interactive.kind).toBe('ask');
+    expect(interactive.kind).toBe('deny');
     const headless = decideBash('kit tune apply T-1 --by me', { interactive: false });
     expect(headless.kind).toBe('deny');
   });
@@ -103,7 +103,7 @@ describe('kit human-only classification (PORT-10)', () => {
       ).toBe(true);
     }
     const interactive = decideBash('kit elicit FEATURE-001 --exempt --reason "predates the gate"', { interactive: true });
-    expect(interactive.kind).toBe('ask');
+    expect(interactive.kind).toBe('deny');
     const headless = decideBash('kit elicit FEATURE-001 --exempt --reason "predates the gate"', { interactive: false });
     expect(headless.kind).toBe('deny');
   });

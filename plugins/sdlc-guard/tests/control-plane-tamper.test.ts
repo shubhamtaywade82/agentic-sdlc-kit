@@ -87,8 +87,8 @@ describe('kit human-only subcommands reached through a runner require approval',
     'npx kit feature accept FEAT-1',
     'pnpm kit elicit FEAT-1 --exempt',
     'npx kit tune apply T-1 --by me',
-  ])('asks for %s interactively and refuses it headless', (command) => {
-    expect(humanKind(command, INTERACTIVE)).toBe('ask');
+  ])('denies %s interactively and headless', (command) => {
+    expect(humanKind(command, INTERACTIVE)).toBe('deny');
     expect(humanKind(command, HEADLESS)).toBe('deny');
   });
 

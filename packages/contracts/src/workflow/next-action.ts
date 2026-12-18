@@ -195,7 +195,7 @@ export const NextActionSchema = z.object({
   /** Target task of the next action; absent for run-level actions. */
   taskId: z.string().optional(),
   /** TDD phase the target task is in; present iff taskId is present. */
-  phase: z.enum(['red', 'green', 'refactor']).optional(),
+  phase: z.enum(['red', 'green', 'refactor', 'baseline']).optional(),
   requiredAction: NextRequiredActionSchema,
   /**
    * The task's own verification command from the plan (ADR-0018 P1).

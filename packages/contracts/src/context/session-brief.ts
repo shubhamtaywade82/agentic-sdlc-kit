@@ -33,7 +33,7 @@ export const SessionRunSchema = z.object({
   requiredAction: z.string().min(1),
   /** The task in scope, when the action is task-scoped. */
   taskId: z.string().min(1).optional(),
-  phase: z.enum(['red', 'green', 'refactor']).optional(),
+  phase: z.enum(['red', 'green', 'refactor', 'baseline']).optional(),
   /** Questions the kit waits on a human to answer. */
   blockingQuestions: z.array(z.string()),
   /** Recovery feedback from the last rejected attempt, when still offered. */

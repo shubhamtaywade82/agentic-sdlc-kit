@@ -57,7 +57,7 @@ async function refuseUnprovenEvidence(
 ): Promise<Result<never> | null> {
   const incomplete = executionOrder.filter((id) => {
     const task = state.tasks[id];
-    return !task || task.phase !== 'completed' || !hasCompleteChain(task.records, hasRedException(task));
+    return !task || task.phase !== 'completed' || !hasCompleteChain(task.records, hasRedException(task), plan.storyKind);
   });
   if (incomplete.length > 0) return tddEvidenceMissing(opts.featureId, incomplete);
 

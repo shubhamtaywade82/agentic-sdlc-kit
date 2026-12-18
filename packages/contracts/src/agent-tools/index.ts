@@ -26,6 +26,10 @@ export const AGENT_TOOL_NAMES = [
   'kit_patterns_search',
   'kit_verification_status',
   'kit_learning_record',
+  'kit_elicit',
+  'kit_accept_changes',
+  'kit_approve_red_exception',
+  'kit_review_waive',
   ...CODE_INTELLIGENCE_TOOL_NAMES,
   ...REVIEW_TOOL_NAMES,
   ...ECOSYSTEM_TOOL_NAMES,
@@ -89,3 +93,25 @@ export const KitVerificationStatusInputSchema = z.object({}).strict();
 
 // Submits one privacy-safe learning event. The strict learning event schema refuses free text.
 export { LearningEventSchema as KitLearningRecordInputSchema } from '../learning/learning-event.js';
+
+export const KitElicitInputSchema = z.object({ featureId: z.string().min(1) }).strict();
+export type KitElicitInput = z.infer<typeof KitElicitInputSchema>;
+
+export const KitAcceptChangesInputSchema = z.object({ featureId: z.string().min(1) }).strict();
+export type KitAcceptChangesInput = z.infer<typeof KitAcceptChangesInputSchema>;
+
+export const KitApproveRedExceptionInputSchema = z
+  .object({
+    featureId: z.string().min(1),
+    taskId: z.string().min(1),
+  })
+  .strict();
+export type KitApproveRedExceptionInput = z.infer<typeof KitApproveRedExceptionInputSchema>;
+
+export const KitReviewWaiveInputSchema = z
+  .object({
+    runId: z.string().min(1),
+    findingId: z.string().min(1),
+  })
+  .strict();
+export type KitReviewWaiveInput = z.infer<typeof KitReviewWaiveInputSchema>;

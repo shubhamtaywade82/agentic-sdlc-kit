@@ -4,20 +4,40 @@
 // functions decide whether persisted records establish one.
 
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
+import type { StoryKind } from '@agentic-sdlc-kit/contracts';
 import type { TddStepRecord } from '../../tdd/cycle.js';
 import type { TaskRunState } from '../tdd-run-store.js';
 
 /**
- * A complete chain is Red(failed, classified `assertion`) then
- * Green(passed) then Refactor(passed), in order, each step verified by
- * the task's own verification command (ADR-0018 P1) — or, with a
- * recorded human-approved exception (SPEC §7.6), Green then Refactor:
- * the exception substitutes for the missing Red, never for the other
- * steps. Records written by the pre-v2 engine (no `verification`
- * metadata) do not count — their evidence is unclassified and therefore
- * cannot establish Red.
+ * A complete chain depends on the story kind (ADR-0041).
+ *
+ * - refactor: Baseline(passed) then Refactor(passed) — no artificial Red.
+ * - others:   Red(failed, classified `assertion`) then Green(passed) then
+ *             Refactor(passed), or, with a recorded human-approved exception
+ *             (SPEC §7.6), Green then Refactor.
+ *
+ * Legacy plans without a storyKind keep the existing feature behavior.
  */
-export function hasCompleteChain(records: readonly TddStepRecord[], redException = false): boolean {
+export function hasCompleteChain(
+  records: readonly TddStepRecord[],
+  redException = false,
+  storyKind?: StoryKind,
+): boolean {
+  if (storyKind === 'refactor') {
+    const isBaseline = (r: TddStepRecord): boolean =>
+      r.phase === 'baseline' && r.status === 'passed' && r.verification !== undefined;
+    const isPostRefactor = (r: TddStepRecord): boolean =>
+      r.phase === 'refactor' && r.status === 'passed' && r.verification !== undefined && r.verification.classification === null;
+    let sawBaseline = false;
+    for (const r of records) {
+      if (!sawBaseline) {
+        if (isBaseline(r)) sawBaseline = true;
+        continue;
+      }
+      if (isPostRefactor(r)) return true;
+    }
+    return false;
+  }
   const isQualifyingRed = (r: TddStepRecord): boolean =>
     r.phase === 'red' && r.status === 'failed' && r.verification?.classification === 'assertion';
   const isQualifyingPass = (r: TddStepRecord): boolean =>

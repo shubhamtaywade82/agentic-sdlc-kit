@@ -12,7 +12,7 @@ import { JournalActorKindSchema, SectionStatusSchema } from './sections.js';
 /** Events shown per run in the feed; the bound keeps a long journal from growing the snapshot. */
 export const RUN_EVENT_WINDOW = 20 as const;
 
-export const TddPhaseSchema = z.enum(['red', 'green', 'refactor']);
+export const TddPhaseSchema = z.enum(['red', 'green', 'refactor', 'baseline']);
 
 /**
  * `verified`: completed with fresh passing evidence. `running`: a TDD phase is
@@ -74,7 +74,7 @@ export const TaskSnapshotSchema = z.object({
   blockedBy: z.array(z.string()),
   state: TaskStateSchema,
   /** The TDD step the task is in: the next one the kit expects (the state advances past a passed gate). */
-  phase: z.enum(['red', 'green', 'refactor', 'completed']).nullable(),
+  phase: z.enum(['red', 'green', 'refactor', 'baseline', 'completed']).nullable(),
   /** Why the task is blocked, failed or unknown; null when the state needs no explanation. */
   reason: z.string().nullable(),
   /** True for the task the run's next action targets. */

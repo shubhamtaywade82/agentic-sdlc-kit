@@ -81,7 +81,11 @@ export function taskAction(args: TaskActionArgs): NextAction {
     taskId,
     phase,
     requiredAction:
-      phase === 'red' ? 'task.red' : phase === 'green' ? 'task.green' : 'task.refactor',
+      phase === 'red'
+        ? 'task.red'
+        : phase === 'green'
+          ? 'task.green'
+          : 'task.refactor',
     verificationCommand: args.command,
     nextInvocation: `kit feature ${featureId} ${phase} ${taskId}`,
     blockingQuestions: recovery.stopReason === null ? [] : [recovery.stopReason],

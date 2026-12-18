@@ -69,7 +69,10 @@ async function loadStrengthTarget(opts: StrengthPhaseRequest): Promise<Result<St
 
   const task = state.tasks[opts.taskId];
   if (!task) return unknownTaskRefusal(opts.featureId, opts.taskId);
-  if (task.phase !== 'completed' || !hasCompleteChain(task.records, hasRedException(task))) {
+
+  const planRes = await loadPlan(featurePlanDir(opts.projectRoot, opts.featureId));
+  const storyKind = planRes.ok ? planRes.value.plan.storyKind : undefined;
+  if (task.phase !== 'completed' || !hasCompleteChain(task.records, hasRedException(task), storyKind)) {
     return {
       ok: false,
       error: Errors.contractInvalid(

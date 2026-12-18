@@ -1,0 +1,191 @@
+// packages/cli/src/application/agent-tools/human-approval-tools.ts
+//
+// Workstream B: in-session human approval bridge. Each tool uses MCP elicitation
+// to collect a real human decision inside the current Claude session, then invokes
+// the existing core operation with a human-attributed actor. The agent never
+// supplies approval fields: the input schemas are intentionally narrow, and the
+// approval is recorded only after an affirmative elicitation response.
+
+import { randomUUID } from 'node:crypto';
+import {
+  applicableQuestions,
+  acceptCriteriaChanges,
+  emptyRecord,
+  gateStatus,
+  QUESTION_BANK,
+  readQuestionStacks,
+  recordAnswer,
+  recordRedException,
+  resolveReviewFinding,
+} from '@agentic-sdlc-kit/core';
+
+interface ElicitForm {
+  readonly message: string;
+  readonly requestedSchema: {
+    readonly type: 'object';
+    readonly properties: Record<string, unknown>;
+    readonly required?: readonly string[];
+  };
+}
+
+interface ElicitResponse {
+  readonly action: 'accept' | 'decline' | 'cancel';
+  readonly content?: Record<string, unknown>;
+}
+
+interface ToolContextLike {
+  readonly mcpReq?: { readonly elicitInput?: (params: unknown) => Promise<unknown> };
+}
+
+export type ApprovalToolResult =
+  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: false; readonly error: string }
+  | { readonly needsHuman: true; readonly reason: string };
+
+function needsHuman(reason: string): ApprovalToolResult {
+  return { needsHuman: true, reason };
+}
+
+function fail(error: string): ApprovalToolResult {
+  return { ok: false, error };
+}
+
+async function elicit(ctx: ToolContextLike, form: ElicitForm): Promise<ElicitResponse | null> {
+  const fn = ctx.mcpReq?.elicitInput;
+  if (typeof fn !== 'function') return null;
+  try {
+    const raw = await fn(form);
+    return raw as ElicitResponse | null;
+  } catch {
+    return null;
+  }
+}
+
+export async function runKitElicit(input: { featureId: string }, ctx: ToolContextLike, projectRoot: string): Promise<ApprovalToolResult> {
+  const stacksRes = await readQuestionStacks(projectRoot);
+  if (!stacksRes.ok) return fail(stacksRes.error.message);
+  const applicable = applicableQuestions(QUESTION_BANK, stacksRes.value);
+  // Load or create record
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const file = path.join(projectRoot, 'docs', 'specifications', 'features', input.featureId, 'ELICITATION.json');
+  let record: { answers: Array<{ questionId: string; value: string; source: string; answeredAt: string }> } = { answers: [] };
+  try {
+    record = JSON.parse(await fs.readFile(file, 'utf8')) as typeof record;
+  } catch {
+    record = emptyRecord(input.featureId) as typeof record;
+  }
+  const gate = gateStatus(applicable, record as never);
+  const missing = applicable.filter((q) => gate.missingBlocking.includes(q.id));
+  if (missing.length === 0) {
+    return { ok: true, value: { featureId: input.featureId, status: 'no-pending-questions' } };
+  }
+
+  const properties: Record<string, unknown> = {};
+  const required: string[] = [];
+  for (const q of missing) {
+    properties[q.id] = { type: 'string', title: q.prompt, description: q.why };
+    required.push(q.id);
+  }
+  const response = await elicit(ctx, {
+    message: `Answer the clarification questions for ${input.featureId}`,
+    requestedSchema: { type: 'object', properties, required },
+  });
+  if (response === null) return needsHuman('elicitation is not supported by this client');
+  if (response.action !== 'accept' || !response.content) return needsHuman('elicitation was declined or cancelled');
+
+  const fsMod = await import('node:fs/promises');
+  const pathMod = await import('node:path');
+  const dir = pathMod.dirname(file);
+  await fsMod.mkdir(dir, { recursive: true });
+  let current = record;
+  for (const q of missing) {
+    const value = response.content[q.id];
+    if (typeof value !== 'string' || value.trim() === '') continue;
+    const res = recordAnswer(current as never, QUESTION_BANK, q.id, value, 'user', new Date());
+    if (res.ok) current = res.record as typeof record;
+  }
+  await fsMod.writeFile(file, JSON.stringify(current, null, 2) + '\n', 'utf8');
+  return { ok: true, value: { featureId: input.featureId, answered: (current as { answers: unknown[] }).answers.length } };
+}
+
+export async function runKitAcceptChanges(input: { featureId: string }, ctx: ToolContextLike, projectRoot: string): Promise<ApprovalToolResult> {
+  // Preview first
+  const preview = await acceptCriteriaChanges({ projectRoot, featureId: input.featureId, actor: { kind: 'human', host: 'claude-code' }, preview: true });
+  if (!preview.ok) return fail(preview.error.message);
+  const report = preview.value.report;
+  const response = await elicit(ctx, {
+    message: `Accept criteria changes for ${input.featureId}?\n${report.join('\n')}`,
+    requestedSchema: { type: 'object', properties: { confirm: { type: 'boolean', title: 'Accept these changes' } }, required: ['confirm'] },
+  });
+  if (response === null) return needsHuman('elicitation is not supported by this client');
+  if (response.action !== 'accept' || response.content?.confirm !== true) return needsHuman('elicitation was declined or cancelled');
+  const requestId = randomUUID();
+  const accepted = await acceptCriteriaChanges({
+    projectRoot,
+    featureId: input.featureId,
+    actor: { kind: 'human', host: 'claude-code' },
+    authorization: { mechanism: 'mcp-elicitation', trustLevel: 'host-attested', requestId, outcome: 'accept' },
+  });
+  if (!accepted.ok) return fail(accepted.error.message);
+  return { ok: true, value: accepted.value };
+}
+
+export async function runKitApproveRedException(input: { featureId: string; taskId: string }, ctx: ToolContextLike, projectRoot: string): Promise<ApprovalToolResult> {
+  const response = await elicit(ctx, {
+    message: `Approve a Red exception for ${input.featureId}/${input.taskId}?`,
+    requestedSchema: {
+      type: 'object',
+      properties: {
+        approvedBy: { type: 'string', title: 'Approver' },
+        reason: { type: 'string', title: 'Reason' },
+      },
+      required: ['approvedBy', 'reason'],
+    },
+  });
+  if (response === null) return needsHuman('elicitation is not supported by this client');
+  if (response.action !== 'accept' || !response.content) return needsHuman('elicitation was declined or cancelled');
+  const approvedBy = String(response.content.approvedBy ?? '').trim();
+  const reason = String(response.content.reason ?? '').trim();
+  if (!approvedBy || !reason) return needsHuman('elicitation response was incomplete');
+  const requestId = randomUUID();
+  const res = await recordRedException({
+    projectRoot,
+    featureId: input.featureId,
+    taskId: input.taskId,
+    approvedBy,
+    reason,
+    actor: { kind: 'human', host: 'claude-code' },
+    authorization: { mechanism: 'mcp-elicitation', trustLevel: 'host-attested', requestId, outcome: 'accept' },
+  });
+  if (!res.ok) return fail(res.error.message);
+  return { ok: true, value: { featureId: input.featureId, taskId: input.taskId } };
+}
+
+export async function runKitReviewWaive(input: { runId: string; findingId: string }, ctx: ToolContextLike, projectRoot: string): Promise<ApprovalToolResult> {
+  const response = await elicit(ctx, {
+    message: `Waive review finding ${input.findingId} in run ${input.runId}?`,
+    requestedSchema: {
+      type: 'object',
+      properties: { waiverReason: { type: 'string', title: 'Waiver reason' } },
+      required: ['waiverReason'],
+    },
+  });
+  if (response === null) return needsHuman('elicitation is not supported by this client');
+  if (response.action !== 'accept' || !response.content) return needsHuman('elicitation was declined or cancelled');
+  const waiverReason = String(response.content.waiverReason ?? '').trim();
+  if (!waiverReason) return needsHuman('elicitation response was incomplete');
+  const requestId = randomUUID();
+  const res = await resolveReviewFinding({
+    projectRoot,
+    runId: input.runId,
+    findingId: input.findingId,
+    disposition: 'waived',
+    waiverReason,
+    actor: { kind: 'human', host: 'claude-code' },
+    authorization: { mechanism: 'mcp-elicitation', trustLevel: 'host-attested', requestId, outcome: 'accept' },
+  });
+  if (!res.ok) return fail(res.error.message);
+  return { ok: true, value: { runId: input.runId, findingId: input.findingId } };
+}
+

@@ -135,9 +135,11 @@ function cursorTargets(options: PlanOptions): HostTarget[] {
 /** `.mcp.json` is project-level, so the kit entry attaches only to the project-scope install. */
 function claudeCodeTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
   const base = claudeCode(options.maintainer === true);
-  return scope === 'project' && options.kitMcp
-    ? [...base, kitMcpTarget('.mcp.json', options.kitMcp)]
-    : base;
+  if (!options.kitMcp) return base;
+  // Project scope: .mcp.json at the project root. User scope: ~/.claude.json
+  // top-level mcpServers, so the kit MCP server is available across projects.
+  const mcpPath = scope === 'project' ? '.mcp.json' : '.claude.json';
+  return [...base, kitMcpTarget(mcpPath, options.kitMcp)];
 }
 
 function agyTargets(scope: HostScope, options: PlanOptions): HostTarget[] {

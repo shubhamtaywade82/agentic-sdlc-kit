@@ -34,6 +34,7 @@ function qualifyingRecords(records: readonly TddStepRecord[]): TddStepRecord[] {
     const isQualifying =
       (record.phase === 'red' && record.status === 'failed') ||
       (record.phase === 'green' && record.status === 'passed') ||
+      (record.phase === 'baseline' && record.status === 'passed') ||
       (record.phase === 'refactor' && record.status === 'passed');
     if (isQualifying) out.push(record);
   }

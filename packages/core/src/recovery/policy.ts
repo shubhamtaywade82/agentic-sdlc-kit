@@ -57,6 +57,7 @@ const ACTIONS: Record<ActivePhase, ActionTable> = {
   red: RED_ACTIONS,
   green: GREEN_ACTIONS,
   refactor: GREEN_ACTIONS,
+  baseline: GREEN_ACTIONS,
 };
 
 // Fixed guidance for the agent (feedback) or the human (stop). Every
@@ -95,6 +96,7 @@ const GUIDANCE: Record<ActivePhase, Record<FailureClassification, string>> = {
   red: RED_GUIDANCE,
   green: GREEN_GUIDANCE,
   refactor: GREEN_GUIDANCE,
+  baseline: GREEN_GUIDANCE,
 };
 
 export function recoveryActionFor(phase: ActivePhase, classification: FailureClassification): RecoveryAction {

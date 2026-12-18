@@ -195,7 +195,7 @@ export const NextActionSchema = z.object({
   /** Target task of the next action; absent for run-level actions. */
   taskId: z.string().optional(),
   /** TDD phase the target task is in; present iff taskId is present. */
-  phase: z.enum(['red', 'green', 'refactor']).optional(),
+  phase: z.enum(['red', 'green', 'refactor', 'baseline']).optional(),
   requiredAction: NextRequiredActionSchema,
   /**
    * The task's own verification command from the plan (ADR-0018 P1).
@@ -205,6 +205,13 @@ export const NextActionSchema = z.object({
   verificationCommand: z.array(z.string()),
   /** The literal CLI invocation that executes the required action. */
   nextInvocation: z.string().min(1),
+  /** Structured MCP tool recommendation for MCP-first hosts (Workstream E). */
+  nextTool: z
+    .object({
+      name: z.string().min(1),
+      input: z.record(z.string(), z.unknown()).optional(),
+    })
+    .optional(),
   /** Questions the kit is waiting on a human to answer. Honest, possibly empty. */
   blockingQuestions: z.array(z.string()),
   /** Advisory lessons (ADVISORY ONLY — never authority; ADR-0021 §4). */

@@ -26,6 +26,7 @@ export function startAction(featureId: string): NextAction {
     requiredAction: 'feature.start',
     verificationCommand: [],
     nextInvocation: `kit feature ${featureId} start`,
+    nextTool: { name: 'kit_workflow', input: { featureId, operation: 'start' } },
     blockingQuestions: [],
     advisoryLessons: [],
     constraints: protocolConstraints(),
@@ -55,6 +56,7 @@ export function verifyAction(featureId: string, budget: NextActionBudget | null)
     requiredAction: 'feature.verify',
     verificationCommand: [],
     nextInvocation: `kit feature ${featureId} verify`,
+    nextTool: { name: 'kit_workflow', input: { featureId, operation: 'finalize' } },
     blockingQuestions: [],
     advisoryLessons: [],
     ...(budget !== null ? { budget } : {}),
@@ -81,9 +83,14 @@ export function taskAction(args: TaskActionArgs): NextAction {
     taskId,
     phase,
     requiredAction:
-      phase === 'red' ? 'task.red' : phase === 'green' ? 'task.green' : 'task.refactor',
+      phase === 'red'
+        ? 'task.red'
+        : phase === 'green'
+          ? 'task.green'
+          : 'task.refactor',
     verificationCommand: args.command,
     nextInvocation: `kit feature ${featureId} ${phase} ${taskId}`,
+    nextTool: { name: 'kit_workflow', input: { featureId, operation: 'advance' } },
     blockingQuestions: recovery.stopReason === null ? [] : [recovery.stopReason],
     advisoryLessons: args.lessons,
     ...(recovery.hint !== null ? { recoveryHint: recovery.hint } : {}),

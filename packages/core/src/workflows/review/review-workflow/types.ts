@@ -58,6 +58,12 @@ export interface ResolveReviewInput {
   readonly disposition: 'fixed' | 'waived';
   readonly waiverReason?: string;
   readonly actor?: JournalActor;
+  readonly authorization?: {
+    readonly mechanism: string;
+    readonly trustLevel: string;
+    readonly requestId: string;
+    readonly outcome: string;
+  };
 }
 
 export interface VerifyReviewInput {

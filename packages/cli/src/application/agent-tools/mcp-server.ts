@@ -20,11 +20,22 @@ import {
   KitSearchInputSchema,
   KitStatusInputSchema,
   KitVerificationStatusInputSchema,
+  KitWorkflowInputSchema,
   KitLearningRecordInputSchema,
+  KitElicitInputSchema,
+  KitAcceptChangesInputSchema,
+  KitApproveRedExceptionInputSchema,
+  KitReviewWaiveInputSchema,
 } from '@agentic-sdlc-kit/contracts';
 import { VERSION } from '../version.js';
 import { callAgentTool, type AgentToolContext } from './dispatch.js';
 import { CODE_TOOL_DEFINITIONS } from './code-tool-definitions.js';
+import {
+  runKitElicit,
+  runKitAcceptChanges,
+  runKitApproveRedException,
+  runKitReviewWaive,
+} from './human-approval-tools.js';
 import { REVIEW_TOOL_DEFINITIONS } from './review-tools.js';
 import { ECOSYSTEM_TOOL_DEFINITIONS } from './ecosystem-tools.js';
 
@@ -47,6 +58,11 @@ export const TOOLS = [
     name: 'kit_status',
     description: 'The state of each task in a feature run: its phase and how many attempts it has had.',
     inputSchema: KitStatusInputSchema,
+  },
+  {
+    name: 'kit_workflow',
+    description: 'High-level workflow facade: start, advance, status, finalize. Derives permitted actions from core state.',
+    inputSchema: KitWorkflowInputSchema,
   },
   {
     name: 'kit_rules_resolve',
@@ -93,6 +109,26 @@ export const TOOLS = [
       'Record one privacy-safe learning event: outcome, identifiers, repository paths and counts. Free text is refused by the schema. Writes to the kit state directory.',
     inputSchema: KitLearningRecordInputSchema,
   },
+  {
+    name: 'kit_elicit',
+    description: 'Collect clarification answers for a feature through in-session MCP elicitation. Returns needs_human when elicitation is unavailable.',
+    inputSchema: KitElicitInputSchema,
+  },
+  {
+    name: 'kit_accept_changes',
+    description: 'Accept criteria changes for a feature through in-session MCP elicitation. Returns needs_human when declined or unavailable.',
+    inputSchema: KitAcceptChangesInputSchema,
+  },
+  {
+    name: 'kit_approve_red_exception',
+    description: 'Approve a Red exception for a task through in-session MCP elicitation.',
+    inputSchema: KitApproveRedExceptionInputSchema,
+  },
+  {
+    name: 'kit_review_waive',
+    description: 'Waive a review finding through in-session MCP elicitation.',
+    inputSchema: KitReviewWaiveInputSchema,
+  },
   ...CODE_TOOL_DEFINITIONS,
   ...REVIEW_TOOL_DEFINITIONS,
   ...ECOSYSTEM_TOOL_DEFINITIONS,
@@ -104,7 +140,33 @@ function textResult(text: string, isError: boolean) {
 
 export function createAgentToolServer(ctx: AgentToolContext): McpServer {
   const server = new McpServer({ name: 'agentic-sdlc-kit', version: VERSION });
+  const APPROVAL_TOOLS = new Set(['kit_elicit', 'kit_accept_changes', 'kit_approve_red_exception', 'kit_review_waive']);
   for (const tool of TOOLS) {
+    if (APPROVAL_TOOLS.has(tool.name)) {
+      server.registerTool(
+        tool.name,
+        { description: tool.description, inputSchema: tool.inputSchema },
+        async (args: unknown, serverCtx: unknown) => {
+          const a = args as Record<string, unknown>;
+          const ectx = { mcpReq: (serverCtx as { mcpReq?: { elicitInput?: (p: unknown) => Promise<unknown> } })?.mcpReq };
+          let result: { ok?: boolean; error?: string; needsHuman?: boolean; reason?: string; value?: unknown };
+          if (tool.name === 'kit_elicit') {
+            result = await runKitElicit({ featureId: String(a.featureId) }, ectx, ctx.projectRoot);
+          } else if (tool.name === 'kit_accept_changes') {
+            result = await runKitAcceptChanges({ featureId: String(a.featureId) }, ectx, ctx.projectRoot);
+          } else if (tool.name === 'kit_approve_red_exception') {
+            result = await runKitApproveRedException({ featureId: String(a.featureId), taskId: String(a.taskId) }, ectx, ctx.projectRoot);
+          } else {
+            result = await runKitReviewWaive({ runId: String(a.runId), findingId: String(a.findingId) }, ectx, ctx.projectRoot);
+          }
+          if (result.needsHuman) return textResult(JSON.stringify({ needsHuman: true, reason: result.reason }, null, 2), false);
+          return result.ok
+            ? textResult(JSON.stringify(result.value, null, 2), false)
+            : textResult(result.error ?? 'error', true);
+        },
+      );
+      continue;
+    }
     server.registerTool(
       tool.name,
       { description: tool.description, inputSchema: tool.inputSchema },

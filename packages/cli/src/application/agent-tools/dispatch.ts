@@ -10,6 +10,7 @@ import {
   KitNextInputSchema,
   KitPhaseInputSchema,
   KitProjectContextInputSchema,
+  KitWorkflowInputSchema,
   KitRulesEvaluateInputSchema,
   KitRulesExplainInputSchema,
   KitRulesResolveInputSchema,
@@ -23,6 +24,7 @@ import {
   computeNextAction,
   evaluateConstitution,
   explainRule,
+  finalizeFeatureRun,
   getFeatureRunState,
   appendLearningEvent,
   listDecisionRecords,
@@ -35,6 +37,7 @@ import {
   recordNextOffer,
   resolveRules,
   runTddPhase,
+  startFeatureRun,
 } from '@agentic-sdlc-kit/core';
 
 import { constitutionAdapters } from '../rule-adapters/index.js';
@@ -80,6 +83,46 @@ async function kitNext(input: unknown, ctx: AgentToolContext): Promise<AgentTool
   if (!res.ok) return fail(res.error.message);
   await recordNextOffer(ctx.projectRoot, res.value);
   return { ok: true, value: res.value };
+}
+
+async function kitWorkflow(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
+  const parsed = KitWorkflowInputSchema.safeParse(input);
+  if (!parsed.success) return fail(`invalid input for kit_workflow: ${parsed.error.message}`);
+  const { featureId, operation } = parsed.data;
+  if (operation === 'start') {
+    const res = await startFeatureRun({ featureId, projectRoot: ctx.projectRoot, actor: ACTOR });
+    if (!res.ok) return fail(res.error.message);
+    const next = await computeNextAction({ projectRoot: ctx.projectRoot, featureId });
+    if (!next.ok) return fail(next.error.message);
+    await recordNextOffer(ctx.projectRoot, next.value);
+    return { ok: true, value: { featureId, operation, state: res.value, next: next.value } };
+  }
+  if (operation === 'status') {
+    const stateRes = await getFeatureRunState(ctx.projectRoot, featureId);
+    if (!stateRes.ok) return fail(stateRes.error.message);
+    const next = await computeNextAction({ projectRoot: ctx.projectRoot, featureId });
+    if (!next.ok) return fail(next.error.message);
+    return { ok: true, value: { featureId, operation, state: stateRes.value, next: next.value } };
+  }
+  if (operation === 'advance') {
+    const next = await computeNextAction({ projectRoot: ctx.projectRoot, featureId });
+    if (!next.ok) return fail(next.error.message);
+    const action = next.value;
+    if (action.taskId && action.phase) {
+      const phaseRes = await runTddPhase({ featureId, projectRoot: ctx.projectRoot, taskId: action.taskId, phase: action.phase as 'red' | 'green' | 'refactor' | 'baseline', actor: ACTOR });
+      if (!phaseRes.ok) return fail(phaseRes.error.message);
+    }
+    const after = await computeNextAction({ projectRoot: ctx.projectRoot, featureId });
+    if (!after.ok) return fail(after.error.message);
+    await recordNextOffer(ctx.projectRoot, after.value);
+    return { ok: true, value: { featureId, operation, next: after.value } };
+  }
+  if (operation === 'finalize') {
+    const res = await finalizeFeatureRun({ featureId, projectRoot: ctx.projectRoot, actor: ACTOR });
+    if (!res.ok) return fail(res.error.message);
+    return { ok: true, value: { featureId, operation, report: res.value } };
+  }
+  return fail(`unknown operation: ${operation}`);
 }
 
 async function kitPhase(input: unknown, ctx: AgentToolContext): Promise<AgentToolResult> {
@@ -218,6 +261,8 @@ export async function callAgentTool(
         return await kitPhase(input, ctx);
       case 'kit_status':
         return await kitStatus(input, ctx);
+      case 'kit_workflow':
+        return await kitWorkflow(input, ctx);
       case 'kit_rules_resolve':
         return await kitRulesResolve(input, ctx);
       case 'kit_rules_evaluate':

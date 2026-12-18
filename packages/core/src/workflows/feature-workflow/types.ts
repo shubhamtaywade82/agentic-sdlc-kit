@@ -27,7 +27,7 @@ export interface TddPhaseRequest {
   readonly featureId: string;
   readonly projectRoot: string;
   readonly taskId: string;
-  readonly phase: 'red' | 'green' | 'refactor';
+  readonly phase: 'red' | 'green' | 'refactor' | 'baseline';
   /**
    * Bounded execution time for the task's verification command
    * (default 60s). Exceeding it classifies the attempt as `timeout`,
@@ -84,4 +84,10 @@ export interface RedExceptionRequest {
   readonly approvedBy: string;
   readonly reason: string;
   readonly actor?: JournalActor;
+  readonly authorization?: {
+    readonly mechanism: string;
+    readonly trustLevel: string;
+    readonly requestId: string;
+    readonly outcome: string;
+  };
 }

@@ -67,6 +67,7 @@ export async function recordRedException(opts: RedExceptionRequest): Promise<Res
       approvedBy: exception.approvedBy,
       reason: exception.reason,
       recordedAt: exception.recordedAt,
+      authorization: opts.authorization ?? null,
     },
   });
   return { ok: true, value: state };

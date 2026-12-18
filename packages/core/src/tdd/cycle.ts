@@ -6,7 +6,7 @@
 import { Errors, type Result, type StrengthEvidence } from '@agentic-sdlc-kit/contracts';
 import type { FailureClassification } from '../verification/classification.js';
 
-export type TddPhase = 'red' | 'green' | 'refactor' | 'completed';
+export type TddPhase = 'red' | 'green' | 'refactor' | 'baseline' | 'completed';
 
 export interface TddStepRecord {
   readonly phase: TddPhase;
@@ -198,6 +198,19 @@ export class TddSession {
       ...(outcome.evidence !== undefined ? { evidence: outcome.evidence } : {}),
       ...(outcome.verification !== undefined ? { verification: outcome.verification } : {}),
     });
+
+    if (this.phase === 'baseline') {
+      if (outcome.status !== 'passed') {
+        return {
+          ok: false,
+          error: Errors.verificationFailed(
+            'TDD Baseline phase failed: existing checks must pass before refactoring',
+          ),
+        };
+      }
+      this.phase = 'refactor';
+      return { ok: true, value: this.phase };
+    }
 
     if (this.phase === 'red') {
       if (outcome.status !== 'failed') {

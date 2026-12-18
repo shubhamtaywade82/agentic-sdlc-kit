@@ -37,6 +37,13 @@ export interface AcceptCriteriaOptions {
   readonly actor: JournalActor;
   /** Render the diff and verify preconditions without re-locking. */
   readonly preview?: boolean;
+  /** Host-attested authorization metadata (Workstream B). Recorded in the audit trail; not used as authorization. */
+  readonly authorization?: {
+    readonly mechanism: string;
+    readonly trustLevel: string;
+    readonly requestId: string;
+    readonly outcome: string;
+  };
 }
 
 export interface AcceptCriteriaReport {
@@ -224,7 +231,7 @@ async function repairAnchor(
     featureId: state.featureId,
     kind: 'criteria.accepted',
     actor: opts.actor,
-    payload: { previousLockHash: null, lockHash: state.existing.lockHash, drift: [], repaired: true },
+    payload: { previousLockHash: null, lockHash: state.existing.lockHash, drift: [], repaired: true, authorization: opts.authorization ?? null },
   });
   if (!appended.ok) return appended;
   const readBack = await lastJournaledLockHash(opts.projectRoot, state.featureId);
@@ -258,6 +265,7 @@ async function fullAcceptance(
       previousLockHash: state.existing.lockHash,
       lockHash: newLock.lockHash,
       drift: state.drift.map((d) => ({ taskId: d.taskId, kind: d.kind })),
+      authorization: opts.authorization ?? null,
     },
   });
   if (!appended.ok) return appended;

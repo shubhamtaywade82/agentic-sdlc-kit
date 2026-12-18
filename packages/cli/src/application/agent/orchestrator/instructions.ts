@@ -29,6 +29,8 @@ const PHASE_GOAL: Record<TddPhase, string> = {
   green: "Implement the MINIMUM production code that makes this task's test pass.",
   refactor:
     'Refactor the implementation for clarity and structure while preserving behavior. If no refactor is warranted, make no changes.',
+  baseline:
+    'Establish the full-project verification baseline before structural changes. No code changes are made in this phase.',
 };
 
 function phaseHeader(input: InstructionInput): string {

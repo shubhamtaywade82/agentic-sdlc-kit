@@ -140,9 +140,9 @@ export function createAgentToolServer(ctx: AgentToolContext): McpServer {
       server.registerTool(
         tool.name,
         { description: tool.description, inputSchema: tool.inputSchema },
-        async (args: unknown, ctx: unknown) => {
+        async (args: unknown, serverCtx: unknown) => {
           const a = args as Record<string, unknown>;
-          const ectx = { mcpReq: (ctx as { mcpReq?: { elicitInput?: (p: unknown) => Promise<unknown> } })?.mcpReq };
+          const ectx = { mcpReq: (serverCtx as { mcpReq?: { elicitInput?: (p: unknown) => Promise<unknown> } })?.mcpReq };
           let result: { ok?: boolean; error?: string; needsHuman?: boolean; reason?: string; value?: unknown };
           if (tool.name === 'kit_elicit') {
             result = await runKitElicit({ featureId: String(a.featureId) }, ectx, ctx.projectRoot);

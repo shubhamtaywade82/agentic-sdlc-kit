@@ -5,7 +5,7 @@
 // execution, and judges its claim. The loop ends on completion, cancellation,
 // an evidence rejection, or a terminal refusal.
 
-import { getFeatureRunState } from '@agentic-sdlc-kit/core';
+import { getFeatureRunState, runTddPhase } from '@agentic-sdlc-kit/core';
 import { judgeExecution } from './evidence.js';
 import { runAgentExecution } from './execution.js';
 import {
@@ -53,6 +53,19 @@ async function stepPhase(run: RunContext): Promise<Step> {
   if (refusal) return { kind: 'exit', result: refusal };
   const pending = await resolvePending(run);
   if (pending.kind !== 'pending') return pending;
+  // Baseline is a deterministic Kit verification step, not an agent coding task.
+  if (pending.phase === 'baseline') {
+    const baselineRes = await runTddPhase({
+      featureId: run.opts.featureId,
+      projectRoot: run.worktreeRoot,
+      taskId: pending.taskId,
+      phase: 'baseline',
+    });
+    if (!baselineRes.ok) {
+      return { kind: 'exit', result: planInvalid(`Baseline verification failed: ${baselineRes.error.message}`) };
+    }
+    return { kind: 'continue' };
+  }
   const executed = await runAgentExecution(run, pending);
   if (executed.kind === 'exit') return executed;
   return judgeExecution(run, pending, executed.execution);

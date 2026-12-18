@@ -8,7 +8,7 @@
     "publicRepositoriesSeen": 22,
     "privateRepositoriesSeen": 0,
     "confidence": "medium",
-    "sourceCommit": "41beb11cd9544e95a07e9382fb08ab0f35cbafac",
+    "sourceCommit": "051012cc864dfe08f03415b6a202f94a1127d222",
     "maxStalenessDays": 14
   },
   "repositories": [
@@ -34,7 +34,7 @@
       "consumers": [
         "agentic-mods",
         "nexum",
-        "ruby-agent-skills",
+        "agentic-rails-pack",
         "node-agent-skills",
         "react-agent-skills",
         "operator-persona-skills",
@@ -130,7 +130,7 @@
       "capability": "claude-marketplace",
       "ownership": "canonical",
       "repository": "shubhamtaywade82/agentic-mods",
-      "summary": "Claude Code plugin marketplace: 47 mods, four vendored Kit plugins with provenance pinning, marketplace presets, validation and test tooling.",
+      "summary": "Claude Code plugin marketplace: 49 mods, four vendored Kit plugins with provenance pinning, marketplace presets, validation and test tooling.",
       "distributions": [
         {
           "type": "marketplace-plugin",
@@ -694,7 +694,10 @@
       "notes": "MOD-004 completed in PR #6: managed AGENTS.md blocks, --rollback and --uninstall support, install.test.sh, and SHA-pinned CI workflow."
     },
     {
-      "name": "ruby-agent-skills",
+      "name": "agentic-rails-pack",
+      "aliases": [
+        "ruby-agent-skills"
+      ],
       "role": "skill-pack",
       "ownership": "canonical",
       "repository": "shubhamtaywade82/agentic-rails-pack",

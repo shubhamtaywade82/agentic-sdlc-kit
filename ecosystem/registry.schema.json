@@ -17,7 +17,7 @@
     "inventoryEvidence": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["scanDate", "coverage", "evidenceSource", "confidence"],
+      "required": ["scanDate", "coverage", "evidenceSource", "confidence", "sourceCommit", "maxStalenessDays"],
       "properties": {
         "scanDate": {
           "type": "string",
@@ -41,6 +41,16 @@
         },
         "confidence": {
           "enum": ["high", "medium", "low"]
+        },
+        "sourceCommit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$",
+          "description": "The agentic-sdlc-kit commit the inventory was scanned at. Must not be a commit that edits this file (REG-016); generated evidence for agentic-sdlc-kit is pinned to it."
+        },
+        "maxStalenessDays": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum age in days of scanDate and of ecosystem/observed.json observedOn, measured against the date the validator runs (REG-016)."
         }
       }
     },
@@ -71,6 +81,15 @@
           "name": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "aliases": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "description": "Former names of this record. Never a registered name and never shared between records; references use name, not an alias (REG-016)."
           },
           "role": {
             "type": "string",

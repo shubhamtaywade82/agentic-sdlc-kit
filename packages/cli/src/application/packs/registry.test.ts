@@ -67,6 +67,7 @@ describe('installPack', () => {
     const lock = JSON.parse(await fs.readFile(path.join(project, PACK_LOCK_RELATIVE), 'utf8'));
     expect(lock).toEqual({
       schema: 'packs-lock/1',
+      schemaVersion: 1,
       packs: [{ id: 'stack-pack', digest: expected.digest }],
     });
 

@@ -1,5 +1,7 @@
 # Shared Memory Platform — implementation ledger
 
+> **Superseded in part by ADR-ECO-009 (2026-12-16).** Kept as history. Where this document describes the Kit's `packages/memory` as the memory authority, or `agent-memory-kit` as only a source of algorithms, ADR-ECO-009 replaces it: `agent-memory-kit` owns shared durable memory behind `MemoryPort`; the Kit keeps lifecycle state, task journals, evidence and governance records and decides when memory is used; Nexum consumes memory through an adapter. `packages/memory` was never created.
+
 **Baseline commit:** `77db5617d89bf6b1748738be92661166a5c77812` (branch `ccr-2f2daef6-ydd4g8`, identical to `main`)
 **Current milestone:** M0 — architecture freeze (SMP-001–005). **Gate not met.** DR-1 to DR-5 were approved on 2026-12-08 and recorded in ADR-0031. Still open for M0: SMP-004 dependency approval, completion of SMP-005 (publication and disposition done), D3 and D4. The SMP-004 DR-1 matrix passed in CI. D1 and D2 are fixed and pushed (`b2fa410`, `f74dd7e`).
 **Last updated:** 2026-12-08

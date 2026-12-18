@@ -13,6 +13,12 @@
 # Failures in 1-3 are hard errors (the registry lied or an integration broke);
 # 4-5 are drift warnings reported to the job summary until remediated.
 # Structural registry validation itself runs in test:tooling on every PR.
+#
+# The registry-evidence job (REG-016) runs `registry:validate` with full history and
+# today's date: evidence older than maxStalenessDays, or a sourceCommit that edits the
+# registry, fails here. On schedule and manual runs only, it also regenerates
+# ecosystem/observed.json from public sources and fails on any difference from the
+# committed file. It never writes back; a person runs `registry:observe -- --write`.
 # Nothing writes: permissions are contents: read only.
 
 name: Ecosystem sync
@@ -25,6 +31,9 @@ on:
     branches: [main]
     paths:
       - 'ecosystem/**'
+      - 'scripts/ecosystem-observe.ts'
+      - 'scripts/validate-ecosystem-registry.ts'
+      - 'scripts/validate-ecosystem-registry/**'
       - '.github/workflows/ecosystem-sync.yml'
 
 permissions:
@@ -50,3 +59,38 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/ecosystem-sync.mjs
+
+  registry-evidence:
+    name: registry evidence (staleness, provenance, live drift)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (full history for the sourceCommit rule)
+        # Pin: actions/checkout@v4 -> SHA at tag v4.2.2.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        # Pin: pnpm/action-setup@v4 -> SHA at tag v4.0.0.
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.21.0
+
+      - name: Setup Node
+        # Pin: actions/setup-node@v4 -> SHA at tag v4.1.0.
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install (frozen-lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate registry against today's date and git history
+        run: pnpm run registry:validate
+
+      - name: Compare committed evidence with a fresh scan (read-only)
+        if: github.event_name != 'pull_request'
+        run: pnpm run registry:observe -- --check

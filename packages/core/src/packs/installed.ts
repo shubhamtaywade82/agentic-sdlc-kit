@@ -50,7 +50,7 @@ interface Checked {
   readonly diagnostic?: PackDiagnostic;
 }
 
-const EMPTY_LOCK: PackLock = { schema: PACK_LOCK_SCHEMA, packs: [] };
+const EMPTY_LOCK: PackLock = { schema: PACK_LOCK_SCHEMA, schemaVersion: 1, packs: [] };
 
 export async function readPackLock(root: string): Promise<PackLockRead> {
   const file = path.join(root, PACK_LOCK_RELATIVE);
@@ -65,6 +65,7 @@ export async function writePackLock(root: string, lock: PackLock): Promise<void>
   const file = path.join(root, PACK_LOCK_RELATIVE);
   const sorted: PackLock = {
     schema: PACK_LOCK_SCHEMA,
+    schemaVersion: valid.schemaVersion,
     packs: [...valid.packs].sort((a, b) => compareText(a.id, b.id)),
   };
   await fs.mkdir(path.dirname(file), { recursive: true });

@@ -10,7 +10,7 @@
 
 1. **Build on what exists.** The RFE bridge, project-profile generator, managed AGENTS.md block, evidence-gate, change-contract and `kit bench` already exist. Extend them. Do not add a second AGENTS.md generator, a second benchmark runner, or a second memory store.
 2. **Close the gap that matters most first.** An agent can weaken an earlier acceptance test and keep the suite green. Nothing in the repository detects that today (section 3). Protected acceptance contracts (S1) come first.
-3. **Memory is blocked on a maintainer decision.** The kit must not add `agent-memory-kit` as a runtime dependency or read its `.agent-memory/memory.db` until SMP-004 and SMP-005 are decided (S6).
+3. **Memory ownership is decided; integration is not built.** ADR-ECO-009 makes `agent-memory-kit` the owner of shared durable memory behind `MemoryPort`. The kit consumes memory only through that port and never reads `.agent-memory/memory.db` directly. Integration waits on MEM-018 and MEM-019 (S6).
 4. **Gates override scores.** A critical gate failure makes a run invalid, whatever its weighted score (S7).
 
 ---
@@ -235,16 +235,16 @@ After each ticket, the grader re-runs the acceptance contracts of every earlier 
 
 ### S6: Memory integration (blocked)
 
-**Current state.** SMP-005 is partial. Its recommended option A is to port reusable modules from `agent-memory-kit` with provenance and keep `packages/memory` importing only contracts. Option B is not described in the parts read, and the decision is pending maintainer approval. The Kit does not read the standalone `.agent-memory/memory.db`.
+**Current state.** Ownership is decided by ADR-ECO-009, which supersedes the SMP-005 options and ADR-0031 sections 1, 2 and 4. `agent-memory-kit` owns shared durable memory behind `MemoryPort`. The kit decides when memory is used and keeps lifecycle state, task journals, evidence and governance records. Nexum consumes memory through an adapter. The integration itself is not built: ADR-ECO-009 requires MEM-018 and MEM-019 to pass first.
 
-**Constraints that apply regardless of option.**
+**Constraints that apply regardless of timing.**
 
-- One canonical memory engine and schema (SMP-005 acceptance). No second `memory.db`.
+- One shared durable memory store, owned by `agent-memory-kit`. The kit keeps no second memory database.
+- The kit reaches memory only through `MemoryPort`. It never opens `.agent-memory/memory.db` directly.
 - Retrieved memories are advisory evidence, never an enforceable rule (SMP section 0, outcome 7).
 - Architectural decisions are stored as decision records with provenance. They are not left in conversation.
-- The standalone `agent-memory-kit` is a source for port, not a runtime dependency.
 
-**Work allowed now.** None that writes memory. S4 may define the handoff note format, which is a plain file and does not depend on the memory decision.
+**Work allowed now.** None that writes memory. S4 may define the handoff note format, which is a plain file and does not depend on the memory integration.
 
 ### S7: Evaluation scorecard (P2)
 

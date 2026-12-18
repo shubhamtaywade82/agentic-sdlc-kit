@@ -1,5 +1,7 @@
 # SMP-004: SQLite driver spike (DR-1)
 
+> **Superseded in part by ADR-ECO-009 (2026-12-16).** Kept as history. Where this document describes the Kit's `packages/memory` as the memory authority, or `agent-memory-kit` as only a source of algorithms, ADR-ECO-009 replaces it: `agent-memory-kit` owns shared durable memory behind `MemoryPort`; the Kit keeps lifecycle state, task journals, evidence and governance records and decides when memory is used; Nexum consumes memory through an adapter. `packages/memory` was never created.
+
 **Date:** 2026-12-08
 **Question:** Which SQLite driver backs the derived FTS5 index in `packages/memory` (ADR-0031 §2, §10), on the approved floor of Node `>=22`?
 **Answer:** Not decided. `better-sqlite3` 13.2.0 is the candidate. It passed the full DR-1 matrix (§2.1). It is not pinned and not added to any `package.json`, because the pin needs a separate dependency approval.

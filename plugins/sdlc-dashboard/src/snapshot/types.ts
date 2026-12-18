@@ -24,7 +24,7 @@ export type RequiredAction =
   | 'review.resolve'
   | 'review.verify'
   | 'human.clarification';
-export type TddPhase = 'red' | 'green' | 'refactor';
+export type TddPhase = 'red' | 'green' | 'refactor' | 'baseline';
 export type TaskPhase = TddPhase | 'completed';
 export type TaskState = 'pending' | 'running' | 'blocked' | 'failed' | 'verified' | 'unknown';
 export type CheckFreshness = 'fresh' | 'stale' | 'unbound' | 'unavailable';

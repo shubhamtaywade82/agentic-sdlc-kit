@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.9.0...v2.9.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* KIT-024 to KIT-029 TDD evidence, chain policy, baseline action, host procedure, approval hardening ([#368](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/368)) ([3af9163](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3af91632d063965f9a40ca94d31412c793d3c96e))
+
 ## [2.9.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.8.0...v2.9.0) (2026-12-19)
 
 

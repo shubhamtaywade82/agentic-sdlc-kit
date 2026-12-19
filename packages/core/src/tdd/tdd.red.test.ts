@@ -17,6 +17,8 @@ import { scaffoldSpecification } from '../specification/scaffolder.js';
 import { readJournal } from '../workflows/journal.js';
 import { exemptionPath } from '../elicitation/clarification.js';
 
+const HUMAN = { kind: 'human', host: 'claude-code' } as const;
+
 const VERIFIED = { taskId: 'TASK-001', command: ['node', 'check.js'], classification: null, reason: '' };
 
 const red = (): TddStepRecord => ({
@@ -139,6 +141,7 @@ describe('recording a red exception', () => {
         taskId: 'TASK-001',
         approvedBy: 'maintainer',
         reason: 'documentation-only task; no failing test can exist',
+        actor: HUMAN,
       });
       expect(r.ok).toBe(true);
       if (!r.ok) return;
@@ -208,4 +211,39 @@ describe('recording a red exception', () => {
       await fs.rm(root, { recursive: true, force: true });
     }
   });
+});
+
+describe('KIT-028 a red exception needs a human actor (fail closed)', () => {
+  const cases = [
+    { name: 'no actor', actor: undefined },
+    { name: 'an agent', actor: { kind: 'agent', host: 'claude-code' } as const },
+    { name: 'the kit', actor: { kind: 'kit' } as const },
+  ];
+  for (const c of cases) {
+    it(`refuses ${c.name} and records nothing`, async () => {
+      const root = await setupProject();
+      try {
+        await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+        const r = await recordRedException({
+          featureId: 'FEATURE-001',
+          projectRoot: root,
+          taskId: 'TASK-001',
+          approvedBy: 'maintainer',
+          reason: 'documentation-only task; no failing test can exist',
+          ...(c.actor ? { actor: c.actor } : {}),
+        });
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.error.message).toContain('human actor');
+
+        const state = JSON.parse(
+          await fs.readFile(path.join(root, '.ai-kit', 'state', 'feature-runs', 'FEATURE-001.json'), 'utf8'),
+        ) as { tasks: Record<string, { redExceptions?: unknown[] }> };
+        expect(state.tasks['TASK-001']?.redExceptions ?? []).toHaveLength(0);
+        const journal = await readJournal(root, 'FEATURE-001');
+        if (journal.ok) expect(journal.value.some((e) => e.kind === 'red.exception')).toBe(false);
+      } finally {
+        await fs.rm(root, { recursive: true, force: true });
+      }
+    });
+  }
 });

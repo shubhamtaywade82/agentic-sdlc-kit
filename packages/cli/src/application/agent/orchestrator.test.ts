@@ -21,6 +21,7 @@ import { featureRunPath, getFeatureRunState, readJournal } from '@agentic-sdlc-k
 import { MockAgentProvider } from '@agentic-sdlc-kit/testing';
 import { AgentGateway } from './gateway.js';
 import { runFeatureOrchestration } from './orchestrator.js';
+import { loadOrchestrationState } from './orchestrator/state-store.js';
 import { buildOrchestrationFixture, markerPath, type OrchestrationFixture } from './test-fixture.js';
 
 const exec = promisify(execFile);
@@ -489,4 +490,26 @@ describe('KIT-026: a refactor story in Mode 1', () => {
       await fs.rm(fixture.root, { recursive: true, force: true });
     }
   });
+
+  it('a failed baseline stops the run as a phase-gate rejection, persisted as such', async () => {
+    const fixture = await buildOrchestrationFixture({ storyKind: 'refactor', breakBaseline: true });
+    const gateway = gatewayFor(fixture, workingAgent());
+    try {
+      const res = await runFeatureOrchestration({
+        projectRoot: fixture.root,
+        featureId: fixture.featureId,
+        gateway,
+        providerId: 'mock',
+      });
+      if (!res.ok) throw new Error(res.error.message);
+      expect(res.value.status).toBe('phase_gate_rejected');
+      expect(res.value.message).toContain('baseline');
+      expect(res.value.executions).toHaveLength(0);
+      const saved = await loadOrchestrationState(fixture.root, fixture.featureId);
+      expect(saved?.status).toBe('phase_gate_rejected');
+    } finally {
+      await fs.rm(fixture.root, { recursive: true, force: true });
+    }
+  });
 });
+

@@ -48,6 +48,8 @@ export interface OrchestrationFixtureOptions {
    * full-profile Baseline passes and the agent only restructures.
    */
   readonly storyKind?: 'refactor';
+  /** With `storyKind: 'refactor'`: leave the targets out, so the full-profile Baseline fails. */
+  readonly breakBaseline?: boolean;
 }
 
 export async function buildOrchestrationFixture(
@@ -138,7 +140,7 @@ export async function buildOrchestrationFixture(
     ) + '\n',
   );
 
-  if (options.storyKind === 'refactor') {
+  if (options.storyKind === 'refactor' && options.breakBaseline !== true) {
     for (const id of taskIds) await fs.writeFile(path.join(root, `.done-${id}`), 'implemented\n');
   }
 

@@ -69,10 +69,14 @@ async function stepBaseline(run: RunContext, pending: PendingPhase): Promise<Ste
     return { kind: 'exit', result: nextRunDigest };
   }
   run.state.controlPlaneDigests!.runState = nextRunDigest.value;
-  await persistState(run, 'running');
   if (!baselineRes.ok) {
-    return { kind: 'exit', result: planInvalid(`Baseline verification failed: ${baselineRes.error.message}`) };
+    // A failed baseline is a phase-gate rejection, persisted and reported like an agent phase's.
+    const message = `baseline verification failed: ${baselineRes.error.message}`;
+    await persistState(run, 'phase_gate_rejected');
+    run.progress(`${pending.taskId} baseline: REJECTED by the evidence gate — ${message}`);
+    return { kind: 'rejected', message };
   }
+  await persistState(run, 'running');
   run.progress(`${pending.taskId} baseline: full profile passed — phase advanced`);
   return { kind: 'continue' };
 }

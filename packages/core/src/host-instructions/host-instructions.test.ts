@@ -31,6 +31,28 @@ describe('protocolBlock', () => {
     expect(t).toContain('kit_code_changed_impact');
   });
 
+  it('KIT-027: drives the loop through the kit_workflow MCP tool when the host has it', () => {
+    const t = protocolBlock('claude-code');
+    expect(t).toContain("kit_workflow({ featureId: <ID>, operation: 'start' })");
+    expect(t).toContain('nextTool');
+    expect(t).toContain("operation: 'status'");
+    expect(t).toContain("operation: 'finalize'");
+    // MCP-first: the tool comes before the CLI loop in the text.
+    expect(t.indexOf('kit_workflow')).toBeLessThan(t.indexOf('kit next --json'));
+  });
+
+  it('KIT-027: keeps the CLI loop for hosts without the kit MCP tools', () => {
+    const t = protocolBlock('aider');
+    expect(t).toMatch(/[Ww]ithout the kit_workflow tool/);
+    expect(t).toContain('kit next --json');
+    expect(t).toContain('nextInvocation');
+  });
+
+  it('KIT-027: a baseline is the kit\'s own check, never agent work', () => {
+    const t = protocolBlock('codex');
+    expect(t).toContain('task.baseline');
+  });
+
   it('routes defects through the gated engine and never says kit fix is unsafe', () => {
     const t = protocolBlock('codex');
     expect(t).toContain('`kit fix BUG-NNN <phase>` is the same engine');

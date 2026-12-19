@@ -7,8 +7,8 @@ export type Check = string | null;
 export type Obj = Record<string, unknown>;
 
 export const SECTION = ['ok', 'partial', 'unavailable'];
-export const PHASES = ['red', 'green', 'refactor'];
-export const TASK_PHASES = ['red', 'green', 'refactor', 'completed'];
+export const PHASES = ['red', 'green', 'refactor', 'baseline'];
+export const TASK_PHASES = ['red', 'green', 'refactor', 'baseline', 'completed'];
 export const TASK_STATES = ['pending', 'running', 'blocked', 'failed', 'verified', 'unknown'];
 export const FRESHNESS = ['fresh', 'stale', 'unbound', 'unavailable'];
 export const GATES = ['satisfied', 'rejected'];

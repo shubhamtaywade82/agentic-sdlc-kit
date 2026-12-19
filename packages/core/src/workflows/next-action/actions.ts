@@ -87,7 +87,9 @@ export function taskAction(args: TaskActionArgs): NextAction {
         ? 'task.red'
         : phase === 'green'
           ? 'task.green'
-          : 'task.refactor',
+          : phase === 'baseline'
+            ? 'task.baseline'
+            : 'task.refactor',
     verificationCommand: args.command,
     nextInvocation: `kit feature ${featureId} ${phase} ${taskId}`,
     nextTool: { name: 'kit_workflow', input: { featureId, operation: 'advance' } },

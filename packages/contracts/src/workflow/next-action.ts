@@ -41,6 +41,11 @@ export const NextRequiredActionSchema = z.enum([
   'task.green',
   /** Refactor `taskId` (behavior preserved), then run its refactor phase. */
   'task.refactor',
+  /**
+   * A refactor story (ADR-0041): run `taskId`'s baseline — the kit runs the full verification profile
+   * before any structural change. No code is written for this action.
+   */
+  'task.baseline',
   /** All tasks completed — audit the evidence chain and run final verification. */
   'feature.verify',
   /** The run passed final verification; nothing further is required. */

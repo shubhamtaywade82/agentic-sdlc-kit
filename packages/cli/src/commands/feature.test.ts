@@ -26,7 +26,7 @@ const makeCtx = (
   };
 };
 
-async function setupProject(): Promise<{ root: string; marker: string }> {
+async function setupProject(storyKind?: 'refactor'): Promise<{ root: string; marker: string }> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-feature-'));
   await exemptFeatureFromClarification(tmp, 'FEATURE-001');
   const marker = path.join(tmp, '.done');
@@ -76,6 +76,7 @@ async function setupProject(): Promise<{ root: string; marker: string }> {
     JSON.stringify(
       {
         featureId: 'FEATURE-001',
+        ...(storyKind ? { storyKind, checksBefore: 'verify report vr-001 passed at 2026-12-19T10:00:00Z' } : {}),
         tasks: [
           {
             id: 'TASK-001',
@@ -177,6 +178,29 @@ describe('featureCommand', () => {
       const verify = await featureCommand.run(verifyCtx);
       expect({ exit: verify.exitCode, err: verifyCtx.err.join('') }).toEqual({ exit: 0, err: '' });
       expect(verifyCtx.out.join('')).toContain('Code intelligence: degraded');
+    } finally {
+      await fs.rm(project.root, { recursive: true, force: true });
+    }
+  });
+
+  it('KIT-026: drives a refactor story through `kit feature <id> baseline <task>`', async () => {
+    const project = await setupProject('refactor');
+    try {
+      await fs.writeFile(project.marker, '');
+      const start = await featureCommand.run(makeCtx(['FEATURE-001', 'start'], project.root));
+      expect(start.exitCode).toBe(0);
+
+      const baselineCtx = makeCtx(['FEATURE-001', 'baseline', 'TASK-001'], project.root);
+      const baseline = await featureCommand.run(baselineCtx);
+      expect(baselineCtx.err.join('')).toBe('');
+      expect(baseline.exitCode).toBe(0);
+      expect(baselineCtx.out[0]).toContain('refactor');
+
+      const refactor = await featureCommand.run(makeCtx(['FEATURE-001', 'refactor', 'TASK-001'], project.root));
+      expect(refactor.exitCode).toBe(0);
+      const verifyCtx = makeCtx(['FEATURE-001', 'verify'], project.root);
+      expect((await featureCommand.run(verifyCtx)).exitCode).toBe(0);
+      expect(verifyCtx.out[0]).toContain('PASSED');
     } finally {
       await fs.rm(project.root, { recursive: true, force: true });
     }

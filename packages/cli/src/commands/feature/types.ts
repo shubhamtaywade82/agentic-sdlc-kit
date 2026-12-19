@@ -9,7 +9,8 @@ import type { AgentProvider, JournalActor } from '@agentic-sdlc-kit/contracts';
 import type { AgentGateway } from '../../application/agent/index.js';
 import type { CommandContext } from '../types.js';
 
-export const PHASES = ['red', 'green', 'refactor'] as const;
+/** `baseline` is the first phase of a refactor story (ADR-0041, KIT-026). */
+export const PHASES = ['red', 'green', 'refactor', 'baseline'] as const;
 export type Phase = (typeof PHASES)[number];
 
 export function isPhase(action: string): action is Phase {

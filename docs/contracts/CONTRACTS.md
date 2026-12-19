@@ -155,6 +155,7 @@ export type NextRequiredAction =
   | 'task.red' // write the failing test, then run red
   | 'task.green' // implement, then run green
   | 'task.refactor' // refactor (behavior preserved), then run refactor
+  | 'task.baseline' // refactor stories: the kit runs the full profile before any change (ADR-0041)
   | 'feature.verify' // all tasks completed — audit + final verification
   | 'run.completed'; // passed final verification; nothing further required
 

@@ -159,6 +159,14 @@ export type NextRequiredAction =
   | 'feature.verify' // all tasks completed — audit + final verification
   | 'run.completed'; // passed final verification; nothing further required
 
+```
+
+**Compatibility (KIT-026):** `task.baseline` was added to `NextRequiredAction` with `schemaVersion` still
+`1`. It is emitted only for refactor stories. A host that parses `kit next --json` output strictly with an
+older `@agentic-sdlc-kit/contracts` rejects it, so such hosts need `@agentic-sdlc-kit/contracts` from the
+release that adds `task.baseline` or later.
+
+```ts
 export interface LessonRef {
   lessonId: string;
   summary: string;
@@ -170,7 +178,7 @@ export interface NextAction {
   featureId: string;
   status: WorkflowStatus;
   taskId?: string; // present iff task-scoped
-  phase?: 'red' | 'green' | 'refactor';
+  phase?: 'red' | 'green' | 'refactor' | 'baseline';
   requiredAction: NextRequiredAction;
   verificationCommand: string[]; // the task's own command from the plan (ADR-0018 P1)
   nextInvocation: string; // the literal CLI invocation

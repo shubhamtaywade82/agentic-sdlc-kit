@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.8.0...v2.9.0) (2026-12-19)
+
+
+### Features
+
+* **opencode:** enforce kit policy in OpenCode through a guard plugin ([#363](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/363)) ([bd2e050](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/bd2e050bdfca34235c15dd7045f15f88767166c0))
+
 ## [2.8.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.7.1...v2.8.0) (2026-12-18)
 
 

@@ -6,7 +6,7 @@
 // command files: its command format could not be verified, so it is rules-only.
 
 import { describe, expect, it } from 'vitest';
-import { planHostTargets, type McpServerEntry } from './index.js';
+import { inspectManaged, planHostTargets, type McpServerEntry } from './index.js';
 
 const entry: McpServerEntry = {
   command: '/usr/local/bin/kit',
@@ -76,5 +76,36 @@ describe('cursor targets', () => {
 
   it('has no Cursor target at user scope', () => {
     expect(planHostTargets('cursor', 'user')).toBeNull();
+  });
+
+  const guard = '/opt/kit/dist/plugins/sdlc-guard/opencode/guard.ts';
+
+  it('registers the kit guard plugin in .opencode/plugin at project scope when the CLI passes its path', () => {
+    const t = planHostTargets('opencode', 'project', { opencodeGuard: guard })!.find(
+      (x) => x.path === '.opencode/plugin/kit-guard.ts',
+    );
+    expect(t).toBeDefined();
+    expect(t!.mode).toBe('file');
+    expect(t!.content.startsWith(`export { KitGuard } from ${JSON.stringify(guard)};\n`)).toBe(true);
+  });
+
+  it('registers the guard plugin in the global plugin directory at user scope', () => {
+    const paths = planHostTargets('opencode', 'user', { opencodeGuard: guard })!.map((t) => t.path);
+    expect(paths).toContain('.config/opencode/plugin/kit-guard.ts');
+  });
+
+  it('writes the guard plugin as valid TypeScript whose ownership trailer still verifies', () => {
+    const t = planHostTargets('opencode', 'project', { opencodeGuard: guard })!.find(
+      (x) => x.path === '.opencode/plugin/kit-guard.ts',
+    )!;
+    const lines = t.content.trimEnd().split('\n');
+    expect(lines.every((l) => l.startsWith('export ') || l.startsWith('//'))).toBe(true);
+    expect(inspectManaged(t.content)).toBe('unmodified');
+    expect(inspectManaged(t.content.replace('KitGuard', 'Other'))).toBe('modified');
+  });
+
+  it('installs no guard plugin when the CLI cannot locate the guard', () => {
+    const paths = planHostTargets('opencode', 'project')!.map((t) => t.path);
+    expect(paths.some((p) => p.includes('/plugin/'))).toBe(false);
   });
 });

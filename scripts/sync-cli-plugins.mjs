@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEST = join(ROOT, 'packages', 'cli', 'dist', 'plugins');
 const PLUGINS = ['sdlc-guard', 'secret-guard', 'model-router', 'run-observer'];
-const ENTRIES = ['.claude-plugin', 'hooks', 'policies', 'contract.d.ts', 'README.md'];
+const ENTRIES = ['.claude-plugin', 'hooks', 'policies', 'opencode', 'contract.d.ts', 'README.md'];
 
 rmSync(DEST, { recursive: true, force: true });
 for (const name of PLUGINS) {

@@ -7,8 +7,10 @@
 // surface once, so per ticket the user types a single line and the host
 // drives the kit's evidence-gated loop (`kit next --json`) on its own.
 
+import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_SCOPE,
   HOST_IDS,
@@ -87,11 +89,18 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
   const kit = resolveKitMcp(process.env);
   const mcpPaths = plannedMcpPaths(plans, maintainer);
   if (mcpPaths.length > 0) warnKitMcp(ctx, kit, mcpPaths);
+  const opencodeGuard = resolveOpenCodeGuard(path.dirname(fileURLToPath(import.meta.url))) ?? undefined;
+  if (plans.some((p) => p.host === 'opencode') && opencodeGuard === undefined) {
+    ctx.stderr(
+      "kit host: this kit install carries no OpenCode guard (plugins/sdlc-guard/opencode/guard.ts), so OpenCode tool calls are not policy-checked; rebuild or reinstall the kit",
+    );
+  }
   const results: Array<ApplyResult & { host: HostId; scope: HostScope }> = [];
   for (const p of plans) {
     for (const t of planHostTargets(p.host, p.scope, {
       maintainer,
       kitMcp: kit.entry ?? undefined,
+      opencodeGuard,
     })!) {
       results.push({ host: p.host, scope: p.scope, ...(await applyTarget(p.root, t, opts)) });
     }
@@ -99,6 +108,16 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
   const refused = results.some((r) => r.action === 'refused');
   ctx.stdout(formatResults(results, opts.dryRun, ctx.argv.includes('--json')));
   return { exitCode: refused ? 1 : 0 };
+}
+
+/**
+ * The kit's OpenCode guard module, shipped by the build next to the compiled commands directory
+ * (dist/plugins/sdlc-guard/opencode/guard.ts). Only the CLI's own install location is trusted: no flag or
+ * environment variable can point OpenCode at a different module. Null when the install carries no guard.
+ */
+export function resolveOpenCodeGuard(commandsDir: string): string | null {
+  const guard = path.resolve(commandsDir, '..', 'plugins', 'sdlc-guard', 'opencode', 'guard.ts');
+  return existsSync(guard) ? guard : null;
 }
 
 const DUMMY_MCP: McpServerEntry = { command: 'kit', args: ['mcp'], env: {} };

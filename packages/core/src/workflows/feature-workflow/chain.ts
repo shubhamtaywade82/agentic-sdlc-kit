@@ -7,55 +7,18 @@ import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 import type { StoryKind } from '@agentic-sdlc-kit/contracts';
 import type { TddStepRecord } from '../../tdd/cycle.js';
 import type { TaskRunState } from '../tdd-run-store.js';
+import { isCompleteChainFor } from '../workflow-policy/index.js';
 
 /**
- * A complete chain depends on the story kind (ADR-0041).
- *
- * - refactor: Baseline(passed) then Refactor(passed) — no artificial Red.
- * - others:   Red(failed, classified `assertion`) then Green(passed) then
- *             Refactor(passed), or, with a recorded human-approved exception
- *             (SPEC §7.6), Green then Refactor.
- *
- * Legacy plans without a storyKind keep the existing feature behavior.
+ * A complete chain depends on the story kind (ADR-0041). The rule lives in the workflow policy
+ * (KIT-025); this is the completion gate's name for it.
  */
 export function hasCompleteChain(
   records: readonly TddStepRecord[],
   redException = false,
   storyKind?: StoryKind,
 ): boolean {
-  if (storyKind === 'refactor') {
-    const isBaseline = (r: TddStepRecord): boolean =>
-      r.phase === 'baseline' && r.status === 'passed' && r.verification !== undefined;
-    const isPostRefactor = (r: TddStepRecord): boolean =>
-      r.phase === 'refactor' && r.status === 'passed' && r.verification !== undefined && r.verification.classification === null;
-    let sawBaseline = false;
-    for (const r of records) {
-      if (!sawBaseline) {
-        if (isBaseline(r)) sawBaseline = true;
-        continue;
-      }
-      if (isPostRefactor(r)) return true;
-    }
-    return false;
-  }
-  const isQualifyingRed = (r: TddStepRecord): boolean =>
-    r.phase === 'red' && r.status === 'failed' && r.verification?.classification === 'assertion';
-  const isQualifyingPass = (r: TddStepRecord): boolean =>
-    r.status === 'passed' && r.verification !== undefined && r.verification.classification === null;
-
-  let expectRed = !redException;
-  let stage: 'green' | 'refactor' = 'green';
-  for (const r of records) {
-    if (expectRed) {
-      if (isQualifyingRed(r)) expectRed = false;
-      continue;
-    }
-    if (r.phase === stage && isQualifyingPass(r)) {
-      if (stage === 'green') stage = 'refactor';
-      else return true;
-    }
-  }
-  return false;
+  return isCompleteChainFor(storyKind, records, redException);
 }
 
 /** The task's latest recorded red exception, if any (SPEC §7.6). */

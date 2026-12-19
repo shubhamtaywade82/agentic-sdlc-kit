@@ -42,25 +42,52 @@ export function initialPhaseFor(kind: StoryKind | undefined): TddPhase {
   return workflowPolicyFor(kind).phases[0] ?? 'red';
 }
 
-export function isCompleteChainFor(kind: StoryKind | undefined, records: readonly { phase: TddPhase; status: string; verification?: { classification: string | null } }[]): boolean {
+/** The fields of a persisted phase record the completion chain reads. */
+export interface ChainRecord {
+  readonly phase: TddPhase;
+  readonly status: string;
+  readonly verification?: { readonly classification: string | null };
+}
+
+/** A verified pass: the check ran (verification present) and exited clean (classification null). */
+function isVerifiedPass(r: ChainRecord, phase: TddPhase): boolean {
+  return r.phase === phase && r.status === 'passed' && r.verification !== undefined && r.verification.classification === null;
+}
+
+/**
+ * KIT-025: the one completion-chain predicate (ADR-0041). The completion gate and the strength gate read
+ * it through `hasCompleteChain`, so the chain cannot drift between them.
+ *
+ * - requiresBaseline (refactor): a verified Baseline pass, then a verified Refactor pass. No Red, and a
+ *   red exception does not stand in for the baseline.
+ * - otherwise: Red (failed, classified `assertion`), then a verified Green pass, then a verified Refactor
+ *   pass — or, with a recorded human-approved red exception (SPEC §7.6), Green then Refactor.
+ */
+export function isCompleteChainFor(
+  kind: StoryKind | undefined,
+  records: readonly ChainRecord[],
+  redException = false,
+): boolean {
   const policy = workflowPolicyFor(kind);
   if (policy.requiresBaseline) {
     let sawBaseline = false;
     for (const r of records) {
-      if (!sawBaseline && r.phase === 'baseline' && r.status === 'passed' && r.verification) sawBaseline = true;
-      if (sawBaseline && r.phase === 'refactor' && r.status === 'passed') return true;
+      if (!sawBaseline) {
+        if (isVerifiedPass(r, 'baseline')) sawBaseline = true;
+        continue;
+      }
+      if (isVerifiedPass(r, 'refactor')) return true;
     }
     return false;
   }
-  // Red -> Green -> Refactor
-  let expectRed = true;
+  let expectRed = !redException;
   let stage: 'green' | 'refactor' = 'green';
   for (const r of records) {
     if (expectRed) {
       if (r.phase === 'red' && r.status === 'failed' && r.verification?.classification === 'assertion') expectRed = false;
       continue;
     }
-    if (r.phase === stage && r.status === 'passed' && r.verification && r.verification.classification === null) {
+    if (isVerifiedPass(r, stage)) {
       if (stage === 'green') stage = 'refactor';
       else return true;
     }

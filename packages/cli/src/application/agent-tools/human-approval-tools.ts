@@ -10,8 +10,9 @@ import { randomUUID } from 'node:crypto';
 import {
   applicableQuestions,
   acceptCriteriaChanges,
-  emptyRecord,
+  elicitationRecordPath,
   gateStatus,
+  loadElicitationRecord,
   QUESTION_BANK,
   readQuestionStacks,
   recordAnswer,
@@ -65,17 +66,14 @@ export async function runKitElicit(input: { featureId: string }, ctx: ToolContex
   const stacksRes = await readQuestionStacks(projectRoot);
   if (!stacksRes.ok) return fail(stacksRes.error.message);
   const applicable = applicableQuestions(QUESTION_BANK, stacksRes.value);
-  // Load or create record
+  // KIT-029: load or create the record; a corrupt or unreadable one is refused, never overwritten.
+  const loaded = await loadElicitationRecord(projectRoot, input.featureId);
+  if (!loaded.ok) return fail(`${loaded.error.message} (nothing asked, nothing saved)`);
   const fs = await import('node:fs/promises');
   const path = await import('node:path');
-  const file = path.join(projectRoot, 'docs', 'specifications', 'features', input.featureId, 'ELICITATION.json');
-  let record: { answers: Array<{ questionId: string; value: string; source: string; answeredAt: string }> } = { answers: [] };
-  try {
-    record = JSON.parse(await fs.readFile(file, 'utf8')) as typeof record;
-  } catch {
-    record = emptyRecord(input.featureId) as typeof record;
-  }
-  const gate = gateStatus(applicable, record as never);
+  const file = elicitationRecordPath(projectRoot, input.featureId);
+  const record = loaded.value;
+  const gate = gateStatus(applicable, record);
   const missing = applicable.filter((q) => gate.missingBlocking.includes(q.id));
   if (missing.length === 0) {
     return { ok: true, value: { featureId: input.featureId, status: 'no-pending-questions' } };
@@ -94,19 +92,16 @@ export async function runKitElicit(input: { featureId: string }, ctx: ToolContex
   if (response === null) return needsHuman('elicitation is not supported by this client');
   if (response.action !== 'accept' || !response.content) return needsHuman('elicitation was declined or cancelled');
 
-  const fsMod = await import('node:fs/promises');
-  const pathMod = await import('node:path');
-  const dir = pathMod.dirname(file);
-  await fsMod.mkdir(dir, { recursive: true });
+  await fs.mkdir(path.dirname(file), { recursive: true });
   let current = record;
   for (const q of missing) {
     const value = response.content[q.id];
     if (typeof value !== 'string' || value.trim() === '') continue;
-    const res = recordAnswer(current as never, QUESTION_BANK, q.id, value, 'user', new Date());
-    if (res.ok) current = res.record as typeof record;
+    const res = recordAnswer(current, QUESTION_BANK, q.id, value, 'user', new Date());
+    if (res.ok) current = res.record;
   }
-  await fsMod.writeFile(file, JSON.stringify(current, null, 2) + '\n', 'utf8');
-  return { ok: true, value: { featureId: input.featureId, answered: (current as { answers: unknown[] }).answers.length } };
+  await fs.writeFile(file, JSON.stringify(current, null, 2) + '\n', 'utf8');
+  return { ok: true, value: { featureId: input.featureId, answered: current.answers.length } };
 }
 
 export async function runKitAcceptChanges(input: { featureId: string }, ctx: ToolContextLike, projectRoot: string): Promise<ApprovalToolResult> {

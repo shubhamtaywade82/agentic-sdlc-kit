@@ -166,4 +166,32 @@ describe('kit elicit', () => {
     expect((await elicitCommand.run(c)).exitCode).toBe(1);
     expect(c.err.join('')).toMatch(/unknown stack/);
   });
+
+  describe('KIT-029 a corrupt record is never overwritten', () => {
+    const CORRUPT = '{ "schemaVersion": 1, "answers": [ { "questionId": "users", "value": "Merch';
+
+    async function writeCorrupt(): Promise<string> {
+      const file = record(dir.path);
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(file, CORRUPT);
+      return file;
+    }
+
+    it('--answers refuses and leaves the file as it was', async () => {
+      const file = await writeCorrupt();
+      const answers = path.join(dir.path, 'answers.json');
+      await fs.writeFile(answers, JSON.stringify({ users: 'Merchants' }));
+      const c = ctxFor(['FEATURE-001', '--answers', answers], dir.path);
+      expect((await elicitCommand.run(c)).exitCode).not.toBe(0);
+      expect(c.err.join('')).toMatch(/not valid JSON/);
+      expect(await fs.readFile(file, 'utf8')).toBe(CORRUPT);
+    });
+
+    it('--check reports the corrupt record instead of an empty one', async () => {
+      await writeCorrupt();
+      const c = ctxFor(['FEATURE-001', '--check'], dir.path);
+      expect((await elicitCommand.run(c)).exitCode).not.toBe(0);
+      expect(c.err.join('')).toMatch(/not valid JSON/);
+    });
+  });
 });

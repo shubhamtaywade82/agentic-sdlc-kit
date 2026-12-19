@@ -121,6 +121,21 @@ function parseRecord(raw: string, featureId: string): Result<ElicitationRecord> 
 }
 
 /**
+ * KIT-029: the feature's elicitation record for a writer to extend. An absent record is the empty record;
+ * anything present that is not a valid record for this feature is an error, so no caller can mistake a
+ * corrupt file for "nothing answered yet" and overwrite the answers it holds.
+ */
+export async function loadElicitationRecord(
+  projectRoot: string,
+  featureId: string,
+): Promise<Result<ElicitationRecord>> {
+  const raw = await readIfPresent(elicitationRecordPath(projectRoot, featureId));
+  if (!raw.ok) return raw;
+  if (raw.value === undefined) return { ok: true, value: emptyRecord(featureId) };
+  return parseRecord(raw.value, featureId);
+}
+
+/**
  * The gate for one feature. A record, once present, governs. Without one the
  * feature is new and has answered nothing, so it is gated unless a human
  * exempted it. Returns an error (fail closed) whenever the record, exemption or

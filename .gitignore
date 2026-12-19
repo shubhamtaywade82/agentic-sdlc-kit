@@ -47,7 +47,19 @@ benchmarks/fix-corpus/repo
 
 # Claude Code runtime links (kit install / PR4 mod-parity create these in
 # worktrees and projects at run time; they are machinery, not content)
-.claude/
+.claude/*
+# Vendored mattpocock/skills (pinned; see .claude/skills/UPSTREAM.md). Only these
+# folders are tracked; anything else Kit or Claude Code writes under .claude/
+# stays ignored.
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/UPSTREAM.md
+!.claude/skills/tdd/
+!.claude/skills/to-spec/
+!.claude/skills/to-tickets/
+!.claude/skills/code-review/
+!.claude/skills/diagnosing-bugs/
+!.claude/skills/codebase-design/
 
 # Agentic Mods marketplace runtime artifacts (do not commit)
 .agentic-mods/state/

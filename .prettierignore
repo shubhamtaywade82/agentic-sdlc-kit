@@ -6,3 +6,7 @@ fixtures/*/dist/
 
 # Recorded golden outputs: compared byte-for-byte by vitest toMatchFileSnapshot, never reformatted.
 **/__snapshots__/
+
+# Vendored mattpocock/skills folders, copied byte for byte from a pinned upstream
+# commit (see .claude/skills/UPSTREAM.md); restyling them is drift.
+.claude/skills/*/

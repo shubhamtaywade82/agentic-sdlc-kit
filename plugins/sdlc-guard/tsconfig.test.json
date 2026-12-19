@@ -7,6 +7,7 @@
     "hooks/**/*.ts",
     "policies/**/*.ts",
     "tests/**/*.ts",
+    "opencode/**/*.ts",
     "contract.d.ts",
     ".claude-plugin/types/**/*.d.ts"
   ],

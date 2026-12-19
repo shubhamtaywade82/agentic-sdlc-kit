@@ -11,7 +11,7 @@ import {
   resumePrompt,
   skillBody,
 } from './procedure.js';
-import { withTrailer } from './managed.js';
+import { withCodeTrailer, withTrailer } from './managed.js';
 
 export const HOST_IDS = [
   'claude-code',
@@ -70,6 +70,12 @@ export interface PlanOptions {
    * resolves it and passes it in, so the planner stays free of filesystem and environment access.
    */
   readonly kitMcp?: McpServerEntry;
+  /**
+   * Absolute path of the kit's OpenCode guard module (sdlc-guard/opencode/guard.ts in the CLI install). When set,
+   * OpenCode gets a one-line plugin that re-exports it, so tool calls pass through the kit's policies. The CLI
+   * resolves it; the planner does no filesystem access.
+   */
+  readonly opencodeGuard?: string;
 }
 
 function claudeCode(maintainer: boolean): HostTarget[] {
@@ -199,7 +205,21 @@ function opencodeTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
   ];
   const mcp =
     options.kitMcp && scope === 'project' ? [opencodeMcpTarget('opencode.json', options.kitMcp)] : [];
-  return [instructions, ...commands, ...mcp];
+  const guard = options.opencodeGuard
+    ? [
+        {
+          path: scope === 'user' ? '.config/opencode/plugin/kit-guard.ts' : '.opencode/plugin/kit-guard.ts',
+          mode: 'file' as const,
+          content: withCodeTrailer(
+            [
+              `export { KitGuard } from ${JSON.stringify(options.opencodeGuard)};`,
+              '// Installed by `kit host install opencode`: routes every OpenCode tool call through the kit guard.',
+            ].join('\n'),
+          ),
+        },
+      ]
+    : [];
+  return [instructions, ...commands, ...mcp, ...guard];
 }
 
 /** Returns null when the host has no instruction surface at that scope. */

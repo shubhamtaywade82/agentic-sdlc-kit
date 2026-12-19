@@ -20,6 +20,15 @@ export function withTrailer(body: string): string {
   return `${clean}\n<!-- kit-managed:sha256=${sha(clean)} -->\n`;
 }
 
+/**
+ * A whole code file (TypeScript or JavaScript): the trailer sits in a line comment so the file stays valid code.
+ * inspectManaged() reads it the same way, because the trailer pattern is not anchored to the start of a line.
+ */
+export function withCodeTrailer(body: string): string {
+  const clean = body.replace(/\n+$/, '');
+  return `${clean}\n// <!-- kit-managed:sha256=${sha(`${clean}\n// `)} -->\n`;
+}
+
 export type ManagedState = 'absent' | 'unmodified' | 'modified' | 'foreign';
 
 /** `foreign` = no trailer at all (not written by the kit); `modified` = trailer, edited body. */

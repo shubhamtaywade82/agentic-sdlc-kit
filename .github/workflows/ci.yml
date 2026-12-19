@@ -203,6 +203,40 @@ jobs:
       - name: kit verify on the copied fixture
         run: node packages/cli/dist/index.js verify "$RUNNER_TEMP/fixture"
 
+  opencode-conformance:
+    # Real OpenCode host, real kit, scripted model (tooling/host-conformance/opencode/README.md).
+    # A local replay stub emits fixed tool calls, so this needs no API key and proves host + kit
+    # behaviour for that trace only; it is not evidence about a real model following the procedure.
+    name: opencode conformance (real host, scripted model)
+    runs-on: ubuntu-latest
+    env:
+      OPENCODE_VERSION: 1.19.6
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.21.0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Install the pinned OpenCode CLI
+        run: npm install -g "opencode-ai@${OPENCODE_VERSION}" && opencode --version
+
+      - name: Run the OpenCode conformance trace
+        run: node tooling/host-conformance/opencode/run.mjs --kit packages/cli/dist/index.js --out "$RUNNER_TEMP/opencode-conformance"
+
   fixture-ruby:
     # Exercises the `ruby` stack pack end to end against a real `bundle exec
     # rspec` run, proving the verification classifier recognizes RSpec output

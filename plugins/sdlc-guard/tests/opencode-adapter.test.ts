@@ -33,12 +33,16 @@ describe('decideOpenCodeTool: file writes', () => {
   });
 
   it('refuses an absolute-path edit that resolves into kit-owned state', () => {
-    const d = decideOpenCodeTool(root, 'edit', { filePath: path.join(root, 'src', '..', '.ai-kit', 'journal', 'x.jsonl') });
+    const d = decideOpenCodeTool(root, 'edit', {
+      filePath: path.join(root, 'src', '..', '.ai-kit', 'journal', 'x.jsonl'),
+    });
     expect(d.kind).toBe('deny');
   });
 
   it('refuses a write to any criteria lock', () => {
-    expect(decideOpenCodeTool(root, 'write', { filePath: 'docs/plans/BUG-001/criteria-lock.json' }).kind).toBe('deny');
+    expect(
+      decideOpenCodeTool(root, 'write', { filePath: 'docs/plans/BUG-001/criteria-lock.json' }).kind,
+    ).toBe('deny');
   });
 
   it('allows a spec write before its feature is locked and refuses it after', () => {
@@ -61,7 +65,9 @@ describe('decideOpenCodeTool: file writes', () => {
   });
 
   it('allows a write outside the repository that is not kit configuration', () => {
-    expect(decideOpenCodeTool(root, 'write', { filePath: path.join(os.tmpdir(), 'scratch.txt') }).kind).toBe('allow');
+    expect(
+      decideOpenCodeTool(root, 'write', { filePath: path.join(os.tmpdir(), 'scratch.txt') }).kind,
+    ).toBe('allow');
   });
 
   it('refuses a write whose target is missing (fail closed)', () => {
@@ -70,7 +76,8 @@ describe('decideOpenCodeTool: file writes', () => {
   });
 
   it('refuses a patch whose body touches kit-owned state', () => {
-    const patchText = '*** Begin Patch\n*** Update File: .ai-kit/state/x.json\n@@\n-a\n+b\n*** End Patch\n';
+    const patchText =
+      '*** Begin Patch\n*** Update File: .ai-kit/state/x.json\n@@\n-a\n+b\n*** End Patch\n';
     expect(decideOpenCodeTool(root, 'patch', { patchText }).kind).toBe('deny');
     expect(decideOpenCodeTool(root, 'apply_patch', { patchText }).kind).toBe('deny');
   });
@@ -82,7 +89,9 @@ describe('decideOpenCodeTool: file writes', () => {
 
 describe('decideOpenCodeTool: bash', () => {
   it('refuses a shell redirect into kit-owned state', () => {
-    expect(decideOpenCodeTool(root, 'bash', { command: 'echo x > .ai-kit/state/run.json' }).kind).toBe('deny');
+    expect(
+      decideOpenCodeTool(root, 'bash', { command: 'echo x > .ai-kit/state/run.json' }).kind,
+    ).toBe('deny');
   });
 
   it('refuses a human-only kit command with the kit.human-only reason', () => {
@@ -98,13 +107,21 @@ describe('decideOpenCodeTool: bash', () => {
   });
 
   it('refuses a shell command that touches the OpenCode configuration', () => {
-    expect(decideOpenCodeTool(root, 'bash', { command: 'rm .opencode/plugin/kit-guard.ts' }).kind).toBe('deny');
-    expect(decideOpenCodeTool(root, 'bash', { command: "sed -i 's/x/y/' opencode.json" }).kind).toBe('deny');
+    expect(
+      decideOpenCodeTool(root, 'bash', { command: 'rm .opencode/plugin/kit-guard.ts' }).kind,
+    ).toBe('deny');
+    expect(
+      decideOpenCodeTool(root, 'bash', { command: "sed -i 's/x/y/' opencode.json" }).kind,
+    ).toBe('deny');
   });
 
   it('allows ordinary verification commands', () => {
-    expect(decideOpenCodeTool(root, 'bash', { command: 'npx vitest run test/price.test.ts' }).kind).toBe('allow');
-    expect(decideOpenCodeTool(root, 'bash', { command: 'KIT_HOST=opencode kit next --json' }).kind).toBe('allow');
+    expect(
+      decideOpenCodeTool(root, 'bash', { command: 'npx vitest run test/price.test.ts' }).kind,
+    ).toBe('allow');
+    expect(
+      decideOpenCodeTool(root, 'bash', { command: 'KIT_HOST=opencode kit next --json' }).kind,
+    ).toBe('allow');
   });
 
   it('refuses a bash call without a command string (fail closed)', () => {
@@ -120,7 +137,9 @@ describe('decideOpenCodeTool: other tools', () => {
   });
 
   it('refuses an unknown tool that names a file path inside kit-owned state', () => {
-    expect(decideOpenCodeTool(root, 'multiedit', { filePath: '.ai-kit/state/x.json' }).kind).toBe('deny');
+    expect(decideOpenCodeTool(root, 'multiedit', { filePath: '.ai-kit/state/x.json' }).kind).toBe(
+      'deny',
+    );
   });
 });
 
@@ -128,25 +147,40 @@ describe('KitGuard plugin', () => {
   it('throws the structured denial from tool.execute.before', async () => {
     const hooks = await KitGuard({ directory: root, worktree: root });
     await expect(
-      hooks['tool.execute.before']({ tool: 'write', sessionID: 's', callID: 'c' }, { args: { filePath: '.ai-kit/x' } }),
+      hooks['tool.execute.before'](
+        { tool: 'write', sessionID: 's', callID: 'c' },
+        { args: { filePath: '.ai-kit/x' } },
+      ),
     ).rejects.toThrow(/^sdlc-guard \(opencode\): denied — /);
   });
 
   it('records each denial as a JSON line in the denial log', async () => {
     const hooks = await KitGuard({ directory: root, worktree: root });
     await expect(
-      hooks['tool.execute.before']({ tool: 'bash', sessionID: 's1', callID: 'c1' }, { args: { command: 'kit accept-changes X-001' } }),
+      hooks['tool.execute.before'](
+        { tool: 'bash', sessionID: 's1', callID: 'c1' },
+        { args: { command: 'kit accept-changes X-001' } },
+      ),
     ).rejects.toThrow();
     const log = path.join(root, '.ai-kit', 'reports', 'host-denials.jsonl');
     const entry = JSON.parse(fs.readFileSync(log, 'utf8').trim()) as Record<string, unknown>;
-    expect(entry).toMatchObject({ host: 'opencode', tool: 'bash', sessionID: 's1', callID: 'c1', decision: 'deny' });
+    expect(entry).toMatchObject({
+      host: 'opencode',
+      tool: 'bash',
+      sessionID: 's1',
+      callID: 'c1',
+      decision: 'deny',
+    });
     expect(String(entry.reason)).toMatch(/human-only/);
   });
 
   it('lets an allowed call through without writing a log', async () => {
     const hooks = await KitGuard({ directory: root, worktree: root });
     await expect(
-      hooks['tool.execute.before']({ tool: 'edit', sessionID: 's', callID: 'c' }, { args: { filePath: 'src/a.ts' } }),
+      hooks['tool.execute.before'](
+        { tool: 'edit', sessionID: 's', callID: 'c' },
+        { args: { filePath: 'src/a.ts' } },
+      ),
     ).resolves.toBeUndefined();
     expect(fs.existsSync(path.join(root, '.ai-kit', 'reports', 'host-denials.jsonl'))).toBe(false);
   });
@@ -154,7 +188,10 @@ describe('KitGuard plugin', () => {
   it('refuses when the decision itself throws (fail closed)', async () => {
     const hooks = await KitGuard({ directory: root, worktree: root });
     await expect(
-      hooks['tool.execute.before']({ tool: 'write', sessionID: 's', callID: 'c' }, undefined as unknown as { args: unknown }),
+      hooks['tool.execute.before'](
+        { tool: 'write', sessionID: 's', callID: 'c' },
+        undefined as unknown as { args: unknown },
+      ),
     ).rejects.toThrow(/fail closed/);
   });
 });

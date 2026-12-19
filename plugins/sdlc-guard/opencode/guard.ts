@@ -20,7 +20,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { decideBashWrites, scanBashWrites } from '../policies/bash-control-plane';
 import { decideBash, strictestDecision, type HookDecision } from '../policies/decision';
-import { decideControlPlaneWrite, featureOfPath, isGlobalKitConfig, repoRelative } from '../policies/write-guard';
+import {
+  decideControlPlaneWrite,
+  featureOfPath,
+  isGlobalKitConfig,
+  repoRelative,
+} from '../policies/write-guard';
 import type { PolicyContext } from '../policies/types';
 
 export type OpenCodeDecision = { kind: 'allow' } | { kind: 'deny'; reason: string };
@@ -31,9 +36,33 @@ const CONTEXT: PolicyContext = { interactive: true };
 const FEATURE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const FILE_TOOLS = new Set(['write', 'edit', 'multiedit']);
 const PATCH_TOOLS = new Set(['patch', 'apply_patch']);
-const READ_ONLY_TOOLS = new Set(['read', 'glob', 'grep', 'list', 'todowrite', 'todoread', 'skill', 'webfetch', 'task', 'lsp']);
-const READ_ONLY_PROGRAMS = new Set(['cat', 'head', 'tail', 'grep', 'rg', 'ls', 'jq', 'wc', 'diff', 'stat', 'less']);
-const OPENCODE_CONFIG_IN_TEXT = /(^|[\s'"=/<>:])(\.opencode(\/|$|[\s'"])|opencode\.jsonc?($|[\s'";|&)]))/;
+const READ_ONLY_TOOLS = new Set([
+  'read',
+  'glob',
+  'grep',
+  'list',
+  'todowrite',
+  'todoread',
+  'skill',
+  'webfetch',
+  'task',
+  'lsp',
+]);
+const READ_ONLY_PROGRAMS = new Set([
+  'cat',
+  'head',
+  'tail',
+  'grep',
+  'rg',
+  'ls',
+  'jq',
+  'wc',
+  'diff',
+  'stat',
+  'less',
+]);
+const OPENCODE_CONFIG_IN_TEXT =
+  /(^|[\s'"=/<>:])(\.opencode(\/|$|[\s'"])|opencode\.jsonc?($|[\s'";|&)]))/;
 
 /** Whether the criteria lock of a feature exists. An invalid id or an unreadable state counts as locked. */
 function featureLocked(root: string, featureId: string): boolean {
@@ -48,7 +77,12 @@ function featureLocked(root: string, featureId: string): boolean {
 /** OpenCode's own configuration, which loads this guard: editing it could switch the guard off. */
 function openCodeConfigReason(rel: string | undefined, target: string): string | undefined {
   if (rel !== undefined) {
-    if (rel === 'opencode.json' || rel === 'opencode.jsonc' || rel === '.opencode' || rel.startsWith('.opencode/')) {
+    if (
+      rel === 'opencode.json' ||
+      rel === 'opencode.jsonc' ||
+      rel === '.opencode' ||
+      rel.startsWith('.opencode/')
+    ) {
       return `write to the OpenCode configuration ${rel}, which loads the kit guard`;
     }
     return undefined;
@@ -101,7 +135,8 @@ function decideBashCommand(root: string, command: unknown): OpenCodeDecision {
     if (!readOnly) {
       return {
         kind: 'deny',
-        reason: 'sdlc-guard: shell command touches the OpenCode configuration, which loads the kit guard',
+        reason:
+          'sdlc-guard: shell command touches the OpenCode configuration, which loads the kit guard',
       };
     }
   }

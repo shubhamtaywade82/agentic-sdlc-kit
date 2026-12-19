@@ -17,6 +17,7 @@ const HELP_ACTIONS = [
   'Actions:',
   '  start                validate spec/plan, lock acceptance criteria, and',
   '                       initialize the run state (ADR-0033 lock)',
+  '  baseline <task-id>   refactor stories: run the full profile; it MUST pass',
   '  red <task-id>        run verification: it MUST fail (test targets new behavior)',
   '  green <task-id>      run verification: it MUST pass (after implementing)',
   '  refactor <task-id>   run verification: it MUST pass (behavior preserved)',

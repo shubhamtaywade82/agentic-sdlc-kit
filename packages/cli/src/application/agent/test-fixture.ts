@@ -42,7 +42,19 @@ function git(args: readonly string[], cwd: string): Promise<string> {
  * resolves the marker relative to the process cwd, so the same committed
  * script works inside any worktree).
  */
-export async function buildOrchestrationFixture(): Promise<OrchestrationFixture> {
+export interface OrchestrationFixtureOptions {
+  /**
+   * KIT-026: a refactor story (ADR-0041). The targets already exist (markers committed), so the
+   * full-profile Baseline passes and the agent only restructures.
+   */
+  readonly storyKind?: 'refactor';
+  /** With `storyKind: 'refactor'`: leave the targets out, so the full-profile Baseline fails. */
+  readonly breakBaseline?: boolean;
+}
+
+export async function buildOrchestrationFixture(
+  options: OrchestrationFixtureOptions = {},
+): Promise<OrchestrationFixture> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-mode1-orchestration-'));
   // The fixture feature predates the clarification gate: a human exemption stands in for its answers.
   await fs.mkdir(path.dirname(exemptionPath(root, 'FEATURE-001')), { recursive: true });
@@ -107,6 +119,9 @@ export async function buildOrchestrationFixture(): Promise<OrchestrationFixture>
     JSON.stringify(
       {
         featureId: 'FEATURE-001',
+        ...(options.storyKind
+          ? { storyKind: options.storyKind, checksBefore: 'verify report vr-001 passed at 2026-12-19T10:00:00Z' }
+          : {}),
         tasks: taskIds.map((id) => ({
           id,
           description: `Implement ${id} of the Mode 1 fixture`,
@@ -124,6 +139,10 @@ export async function buildOrchestrationFixture(): Promise<OrchestrationFixture>
       2,
     ) + '\n',
   );
+
+  if (options.storyKind === 'refactor' && options.breakBaseline !== true) {
+    for (const id of taskIds) await fs.writeFile(path.join(root, `.done-${id}`), 'implemented\n');
+  }
 
   await git(['add', '.'], root);
   await git(['commit', '-m', 'fixture: mode 1 orchestration baseline'], root);

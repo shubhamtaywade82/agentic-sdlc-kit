@@ -11,7 +11,7 @@ import {
 } from './guard-primitives';
 
 const ACTIONS = [
-  'feature.start', 'task.red', 'task.green', 'task.refactor', 'feature.verify', 'run.completed',
+  'feature.start', 'task.red', 'task.green', 'task.refactor', 'task.baseline', 'feature.verify', 'run.completed',
   'review.start', 'review.collect', 'review.analyze', 'review.resolve', 'review.verify',
   'human.clarification',
 ];

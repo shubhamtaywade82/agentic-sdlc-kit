@@ -12,9 +12,9 @@ import path from 'node:path';
 import readline from 'node:readline/promises';
 import {
   applicableQuestions,
-  emptyRecord,
   exemptionPath,
   gateStatus,
+  loadElicitationRecord,
   QUESTION_BANK,
   QUESTION_STACKS,
   readQuestionStacks,
@@ -79,13 +79,6 @@ function refuseAgentAnswers(ctx: CommandContext, host: string | undefined): Comm
   return { exitCode: 3, message: 'clarification requires a human' };
 }
 
-async function loadRecord(file: string, featureId: string): Promise<ElicitationRecord> {
-  try {
-    return JSON.parse(await fs.readFile(file, 'utf8')) as ElicitationRecord;
-  } catch {
-    return emptyRecord(featureId);
-  }
-}
 
 async function saveRecord(file: string, record: ElicitationRecord): Promise<void> {
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -219,7 +212,13 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
   }
   const file = path.join(ctx.cwd, 'docs', 'specifications', 'features', positional, 'ELICITATION.json');
   const applicable = applicableQuestions(QUESTION_BANK, stacks);
-  let record = await loadRecord(file, positional);
+  // KIT-029: a corrupt or unreadable record is refused, never read as empty and overwritten.
+  const loaded = await loadElicitationRecord(ctx.cwd, positional);
+  if (!loaded.ok) {
+    ctx.stderr(`kit elicit: ${loaded.error.message} (${file}; nothing saved — fix or remove the file)\n`);
+    return { exitCode: 1, message: 'elicitation record unreadable' };
+  }
+  let record = loaded.value;
   const json = ctx.argv.includes('--json');
 
   if (ctx.argv.includes('--check')) {

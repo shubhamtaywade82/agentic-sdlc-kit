@@ -17,10 +17,11 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { featureRunPath, getFeatureRunState } from '@agentic-sdlc-kit/core';
+import { featureRunPath, getFeatureRunState, readJournal } from '@agentic-sdlc-kit/core';
 import { MockAgentProvider } from '@agentic-sdlc-kit/testing';
 import { AgentGateway } from './gateway.js';
 import { runFeatureOrchestration } from './orchestrator.js';
+import { loadOrchestrationState } from './orchestrator/state-store.js';
 import { buildOrchestrationFixture, markerPath, type OrchestrationFixture } from './test-fixture.js';
 
 const exec = promisify(execFile);
@@ -460,3 +461,55 @@ describe('Phase 0: control-plane tamper detection (P0-01/P0-02/P0-05)', () => {
     if (!res2.ok) expect(res2.error.code).toBe('VERIFICATION_FAILED');
   });
 });
+
+describe('KIT-026: a refactor story in Mode 1', () => {
+  it('runs the baseline as a deterministic kit step, recorded with a kit actor, then completes', async () => {
+    const fixture = await buildOrchestrationFixture({ storyKind: 'refactor' });
+    const gateway = gatewayFor(fixture, workingAgent());
+    try {
+      const res = await runFeatureOrchestration({
+        projectRoot: fixture.root,
+        featureId: fixture.featureId,
+        gateway,
+        providerId: 'mock',
+      });
+      if (!res.ok) throw new Error(res.error.message);
+      expect(res.value.status).toBe('completed');
+      // The agent never runs the baseline; it only refactors.
+      expect(res.value.executions.map((e) => [e.taskId, e.phase])).toEqual([
+        ['TASK-001', 'refactor'],
+        ['TASK-002', 'refactor'],
+      ]);
+
+      const journal = await readJournal(res.value.worktreePath, fixture.featureId);
+      if (!journal.ok) throw new Error(journal.error.message);
+      const baselines = journal.value.filter((e) => e.kind === 'phase.recorded' && e.payload['phase'] === 'baseline');
+      expect(baselines).toHaveLength(2);
+      for (const event of baselines) expect(event.actor.kind).toBe('kit');
+    } finally {
+      await fs.rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  it('a failed baseline stops the run as a phase-gate rejection, persisted as such', async () => {
+    const fixture = await buildOrchestrationFixture({ storyKind: 'refactor', breakBaseline: true });
+    const gateway = gatewayFor(fixture, workingAgent());
+    try {
+      const res = await runFeatureOrchestration({
+        projectRoot: fixture.root,
+        featureId: fixture.featureId,
+        gateway,
+        providerId: 'mock',
+      });
+      if (!res.ok) throw new Error(res.error.message);
+      expect(res.value.status).toBe('phase_gate_rejected');
+      expect(res.value.message).toContain('baseline');
+      expect(res.value.executions).toHaveLength(0);
+      const saved = await loadOrchestrationState(fixture.root, fixture.featureId);
+      expect(saved?.status).toBe('phase_gate_rejected');
+    } finally {
+      await fs.rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+});
+

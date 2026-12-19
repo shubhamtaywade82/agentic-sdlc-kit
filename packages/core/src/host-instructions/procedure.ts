@@ -3,7 +3,8 @@
 // The standing procedure that makes an AI host drive the kit autonomously.
 // Installed ONCE per host (see targets.ts); per ticket the user then types one
 // line. Everything here restates verified kit behavior and nothing else:
-//   - the machine (`kit next --json`) decides the next action, not prose;
+//   - the machine decides the next action, not prose: the kit_workflow MCP tool where the host has the
+//     kit's MCP server (KIT-027), `kit next --json` where it does not (Codex, Aider, no resolved server);
 //   - Red advances only on an ASSERTION failure (missing module, compile error,
 //     no tests found and timeouts are rejected);
 //   - defects run through the same evidence-gated engine: `kit fix <BUG-NNN> ...`
@@ -29,8 +30,13 @@ export function protocolBlock(host: string): string {
     '   (small TASK-NNN slices, each with a task-scoped verification.command argv array).',
     '   Run `kit validate-spec` and `kit validate-plan`. If requirements are ambiguous run',
     '   `kit elicit <ID>` and wait for the human; never assume blocking answers.',
-    '3. `kit feature <ID> start`, then loop `kit next --json`: perform requiredAction, run the',
-    '   reported nextInvocation, repeat until requiredAction is run.completed.',
+    "3. With the kit_workflow MCP tool (preferred): kit_workflow({ featureId: <ID>, operation: 'start' }),",
+    '   then loop: perform the returned next.requiredAction, then call next.nextTool exactly as given',
+    "   (advance, or at feature.verify kit_workflow({ featureId: <ID>, operation: 'finalize' })), and repeat",
+    "   until requiredAction is run.completed. Progress: kit_workflow({ featureId: <ID>, operation: 'status' }).",
+    '   Without the kit_workflow tool: `kit feature <ID> start`, then loop `kit next --json`: perform',
+    '   requiredAction, run the reported nextInvocation, repeat until requiredAction is run.completed.',
+    '   - task.baseline (refactor stories): change nothing; the kit runs the full profile itself.',
     '   - red: stub the target module returning a wrong value, then write the failing test.',
     '     The failure MUST be an assertion; never a missing module, compile error or missing file.',
     '   - green: the minimum code that passes. - refactor: behavior-preserving only.',

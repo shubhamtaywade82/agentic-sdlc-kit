@@ -33,7 +33,7 @@ export async function dispatch(inv: Invocation, opts: FeatureCommandOptions): Pr
     default:
       return fail(
         ctx,
-        `unknown action '${action}' (expected start|red|green|refactor|status|recover|strength|verify|run)`,
+        `unknown action '${action}' (expected start|baseline|red|green|refactor|status|recover|strength|verify|run)`,
       );
   }
 }

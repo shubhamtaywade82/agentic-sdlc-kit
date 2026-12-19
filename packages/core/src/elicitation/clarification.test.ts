@@ -9,7 +9,13 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clarificationStatus, elicitationRecordPath, exemptionPath, readQuestionStacks } from './clarification.js';
+import {
+  clarificationStatus,
+  elicitationRecordPath,
+  exemptionPath,
+  loadElicitationRecord,
+  readQuestionStacks,
+} from './clarification.js';
 import { startFeatureRun } from '../workflows/feature-workflow.js';
 
 const FEATURE = 'FEATURE-001';
@@ -205,5 +211,41 @@ describe('clarification gate', () => {
     const started = await startFeatureRun({ projectRoot: root, featureId: FEATURE });
     expect(started.ok).toBe(false);
     if (!started.ok) expect(started.error.message).toMatch(/Clarification gate refused start for FEATURE-001/);
+  });
+});
+
+describe('KIT-029 loadElicitationRecord', () => {
+  let root: string;
+  beforeEach(async () => {
+    root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-elicit-load-'));
+  });
+  afterEach(async () => {
+    await fs.rm(root, { recursive: true, force: true });
+  });
+
+  it('an absent record is an empty record for the feature', async () => {
+    const r = await loadElicitationRecord(root, FEATURE);
+    expect(r).toEqual({ ok: true, value: { schemaVersion: 1, featureId: FEATURE, answers: [] } });
+  });
+
+  it('a valid record loads as written', async () => {
+    await writeRecord(root, [{ questionId: 'users' }]);
+    const r = await loadElicitationRecord(root, FEATURE);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.answers.map((a) => a.questionId)).toEqual(['users']);
+  });
+
+  it('a corrupt record is an error, never an empty record', async () => {
+    const file = elicitationRecordPath(root, FEATURE);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, '{ "schemaVersion": 1, "featureId": "FEATURE-001", "answers": [');
+    const r = await loadElicitationRecord(root, FEATURE);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.message).toContain('not valid JSON');
+  });
+
+  it("another feature's record is refused", async () => {
+    await writeRecord(root, [{ questionId: 'users' }], 'FEATURE-999');
+    expect((await loadElicitationRecord(root, FEATURE)).ok).toBe(false);
   });
 });

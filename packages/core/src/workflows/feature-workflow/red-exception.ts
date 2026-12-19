@@ -3,7 +3,7 @@
 // Human-approved exception to the Red requirement (SPEC §7.6). The exception is appended to the task
 // state (never rewritten) and journaled, so the audit can see who authorized what, and when.
 
-import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
+import { Errors, type JournalActor, type Result } from '@agentic-sdlc-kit/contracts';
 import {
   loadFeatureRunState,
   saveFeatureRunState,
@@ -45,7 +45,24 @@ function appendRedException(
   return exception;
 }
 
+/**
+ * KIT-028: waiving Red is a human decision (SPEC §7.6). A missing actor is refused like an agent or the
+ * kit: the record must name a human, never default to one (fail closed).
+ */
+function humanActorOf(opts: RedExceptionRequest): Result<JournalActor> {
+  if (opts.actor?.kind === 'human') return { ok: true, value: opts.actor };
+  return {
+    ok: false,
+    error: Errors.verificationFailed(
+      `A red exception for ${opts.featureId}/${opts.taskId} requires a human actor ` +
+        `(got ${opts.actor ? `'${opts.actor.kind}'` : 'no actor'}) — nothing was recorded`,
+    ),
+  };
+}
+
 export async function recordRedException(opts: RedExceptionRequest): Promise<Result<FeatureRunState>> {
+  const actor = humanActorOf(opts);
+  if (!actor.ok) return actor;
   const refusal = exceptionFieldRefusal(opts);
   if (refusal) return refusal;
 
@@ -62,7 +79,7 @@ export async function recordRedException(opts: RedExceptionRequest): Promise<Res
     featureId: opts.featureId,
     taskId: opts.taskId,
     kind: 'red.exception',
-    actor: opts.actor ?? { kind: 'human' },
+    actor: actor.value,
     payload: {
       approvedBy: exception.approvedBy,
       reason: exception.reason,

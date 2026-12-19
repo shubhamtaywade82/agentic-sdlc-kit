@@ -16,6 +16,7 @@ export type RequiredAction =
   | 'task.red'
   | 'task.green'
   | 'task.refactor'
+  | 'task.baseline'
   | 'feature.verify'
   | 'run.completed'
   | 'review.start'

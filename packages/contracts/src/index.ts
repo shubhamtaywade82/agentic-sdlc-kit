@@ -89,7 +89,13 @@ export * from './control-plane/index.js';
 
 // Ecosystem link snapshot (ecosystem-status/1): read-only facts about linked tools.
 export * from './ecosystem/index.js';
+
+// Work intake (ADR-0052): work kinds, maturity, verification profiles and the route.
+export * from './work/index.js';
+
+// Universal Engineering Orchestration: proposed work, evidence and outcome schemas.
 export * from './universal-engineering-orchestration/index.js';
+
 export * from './canonical/canonical.js';
 export * from './canonical/sign.js';
 export * from './canonical/keys.js';

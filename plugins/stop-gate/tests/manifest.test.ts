@@ -53,6 +53,18 @@ describe('stop-gate plugin manifest', () => {
     expect(hook.timeout).toBe(600);
   });
 
+  it('records the session baseline at SessionStart in exec form (ADR-0052)', async () => {
+    const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
+      hooks?: { SessionStart?: CommandHook[] };
+    };
+    const entries = manifest.hooks?.SessionStart ?? [];
+    expect(entries.length).toBe(1);
+    expect(entries[0]!.type).toBe('command');
+    expect(entries[0]!.command).toBe('kit');
+    expect(entries[0]!.args).toEqual(['stop-gate', '--session-start']);
+    expect(entries[0]!.timeout).toBe(600);
+  });
+
   it('ships plugin.json with the required fields', async () => {
     const plugin = JSON.parse(
       await fs.readFile(path.join(pluginRoot, '.claude-plugin', 'plugin.json'), 'utf8'),
@@ -70,7 +82,7 @@ describe('stop-gate plugin manifest', () => {
       await fs.readFile(path.join(pluginRoot, '.claude-plugin', 'capabilities.json'), 'utf8'),
     ) as Record<string, unknown>;
     expect(caps['id']).toBe('stop-gate');
-    expect(caps['hooks']).toEqual(['Stop']);
+    expect(caps['hooks']).toEqual(['Stop', 'SessionStart']);
     // The hook spawns the kit as a subprocess — the one capability it needs.
     expect(caps['processExecution']).toBe(true);
     // No host state, no network, no tool-call or model modification.
@@ -115,9 +127,10 @@ describe('stop-gate plugin manifest', () => {
       const forbidden = specifiers.filter(
         (spec) => !spec.startsWith('.') && !spec.startsWith('/') && spec !== 'claude-code',
       );
-      expect(forbidden, `${path.relative(pluginRoot, file)} imports ${forbidden.join(', ')}`).toEqual(
-        [],
-      );
+      expect(
+        forbidden,
+        `${path.relative(pluginRoot, file)} imports ${forbidden.join(', ')}`,
+      ).toEqual([]);
     }
   });
 });

@@ -43,4 +43,7 @@ export { fingerprintTree } from './stop-gate/fingerprint.js';
 export { stopGateCategories, stopGateCommands } from './stop-gate/plan.js';
 export { readStopGateRecord, stopGateRecordPath } from './stop-gate/record.js';
 export { formatStopGateFeedback } from './stop-gate/feedback.js';
-export { runStopGate } from './stop-gate/run.js';
+export { recordStopGateSessionStart, runStopGate } from './stop-gate/run.js';
+export type { StopGatePreexistingMode } from './stop-gate/run.js';
+export { readStopGateBaseline, stopGateBaselinePath } from './stop-gate/baseline.js';
+export type { StopGateBaseline } from './stop-gate/baseline.js';

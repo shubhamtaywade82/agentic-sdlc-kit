@@ -24,6 +24,15 @@ the kit already knows:
 - **The stop-gate record** (PORT-2): whether the last stop left checks
   failing and how many attempts that makes.
 
+## Work routing on every prompt (ADR-0052)
+
+On `UserPromptSubmit` the plugin runs `kit work route --hook`. The Kit classifies the prompt —
+explore, explain, research, spike, POC, design, feature, extending existing work, fix, debug,
+refactor, optimize, upgrade, docs, review, CI, release, incident and more — and the brief it
+prints is added as context next to the prompt: the work kind, how to verify it, the recipe, the
+installed pack skills and Kit tools that apply, and what is unavailable. Slash commands are not
+routed. The brief is advice: it authorizes nothing, and a missing kit or any error adds nothing.
+
 ## Honest scope
 
 - **Advisory only**: the brief is derived, read-only state. It never

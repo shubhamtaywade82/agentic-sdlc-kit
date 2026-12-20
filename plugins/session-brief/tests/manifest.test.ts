@@ -32,6 +32,19 @@ interface CommandHook {
 }
 
 describe('session-brief plugin manifest', () => {
+  it('routes every prompt through kit work route --hook in exec form (ADR-0052)', async () => {
+    const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
+      hooks?: { UserPromptSubmit?: CommandHook[] };
+    };
+    const entries = manifest.hooks?.UserPromptSubmit ?? [];
+    expect(entries.length).toBe(1);
+    expect(entries[0]!.type).toBe('command');
+    expect(entries[0]!.command).toBe('kit');
+    expect(entries[0]!.args).toEqual(['work', 'route', '--hook']);
+    // Bounded: a slow route must not hold the prompt.
+    expect(entries[0]!.timeout).toBe(30);
+  });
+
   it('declares a SessionStart command hook in exec form with a bounded timeout', async () => {
     const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
       description?: unknown;
@@ -70,7 +83,7 @@ describe('session-brief plugin manifest', () => {
       await fs.readFile(path.join(pluginRoot, '.claude-plugin', 'capabilities.json'), 'utf8'),
     ) as Record<string, unknown>;
     expect(caps['id']).toBe('session-brief');
-    expect(caps['hooks']).toEqual(['SessionStart']);
+    expect(caps['hooks']).toEqual(['SessionStart', 'UserPromptSubmit']);
     // The hook spawns the kit as a subprocess — the one capability it needs.
     expect(caps['processExecution']).toBe(true);
     // No host state, no network, no tool-call or model modification.

@@ -38,6 +38,7 @@ import {
 } from './human-approval-tools.js';
 import { REVIEW_TOOL_DEFINITIONS } from './review-tools.js';
 import { ECOSYSTEM_TOOL_DEFINITIONS } from './ecosystem-tools.js';
+import { WORK_TOOL_DEFINITIONS } from './work-tools.js';
 
 // The single list the server registers. The drift test in mcp-server.test.ts holds
 // it equal to AGENT_TOOL_NAMES, and the README to both.
@@ -132,6 +133,7 @@ export const TOOLS = [
   ...CODE_TOOL_DEFINITIONS,
   ...REVIEW_TOOL_DEFINITIONS,
   ...ECOSYSTEM_TOOL_DEFINITIONS,
+  ...WORK_TOOL_DEFINITIONS,
 ] as const;
 
 function textResult(text: string, isError: boolean) {

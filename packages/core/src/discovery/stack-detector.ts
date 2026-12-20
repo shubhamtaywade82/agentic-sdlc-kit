@@ -99,14 +99,15 @@ function detectNodeStacks(pkg: PackageJson | null, hasTsConfig: boolean): string
   const stacks: string[] = [];
   const deps = { ...pkg?.dependencies, ...pkg?.devDependencies };
   const isTs = hasTsConfig || 'typescript' in deps;
+  // A browser-UI project runs in the browser. Its Node side, if any, is declared by the pack that
+  // serves it (ADR-0053), so TypeScript alone never earns a Node label on such a project.
+  const browserUi = 'react' in deps || 'next' in deps;
 
   if ('next' in deps) stacks.push('nextjs');
   if ('react' in deps && isTs) stacks.push('react-typescript');
-  // Only label as node-typescript when TypeScript is actually present.
-  // A plain JS project with a package.json should NOT be mislabeled.
-  if (isTs) stacks.push('node-typescript');
-  // For plain Node.js (no TypeScript), use the generic label.
-  if (!isTs && pkg) stacks.push('node');
+  if (!browserUi && isTs) stacks.push('node-typescript');
+  // Plain JavaScript with a package.json gets the generic Node label; a browser app does not.
+  if (!browserUi && !isTs && pkg) stacks.push('node');
   return stacks;
 }
 

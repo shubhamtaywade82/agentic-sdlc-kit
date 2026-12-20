@@ -121,6 +121,15 @@ describe('skill pack manifests', () => {
     ]);
   });
 
+  it('reads v3 adapter_skills entries as skills', () => {
+    const pack = parseSkillPackManifest(
+      `pack: { name: p }\nskills:\n  - name: a\n    triggers: [x]\nadapter_skills:\n  - name: b\n    triggers: [y]\n    work_kinds: [release]\n`,
+      'm.yml',
+    ) as SkillPack;
+    expect(pack.skills.map((s) => s.name)).toEqual(['a', 'b']);
+    expect(pack.skills[1]!.workKinds).toEqual(['release']);
+  });
+
   it('refuses a manifest with no name or no skills, with a reason', () => {
     expect(parseSkillPackManifest('skills: {}', 'a.yml')).toMatch(/no pack name/);
     expect(parseSkillPackManifest('name: x', 'b.yml')).toMatch(/no skills/);

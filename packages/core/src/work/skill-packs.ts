@@ -5,7 +5,8 @@
 // it never copies skill content and never executes pack code (ADR-0052).
 //
 // Both manifest forms are accepted: `skills:` as a mapping of name → entry
-// or as a sequence of entries with `name:`.
+// or as a sequence of entries with `name:`. v3 `adapter_skills` entries are
+// read as skills too.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -118,7 +119,8 @@ export function parseSkillPackManifest(text: string, manifestPath: string): Skil
         ? d['name']
         : null;
   if (name === null) return `${manifestPath}: no pack name`;
-  const skills = readSkills(d['skills']);
+  // v3 `adapter_skills` holds skill-shaped entries kept apart from `skills`; they are skills too.
+  const skills = [...readSkills(d['skills']), ...readSkills(d['adapter_skills'])];
   if (skills.length === 0) return `${manifestPath}: no skills`;
   const language = typeof pack['language'] === 'string' ? pack['language'].toLowerCase() : null;
   const stacks = strings(pack['stacks']);

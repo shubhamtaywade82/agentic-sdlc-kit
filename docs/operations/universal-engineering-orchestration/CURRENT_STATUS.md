@@ -12,11 +12,12 @@ This file links to current evidence. It does not independently declare progress.
 | ------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | D0 (audit and fixture selection)     | In progress | Repository state snapshots and one consumer/state trace exist. The audit has been compared with the Phase 0 audit on `main` (`audits/PHASE0-RECONCILIATION.md`), which is the more thorough record. Most repositories are still unaudited and the fixture is not runnable |
 | D1 (minimum contracts and authority) | Not started | Six proposed schemas were added to the documentation branch and then removed again. No contract from this design exists in the tree.                                                                                                                                      |
-| D2 to D8                             | Not started | No acceptance scenario has run                                                                                                                                                                                                                                            |
+| D2 (read-only explanation)           | In progress | One read-only explanation run, `AR-0002`, passed on `agentic-sdlc-kit` at `a0b928b`, by hand and not through a harness. Only the no-change and citation checks were automated.                                                                                            |
+| D3 to D8                             | Not started | No acceptance scenario beyond `AE-01` has run                                                                                                                                                                                                                             |
 
 No stage exit gate has been met. Nothing in this programme is beyond **Designed**.
 
-Two checks that the read-only explanation scenario needs are proposed in pull request #399. The scenario itself has not been run.
+Two checks that the read-only explanation scenario needs are proposed in pull request #399. The scenario itself ran once, by hand, as `AR-0002`.
 
 ## Acceptance evidence
 

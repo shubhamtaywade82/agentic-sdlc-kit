@@ -76,6 +76,7 @@ openQuestions:
   - 'The read-only explanation recipe has not been designed against ADAPTIVE_WORKFLOW_RECIPES.md.'
   - 'How a write attempt would be detected and blocked has not been designed.'
   - "The fixture's pinned commit SHA is recorded in the manifest when it is made runnable."
+  - 'The first run (AR-0002) was performed by hand and is not yet reproducible from the fixture manifest.'
 ```
 
 ## Selected repository

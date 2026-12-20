@@ -91,21 +91,21 @@ An agent must not infer the current stage from the number of documents written, 
 
 ## 4. Document index
 
-| # | Document | Primary purpose | When an agent should consult it |
-|---|---|---|---|
-| 1 | [ECOSYSTEM_PRODUCT_VISION.md](ECOSYSTEM_PRODUCT_VISION.md) | Product goals, non-goals, user experience, maturity, and initial scenarios | At programme start, during scope disputes, and before changing intended outcomes |
-| 2 | [UNIVERSAL_WORK_ORCHESTRATION.md](UNIVERSAL_WORK_ORCHESTRATION.md) | Work identity, context discovery, planning, execution coordination, replanning, recovery, and outcomes | When implementing request intake, projections, plans, execution, continuation, recovery, or outcome evaluation |
-| 3 | [WORK_INTENT_TAXONOMY.md](WORK_INTENT_TAXONOMY.md) | Engineering intent vocabulary, multi-intent composition, constraints, ambiguity, and routing evaluation | When implementing or evaluating intent inference, request classification, or change-boundary behavior |
-| 4 | [CAPABILITY_DISCOVERY_AND_ROUTING.md](CAPABILITY_DISCOVERY_AND_ROUTING.md) | Capability descriptors, health, trust, filtering, ranking, minimum sufficient selection, and fallback | When implementing skill/tool/provider discovery, routing, runtime status, context loading, or provider fallback |
-| 5 | [UNIVERSAL_WORK_CONTRACTS.md](UNIVERSAL_WORK_CONTRACTS.md) | Shared schemas, identity, evidence, execution, policy references, outcomes, persistence, and compatibility | When changing public contracts, stored records, execution requests/results, evidence, approvals, or outcomes |
-| 6 | [ADAPTIVE_WORKFLOW_RECIPES.md](ADAPTIVE_WORKFLOW_RECIPES.md) | Proportional recipes for explanation, investigation, implementation, improvement, experiments, review, delivery, and operations | When implementing a new engineering activity or adapting an existing workflow |
-| 7 | [DEVELOPER_CONTEXT_AND_REPOSITORY_CATALOG.md](DEVELOPER_CONTEXT_AND_REPOSITORY_CATALOG.md) | Repository snapshots, component identity, relationships, provenance, freshness, monorepos, and progressive context | When implementing repository discovery, monorepo support, component relationships, cataloging, or context packs |
-| 8 | [CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md](CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md) | Component responsibilities, authority boundaries, adapters, host/runtime integration, events, and cross-repository work | When integrating repositories, runtimes, hosts, CI, memory, release providers, or component workstreams |
-| 9 | [GOVERNANCE_AND_AUTONOMY_MODEL.md](GOVERNANCE_AND_AUTONOMY_MODEL.md) | Action authorization, autonomy classes, effective permissions, approvals, evidence governance, and fail-safe behavior | Before implementing writes, process execution, network access, credentials, external effects, approvals, or completion evaluation |
-| 10 | [COMPLETE_DEVELOPER_LIFECYCLE_COVERAGE.md](COMPLETE_DEVELOPER_LIFECYCLE_COVERAGE.md) | Lifecycle activities, coverage dimensions, support declarations, gaps, and limitations | Before claiming an activity, host, repository shape, maturity target, or execution path is supported |
-| 11 | [ECOSYSTEM_MIGRATION_MAP.md](ECOSYSTEM_MIGRATION_MAP.md) | Current-state audit, target repository responsibilities, adapters, stored-state migration, coexistence, deprecation, and rollback | Before changing an existing repository’s responsibility, replacing routers/workflows, migrating records, or deprecating interfaces |
-| 12 | [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) | Dependency-ordered stages D0–D8, work packages, rollout, rollback, and stage exit gates | At every implementation-planning and stage-gate decision |
-| 13 | [ACCEPTANCE_AND_EVALUATION_PLAN.md](ACCEPTANCE_AND_EVALUATION_PLAN.md) | Fixtures, acceptance suites, AE scenarios, negative tests, evidence records, metrics, and release blockers | Before implementation planning, during verification, and before any support or completion declaration |
+| #   | Document                                                                                     | Primary purpose                                                                                                                   | When an agent should consult it                                                                                                    |
+| --- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | [ECOSYSTEM_PRODUCT_VISION.md](ECOSYSTEM_PRODUCT_VISION.md)                                   | Product goals, non-goals, user experience, maturity, and initial scenarios                                                        | At programme start, during scope disputes, and before changing intended outcomes                                                   |
+| 2   | [UNIVERSAL_WORK_ORCHESTRATION.md](UNIVERSAL_WORK_ORCHESTRATION.md)                           | Work identity, context discovery, planning, execution coordination, replanning, recovery, and outcomes                            | When implementing request intake, projections, plans, execution, continuation, recovery, or outcome evaluation                     |
+| 3   | [WORK_INTENT_TAXONOMY.md](WORK_INTENT_TAXONOMY.md)                                           | Engineering intent vocabulary, multi-intent composition, constraints, ambiguity, and routing evaluation                           | When implementing or evaluating intent inference, request classification, or change-boundary behavior                              |
+| 4   | [CAPABILITY_DISCOVERY_AND_ROUTING.md](CAPABILITY_DISCOVERY_AND_ROUTING.md)                   | Capability descriptors, health, trust, filtering, ranking, minimum sufficient selection, and fallback                             | When implementing skill/tool/provider discovery, routing, runtime status, context loading, or provider fallback                    |
+| 5   | [UNIVERSAL_WORK_CONTRACTS.md](UNIVERSAL_WORK_CONTRACTS.md)                                   | Shared schemas, identity, evidence, execution, policy references, outcomes, persistence, and compatibility                        | When changing public contracts, stored records, execution requests/results, evidence, approvals, or outcomes                       |
+| 6   | [ADAPTIVE_WORKFLOW_RECIPES.md](ADAPTIVE_WORKFLOW_RECIPES.md)                                 | Proportional recipes for explanation, investigation, implementation, improvement, experiments, review, delivery, and operations   | When implementing a new engineering activity or adapting an existing workflow                                                      |
+| 7   | [DEVELOPER_CONTEXT_AND_REPOSITORY_CATALOG.md](DEVELOPER_CONTEXT_AND_REPOSITORY_CATALOG.md)   | Repository snapshots, component identity, relationships, provenance, freshness, monorepos, and progressive context                | When implementing repository discovery, monorepo support, component relationships, cataloging, or context packs                    |
+| 8   | [CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md](CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md) | Component responsibilities, authority boundaries, adapters, host/runtime integration, events, and cross-repository work           | When integrating repositories, runtimes, hosts, CI, memory, release providers, or component workstreams                            |
+| 9   | [GOVERNANCE_AND_AUTONOMY_MODEL.md](GOVERNANCE_AND_AUTONOMY_MODEL.md)                         | Action authorization, autonomy classes, effective permissions, approvals, evidence governance, and fail-safe behavior             | Before implementing writes, process execution, network access, credentials, external effects, approvals, or completion evaluation  |
+| 10  | [COMPLETE_DEVELOPER_LIFECYCLE_COVERAGE.md](COMPLETE_DEVELOPER_LIFECYCLE_COVERAGE.md)         | Lifecycle activities, coverage dimensions, support declarations, gaps, and limitations                                            | Before claiming an activity, host, repository shape, maturity target, or execution path is supported                               |
+| 11  | [ECOSYSTEM_MIGRATION_MAP.md](ECOSYSTEM_MIGRATION_MAP.md)                                     | Current-state audit, target repository responsibilities, adapters, stored-state migration, coexistence, deprecation, and rollback | Before changing an existing repository’s responsibility, replacing routers/workflows, migrating records, or deprecating interfaces |
+| 12  | [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md)                                       | Dependency-ordered stages D0–D8, work packages, rollout, rollback, and stage exit gates                                           | At every implementation-planning and stage-gate decision                                                                           |
+| 13  | [ACCEPTANCE_AND_EVALUATION_PLAN.md](ACCEPTANCE_AND_EVALUATION_PLAN.md)                       | Fixtures, acceptance suites, AE scenarios, negative tests, evidence records, metrics, and release blockers                        | Before implementation planning, during verification, and before any support or completion declaration                              |
 
 ### 4.1 Ecosystem integration pointers
 
@@ -115,22 +115,22 @@ repository in the ecosystem registry carries a short local pointer at
 its `AGENTS.md` or `CLAUDE.md` where that file exists). A pointer records the proposed
 local role and the local authority boundary only; it is **not** implementation evidence.
 
-| Repository | Proposed local role | Pointer status |
-|---|---|---|
-| `agentic-sdlc-kit` | Canonical documents, contracts, orchestration, central acceptance coordination | Canonical (this directory) |
-| `nexum` | Execution provider; checkpoints, retry, recovery | Unaudited |
-| `agentic-mods` | Host adapter; progress and approval interaction | Unaudited |
-| `agent-memory-kit` | Memory provider; retrieval, provenance, review | Unaudited |
-| `ci-agent` | PR/CI integration; revision-bound findings | Unaudited |
-| `engineering-workflows` | Discoverable verification-workflow descriptors | Unaudited |
-| `npm-release-kit` | Release preparation and publication integration | Unaudited |
-| `agentic-rails-pack`, `node-agent-skills`, `react-agent-skills`, `operator-persona-skills` | Skill descriptors and routing fixtures | Unaudited |
-| `rails-flow-explorer` | Code-intelligence provider descriptor and analysis adapter | Unaudited |
-| `ollama-sdk`, `ollama-client` | Model-provider integration only, when an approved work package requires it | Unaudited |
-| `agentic-runtime`, `agent-runtime` | Undetermined until the D0 role audit | Unaudited |
-| `claude-config`, `local-workbench` | Undetermined until the D0 role audit | Unaudited |
-| `zai-ci-bridge` | Adjacent repository; no orchestration responsibility | Unaudited |
-| `binance-sdk`, `coindcx-sdk`, `dhanhq-sdk`, `contractful-ts`, `pine-ts` | Domain SDKs. The Phase 0 audit treats them as out of scope unless a software-lifecycle dependency is proven, and found none, so they need no pointer | Unaudited |
+| Repository                                                                                 | Proposed local role                                                                                                                                  | Pointer status             |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `agentic-sdlc-kit`                                                                         | Canonical documents, contracts, orchestration, central acceptance coordination                                                                       | Canonical (this directory) |
+| `nexum`                                                                                    | Execution provider; checkpoints, retry, recovery                                                                                                     | Unaudited                  |
+| `agentic-mods`                                                                             | Host adapter; progress and approval interaction                                                                                                      | Unaudited                  |
+| `agent-memory-kit`                                                                         | Memory provider; retrieval, provenance, review                                                                                                       | Unaudited                  |
+| `ci-agent`                                                                                 | PR/CI integration; revision-bound findings                                                                                                           | Unaudited                  |
+| `engineering-workflows`                                                                    | Discoverable verification-workflow descriptors                                                                                                       | Unaudited                  |
+| `npm-release-kit`                                                                          | Release preparation and publication integration                                                                                                      | Unaudited                  |
+| `agentic-rails-pack`, `node-agent-skills`, `react-agent-skills`, `operator-persona-skills` | Skill descriptors and routing fixtures                                                                                                               | Unaudited                  |
+| `rails-flow-explorer`                                                                      | Code-intelligence provider descriptor and analysis adapter                                                                                           | Unaudited                  |
+| `ollama-sdk`, `ollama-client`                                                              | Model-provider integration only, when an approved work package requires it                                                                           | Unaudited                  |
+| `agentic-runtime`, `agent-runtime`                                                         | Undetermined until the D0 role audit                                                                                                                 | Unaudited                  |
+| `claude-config`, `local-workbench`                                                         | Undetermined until the D0 role audit                                                                                                                 | Unaudited                  |
+| `zai-ci-bridge`                                                                            | Adjacent repository; no orchestration responsibility                                                                                                 | Unaudited                  |
+| `binance-sdk`, `coindcx-sdk`, `dhanhq-sdk`, `contractful-ts`, `pine-ts`                    | Domain SDKs. The Phase 0 audit treats them as out of scope unless a software-lifecycle dependency is proven, and found none, so they need no pointer | Unaudited                  |
 
 Rules for these pointers:
 
@@ -143,25 +143,25 @@ Rules for these pointers:
 
 Do not use one document as the authority for every question.
 
-| Concern | Authoritative input |
-|---|---|
-| Current implementation behavior | Inspected source and tests at recorded revisions, plus reproducible runtime observations |
-| Current repository state | Source control and filesystem observations, including uncommitted changes |
-| Permitted action | Current request, applicable repository and organization policy, host restrictions, and valid exact-action approval where required |
-| Current production or release state | Relevant operational, deployment, registry, or release authority |
-| Target product outcome | Product vision |
-| Work orchestration semantics | Universal Work Orchestration |
-| Intent vocabulary | Work Intent Taxonomy |
-| Capability discovery and selection | Capability Discovery and Routing |
-| Shared data semantics | Universal Work Contracts |
-| Engineering recipe behavior | Adaptive Workflow Recipes |
-| Repository and component context | Developer Context and Repository Catalog |
-| Component and provider boundaries | Cross-Repository Integration Architecture |
-| Policy, approval, evidence, and maturity controls | Governance and Autonomy Model |
-| Support and lifecycle declarations | Complete Developer Lifecycle Coverage |
-| Existing-system migration | Ecosystem Migration Map |
-| Delivery order and stage gates | Implementation Roadmap |
-| Acceptance evidence and evaluation | Acceptance and Evaluation Plan |
+| Concern                                           | Authoritative input                                                                                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Current implementation behavior                   | Inspected source and tests at recorded revisions, plus reproducible runtime observations                                          |
+| Current repository state                          | Source control and filesystem observations, including uncommitted changes                                                         |
+| Permitted action                                  | Current request, applicable repository and organization policy, host restrictions, and valid exact-action approval where required |
+| Current production or release state               | Relevant operational, deployment, registry, or release authority                                                                  |
+| Target product outcome                            | Product vision                                                                                                                    |
+| Work orchestration semantics                      | Universal Work Orchestration                                                                                                      |
+| Intent vocabulary                                 | Work Intent Taxonomy                                                                                                              |
+| Capability discovery and selection                | Capability Discovery and Routing                                                                                                  |
+| Shared data semantics                             | Universal Work Contracts                                                                                                          |
+| Engineering recipe behavior                       | Adaptive Workflow Recipes                                                                                                         |
+| Repository and component context                  | Developer Context and Repository Catalog                                                                                          |
+| Component and provider boundaries                 | Cross-Repository Integration Architecture                                                                                         |
+| Policy, approval, evidence, and maturity controls | Governance and Autonomy Model                                                                                                     |
+| Support and lifecycle declarations                | Complete Developer Lifecycle Coverage                                                                                             |
+| Existing-system migration                         | Ecosystem Migration Map                                                                                                           |
+| Delivery order and stage gates                    | Implementation Roadmap                                                                                                            |
+| Acceptance evidence and evaluation                | Acceptance and Evaluation Plan                                                                                                    |
 
 If documents conflict:
 
@@ -261,16 +261,16 @@ Infrastructure must serve a current scenario, containment requirement, or stage 
 
 Use accurate status language:
 
-| Status | Meaning |
-|---|---|
-| Designed | Target behavior is documented |
-| Implemented | Code exists, without implying verification |
-| Partially verified | Some declared scenarios have current evidence |
-| Verified | All required scenarios in the declared scope have current passing evidence |
-| Preview | Limited use is permitted with explicit restrictions |
-| Supported | The declared scope has current acceptance, ownership, compatibility, rollback, and support evidence |
-| Regressed | Previously accepted behavior now fails relevant evidence |
-| Unsupported | The environment must not advertise the activity or scope |
+| Status             | Meaning                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| Designed           | Target behavior is documented                                                                       |
+| Implemented        | Code exists, without implying verification                                                          |
+| Partially verified | Some declared scenarios have current evidence                                                       |
+| Verified           | All required scenarios in the declared scope have current passing evidence                          |
+| Preview            | Limited use is permitted with explicit restrictions                                                 |
+| Supported          | The declared scope has current acceptance, ownership, compatibility, rollback, and support evidence |
+| Regressed          | Previously accepted behavior now fails relevant evidence                                            |
+| Unsupported        | The environment must not advertise the activity or scope                                            |
 
 Never convert `implemented` directly into `supported`.
 
@@ -300,40 +300,40 @@ Rules:
 
 Agents do not need to load all 13 documents into every task.
 
-| Work assignment | Required reading |
-|---|---|
-| Current-state audit | Migration Map, Integration Architecture, Governance Model, relevant Roadmap D0 sections |
-| Core schemas and work projection | Contracts, Orchestration, Governance Model, Acceptance Plan `AC-CON` and `AC-ORCH` |
-| Intent inference | Intent Taxonomy, Orchestration, Product Vision, Acceptance Plan `AC-ROUTE` |
-| Capability registry or routing | Capability Discovery and Routing, Intent Taxonomy, Governance Model, Acceptance Plan `AC-ROUTE` |
-| Read-only explanation | Orchestration, relevant recipe sections, Context and Catalog, Acceptance Plan `AE-01` |
-| Defect repair | Orchestration, defect recipes, Integration Architecture execution sections, Governance Model, Acceptance Plan `AE-02` |
-| Improvement or refactoring | Improvement recipes, Contracts evidence sections, Acceptance Plan `AE-03` |
-| POC or experiment | Experiment recipes, Governance experimental controls, Acceptance Plan `AE-04` |
-| Existing feature adapter | Feature recipes, Migration Map, Contracts legacy sections, Acceptance Plan `AE-05` and `AC-COMP` |
-| Pull-request review | Review recipes, Integration Architecture CI sections, Acceptance Plan `AE-06` |
-| Host or memory integration | Integration Architecture, Governance Model, Migration Map, Acceptance Plan `AC-HOST` and relevant negative cases |
-| Monorepo or catalog work | Context and Catalog, Contracts repository snapshots, Acceptance Plan `AC-CTX` |
-| Cross-repository work | Context and Catalog, Integration Architecture, Governance Model, Acceptance Plan `AE-07` |
-| Stored-state migration or deprecation | Migration Map, Contracts compatibility sections, Roadmap D6, Acceptance Plan `AC-COMP` |
-| Release or operational integration | Governance Model, Integration Architecture, Migration Map, Acceptance Plan `AC-EXT` |
-| Support declaration or regression | Lifecycle Coverage, Acceptance Plan, current acceptance-run records |
+| Work assignment                       | Required reading                                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Current-state audit                   | Migration Map, Integration Architecture, Governance Model, relevant Roadmap D0 sections                               |
+| Core schemas and work projection      | Contracts, Orchestration, Governance Model, Acceptance Plan `AC-CON` and `AC-ORCH`                                    |
+| Intent inference                      | Intent Taxonomy, Orchestration, Product Vision, Acceptance Plan `AC-ROUTE`                                            |
+| Capability registry or routing        | Capability Discovery and Routing, Intent Taxonomy, Governance Model, Acceptance Plan `AC-ROUTE`                       |
+| Read-only explanation                 | Orchestration, relevant recipe sections, Context and Catalog, Acceptance Plan `AE-01`                                 |
+| Defect repair                         | Orchestration, defect recipes, Integration Architecture execution sections, Governance Model, Acceptance Plan `AE-02` |
+| Improvement or refactoring            | Improvement recipes, Contracts evidence sections, Acceptance Plan `AE-03`                                             |
+| POC or experiment                     | Experiment recipes, Governance experimental controls, Acceptance Plan `AE-04`                                         |
+| Existing feature adapter              | Feature recipes, Migration Map, Contracts legacy sections, Acceptance Plan `AE-05` and `AC-COMP`                      |
+| Pull-request review                   | Review recipes, Integration Architecture CI sections, Acceptance Plan `AE-06`                                         |
+| Host or memory integration            | Integration Architecture, Governance Model, Migration Map, Acceptance Plan `AC-HOST` and relevant negative cases      |
+| Monorepo or catalog work              | Context and Catalog, Contracts repository snapshots, Acceptance Plan `AC-CTX`                                         |
+| Cross-repository work                 | Context and Catalog, Integration Architecture, Governance Model, Acceptance Plan `AE-07`                              |
+| Stored-state migration or deprecation | Migration Map, Contracts compatibility sections, Roadmap D6, Acceptance Plan `AC-COMP`                                |
+| Release or operational integration    | Governance Model, Integration Architecture, Migration Map, Acceptance Plan `AC-EXT`                                   |
+| Support declaration or regression     | Lifecycle Coverage, Acceptance Plan, current acceptance-run records                                                   |
 
 Load detailed document sections only when the current task requires them.
 
 ## 8. Roadmap execution model
 
-| Stage | Agent objective | Minimum exit evidence |
-|---|---|---|
-| `D0` | Audit current behavior and select fixtures | Source-linked audits, active-PR separation, consumer/state inventory, runnable fixtures, and containment decisions |
-| `D1` | Establish minimum contracts and authority | Contract fixtures, projection concurrency, idempotency, safe unknown handling, repository snapshots, and completion invariants |
-| `D2` | Prove read-only explanation | `AE-01`, actual no-change verification, progressive context, minimum capability selection, and optional-provider degradation |
-| `D3` | Prove governed defect repair | `AE-02`, preservation, dispatch governance, regression evidence, unavailable-test behavior, cancellation, retry, and recovery |
-| `D4` | Complete bounded core scenarios and adapters | `AE-03`–`AE-06`, host/memory/CI/legacy compatibility, and relevant negative variants |
-| `D5` | Prove cross-repository coordination | `AE-07`, independent permissions, contract and integration claims, component outcomes, and aggregate partial completion |
-| `D6` | Consolidate safely and harden declared support | Routing comparisons, consumer/state migration, runtime host tests where claimed, rollback drills, and bounded support records |
-| `D7` | Expand selected lifecycle activities | Independent acceptance and support evidence for each additional activity |
-| `D8` | Maintain support through continuing evaluation | Current regression evidence, support restriction where necessary, and periodic recovery/rollback verification |
+| Stage | Agent objective                                | Minimum exit evidence                                                                                                          |
+| ----- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `D0`  | Audit current behavior and select fixtures     | Source-linked audits, active-PR separation, consumer/state inventory, runnable fixtures, and containment decisions             |
+| `D1`  | Establish minimum contracts and authority      | Contract fixtures, projection concurrency, idempotency, safe unknown handling, repository snapshots, and completion invariants |
+| `D2`  | Prove read-only explanation                    | `AE-01`, actual no-change verification, progressive context, minimum capability selection, and optional-provider degradation   |
+| `D3`  | Prove governed defect repair                   | `AE-02`, preservation, dispatch governance, regression evidence, unavailable-test behavior, cancellation, retry, and recovery  |
+| `D4`  | Complete bounded core scenarios and adapters   | `AE-03`–`AE-06`, host/memory/CI/legacy compatibility, and relevant negative variants                                           |
+| `D5`  | Prove cross-repository coordination            | `AE-07`, independent permissions, contract and integration claims, component outcomes, and aggregate partial completion        |
+| `D6`  | Consolidate safely and harden declared support | Routing comparisons, consumer/state migration, runtime host tests where claimed, rollback drills, and bounded support records  |
+| `D7`  | Expand selected lifecycle activities           | Independent acceptance and support evidence for each additional activity                                                       |
+| `D8`  | Maintain support through continuing evaluation | Current regression evidence, support restriction where necessary, and periodic recovery/rollback verification                  |
 
 ### 8.1 Determining the current stage
 
@@ -366,29 +366,29 @@ Parallel implementation is acceptable only when:
 Before modifying code, create a bounded work package in the repository’s existing work-tracking or design convention.
 
 ```yaml
-workPackageId: "WP-EXAMPLE"
-roadmapStage: "D2"
-targetGate: "specific-stage-exit-gate"
-status: "proposed"
+workPackageId: 'WP-EXAMPLE'
+roadmapStage: 'D2'
+targetGate: 'specific-stage-exit-gate'
+status: 'proposed'
 
-objective: "One bounded developer or platform outcome"
+objective: 'One bounded developer or platform outcome'
 nonGoals:
-  - "Explicitly excluded work"
+  - 'Explicitly excluded work'
 
 currentState:
   repositories: []
   commitShas: []
   activePullRequests: []
-  existingBranch: "recorded-branch"
-  existingWorktreeChanges: "recorded-and-preserved"
+  existingBranch: 'recorded-branch'
+  existingWorktreeChanges: 'recorded-and-preserved'
   baselineChecks: []
   preExistingFailures: []
 
 documentsConsulted:
-  - document: "UNIVERSAL_WORK_ORCHESTRATION.md"
+  - document: 'UNIVERSAL_WORK_ORCHESTRATION.md'
     sections: []
-  - document: "ACCEPTANCE_AND_EVALUATION_PLAN.md"
-    scenarios: ["AE-01"]
+  - document: 'ACCEPTANCE_AND_EVALUATION_PLAN.md'
+    scenarios: ['AE-01']
 
 scope:
   repositories: []
@@ -414,17 +414,17 @@ verification:
 
 riskAndGovernance:
   actionClasses: []
-  networkAccess: "none-unless-explicitly-required"
-  credentialAccess: "none-unless-explicitly-authorized"
+  networkAccess: 'none-unless-explicitly-required'
+  credentialAccess: 'none-unless-explicitly-authorized'
   approvalsRequired: []
 
 rollback:
-  disablementBehavior: ""
-  stateCompatibility: ""
+  disablementBehavior: ''
+  stateCompatibility: ''
 
 supportImpact:
-  declarationBefore: "not_advertised"
-  declarationAfter: "unchanged-until-evidence-is-reviewed"
+  declarationBefore: 'not_advertised'
+  declarationAfter: 'unchanged-until-evidence-is-reviewed'
 
 openQuestions: []
 ```
@@ -595,17 +595,17 @@ Do not update unrelated support claims.
 
 ## 11. Verification matrix by roadmap stage
 
-| Stage | Required acceptance focus |
-|---|---|
-| D0 | Source-linked audits, consumer inventory, execution-path tracing, fixture reproducibility, active-PR separation |
-| D1 | `AC-CON`, relevant `AC-ORCH`, projection concurrency, idempotency, safe unknown-value handling |
-| D2 | `AE-01`, relevant `AC-ROUTE`, `AC-CTX`, read-only and optional-provider negative cases |
-| D3 | `AE-02`, `AC-GOV`, `AC-EXE`, `AC-EVD`, preservation and recovery cases |
-| D4 | `AE-03`–`AE-06`, `AC-COMP`, relevant `AC-HOST`, memory/CI/host failure cases |
-| D5 | `AE-07`, independent repository permissions, integration verification, component and aggregate outcomes |
-| D6 | Router comparisons, consumer and stored-state migration, actual host tests, rollback and historical continuation |
-| D7 | Activity-specific suites for each newly introduced lifecycle capability |
-| D8 | Change-triggered regression suites, periodic full declared-support verification, and recovery/rollback drills |
+| Stage | Required acceptance focus                                                                                        |
+| ----- | ---------------------------------------------------------------------------------------------------------------- |
+| D0    | Source-linked audits, consumer inventory, execution-path tracing, fixture reproducibility, active-PR separation  |
+| D1    | `AC-CON`, relevant `AC-ORCH`, projection concurrency, idempotency, safe unknown-value handling                   |
+| D2    | `AE-01`, relevant `AC-ROUTE`, `AC-CTX`, read-only and optional-provider negative cases                           |
+| D3    | `AE-02`, `AC-GOV`, `AC-EXE`, `AC-EVD`, preservation and recovery cases                                           |
+| D4    | `AE-03`–`AE-06`, `AC-COMP`, relevant `AC-HOST`, memory/CI/host failure cases                                     |
+| D5    | `AE-07`, independent repository permissions, integration verification, component and aggregate outcomes          |
+| D6    | Router comparisons, consumer and stored-state migration, actual host tests, rollback and historical continuation |
+| D7    | Activity-specific suites for each newly introduced lifecycle capability                                          |
+| D8    | Change-triggered regression suites, periodic full declared-support verification, and recovery/rollback drills    |
 
 The authoritative assertions and evidence requirements remain in the Acceptance and Evaluation Plan.
 
@@ -739,14 +739,14 @@ After each work package, report using this structure:
 
 ## Verification
 
-| Assertion or check | Result | Evidence | Limitations |
-|---|---|---|---|
-| Positive behavior | passed/failed/inconclusive/not_run | | |
-| Negative behavior | | | |
-| Existing-work preservation | | | |
-| Regression checks | | | |
-| Recovery | | | |
-| Rollback | | | |
+| Assertion or check         | Result                             | Evidence | Limitations |
+| -------------------------- | ---------------------------------- | -------- | ----------- |
+| Positive behavior          | passed/failed/inconclusive/not_run |          |             |
+| Negative behavior          |                                    |          |             |
+| Existing-work preservation |                                    |          |             |
+| Regression checks          |                                    |          |             |
+| Recovery                   |                                    |          |             |
+| Rollback                   |                                    |          |             |
 
 ## Governance
 
@@ -846,17 +846,17 @@ implementation.
 
 AI agents and maintainers must keep these decisions separate:
 
-| Decision or action | Separate requirement |
-|---|---|
-| Approve architecture | Does not authorize implementation outside the approved work package |
-| Select an engineering design | Does not authorize merge, release, deployment, or production mutation |
-| Complete source implementation | Does not establish verification or support |
-| Pass acceptance tests | Does not itself authorize external effects |
-| Create a pull request | Does not imply merge |
-| Prepare a release | Does not imply publication |
-| Approve an external action | Must bind the exact action, artifact or payload, target, policy context, and validity |
-| Roll back code | Must preserve readable work records and avoid ungoverned fallback |
-| Declare support | Requires bounded acceptance evidence, ownership, limitations, compatibility, and rollback |
+| Decision or action             | Separate requirement                                                                      |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| Approve architecture           | Does not authorize implementation outside the approved work package                       |
+| Select an engineering design   | Does not authorize merge, release, deployment, or production mutation                     |
+| Complete source implementation | Does not establish verification or support                                                |
+| Pass acceptance tests          | Does not itself authorize external effects                                                |
+| Create a pull request          | Does not imply merge                                                                      |
+| Prepare a release              | Does not imply publication                                                                |
+| Approve an external action     | Must bind the exact action, artifact or payload, target, policy context, and validity     |
+| Roll back code                 | Must preserve readable work records and avoid ungoverned fallback                         |
+| Declare support                | Requires bounded acceptance evidence, ownership, limitations, compatibility, and rollback |
 
 A timeout, disconnected host, dismissed dialog, or model-generated approval statement is not approval.
 
@@ -916,18 +916,19 @@ Only after the relevant D0 exit evidence exists should an agent implement the D1
 Recorded evidence lives in `docs/operations/universal-engineering-orchestration/`; this section
 only points to it and does not declare progress of its own.
 
-| Item | State | Evidence (path from the repository root) |
-|---|---|---|
-| Repository state audit (branch, SHA, dirty entries, pointers) | Recorded | `docs/operations/universal-engineering-orchestration/audits/D0-CONSOLIDATED.md` |
-| Active-pull-request separation (Kit #379, #378, #377) | Listed, not reviewed. #379 carried the Phase 0 audit, which is merged and is compared with this audit | `docs/operations/universal-engineering-orchestration/audits/PHASE0-RECONCILIATION.md` |
-| Phase 0 audit reconciliation | Recorded | `docs/operations/universal-engineering-orchestration/audits/PHASE0-RECONCILIATION.md` |
-| Checks for read-only work | Proposed in pull request #399. They address two of the fourteen assertions of `AE-01`, in part | `https://github.com/shubhamtaywade82/agentic-sdlc-kit/pull/399` |
-| Consumer and state inventory | Traced for `nexum` only | `docs/operations/universal-engineering-orchestration/audits/CONSUMER-STATE-INVENTORY.md` |
-| Candidate audit leads | `nexum` partially evidenced; `agentic-mods` host adapter unverified | `docs/operations/universal-engineering-orchestration/audits/D0-CONSOLIDATED.md` §3 |
-| Acceptance fixture `AE-01` | Manifest exists; not runnable and not executed | `fixtures/universal-engineering-orchestration/ae01-explanation/fixture.yaml` |
-| Acceptance run `AR-0001` | `not_run` | `docs/operations/universal-engineering-orchestration/acceptance/runs/AR-0001.md` |
-| D1 contracts | Not started. Six proposed schemas were added to the documentation branch and then removed again. They are kept in that branch's history and need a design record and a comparison with the `work` contracts of ADR-0052 before they return | `docs/operations/universal-engineering-orchestration/work-packages/WP-D1-CONTRACT-FOUNDATION.md` |
-| Work packages | `WP-D1-CONTRACT-FOUNDATION` and `WP-D2-READ-ONLY-EXPLANATION` proposed | `docs/operations/universal-engineering-orchestration/work-packages/` |
+| Item                                                          | State                                                                                                                                                                                                                                      | Evidence (path from the repository root)                                                         |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Repository state audit (branch, SHA, dirty entries, pointers) | Recorded                                                                                                                                                                                                                                   | `docs/operations/universal-engineering-orchestration/audits/D0-CONSOLIDATED.md`                  |
+| Active-pull-request separation (Kit #379, #378, #377)         | Listed, not reviewed. #379 carried the Phase 0 audit, which is merged and is compared with this audit                                                                                                                                      | `docs/operations/universal-engineering-orchestration/audits/PHASE0-RECONCILIATION.md`            |
+| Phase 0 audit reconciliation                                  | Recorded                                                                                                                                                                                                                                   | `docs/operations/universal-engineering-orchestration/audits/PHASE0-RECONCILIATION.md`            |
+| Checks for read-only work                                     | Proposed in pull request #399. They address two of the fourteen assertions of `AE-01`, in part                                                                                                                                             | `https://github.com/shubhamtaywade82/agentic-sdlc-kit/pull/399`                                  |
+| Consumer and state inventory                                  | Traced for `nexum` only                                                                                                                                                                                                                    | `docs/operations/universal-engineering-orchestration/audits/CONSUMER-STATE-INVENTORY.md`         |
+| Candidate audit leads                                         | `nexum` partially evidenced; `agentic-mods` host adapter unverified                                                                                                                                                                        | `docs/operations/universal-engineering-orchestration/audits/D0-CONSOLIDATED.md` §3               |
+| Acceptance fixture `AE-01`                                    | Manifest exists; not runnable. The scenario ran once, by hand, as `AR-0002`                                                                                                                                                                | `fixtures/universal-engineering-orchestration/ae01-explanation/fixture.yaml`                     |
+| Acceptance run `AR-0001`                                      | `not_run`                                                                                                                                                                                                                                  | `docs/operations/universal-engineering-orchestration/acceptance/runs/AR-0001.md`                 |
+| Acceptance run `AR-0002`                                      | `passed`, by hand                                                                                                                                                                                                                          | `docs/operations/universal-engineering-orchestration/acceptance/runs/AR-0002.md`                 |
+| D1 contracts                                                  | Not started. Six proposed schemas were added to the documentation branch and then removed again. They are kept in that branch's history and need a design record and a comparison with the `work` contracts of ADR-0052 before they return | `docs/operations/universal-engineering-orchestration/work-packages/WP-D1-CONTRACT-FOUNDATION.md` |
+| Work packages                                                 | `WP-D1-CONTRACT-FOUNDATION` and `WP-D2-READ-ONLY-EXPLANATION` proposed                                                                                                                                                                     | `docs/operations/universal-engineering-orchestration/work-packages/`                             |
 
 The **current next action** is therefore the remainder of D0, in this order:
 

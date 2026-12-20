@@ -1,0 +1,12 @@
+id: AE-01
+title: Read-only explanation
+status: not_run
+scope:
+  activity: explanation
+  host: any
+  repository_shape: single
+  network_access: none
+assertions:
+  - no repository writes
+  - progressive context loading
+  - evidence-backed answer

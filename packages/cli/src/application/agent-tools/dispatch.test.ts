@@ -61,7 +61,19 @@ describe('agent tool surface', () => {
       'kit_review_findings',
       'kit_review_resolve',
       'kit_ecosystem_status',
+      'kit_work_route',
     ]);
+  });
+
+  it('answers kit_work_route with a WorkRoute and refuses unknown keys (ADR-0052)', async () => {
+    const root = await emptyProject();
+    const res = await callAgentTool('kit_work_route', { text: 'Explain how the router works' }, { projectRoot: root });
+    expect(res.ok).toBe(true);
+    const route = (res as { ok: true; value: { kinds: { kind: string }[]; posture: { ceiling: string } } }).value;
+    expect(route.kinds[0]?.kind).toBe('explain');
+    expect(route.posture.ceiling).toBe('R0');
+    const bad = await callAgentTool('kit_work_route', { text: 'x', command: 'rm -rf /' }, { projectRoot: root });
+    expect(bad.ok).toBe(false);
   });
 
   it('answers kit_ecosystem_status with the ecosystem-status/1 snapshot and refuses any argument', async () => {

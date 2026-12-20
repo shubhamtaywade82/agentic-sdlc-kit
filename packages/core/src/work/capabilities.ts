@@ -189,7 +189,11 @@ function seamSkills(req: RequestView, serving: readonly SkillPack[]): Capability
     }));
 }
 
-/** The ranked skills for this request, capped, plus seam skills at a stack boundary. */
+/**
+ * The ranked skills for this request, capped, plus seam skills at a stack boundary.
+ * Synchronous and pure: it applies `pack.stacks` (packServes) but not `pack.yields_to`, whose
+ * evidence needs the repository. Pass the packs `servingPacks` returned, as `routeWork` does.
+ */
 export function selectSkills(
   packs: readonly SkillPack[],
   input: {

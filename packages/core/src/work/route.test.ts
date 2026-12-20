@@ -389,6 +389,42 @@ skills:
     }
   });
 
+  it('routeWork applies yields_to before ranking skills', async () => {
+    const packs = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-yield-packs-'));
+    const repo = await repoWith({
+      dependencies: { react: '19' },
+      devDependencies: { typescript: '6' },
+    });
+    try {
+      await fs.writeFile(path.join(repo, 'tsconfig.json'), '{}');
+      await fs.mkdir(path.join(packs, 'node'));
+      await fs.writeFile(path.join(packs, 'node', 'skill-manifest.yml'), NODE_MANIFEST);
+      const text = 'The page has high latency';
+      const frontend = await routeWork(
+        { text },
+        { projectRoot: repo, env: { AGENT_SKILLS_PACKS: packs } },
+      );
+      expect(frontend.capabilities.some((c) => c.id.startsWith('node-agent-skills/'))).toBe(false);
+      await fs.writeFile(
+        path.join(repo, 'package.json'),
+        JSON.stringify({
+          dependencies: { react: '19', express: '5' },
+          devDependencies: { typescript: '6' },
+        }),
+      );
+      const fullstack = await routeWork(
+        { text },
+        { projectRoot: repo, env: { AGENT_SKILLS_PACKS: packs } },
+      );
+      expect(fullstack.capabilities.map((c) => c.id)).toContain(
+        'node-agent-skills/node-performance',
+      );
+    } finally {
+      await fs.rm(packs, { recursive: true, force: true });
+      await fs.rm(repo, { recursive: true, force: true });
+    }
+  });
+
   it('ignores an invalid unless rule and reports it, instead of dropping the pack', async () => {
     const bad = `
 pack:

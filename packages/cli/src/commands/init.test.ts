@@ -252,6 +252,82 @@ describe('initCommand', () => {
     }
   });
 
+  it('keeps the budgets a file declares on a bare --force re-run (ADR-0036)', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-budgets-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: sdk-pkg',
+          'kind: library',
+          'stack:',
+          '  - node-typescript',
+          'commands: {}',
+          'budgets:',
+          '  runMinutes: 240',
+          '',
+        ].join('\n'),
+      );
+
+      const r = await initCommand.run(makeCtx(['--force'], tmp));
+      expect(r.exitCode).toBe(0);
+      const updated = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      const parsed = parseProfileFromYaml(updated);
+      expect(parsed.ok).toBe(true);
+      if (parsed.ok) expect(parsed.value.budgets).toEqual({ runMinutes: 240 });
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the review settings a file declares on a bare --force re-run', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-review-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: sdk-pkg',
+          'kind: library',
+          'stack:',
+          '  - node-typescript',
+          'commands: {}',
+          'review:',
+          '  required: true',
+          '  blockOn: [P0, P1]',
+          '  scanners: [rubocop, brakeman]',
+          '',
+        ].join('\n'),
+      );
+
+      const r = await initCommand.run(makeCtx(['--force'], tmp));
+      expect(r.exitCode).toBe(0);
+      const updated = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      const parsed = parseProfileFromYaml(updated);
+      expect(parsed.ok).toBe(true);
+      if (parsed.ok) {
+        expect(parsed.value.review).toEqual({
+          required: true,
+          blockOn: ['P0', 'P1'],
+          scanners: ['rubocop', 'brakeman'],
+        });
+      }
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('keeps an explicit release opt-out (channel none) rather than re-suggesting a channel', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-none-'));
     try {

@@ -161,6 +161,10 @@ export const initCommand: Command = {
       // The stop-gate overlay (ADR-0034, ADR-0052) is project policy the gate reads, so a
       // re-run keeps it.
       ...(preserved?.stopGate ? { stopGate: preserved.stopGate } : {}),
+      // The feature-run budget (ADR-0036) and the review gate are project policy too; a re-run
+      // keeps both rather than rebuilding them from the scan.
+      ...(preserved?.budgets ? { budgets: preserved.budgets } : {}),
+      ...(preserved?.review ? { review: preserved.review } : {}),
     };
 
     const proposedText = serializeProfileToYaml(profile);

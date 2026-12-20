@@ -95,8 +95,9 @@ export function tddWriteVerdict(phase: TddGatePhase, context: TddWriteContext): 
   return { verdict: 'advise', reason: ADVISE_REASON };
 }
 
+// Spec-style suites: `_spec.rb` files and anything under a `spec/` directory (ADR-0052).
 const TEST_PATH =
-  /(\.test\.|\.spec\.|(^|\/)__tests__\/|(^|\/)tests?\/|_test\.(go|py)$|(^|\/)test_[^/]*\.py$)/;
+  /(\.test\.|\.spec\.|(^|\/)__tests__\/|(^|\/)tests?\/|(^|\/)spec\/|_test\.(go|py)$|_spec\.rb$|(^|\/)test_[^/]*\.py$)/;
 
 /** Whether a path names a test file (POSIX or Windows separators). */
 export function isTestPath(path: string): boolean {

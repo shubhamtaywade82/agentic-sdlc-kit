@@ -130,6 +130,10 @@ describe('isTestPath', () => {
     'app/test_models.py',
     'C:\\repo\\src\\foo.test.ts',
     'pkg\\__tests__\\foo.ts',
+    'spec/models/user_spec.rb',
+    'spec/support/factories.rb',
+    'engines/billing/spec/requests/invoices_spec.rb',
+    'lib/parser_spec.rb',
   ])('treats %s as a test path', (path) => {
     expect(isTestPath(path)).toBe(true);
   });
@@ -142,7 +146,9 @@ describe('isTestPath', () => {
     'app/models.py',
     'app/test_models.rb',
     'svc/handler_test.rs',
-    'spec/models/user_spec.rb',
+    'lib/spectrum.rb',
+    'app/models/inspector.rb',
+    'app/specs.rb',
     '',
   ])('treats %s as production code', (path) => {
     expect(isTestPath(path)).toBe(false);

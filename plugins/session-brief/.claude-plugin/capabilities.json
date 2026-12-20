@@ -2,7 +2,8 @@
   "id": "session-brief",
   "version": "0.9.1",
   "hooks": [
-    "SessionStart"
+    "SessionStart",
+    "UserPromptSubmit"
   ],
   "apiAccess": [],
   "filesystemAccess": [],

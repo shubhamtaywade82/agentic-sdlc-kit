@@ -19,6 +19,8 @@ request (+ pasted logs, traces, URLs)
 
 Entry points: `kit work route` (CLI), `kit_work_route` (MCP), `kit work route --hook` (Claude Code `UserPromptSubmit`, installed by the `session-brief` plugin).
 
+For read-only work, `kit work readonly start` records a content fingerprint of the working tree. `kit work readonly verify [--explanation <file>]` reports what changed since that record, and whether each `path:line` reference in the explanation points at an existing file and line (UEO-001).
+
 ## 2. Work kinds and recipes
 
 | Kind                                                    | Verify by          | Maturity             | Ceiling | Governed run |
@@ -87,4 +89,7 @@ A browser-UI repository (react or next) is labelled with its UI stacks only (ADR
 - `packages/core/src/work/route.test.ts`: the golden corpus (`fixtures/routing-cases.yaml`), recipe completeness, manifest forms, skill precision, seams, the read-only route.
 - `packages/core/src/tdd/host-gate.test.ts`, `packages/core/src/verification/stop-gate-baseline.test.ts`.
 - `packages/cli/src/commands/work.test.ts`: report, JSON, attachments, hook fail-open, project strictness (declared, default, invalid).
+- `packages/core/src/work/tree-digest.test.ts`: the working-tree fingerprint, including an edit to a file that was already modified.
+- `packages/core/src/work/citations.test.ts`: which tokens count as a source reference, and the file and line checks.
+- `packages/cli/src/commands/work-readonly.test.ts`: `kit work readonly start` and `verify`, report, exit codes, citations.
 - Add a corpus case for every misroute found in use.

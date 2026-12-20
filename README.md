@@ -133,6 +133,18 @@ kit work route "What is this?" --attach error.log
 With the `session-brief` plugin, Claude Code gets the same route automatically for every prompt
 (`kit work route --hook` on UserPromptSubmit), so nobody has to name a workflow or a skill.
 
+For read-only work, `kit work readonly` supplies the evidence for its verification profile:
+
+```bash
+kit work readonly start                                   # record a fingerprint of the working tree
+kit work readonly verify --explanation /path/to/answer.md
+```
+
+`verify` exits 0 only when no file changed since `start`, HEAD is unchanged, and every
+`path:line` reference in the explanation is valid. Files Git ignores are not covered. Keep the
+explanation outside the repository: a file added inside it counts as a change. The result is
+evidence for an honest run; it does not defend against an agent that edits the record.
+
 ### 1. Repository Discovery & Initialization
 
 ```bash

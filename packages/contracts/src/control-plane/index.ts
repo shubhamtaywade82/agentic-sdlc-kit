@@ -12,3 +12,6 @@ export * from './task-contract.js';
 export * from './autonomy.js';
 export * from './tdd-gate-vocabulary.js';
 export * from './evidence-vocabulary.js';
+export * from './completion-verdict.js';
+export * from './completion-verdict-verify.js';
+export * from './completion-gate-mode.js';

@@ -96,3 +96,20 @@ PRs were listed, not reviewed for code content. Active-PR separation requirement
 - Component internals beyond keyword search were not fully inspected.
 - No assessment of `agentic-runtime`, `claude-config`, or `local-workbench` beyond file presence.
 - Dirty-entry counts may include generated artifacts; not classified.
+## 10. D0 consumer/state + active-PR reconciliation (2026-12-20)
+
+### 10.1 Nexum adapter consumers (source-linked)
+- `src/cli/mission-cli.ts` imports `SdlcKitAdapter`/`SdlcKitCommand`; bridges to mission-plane `KitPort`; adapter mounted only for `--kit feature:<ID>`/`fix:<ID>` bound runs; unavailable Kit => `external-unavailable`.
+- `src/orchestration/mission/verification.ts` is the structural twin (`KitPort`/`KitOutcome`), no direct import, mirror-sync tested.
+- `src/tools/sdlc-tools.ts` consumers: adapter (shared path R-06), `src/tools/packs/sdlc-pack.ts`, `src/evolution/mutation/verification-profile.ts`, tests.
+- See `CONSUMER-STATE-INVENTORY.md` for full state/checkpoint/retry/recovery paths.
+
+### 10.2 State writes/checkpoints/retry/recovery (nexum)
+- Durable ownership: `ExecutionEventStore` (runs jsonl), `SessionStore`, `CheckpointStore` (atomic tmp+rename), `MissionCheckpointStore` (`.nexum/missions/<id>/checkpoint.json`, terminal immutable I7, resume with orphan tracking).
+- Adapter retries timed-out invocation once then `timeout` failure + blocker; fail-closed JSON parse; journal gate required for `mission.completed`; T8 tamper => abort + escalation.
+- Additional retry paths: subagent retry runner, evolution runtime backoff, Commander `retry` action.
+
+### 10.3 Active PRs (reconciled)
+- agentic-sdlc-kit: #379 (Phase 0 ecosystem audit, overlaps D0), #378 (work intake router, ADR-0052), #377 (file splits).
+- nexum: no open PRs.
+- See `CONTAINMENT-DECISIONS.md` active-PR reconciliation notes. PR #379 may supersede/duplicate this consolidated audit; reconcile before disposition. No source modified.

@@ -3,11 +3,12 @@
 // D5 (Nemesis, Dec 20): the completion gate's enforce/warn mode comes from
 // trusted Kit config; a task may only tighten it; a repo's own config can
 // never loosen it; a Kit-bound completion with Kit unreachable is refused
-// in every mode.
+// in every mode. Warn never lets a refusal through: it refuses exactly what
+// enforce refuses and only changes how the refusal is reported (Dec 20).
 
 import { describe, expect, it } from 'vitest';
 import { applyCompletionGateMode, resolveCompletionGateMode } from './completion-gate-mode.js';
-import type { CompletionVerdictCheck } from './completion-verdict-verify.js';
+import { COMPLETION_VERDICT_REFUSALS, type CompletionVerdictCheck } from './completion-verdict-verify.js';
 
 describe('resolveCompletionGateMode', () => {
   it('defaults to enforce when Kit config sets nothing', () => {
@@ -83,20 +84,19 @@ describe('applyCompletionGateMode', () => {
     });
   });
 
-  it('lets a failed check through with a warning in warn mode', () => {
-    expect(applyCompletionGateMode(refused('stale_code_state'), 'warn')).toEqual({
-      allowed: true,
-      warned: true,
-      reason: 'stale_code_state',
+  // B1 (review of #380) and Nemesis's choice, Dec 20: warn refuses everything enforce refuses;
+  // it only marks the refusal as reported under warn. Failed or stale verification never passes.
+  for (const reason of ['stale_code_state', 'bad_signature', 'kit_rejected_completion', 'kit_unreachable']) {
+    it(`refuses ${reason} in warn mode`, () => {
+      expect(applyCompletionGateMode(refused(reason), 'warn')).toEqual({ allowed: false, warned: true, reason });
     });
-  });
+  }
 
-  it('refuses Kit unreachable even in warn mode', () => {
-    expect(applyCompletionGateMode(refused('kit_unreachable'), 'warn')).toEqual({
-      allowed: false,
-      warned: false,
-      reason: 'kit_unreachable',
-    });
+  it('refuses every verdict refusal in warn mode, exactly as enforce does', () => {
+    for (const reason of COMPLETION_VERDICT_REFUSALS) {
+      expect(applyCompletionGateMode(refused(reason), 'warn').allowed).toBe(false);
+      expect(applyCompletionGateMode(refused(reason), 'enforce').allowed).toBe(false);
+    }
   });
 
   it('treats an unknown mode value as enforce', () => {

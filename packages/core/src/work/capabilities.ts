@@ -24,7 +24,9 @@ const MIN_SKILL_SCORE = 2;
  */
 export function packServes(pack: SkillPack, stacks: readonly string[]): boolean {
   if (pack.stacks.length > 0) return pack.stacks.some((s) => stacks.includes(s));
-  return pack.language !== null && stacks.some((s) => s.includes(pack.language as string));
+  // Whole stack-id segments only: language `c` must not match `javascript`.
+  const language = pack.language;
+  return language !== null && stacks.some((s) => s.split('-').includes(language));
 }
 
 /** Pack-wide facts that make a match more or less telling, computed once per pack. */

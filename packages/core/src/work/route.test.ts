@@ -13,10 +13,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WORK_KINDS, WorkRouteSchema, type WorkKind } from '@agentic-sdlc-kit/contracts';
 import { formatWorkBrief, WORK_BRIEF_CAP } from './brief.js';
 import { classifyWork } from './classify.js';
-import { MAX_SKILLS, selectSkills } from './capabilities.js';
+import { MAX_SKILLS, packServes, selectSkills } from './capabilities.js';
 import { WORK_RECIPES } from './recipes.js';
 import { routeWork } from './route.js';
-import { discoverSkillPacks, parseSkillPackManifest, type SkillPack } from './skill-packs.js';
+import {
+  discoverSkillPacks,
+  parseSkillPackManifest,
+  skillPackSearchRoots,
+  type SkillPack,
+} from './skill-packs.js';
 
 interface Case {
   readonly text: string;
@@ -316,7 +321,37 @@ describe('routeWork', () => {
   });
 });
 
+describe('review fixes', () => {
+  it('matches a pack language only as a whole stack-id segment', () => {
+    const c: SkillPack = {
+      name: 'c-pack',
+      language: 'c',
+      stacks: [],
+      seams: [],
+      manifestPath: 'm',
+      skills: [],
+    };
+    expect(packServes(c, ['javascript', 'node'])).toBe(false);
+    expect(packServes({ ...c, language: 'ruby' }, ['ruby-rails'])).toBe(true);
+  });
+
+  it('splits AGENT_SKILLS_PACKS on commas and the platform delimiter only', () => {
+    const roots = skillPackSearchRoots({
+      projectRoot: '/p',
+      env: { AGENT_SKILLS_PACKS: `/a,/b${path.delimiter}/c` },
+    });
+    expect(roots.slice(0, 3)).toEqual(['/a', '/b', '/c']);
+  });
+});
+
 describe('formatWorkBrief', () => {
+  it('never exceeds a cap below one', async () => {
+    const route = await routeWork({ text: 'hello' }, { projectRoot: root, env: {} });
+    expect(formatWorkBrief(route, 0)).toBe('');
+    expect(formatWorkBrief(route, -5)).toBe('');
+    expect(formatWorkBrief(route, 1).length).toBeLessThanOrEqual(1);
+  });
+
   it('is capped, says it is advice, and lists available skills only', async () => {
     const route = await routeWork(
       { text: 'Explain how login works '.repeat(40) },

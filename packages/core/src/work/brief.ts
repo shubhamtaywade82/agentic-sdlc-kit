@@ -31,5 +31,6 @@ export function formatWorkBrief(route: WorkRoute, cap = WORK_BRIEF_CAP): string 
     ...route.limitations.slice(0, 2).map((l) => `Limit: ${l}`),
   ];
   const text = lines.join('\n');
+  if (cap < 1) return '';
   return text.length <= cap ? text : `${text.slice(0, cap - 1)}…`;
 }

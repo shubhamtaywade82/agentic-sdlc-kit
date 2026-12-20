@@ -143,10 +143,18 @@ export interface SkillPackSearch {
   readonly roots?: readonly string[];
 }
 
+/**
+ * `AGENT_SKILLS_PACKS` separators: commas everywhere, plus the platform's path
+ * delimiter (`:` on POSIX, `;` on Windows), so a drive letter is never split.
+ */
+const PACK_LIST_SEPARATOR = new RegExp(`[,${path.delimiter === ';' ? ';' : ':'}]`);
+
 /** The roots searched, in order; the first manifest for a pack name wins. */
 export function skillPackSearchRoots(search: SkillPackSearch): string[] {
   const env = search.env ?? process.env;
-  const fromEnv = (env['AGENT_SKILLS_PACKS'] ?? '').split(/[:,]/).filter((p) => p.trim() !== '');
+  const fromEnv = (env['AGENT_SKILLS_PACKS'] ?? '')
+    .split(PACK_LIST_SEPARATOR)
+    .filter((p) => p.trim() !== '');
   const home = search.home;
   return [
     ...(search.roots ?? []),

@@ -46,6 +46,12 @@ describe('kit elicit', () => {
   });
   afterEach(async () => dir.cleanup());
 
+  // A host declared in the surrounding environment must not turn the human
+  // invocations below into agent ones; the agent cases declare it with --host.
+  beforeEach(() => {
+    delete process.env['KIT_HOST'];
+  });
+
   it('closes the gate and names the missing blocking questions', async () => {
     const c = ctxFor(['FEATURE-001', '--check'], dir.path);
     expect((await elicitCommand.run(c)).exitCode).toBe(1);

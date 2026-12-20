@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-008",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Developers and coding agents who run the Kit's command-line tests with KIT_HOST set, for example through kit verify",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:09:09.979Z"
+    },
+    {
+      "questionId": "done",
+      "value": "The two test files pass in full with KIT_HOST set to opencode or claude-code, and with it unset: 21 of 21 tests",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:09:16.202Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:09:21.089Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:09:23.579Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:09:25.561Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:09:33.580Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:09:35.358Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:09:46.600Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:10:35.764Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:11:14.421Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "Nothing. This change touches test files only and adds nothing that runs in a released package.",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:12:18.324Z"
+    }
+  ]
+}

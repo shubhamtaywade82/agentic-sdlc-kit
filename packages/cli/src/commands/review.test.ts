@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { serializeProfileYaml, verifyJournal } from '@agentic-sdlc-kit/core';
 import { createDispatcher } from '../application/dispatcher.js';
 import { nextCommand } from './next.js';
@@ -64,6 +64,11 @@ async function makeRepo(): Promise<string> {
 }
 
 describe('kit review command', () => {
+  // A host declared in the surrounding environment must not turn the human
+  // waiver below into an agent one; the agent case declares it with --host.
+  beforeEach(() => {
+    delete process.env['KIT_HOST'];
+  });
   it('registers review in the CLI dispatcher', () => {
     const { registry } = createDispatcher();
     expect(registry.get('review')).toBeDefined();

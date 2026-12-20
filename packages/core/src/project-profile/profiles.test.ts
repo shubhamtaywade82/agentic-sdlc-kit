@@ -90,6 +90,12 @@ describe('proposeProfileForScan', () => {
     expect(proposeProfileForScan(scanWith(['react', 'node-typescript']))).toBe('nextjs-workbench');
   });
 
+  it('proposes nextjs-workbench for the react-typescript stack the detector emits for a React repo', () => {
+    // The detector emits react-typescript, not react. A React-only repo must not fall through to
+    // the node-typescript-sdk library profile (ADR-0053).
+    expect(proposeProfileForScan(scanWith(['react-typescript']))).toBe('nextjs-workbench');
+  });
+
   it('proposes node-typescript-sdk for a plain TypeScript project', () => {
     expect(proposeProfileForScan(scanWith(['node-typescript']))).toBe('node-typescript-sdk');
   });

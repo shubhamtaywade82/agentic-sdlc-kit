@@ -117,3 +117,88 @@ describe('detectStacks (package scripts)', () => {
     }
   });
 });
+
+// ADR-0053: a browser-UI project (react or next) carries no Node label. A TypeScript project
+// without one is node-typescript; a JavaScript project without one is node. The reference fixtures
+// pin the labels they have today, except fixture-react-spa, which must carry no Node label.
+const FIXTURES = new URL('../../../../fixtures/', import.meta.url).pathname;
+const TSCONFIG = '{ "compilerOptions": { "strict": true } }';
+
+function pkg(deps: Record<string, string>, devDeps: Record<string, string> = {}): string {
+  return JSON.stringify({ name: 'x', dependencies: deps, devDependencies: devDeps });
+}
+
+async function labelsOf(files: Record<string, string>): Promise<string[]> {
+  const tmp = await withTmp(files);
+  try {
+    return (await detectStacks(tmp)).detectedStacks;
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+}
+
+describe('detectStacks (ADR-0053: browser UI carries no Node label)', () => {
+  it('labels fixture-react-spa react-typescript only: it has no Node backend', async () => {
+    const r = await detectStacks(path.join(FIXTURES, 'fixture-react-spa'));
+    expect(r.detectedStacks).toEqual(['react-typescript']);
+  });
+
+  it('keeps fixture-node-fullstack labelled node: plain JavaScript with no TypeScript', async () => {
+    const r = await detectStacks(path.join(FIXTURES, 'fixture-node-fullstack'));
+    expect(r.detectedStacks).toEqual(['node']);
+  });
+
+  it('keeps fixture-node-typescript labelled node: it declares no TypeScript toolchain', async () => {
+    const r = await detectStacks(path.join(FIXTURES, 'fixture-node-typescript'));
+    expect(r.detectedStacks).toEqual(['node']);
+  });
+
+  it('labels a Next.js TypeScript app nextjs and react-typescript, never node-typescript', async () => {
+    const labels = await labelsOf({
+      'package.json': pkg({ next: '16.0.0', react: '19.0.0' }, { typescript: '6.0.0' }),
+      'tsconfig.json': TSCONFIG,
+    });
+    expect(labels).toEqual(['nextjs', 'react-typescript']);
+  });
+
+  it('labels a Next.js app with no React dependency nextjs only', async () => {
+    const labels = await labelsOf({
+      'package.json': pkg({ next: '16.0.0' }, { typescript: '6.0.0' }),
+      'tsconfig.json': TSCONFIG,
+    });
+    expect(labels).toEqual(['nextjs']);
+  });
+
+  it('gives a JavaScript React app no Node label: it has no Node runtime of its own', async () => {
+    const labels = await labelsOf({
+      'package.json': pkg({ react: '19.0.0', 'react-dom': '19.0.0' }),
+    });
+    expect(labels).toEqual([]);
+  });
+
+  it('labels a React + Express TypeScript repo react-typescript only; its server is declared by its pack', async () => {
+    const labels = await labelsOf({
+      'package.json': pkg({ react: '19.0.0', express: '5.0.0' }, { typescript: '6.0.0' }),
+      'tsconfig.json': TSCONFIG,
+    });
+    expect(labels).toEqual(['react-typescript']);
+  });
+});
+
+describe('detectStacks (ADR-0053: non-browser projects keep their Node label)', () => {
+  it('labels a TypeScript library node-typescript', async () => {
+    const labels = await labelsOf({
+      'package.json': pkg({}, { typescript: '6.0.0' }),
+      'tsconfig.json': TSCONFIG,
+    });
+    expect(labels).toEqual(['node-typescript']);
+  });
+
+  it('labels a TypeScript Express service node-typescript', async () => {
+    const labels = await labelsOf({
+      'package.json': pkg({ express: '5.0.0' }, { typescript: '6.0.0' }),
+      'tsconfig.json': TSCONFIG,
+    });
+    expect(labels).toEqual(['node-typescript']);
+  });
+});

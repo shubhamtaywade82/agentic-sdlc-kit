@@ -1,0 +1,39 @@
+{
+  "featureId": "BUG-008",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Remove a KIT_HOST inherited from the environment before each test in the elicit and review suites, so a simulated human is not refused as a declared agent",
+      "acceptanceCriteria": [
+        "ACC-001: With KIT_HOST=opencode set in the environment, elicit.test.ts and review.test.ts pass in full (21 tests).",
+        "ACC-002: With KIT_HOST=claude-code set in the environment, the same two files pass in full.",
+        "ACC-003: With the variable unset, the same two files pass in full.",
+        "ACC-004: With the variable set, the tests that assert a declared agent is refused still pass."
+      ],
+      "verification": {
+        "command": [
+          "env",
+          "KIT_HOST=opencode",
+          "pnpm",
+          "--dir",
+          "packages/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/commands/elicit.test.ts",
+          "src/commands/review.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/src/commands/elicit.test.ts",
+        "packages/cli/src/commands/review.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

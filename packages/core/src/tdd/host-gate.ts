@@ -14,6 +14,8 @@ import type {
   TddGateEvent,
   TddGatePhase,
   TddGateTransition,
+  TddWriteContext,
+  TddWriteVerdict,
 } from '@agentic-sdlc-kit/contracts/tdd-gate';
 import { TDD_GATE_EVENTS, TDD_GATE_PHASES } from '@agentic-sdlc-kit/contracts/tdd-gate';
 
@@ -56,6 +58,41 @@ export function nextTddGatePhase(current: TddGatePhase, event: TddGateEvent): Td
  */
 export function productionWriteAllowed(phase: TddGatePhase): boolean {
   return phase === 'red' || phase === 'refactor';
+}
+
+const STRICTNESS: ReadonlySet<string> = new Set(['advisory', 'enforced', 'lockdown']);
+
+/** Phases in which the host has no cycle in progress: nothing was started, or the last one ended. */
+const NO_CYCLE: ReadonlySet<TddGatePhase> = new Set<TddGatePhase>(['idle', 'complete']);
+
+const ADVISE_REASON =
+  'no TDD cycle is active, so this write proceeds. If it changes behaviour, a failing test first ' +
+  '(/tdd-cycle red <test>) gives the change evidence.';
+
+/**
+ * The verdict for a production-code write (ADR-0052). Inside a cycle the
+ * write follows `productionWriteAllowed`. With no cycle in progress the write
+ * is advised, not refused, unless a Kit-governed run is active or the
+ * project chose `lockdown`: refactors, docs, config, spikes and existing-work
+ * changes are legitimate work that never started a TDD cycle. Unknown phase
+ * or strictness fails closed.
+ */
+export function tddWriteVerdict(phase: TddGatePhase, context: TddWriteContext): TddWriteVerdict {
+  if (!PHASES.has(phase))
+    return { verdict: 'deny', reason: `unknown TDD gate phase: ${String(phase)}` };
+  if (!STRICTNESS.has(context.strictness))
+    return { verdict: 'deny', reason: `unknown strictness: ${String(context.strictness)}` };
+  if (productionWriteAllowed(phase)) return { verdict: 'allow', reason: `the cycle is ${phase}` };
+  if (!NO_CYCLE.has(phase))
+    return {
+      verdict: 'deny',
+      reason: `the cycle is ${phase}: refactor or complete it before more production code`,
+    };
+  if (context.governedRunActive)
+    return { verdict: 'deny', reason: 'a Kit-governed run is active: write a failing test first' };
+  if (context.strictness === 'lockdown')
+    return { verdict: 'deny', reason: 'lockdown strictness: write a failing test first' };
+  return { verdict: 'advise', reason: ADVISE_REASON };
 }
 
 const TEST_PATH =

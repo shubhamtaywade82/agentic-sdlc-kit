@@ -11,7 +11,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { TddStepRecord } from './cycle.js';
 import { TddSession } from './cycle.js';
-import { hasCompleteChain, recordRedException, startFeatureRun } from '../workflows/feature-workflow.js';
+import {
+  hasCompleteChain,
+  recordRedException,
+  startFeatureRun,
+} from '../workflows/feature-workflow.js';
 import { serializeProfileYaml } from '../project-profile/serializer.js';
 import { scaffoldSpecification } from '../specification/scaffolder.js';
 import { readJournal } from '../workflows/journal.js';
@@ -19,7 +23,12 @@ import { exemptionPath } from '../elicitation/clarification.js';
 
 const HUMAN = { kind: 'human', host: 'claude-code' } as const;
 
-const VERIFIED = { taskId: 'TASK-001', command: ['node', 'check.js'], classification: null, reason: '' };
+const VERIFIED = {
+  taskId: 'TASK-001',
+  command: ['node', 'check.js'],
+  classification: null,
+  reason: '',
+};
 
 const red = (): TddStepRecord => ({
   phase: 'red',
@@ -73,7 +82,12 @@ describe('no GREEN without RED (§7.6)', () => {
 async function exemptFromClarification(root: string, featureId: string): Promise<void> {
   const file = exemptionPath(root, featureId);
   await fs.mkdir(path.dirname(file), { recursive: true });
-  const body = { schemaVersion: 1, featureId, reason: 'fixture predates the gate', exemptedBy: 'human' };
+  const body = {
+    schemaVersion: 1,
+    featureId,
+    reason: 'fixture predates the gate',
+    exemptedBy: 'human',
+  };
   await fs.writeFile(file, JSON.stringify(body));
 }
 
@@ -236,7 +250,10 @@ describe('KIT-028 a red exception needs a human actor (fail closed)', () => {
         if (!r.ok) expect(r.error.message).toContain('human actor');
 
         const state = JSON.parse(
-          await fs.readFile(path.join(root, '.ai-kit', 'state', 'feature-runs', 'FEATURE-001.json'), 'utf8'),
+          await fs.readFile(
+            path.join(root, '.ai-kit', 'state', 'feature-runs', 'FEATURE-001.json'),
+            'utf8',
+          ),
         ) as { tasks: Record<string, { redExceptions?: unknown[] }> };
         expect(state.tasks['TASK-001']?.redExceptions ?? []).toHaveLength(0);
         const journal = await readJournal(root, 'FEATURE-001');

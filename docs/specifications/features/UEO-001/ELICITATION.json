@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-001",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Developers and coding agents who do read-only work on a repository and want proof that nothing changed and that the explanation's citations are real",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:31:29.483Z"
+    },
+    {
+      "questionId": "done",
+      "value": "kit work readonly verify exits 0 only when no file changed since kit work readonly start, HEAD is unchanged, and every path:line reference in the explanation is valid; the 14 acceptance criteria in the specification pass",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:31:35.978Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:31:53.201Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:32:12.816Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:32:24.422Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:32:25.811Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:32:28.172Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "The report printed by kit work readonly verify: files covered, changed files, references checked and invalid, and the time the fingerprint took.",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:38:43.596Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "internal",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:49:47.392Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:49:52.013Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-20T17:49:57.638Z"
+    }
+  ]
+}

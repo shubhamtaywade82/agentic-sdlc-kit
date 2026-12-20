@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-001",
+  "lockedAt": "2026-12-20T18:07:35.064Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: After start, editing a file that was already modified before start makes verify exit 1 and list that file as changed.",
+        "ACC-002: With no change since start, verify exits 0 and lists no file.",
+        "ACC-003: A file created after start is listed as added, and a file deleted after start is listed as removed.",
+        "ACC-004: A commit made after start makes verify exit 1 and report that HEAD changed, even when no file content changed.",
+        "ACC-005: Changing a file that Git ignores, or a file under the Kit state directory, does not change the result.",
+        "ACC-006: verify with no record from start exits 1 and reports that the record is missing.",
+        "ACC-007: When Git cannot list the files, start exits 1 and records nothing."
+      ],
+      "criteriaHash": "ba35818b3df12936567e8c1426c3637cd4763f71b5048eef64e0c63ae699a936"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-008: An explanation that cites an existing file at an existing line makes verify exit 0.",
+        "ACC-009: A reference to a file that does not exist, and one to a line beyond the end of the file, are each reported with a reason, and verify exits 1.",
+        "ACC-010: A reference with an absolute path or with parent-directory traversal is not counted, and its file is not read.",
+        "ACC-011: A URL and a clock time in the explanation are not reported as references.",
+        "ACC-012: An explanation with no source reference makes verify exit 1 and report that no reference was found.",
+        "ACC-013: verify without an explanation reports that citations were not checked.",
+        "ACC-014: kit work readonly with an unknown subcommand prints the usage text and exits 2."
+      ],
+      "criteriaHash": "0c80e5bc5b0b15cfa7dd1fb43ae349075c2b8c03bc5c331c88f504960907d8e9"
+    }
+  ],
+  "lockHash": "cd93dfe4c20773dbd51cd18126ed6c10a195448503a5a0d395ccc3cc525889ff"
+}

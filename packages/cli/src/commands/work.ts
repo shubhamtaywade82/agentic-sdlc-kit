@@ -1,11 +1,14 @@
 // packages/cli/src/commands/work.ts
 //
-// `kit work route <request…> [--json] [--attach <file>]…` and
-// `kit work route --hook` (ADR-0052).
+// `kit work route <request…> [--json] [--attach <file>]…`,
+// `kit work route --hook` (ADR-0052) and `kit work readonly start|verify` (UEO-001).
 //
 // Report mode prints the route for a request: the work kinds with their
 // evidence, verification profile, maturity, risk ceiling, recipe, skills and
 // Kit tools, and limitations. `--json` prints the WorkRoute contract.
+//
+// `readonly start` records a content fingerprint of the working tree, and
+// `readonly verify` reports what changed since that record.
 //
 // `--hook` is the Claude Code UserPromptSubmit contract: the host passes the
 // prompt as JSON on stdin and plain stdout becomes context next to it. The
@@ -18,11 +21,20 @@ import path from 'node:path';
 import { formatWorkBrief } from '@agentic-sdlc-kit/core';
 import type { WorkRoute } from '@agentic-sdlc-kit/contracts';
 import { routeRequest } from '../application/work/route-request.js';
+import {
+  formatVerifyReport,
+  readonlyPassed,
+  startReadonly,
+  verifyReadonly,
+  type VerifyReport,
+} from '../application/work/readonly.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const USAGE = [
   'Usage: kit work route <request…> [--json] [--attach <file>]…',
   '       kit work route --hook   (UserPromptSubmit hook: prompt JSON on stdin)',
+  '       kit work readonly start [--json]',
+  '       kit work readonly verify [--explanation <file>] [--json]',
   '',
   'Classifies an engineering request and prints the route: work kinds, how to verify,',
   'recipe, skills and Kit tools that apply, and what is unavailable. Read-only advice.',
@@ -174,6 +186,94 @@ async function runReport(ctx: CommandContext, argv: ReadonlyArray<string>): Prom
   return { exitCode: 0 };
 }
 
+function unknownReadonlyOption(
+  args: readonly string[],
+  allowed: readonly string[],
+): string | undefined {
+  return args.find((arg) => arg.startsWith('-') && !allowed.includes(arg));
+}
+
+const EXPLANATION_CAP = 1_000_000;
+
+type Explanation =
+  { kind: 'none' } | { kind: 'text'; text: string } | { kind: 'error'; message: string };
+
+async function readExplanation(ctx: CommandContext, args: readonly string[]): Promise<Explanation> {
+  const index = args.indexOf('--explanation');
+  if (index < 0) return { kind: 'none' };
+  const file = args[index + 1];
+  if (file === undefined || file.startsWith('-')) {
+    return { kind: 'error', message: '--explanation needs a file path' };
+  }
+  try {
+    const text = await fs.readFile(path.resolve(ctx.cwd, file), 'utf8');
+    return text.length > EXPLANATION_CAP
+      ? { kind: 'error', message: `explanation ${file} is too large` }
+      : { kind: 'text', text };
+  } catch {
+    return { kind: 'error', message: `cannot read explanation ${file}` };
+  }
+}
+
+function readonlyUsageError(ctx: CommandContext, detail: string): CommandResult {
+  ctx.stderr(`${USAGE}\nkit work readonly: ${detail}\n`);
+  return { exitCode: 2, message: detail };
+}
+
+async function startReadonlyCommand(
+  ctx: CommandContext,
+  args: readonly string[],
+): Promise<CommandResult> {
+  const bad = unknownReadonlyOption(args, ['--json']);
+  if (bad !== undefined) return readonlyUsageError(ctx, `unknown option ${bad}`);
+  const outcome = await startReadonly(path.resolve(ctx.cwd));
+  if (!outcome.ok) {
+    ctx.stderr(`kit work readonly: ${outcome.message}\n`);
+    return { exitCode: 1, message: 'record failed' };
+  }
+  const summary = { recorded: true, files: outcome.files };
+  ctx.stdout(
+    args.includes('--json')
+      ? `${JSON.stringify(summary, null, 2)}\n`
+      : `Recorded the working tree: ${outcome.files} files.\n`,
+  );
+  return { exitCode: 0 };
+}
+
+async function verifyReadonlyCommand(
+  ctx: CommandContext,
+  args: readonly string[],
+): Promise<CommandResult> {
+  const bad = unknownReadonlyOption(args, ['--json', '--explanation']);
+  if (bad !== undefined) return readonlyUsageError(ctx, `unknown option ${bad}`);
+  const explanation = await readExplanation(ctx, args);
+  if (explanation.kind === 'error') {
+    ctx.stderr(`kit work readonly: ${explanation.message}\n`);
+    return { exitCode: 1, message: explanation.message };
+  }
+  let report: VerifyReport;
+  try {
+    report = await verifyReadonly(
+      path.resolve(ctx.cwd),
+      explanation.kind === 'text' ? explanation.text : undefined,
+    );
+  } catch (err) {
+    ctx.stderr(`kit work readonly: ${(err as Error).message}\n`);
+    return { exitCode: 1, message: 'verification failed' };
+  }
+  ctx.stdout(
+    args.includes('--json') ? `${JSON.stringify(report, null, 2)}\n` : formatVerifyReport(report),
+  );
+  return { exitCode: readonlyPassed(report) ? 0 : 1 };
+}
+
+async function runReadonly(ctx: CommandContext, args: readonly string[]): Promise<CommandResult> {
+  const [action, ...rest] = args;
+  if (action === 'start') return startReadonlyCommand(ctx, rest);
+  if (action === 'verify') return verifyReadonlyCommand(ctx, rest);
+  return readonlyUsageError(ctx, 'expected `start` or `verify`');
+}
+
 export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Command {
   return {
     name: 'work',
@@ -182,12 +282,13 @@ export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Co
       const [sub, ...rest] = ctx.argv;
       if (sub === 'route' && rest.includes('--hook')) return runHook(ctx, readStdin);
       if (sub === 'route') return runReport(ctx, rest);
+      if (sub === 'readonly') return runReadonly(ctx, rest);
       if (sub === '--help' || sub === '-h') {
         ctx.stdout(`${USAGE}\n`);
         return { exitCode: 0 };
       }
       ctx.stderr(`${USAGE}\n`);
-      return { exitCode: 2, message: 'kit work: expected `route`' };
+      return { exitCode: 2, message: 'kit work: expected `route` or `readonly`' };
     },
   };
 }

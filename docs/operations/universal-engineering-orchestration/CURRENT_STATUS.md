@@ -10,11 +10,11 @@ This file links to current evidence. It does not independently declare progress.
 
 | Stage | State | Basis |
 |---|---|---|
-| D0 (audit and fixture selection) | In progress | Repository state snapshots and one consumer/state trace exist; most repositories are still unaudited and the fixture is not runnable |
-| D1 (minimum contracts and authority) | Started | Minimal contract schemas exist with unit tests; they have not been exercised by a scenario |
+| D0 (audit and fixture selection) | In progress | Repository state snapshots and one consumer/state trace exist; most repositories are still unaudited, the fixture is not runnable, and the audit has not been compared with the Phase 0 audit under `docs/audits/ecosystem-phase0-2026-12-20/` |
+| D1 (minimum contracts and authority) | Not started | Six proposed schemas were added to the documentation branch and then removed again. No contract from this design exists in the tree. |
 | D2 to D8 | Not started | No acceptance scenario has run |
 
-No stage exit gate has been met. Nothing in the programme is beyond **Designed**, except the contract schemas, which are **Implemented** only.
+No stage exit gate has been met. Nothing in this programme is beyond **Designed**.
 
 ## Acceptance evidence
 

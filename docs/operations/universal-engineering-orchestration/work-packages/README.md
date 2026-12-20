@@ -6,7 +6,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 
 | File | Stage | State |
 |---|---|---|
-| [WP-D1-CONTRACT-FOUNDATION](WP-D1-CONTRACT-FOUNDATION.md) | D1 | Proposed. Minimal contract schemas exist with unit tests. The D1 exit evidence does not. |
+| [WP-D1-CONTRACT-FOUNDATION](WP-D1-CONTRACT-FOUNDATION.md) | D1 | Proposed. Six proposed schemas were added to the branch and then removed again. The D1 exit evidence does not exist. |
 | [WP-D2-READ-ONLY-EXPLANATION](WP-D2-READ-ONLY-EXPLANATION.md) | D2 | Proposed. Nothing implemented. |
 
 ## Rules

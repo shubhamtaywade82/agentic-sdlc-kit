@@ -2,7 +2,7 @@
 
 **Status:** Proposed architecture and implementation programme  
 **Proposed canonical owner:** `agentic-sdlc-kit`  
-**Current evidence:** D0 audit and D1 minimal contracts are recorded under `docs/operations/universal-engineering-orchestration/`; no support is declared beyond **Designed**  
+**Current evidence:** the first-stage audit is recorded under `docs/operations/universal-engineering-orchestration/`; nothing in this design is implemented and no support is declared beyond **Designed**  
 **Document set:** 13 architecture, migration, implementation, and acceptance documents  
 **Implementation authority:** These documents define target behavior; they do not authorize repository rewrites, merges, releases, deployments, production operations, or destructive Git actions
 
@@ -923,7 +923,7 @@ only points to it and does not declare progress of its own.
 | Candidate audit leads | `nexum` partially evidenced; `agentic-mods` host adapter unverified | `docs/operations/universal-engineering-orchestration/audits/D0-CONSOLIDATED.md` §3 |
 | Acceptance fixture `AE-01` | Manifest exists; not runnable and not executed | `fixtures/universal-engineering-orchestration/ae01-explanation/fixture.yaml` |
 | Acceptance run `AR-0001` | `not_run` | `docs/operations/universal-engineering-orchestration/acceptance/runs/AR-0001.md` |
-| D1 minimal contracts | Implemented and unit-tested; not verified against a scenario | `packages/contracts/src/universal-engineering-orchestration/` |
+| D1 contracts | Not started. Six proposed schemas were added to the documentation branch and then removed again. They are kept in that branch's history and need a design record and a comparison with the `work` contracts of ADR-0052 before they return | `docs/operations/universal-engineering-orchestration/work-packages/WP-D1-CONTRACT-FOUNDATION.md` |
 | Work packages | `WP-D1-CONTRACT-FOUNDATION` and `WP-D2-READ-ONLY-EXPLANATION` proposed | `docs/operations/universal-engineering-orchestration/work-packages/` |
 
 The **current next action** is therefore the remainder of D0, in this order:
@@ -933,7 +933,7 @@ The **current next action** is therefore the remainder of D0, in this order:
 3. Make the `AE-01` fixture runnable against an actual repository checkout.
 4. Record an explicit D0 gate decision.
 
-No roadmap stage is complete on the strength of the documents, the pointers, or the contract schemas.
+No roadmap stage is complete on the strength of the documents or the pointers.
 
 ## 20. Final operating principle
 

@@ -11,11 +11,12 @@ nonGoals:
   - "The complete contract model described in UNIVERSAL_WORK_CONTRACTS.md"
   - "Cross-repository execution"
   - "Any support declaration"
+  - "Adding contract types to the public surface without a design record"
 
 currentState:
   repositories: ["agentic-sdlc-kit"]
-  commitShas: ["e5954f3", "fbf40f5"]
-  activePullRequests: ["#379", "#378", "#377"]
+  commitShas: ["e5954f3", "fbf40f5", "c7d87a3"]
+  activePullRequests: ["#393"]
   existingBranch: "docs/universal-engineering-orchestration"
   existingWorktreeChanges: "none on this branch when the contract code was committed"
   baselineChecks:
@@ -31,26 +32,17 @@ documentsConsulted:
 
 scope:
   repositories: ["agentic-sdlc-kit"]
-  paths:
-    - "packages/contracts/src/universal-engineering-orchestration/"
-    - "fixtures/universal-engineering-orchestration/contracts/"
+  paths: []
   providers: []
   allowedActions:
-    - "add contract schemas and tests inside packages/contracts"
-    - "add fixture manifests"
+    - "propose contract schemas in a design record"
   prohibitedActions:
-    - "changes outside packages/contracts for this package"
+    - "adding contract types to the public surface without a design record and a separate pull request"
     - "merge, push, publish, or release"
     - "destructive Git operations"
 
 implementation:
-  contracts:
-    - "WorkIdSchema"
-    - "WorkRequestSchema"
-    - "WorkProjectionSchema"
-    - "EvidenceRecordSchema"
-    - "OutcomeStatusSchema"
-    - "UeoRepositorySnapshotSchema"
+  contracts: []
   recipes: []
   capabilities: []
   compatibilityRequirements: []
@@ -58,48 +50,62 @@ implementation:
 
 verification:
   positiveScenarios:
-    - "schema validity unit tests: run, passed"
-    - "pnpm run verify on this branch's working tree, 2026-12-20: exit 0. It covered the contract code at commits e5954f3 and fbf40f5 plus the formatting-only change to the test file."
+    - "schema validity unit tests: run and passed before the schemas were removed from the branch"
+    - "pnpm run verify on the branch working tree, 2026-12-20: exit 0, before the schemas were removed"
   negativeScenarios:
-    - "invalid WorkId and empty repository list rejected: unit-tested, passed"
-    - "unknown field on WorkRequest tolerated: unit-tested, passed"
+    - "invalid WorkId and empty repository list rejected: unit-tested and passed before removal"
+    - "unknown field on WorkRequest tolerated: unit-tested and passed before removal"
   degradedScenarios:
     - "unknown schema version: not implemented, not tested"
   recoveryScenarios:
     - "projection concurrency and single-writer behavior: not implemented, not tested"
   rollbackScenarios:
-    - "removal of the module and its export: not exercised"
+    - "not applicable: nothing from this package is in the branch"
   acceptanceAssertions:
     - "AC-CON: not run"
 
 riskAndGovernance:
-  actionClasses: ["source edit in packages/contracts", "documentation edit"]
+  actionClasses: ["documentation edit"]
   networkAccess: "none-unless-explicitly-required"
   credentialAccess: "none-unless-explicitly-authorized"
   approvalsRequired:
-    - "merge or push of this branch"
-    - "any change to the public surface of @agentic-sdlc-kit/contracts"
+    - "a design record (ADR) before any contract type is added"
+    - "a separate pull request for any contract change"
+    - "merge or push of any branch"
 
 rollback:
-  disablementBehavior: "remove the export line from packages/contracts/src/index.ts and delete the module directory"
-  stateCompatibility: "no stored state and no other package uses these schemas yet"
+  disablementBehavior: "not applicable: nothing from this package is in the branch"
+  stateCompatibility: "no stored state uses anything from this package"
 
 supportImpact:
   declarationBefore: "not_advertised"
   declarationAfter: "unchanged-until-evidence-is-reviewed"
 
 openQuestions:
-  - "The schemas have not been compared with UNIVERSAL_WORK_CONTRACTS.md and may need to be reconciled or replaced."
-  - "The schemas are exported from the package root index.ts, which widens the public surface of @agentic-sdlc-kit/contracts; this has not been reviewed."
-  - "Whether open pull requests #379, #378, and #377 affect this package has not been determined."
-  - "The repository snapshot schema is named UeoRepositorySnapshot because a RepositorySnapshot contract already exists in the dashboard contracts; the relationship between the two has not been reviewed."
+  - "Whether the six schemas are needed at all. The work contracts of ADR-0052 (WorkRoute, WorkKind, WorkMaturity, VerificationProfile) landed on main on the same day, and none of the six has been compared with them."
+  - "Each schema must be reconciled with ADR-0052, replaced by it, or dropped."
+  - "The design record that CONTRIBUTING.md requires for a contract change has not been written."
+  - "The repository snapshot schema was named UeoRepositorySnapshot because a RepositorySnapshot contract already exists in the dashboard contracts. The relationship between the two was not reviewed."
 ```
 
-## What exists
+## Status note
 
-- `packages/contracts/src/universal-engineering-orchestration/contracts.ts` and its test file.
-- Two fixture manifests under `fixtures/universal-engineering-orchestration/contracts/`; no code loads them yet.
+**Proposed only. No code from this package is in the branch.** The D1 exit evidence does not exist.
 
-## What has not been done
+## What existed, and where it went
 
-Every item listed above as not run, not tested, or not exercised. The unit tests show that the schemas accept and reject the chosen examples. They do not show that the schemas match the canonical contract document.
+Six proposed schemas with unit tests were added to this branch: `WorkId`, `WorkRequest`, `WorkProjection`, `EvidenceRecord`, `OutcomeStatus` and `UeoRepositorySnapshot`. They are in the branch history at commits `e5954f3`, `fbf40f5` and `c7d87a3`.
+
+A later commit on this branch, `revert: remove the proposed UEO contract schemas from this branch`, removes them again. They are not part of pull request #393.
+
+## Why they were removed
+
+1. `CONTRIBUTING.md` requires a design record (ADR) for a contract change and asks for contract changes to arrive in their own pull request. The schemas had neither.
+2. The Phase 0 roadmap on `main` describes the design phase as documentation only.
+3. `kit work route` and its work contracts (ADR-0052) landed on `main` the same day. The schemas were written without knowledge of them and were never compared with them.
+
+The unit tests showed only that the schemas accepted and rejected the chosen examples. No scenario ever used them.
+
+## How they could return
+
+In a pull request of their own, after each schema has been compared with the `work` contracts of ADR-0052 and the comparison is recorded in a design record, and with tests written first.

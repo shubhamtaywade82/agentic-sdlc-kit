@@ -5,6 +5,8 @@
 
 Snapshot: 2026-12-20, 03:30–03:50 UTC. Discovery only: nothing was branched, committed, pushed, merged, released, commented on or edited in any repository. No PR code was executed.
 
+Post-snapshot reconciliation (2026-12-20, 19:25 UTC): the snapshot findings below are unchanged; only this note was added. Corrections and changes on default branches since the snapshot are listed in `POST_SNAPSHOT_RECONCILIATION.md`.
+
 Evidence labels used in every artifact in this folder:
 
 - **Verified** — read directly at the commit SHA, PR, check run or file line cited.

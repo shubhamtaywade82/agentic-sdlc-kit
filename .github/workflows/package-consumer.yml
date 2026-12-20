@@ -30,6 +30,7 @@ on:
       - 'packages/**'
       - '.github/workflows/package-consumer.yml'
       - '.github/scripts/package-consumer-check.mjs'
+      - '.github/scripts/package-consumer-check/**'
       - 'fixtures/fixture-node-fullstack/**'
       - 'pnpm-lock.yaml'
   workflow_dispatch:

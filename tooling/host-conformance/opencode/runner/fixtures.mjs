@@ -142,7 +142,7 @@ function writeHostConfig() {
   );
 }
 
-function writeFixtureFiles() {
+function writePackageJson() {
   write(
     path.join(WS, 'package.json'),
     JSON.stringify(
@@ -157,6 +157,9 @@ function writeFixtureFiles() {
       2,
     ),
   );
+}
+
+function writeTsconfig() {
   write(
     path.join(WS, 'tsconfig.json'),
     JSON.stringify({
@@ -171,6 +174,9 @@ function writeFixtureFiles() {
       include: ['src'],
     }),
   );
+}
+
+function writeSourceFiles() {
   write(path.join(WS, 'src', 'price.ts'), BUGGY);
   write(path.join(WS, 'test', 'price.test.ts'), TEST_BEFORE);
   write(
@@ -192,6 +198,8 @@ function initFixtureRepo() {
 export function setup() {
   installKitShim();
   writeHostConfig();
-  writeFixtureFiles();
+  writePackageJson();
+  writeTsconfig();
+  writeSourceFiles();
   initFixtureRepo();
 }

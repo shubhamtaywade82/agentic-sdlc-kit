@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.10.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.9.1...v2.10.0) (2026-12-20)
+
+
+### Features
+
+* **contracts:** Kit-issued verifiable completion verdict (TK-01) ([b8a9829](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b8a9829b5320ccb545807bad4f8c1d8b518a7bf0))
+* **contracts:** verify a Kit-issued completion verdict (TK-01) ([87d27ce](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/87d27ce1bf7295418f5a97c33ca62c0e19375a98))
+* **work:** pack.yields_to lets a generic pack step aside for a specific one ([3267b63](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3267b634422d240dc250a1183ab03309838da8f0))
+* **work:** read project strictness from .ai-kit/project.yml (ADR-0052) ([#390](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/390)) ([432cb8b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/432cb8bf9ba6576b86dc5216090866d59b9d8065))
+
+
+### Bug Fixes
+
+* **contracts:** warn mode refuses what enforce refuses (TK-01 review B1) ([c4f4f35](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c4f4f359982966b2b942988569f8ae7ec0b23968))
+* **stacks:** label browser-UI projects with their UI stacks only (ADR-0053) ([218f683](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/218f683ffcba35677602e4703658f6d4ef7c5b87))
+* **stacks:** label browser-UI projects with their UI stacks only (ADR-0053) ([2af3b31](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2af3b3116b89140d5f6de565782d41afd078eecd))
+* **work:** compare skill-name words case-insensitively ([9e932dc](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9e932dcf960346911755fc7cd3b7c5dbf0977b2b))
+* **work:** load seam skills only for a boundary the request names ([b4ce611](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b4ce6115bed1e5a57bd7576ab81aab6bea486feb))
+* **work:** read v3 adapter_skills entries as pack skills ([32deed6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/32deed6a6e840bd0f43671e894b14c41ceb3fcca))
+* **work:** route named errors and raise/throw to debug ([8ebf9e7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8ebf9e7fe6dc4593c73d8293c8fbeda3733f8425))
+* **work:** stricter language match, Windows-safe pack list, brief cap below one ([3d183a2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3d183a28f6f1d386f28d58083106f84e32dc0349))
+
 ## [2.9.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.9.0...v2.9.1) (2026-12-19)
 
 

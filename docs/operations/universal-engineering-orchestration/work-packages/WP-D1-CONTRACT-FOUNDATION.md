@@ -1,45 +1,45 @@
 # Work package: WP-D1-CONTRACT-FOUNDATION
 
 ```yaml
-workPackageId: "WP-D1-CONTRACT-FOUNDATION"
-roadmapStage: "D1"
-targetGate: "D1 exit: contract fixtures, projection concurrency, idempotency, safe unknown handling, repository snapshots, and completion invariants"
-status: "proposed"
+workPackageId: 'WP-D1-CONTRACT-FOUNDATION'
+roadmapStage: 'D1'
+targetGate: 'D1 exit: contract fixtures, projection concurrency, idempotency, safe unknown handling, repository snapshots, and completion invariants'
+status: 'proposed'
 
-objective: "Establish the minimum shared contracts and authority boundaries required by the read-only explanation scenario AE-01, without publishing the full conceptual contract model"
+objective: 'Establish the minimum shared contracts and authority boundaries required by the read-only explanation scenario AE-01, without publishing the full conceptual contract model'
 nonGoals:
-  - "The complete contract model described in UNIVERSAL_WORK_CONTRACTS.md"
-  - "Cross-repository execution"
-  - "Any support declaration"
-  - "Adding contract types to the public surface without a design record"
+  - 'The complete contract model described in UNIVERSAL_WORK_CONTRACTS.md'
+  - 'Cross-repository execution'
+  - 'Any support declaration'
+  - 'Adding contract types to the public surface without a design record'
 
 currentState:
-  repositories: ["agentic-sdlc-kit"]
-  commitShas: ["e5954f3", "fbf40f5", "c7d87a3"]
-  activePullRequests: ["#393"]
-  existingBranch: "docs/universal-engineering-orchestration"
-  existingWorktreeChanges: "none on this branch when the contract code was committed"
+  repositories: ['agentic-sdlc-kit']
+  commitShas: ['e5954f3', 'fbf40f5', 'c7d87a3']
+  activePullRequests: ['#393']
+  existingBranch: 'docs/universal-engineering-orchestration'
+  existingWorktreeChanges: 'none on this branch when the contract code was committed'
   baselineChecks:
-    - "pnpm --filter @agentic-sdlc-kit/contracts typecheck: passed"
-    - "pnpm --filter @agentic-sdlc-kit/contracts test: 44 files, 496 tests passed"
+    - 'pnpm --filter @agentic-sdlc-kit/contracts typecheck: passed'
+    - 'pnpm --filter @agentic-sdlc-kit/contracts test: 44 files, 496 tests passed'
   preExistingFailures: []
 
 documentsConsulted:
-  - document: "README.md"
-    sections: ["6.4 Keep contracts minimal", "8 Roadmap execution model", "9 Required work package"]
-  - document: "UNIVERSAL_WORK_CONTRACTS.md"
+  - document: 'README.md'
+    sections: ['6.4 Keep contracts minimal', '8 Roadmap execution model', '9 Required work package']
+  - document: 'UNIVERSAL_WORK_CONTRACTS.md'
     sections: []
 
 scope:
-  repositories: ["agentic-sdlc-kit"]
+  repositories: ['agentic-sdlc-kit']
   paths: []
   providers: []
   allowedActions:
-    - "propose contract schemas in a design record"
+    - 'propose contract schemas in a design record'
   prohibitedActions:
-    - "adding contract types to the public surface without a design record and a separate pull request"
-    - "merge, push, publish, or release"
-    - "destructive Git operations"
+    - 'adding contract types to the public surface without a design record and a separate pull request'
+    - 'merge, push, publish, or release'
+    - 'destructive Git operations'
 
 implementation:
   contracts: []
@@ -50,42 +50,42 @@ implementation:
 
 verification:
   positiveScenarios:
-    - "schema validity unit tests: run and passed before the schemas were removed from the branch"
-    - "pnpm run verify on the branch working tree, 2026-12-20: exit 0, before the schemas were removed"
+    - 'schema validity unit tests: run and passed before the schemas were removed from the branch'
+    - 'pnpm run verify on the branch working tree, 2026-12-20: exit 0, before the schemas were removed'
   negativeScenarios:
-    - "invalid WorkId and empty repository list rejected: unit-tested and passed before removal"
-    - "unknown field on WorkRequest tolerated: unit-tested and passed before removal"
+    - 'invalid WorkId and empty repository list rejected: unit-tested and passed before removal'
+    - 'unknown field on WorkRequest tolerated: unit-tested and passed before removal'
   degradedScenarios:
-    - "unknown schema version: not implemented, not tested"
+    - 'unknown schema version: not implemented, not tested'
   recoveryScenarios:
-    - "projection concurrency and single-writer behavior: not implemented, not tested"
+    - 'projection concurrency and single-writer behavior: not implemented, not tested'
   rollbackScenarios:
-    - "not applicable: nothing from this package is in the branch"
+    - 'not applicable: nothing from this package is in the branch'
   acceptanceAssertions:
-    - "AC-CON: not run"
+    - 'AC-CON: not run'
 
 riskAndGovernance:
-  actionClasses: ["documentation edit"]
-  networkAccess: "none-unless-explicitly-required"
-  credentialAccess: "none-unless-explicitly-authorized"
+  actionClasses: ['documentation edit']
+  networkAccess: 'none-unless-explicitly-required'
+  credentialAccess: 'none-unless-explicitly-authorized'
   approvalsRequired:
-    - "a design record (ADR) before any contract type is added"
-    - "a separate pull request for any contract change"
-    - "merge or push of any branch"
+    - 'a design record (ADR) before any contract type is added'
+    - 'a separate pull request for any contract change'
+    - 'merge or push of any branch'
 
 rollback:
-  disablementBehavior: "not applicable: nothing from this package is in the branch"
-  stateCompatibility: "no stored state uses anything from this package"
+  disablementBehavior: 'not applicable: nothing from this package is in the branch'
+  stateCompatibility: 'no stored state uses anything from this package'
 
 supportImpact:
-  declarationBefore: "not_advertised"
-  declarationAfter: "unchanged-until-evidence-is-reviewed"
+  declarationBefore: 'not_advertised'
+  declarationAfter: 'unchanged-until-evidence-is-reviewed'
 
 openQuestions:
-  - "Whether the six schemas are needed at all. The work contracts of ADR-0052 (WorkRoute, WorkKind, WorkMaturity, VerificationProfile) landed on main on the same day, and none of the six has been compared with them."
-  - "Each schema must be reconciled with ADR-0052, replaced by it, or dropped."
-  - "The design record that CONTRIBUTING.md requires for a contract change has not been written."
-  - "The repository snapshot schema was named UeoRepositorySnapshot because a RepositorySnapshot contract already exists in the dashboard contracts. The relationship between the two was not reviewed."
+  - 'Whether the six schemas are needed at all. The work contracts of ADR-0052 (WorkRoute, WorkKind, WorkMaturity, VerificationProfile) landed on main on the same day, and none of the six has been compared with them. Shared work identity is also an open register item (KIT-023, proposed), and the WorkId schema has to be compared with it as well.'
+  - 'Each schema must be reconciled with ADR-0052, replaced by it, or dropped.'
+  - 'The design record that CONTRIBUTING.md requires for a contract change has not been written.'
+  - 'The repository snapshot schema was named UeoRepositorySnapshot because a RepositorySnapshot contract already exists in the dashboard contracts. The relationship between the two was not reviewed.'
 ```
 
 ## Status note

@@ -8,18 +8,20 @@ This file links to current evidence. It does not independently declare progress.
 
 ## Roadmap position
 
-| Stage | State | Basis |
-|---|---|---|
-| D0 (audit and fixture selection) | In progress | Repository state snapshots and one consumer/state trace exist; most repositories are still unaudited, the fixture is not runnable, and the audit has not been compared with the Phase 0 audit under `docs/audits/ecosystem-phase0-2026-12-20/` |
-| D1 (minimum contracts and authority) | Not started | Six proposed schemas were added to the documentation branch and then removed again. No contract from this design exists in the tree. |
-| D2 to D8 | Not started | No acceptance scenario has run |
+| Stage                                | State       | Basis                                                                                                                                                                                                                                                                     |
+| ------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D0 (audit and fixture selection)     | In progress | Repository state snapshots and one consumer/state trace exist. The audit has been compared with the Phase 0 audit on `main` (`audits/PHASE0-RECONCILIATION.md`), which is the more thorough record. Most repositories are still unaudited and the fixture is not runnable |
+| D1 (minimum contracts and authority) | Not started | Six proposed schemas were added to the documentation branch and then removed again. No contract from this design exists in the tree.                                                                                                                                      |
+| D2 to D8                             | Not started | No acceptance scenario has run                                                                                                                                                                                                                                            |
 
 No stage exit gate has been met. Nothing in this programme is beyond **Designed**.
 
+Two checks that the read-only explanation scenario needs are proposed in pull request #399. The scenario itself has not been run.
+
 ## Acceptance evidence
 
-| Run | Scope | Result |
-|---|---|---|
+| Run       | Scope                              | Result    |
+| --------- | ---------------------------------- | --------- |
 | `AR-0001` | D0 baseline; fixture manifest only | `not_run` |
 
 No acceptance scenario has been executed.

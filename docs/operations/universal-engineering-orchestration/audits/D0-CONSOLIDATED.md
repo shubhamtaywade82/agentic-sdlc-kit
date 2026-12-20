@@ -14,28 +14,30 @@ nexum, agentic-mods, agent-memory-kit, ci-agent, agentic-rails-pack, node-agent-
 
 ## 2. Per-repository state
 
-| Repository | Path | Branch | Commit SHA | Dirty entries | AGENTS.md | UEO pointer | UEO-related artifacts / code (observed) | Key entry points |
-|---|---|---|---|---|---|---|---|---|
-| nexum | agent-harnesses/nexum | fix/nex-016-benchmark-guard-exit | 40f8c234b785852bfc6888b92fa9b2b069ddae53 | 4 (1 modified, 3 untracked) | yes | yes (AGENTS.md + docs/integrations/) | `src/domains/agentic-sdlc-kit/adapter.ts` (typed Kit client/adapter); `src/tools/sdlc-tools.ts` | `npm run dev`, `npm run serve`, `npm test` |
-| agentic-mods | developer-integrations/agentic-mods | chore/neutral-spec-references | 6baccf38a5f17d34991b2b3a2b68ddc9eb3caa3a | 9 | no (AGENTS.md absent) | yes (docs/integrations/ only) | Host-adapter references in `packages/core/src/trace.ts`, `verification.ts`; `mods/trace` | `pnpm check`, `pnpm build`, `pnpm validate` |
-| agent-memory-kit | developer-integrations/agent-memory-kit | docs/mem-018-security-matrix | 60f93f2744dbce035d51ce47bddbcd9896620c12 | 3 | yes | yes | `docs/PROTOTYPE_AUDIT.md` (example host adapter); architecture docs | `npm test`, `npm run build` |
-| ci-agent | ci-automation/ci-agent | chore/neutral-cli-strings | 1650e328788408ec514d72e2cd10242def06a4fe | 8 | no | yes (docs/integrations/ only) | packages/core/github/cli; action bundle | `npm test`, `npm run build`, `npm run verify` |
-| agentic-rails-pack | developer-integrations/agentic-rails-pack | feat/rspec-migration | 0b2b8f83efa555ec30abcfcb9048d811fe3de6a3 | 2 | yes | yes | `skills/rails-host-adapters/`, `router/ROUTING.md`, host-adapter triggers | Ruby gem; `rspec`/bin tooling (not npm) |
-| node-agent-skills | agent-skills/node-agent-skills | main | 60e7d955d0f3be79ec028a257e28cf95f9bb7dd6 | 2 | yes | yes | skill packs, `adapters/`, routing evals | `npm test`, `npm run validate`, `npm run eval:routing` |
-| react-agent-skills | agent-skills/react-agent-skills | main | aa129728266f7b778692e51f93ad371de93552f5 | 2 | yes | yes | skill packs, `patterns/`, benchmarks | `npm test`, `npm run validate` |
-| rails-flow-explorer | developer-integrations/rails-flow-explorer | main | aa020760824206d81b05394f156d837fa13dcd8e | 2 | yes | yes | packages server/web, flow intelligence | `pnpm test`, `pnpm build` |
-| engineering-workflows | engineering-foundation/engineering-workflows | main | b09dc38270729fbf7ea22c690f997c159213baf4 | 2 | yes | yes | `scripts/`, docs | shell scripts (no package.json observed) |
-| npm-release-kit | engineering-foundation/npm-release-kit | main | ccd96d4995226efa92d49efc017fe25e67db4204 | 2 | yes | yes | `bin/`, `src/`, `schemas/` | `npm test`, `npm run check` |
-| agentic-runtime | agent-harnesses/agentic-runtime | main | 34f1e68e6b74cc0ad1252802108fff70be0d136c | 1 | yes | yes (docs/integrations/ only) | `src/`, `test/`, `dist/` | `pnpm test`, `pnpm build` |
-| claude-config | developer-integrations/claude-config | feat/cd04-skills-alignment | c9ef6c4aad80a8a7ea4fb4003c5ce235206dd521 | 1 | yes | yes | `skills/`, `global-skills/`, `ai-workspace/` | shell install/sync scripts |
-| local-workbench | developer-integrations/local-workbench | main | 981ab979377523360a3bc28a3314521c59f3cef9 | 1 | yes | yes | Next.js app, `prisma/`, `examples/` | `bun test`, `npm run build` |
-| agentic-sdlc-kit | engineering-foundation/agentic-sdlc-kit | docs/universal-engineering-orchestration | e41080eba6d9a333895e3341c7d0b6a7d0f49dc2 | 0 | yes | Partial (UEO section in AGENTS.md; no `docs/integrations/` file) | Canonical UEO docs under `docs/architecture/...` and `docs/operations/...`; `packages/*`, `plugins/*` | `pnpm verify`, `pnpm test` |
+| Repository            | Path                                         | Branch                                   | Commit SHA                               | Dirty entries               | AGENTS.md             | UEO pointer                                                      | UEO-related artifacts / code (observed)                                                               | Key entry points                                       |
+| --------------------- | -------------------------------------------- | ---------------------------------------- | ---------------------------------------- | --------------------------- | --------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| nexum                 | agent-harnesses/nexum                        | fix/nex-016-benchmark-guard-exit         | 40f8c234b785852bfc6888b92fa9b2b069ddae53 | 4 (1 modified, 3 untracked) | yes                   | yes (AGENTS.md + docs/integrations/)                             | `src/domains/agentic-sdlc-kit/adapter.ts` (typed Kit client/adapter); `src/tools/sdlc-tools.ts`       | `npm run dev`, `npm run serve`, `npm test`             |
+| agentic-mods          | developer-integrations/agentic-mods          | chore/neutral-spec-references            | 6baccf38a5f17d34991b2b3a2b68ddc9eb3caa3a | 9                           | no (AGENTS.md absent) | yes (docs/integrations/ only)                                    | Host-adapter references in `packages/core/src/trace.ts`, `verification.ts`; `mods/trace`              | `pnpm check`, `pnpm build`, `pnpm validate`            |
+| agent-memory-kit      | developer-integrations/agent-memory-kit      | docs/mem-018-security-matrix             | 60f93f2744dbce035d51ce47bddbcd9896620c12 | 3                           | yes                   | yes                                                              | `docs/PROTOTYPE_AUDIT.md` (example host adapter); architecture docs                                   | `npm test`, `npm run build`                            |
+| ci-agent              | ci-automation/ci-agent                       | chore/neutral-cli-strings                | 1650e328788408ec514d72e2cd10242def06a4fe | 8                           | no                    | yes (docs/integrations/ only)                                    | packages/core/github/cli; action bundle                                                               | `npm test`, `npm run build`, `npm run verify`          |
+| agentic-rails-pack    | developer-integrations/agentic-rails-pack    | feat/rspec-migration                     | 0b2b8f83efa555ec30abcfcb9048d811fe3de6a3 | 2                           | yes                   | yes                                                              | `skills/rails-host-adapters/`, `router/ROUTING.md`, host-adapter triggers                             | Ruby gem; `rspec`/bin tooling (not npm)                |
+| node-agent-skills     | agent-skills/node-agent-skills               | main                                     | 60e7d955d0f3be79ec028a257e28cf95f9bb7dd6 | 2                           | yes                   | yes                                                              | skill packs, `adapters/`, routing evals                                                               | `npm test`, `npm run validate`, `npm run eval:routing` |
+| react-agent-skills    | agent-skills/react-agent-skills              | main                                     | aa129728266f7b778692e51f93ad371de93552f5 | 2                           | yes                   | yes                                                              | skill packs, `patterns/`, benchmarks                                                                  | `npm test`, `npm run validate`                         |
+| rails-flow-explorer   | developer-integrations/rails-flow-explorer   | main                                     | aa020760824206d81b05394f156d837fa13dcd8e | 2                           | yes                   | yes                                                              | packages server/web, flow intelligence                                                                | `pnpm test`, `pnpm build`                              |
+| engineering-workflows | engineering-foundation/engineering-workflows | main                                     | b09dc38270729fbf7ea22c690f997c159213baf4 | 2                           | yes                   | yes                                                              | `scripts/`, docs                                                                                      | shell scripts (no package.json observed)               |
+| npm-release-kit       | engineering-foundation/npm-release-kit       | main                                     | ccd96d4995226efa92d49efc017fe25e67db4204 | 2                           | yes                   | yes                                                              | `bin/`, `src/`, `schemas/`                                                                            | `npm test`, `npm run check`                            |
+| agentic-runtime       | agent-harnesses/agentic-runtime              | main                                     | 34f1e68e6b74cc0ad1252802108fff70be0d136c | 1                           | yes                   | yes (docs/integrations/ only)                                    | `src/`, `test/`, `dist/`                                                                              | `pnpm test`, `pnpm build`                              |
+| claude-config         | developer-integrations/claude-config         | feat/cd04-skills-alignment               | c9ef6c4aad80a8a7ea4fb4003c5ce235206dd521 | 1                           | yes                   | yes                                                              | `skills/`, `global-skills/`, `ai-workspace/`                                                          | shell install/sync scripts                             |
+| local-workbench       | developer-integrations/local-workbench       | main                                     | 981ab979377523360a3bc28a3314521c59f3cef9 | 1                           | yes                   | yes                                                              | Next.js app, `prisma/`, `examples/`                                                                   | `bun test`, `npm run build`                            |
+| agentic-sdlc-kit      | engineering-foundation/agentic-sdlc-kit      | docs/universal-engineering-orchestration | e41080eba6d9a333895e3341c7d0b6a7d0f49dc2 | 0                           | yes                   | Partial (UEO section in AGENTS.md; no `docs/integrations/` file) | Canonical UEO docs under `docs/architecture/...` and `docs/operations/...`; `packages/*`, `plugins/*` | `pnpm verify`, `pnpm test`                             |
 
 Notes:
+
 - "Dirty entries" counts include the shared untracked `docs/integrations/universal-engineering-orchestration.md` pointer (and in some repos modified `AGENTS.md`) plus other pre-existing developer changes. These must be preserved; none were reverted.
 - UEO integration pointer files are currently marked **Unaudited** in every repository.
 - Per-repository state snapshots (`audits/<repository>.md`) were refreshed on 2026-12-20 after this table was first written and now cover 24 repositories, including ones not listed in the table above. Where a snapshot and this table differ, the snapshot is the more recent observation; neither is a behavior audit.
 - The snapshot for `agentic-sdlc-kit` records the commit that was HEAD when the snapshot was taken. It predates the commit that stores the snapshot itself.
+- Compared with the Phase 0 audit on `main` on 2026-12-21. Where the two records differ, the Phase 0 audit is followed. See [PHASE0-RECONCILIATION.md](PHASE0-RECONCILIATION.md).
 
 ## 3. Candidate audit leads
 
@@ -52,17 +54,17 @@ Notes:
 
 ## 5. Active pull requests (observed)
 
-| Repository | Open PRs (sample) |
-|---|---|
-| agentic-mods | #51 (tdd-conductor write verdict) |
-| agent-memory-kit | #16 (durable review_decisions) |
-| agentic-rails-pack | #157, #155, #154 |
-| node-agent-skills | #62 |
-| react-agent-skills | #34 |
-| rails-flow-explorer | #8,#7,#6,#5 (draft spikes) |
-| npm-release-kit | #14,#13,#7 |
-| agentic-sdlc-kit | #379 (Phase 0 ecosystem audit), #378, #377 |
-| others | none returned / not queried in detail |
+| Repository          | Open PRs (sample)                          |
+| ------------------- | ------------------------------------------ |
+| agentic-mods        | #51 (tdd-conductor write verdict)          |
+| agent-memory-kit    | #16 (durable review_decisions)             |
+| agentic-rails-pack  | #157, #155, #154                           |
+| node-agent-skills   | #62                                        |
+| react-agent-skills  | #34                                        |
+| rails-flow-explorer | #8,#7,#6,#5 (draft spikes)                 |
+| npm-release-kit     | #14,#13,#7                                 |
+| agentic-sdlc-kit    | #379 (Phase 0 ecosystem audit), #378, #377 |
+| others              | none returned / not queried in detail      |
 
 PRs were listed, not reviewed for code content. Active-PR separation requirement remains open.
 
@@ -97,20 +99,24 @@ PRs were listed, not reviewed for code content. Active-PR separation requirement
 - Component internals beyond keyword search were not fully inspected.
 - No assessment of `agentic-runtime`, `claude-config`, or `local-workbench` beyond file presence.
 - Dirty-entry counts may include generated artifacts; not classified.
+
 ## 10. D0 consumer/state + active-PR reconciliation (2026-12-20)
 
 ### 10.1 Nexum adapter consumers (source-linked)
+
 - `src/cli/mission-cli.ts` imports `SdlcKitAdapter`/`SdlcKitCommand`; bridges to mission-plane `KitPort`; adapter mounted only for `--kit feature:<ID>`/`fix:<ID>` bound runs; unavailable Kit => `external-unavailable`.
 - `src/orchestration/mission/verification.ts` is the structural twin (`KitPort`/`KitOutcome`), no direct import, mirror-sync tested.
 - `src/tools/sdlc-tools.ts` consumers: adapter (shared path R-06), `src/tools/packs/sdlc-pack.ts`, `src/evolution/mutation/verification-profile.ts`, tests.
 - See `CONSUMER-STATE-INVENTORY.md` for full state/checkpoint/retry/recovery paths.
 
 ### 10.2 State writes/checkpoints/retry/recovery (nexum)
+
 - Durable ownership: `ExecutionEventStore` (runs jsonl), `SessionStore`, `CheckpointStore` (atomic tmp+rename), `MissionCheckpointStore` (`.nexum/missions/<id>/checkpoint.json`, terminal immutable I7, resume with orphan tracking).
 - Adapter retries timed-out invocation once then `timeout` failure + blocker; fail-closed JSON parse; journal gate required for `mission.completed`; T8 tamper => abort + escalation.
 - Additional retry paths: subagent retry runner, evolution runtime backoff, Commander `retry` action.
 
 ### 10.3 Active PRs (reconciled)
+
 - agentic-sdlc-kit: #379 (Phase 0 ecosystem audit, overlaps D0), #378 (work intake router, ADR-0052), #377 (file splits).
 - nexum: no open PRs.
 - See `CONTAINMENT-DECISIONS.md` active-PR reconciliation notes. PR #379 may supersede/duplicate this consolidated audit; reconcile before disposition. No source modified.

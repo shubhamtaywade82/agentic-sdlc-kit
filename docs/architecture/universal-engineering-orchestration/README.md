@@ -129,7 +129,8 @@ local role and the local authority boundary only; it is **not** implementation e
 | `ollama-sdk`, `ollama-client` | Model-provider integration only, when an approved work package requires it | Unaudited |
 | `agentic-runtime`, `agent-runtime` | Undetermined until the D0 role audit | Unaudited |
 | `claude-config`, `local-workbench` | Undetermined until the D0 role audit | Unaudited |
-| `zai-ci-bridge`, `binance-sdk`, `coindcx-sdk`, `dhanhq-sdk`, `contractful-ts`, `pine-ts` | Adjacent or domain repositories; no orchestration responsibility | Unaudited |
+| `zai-ci-bridge` | Adjacent repository; no orchestration responsibility | Unaudited |
+| `binance-sdk`, `coindcx-sdk`, `dhanhq-sdk`, `contractful-ts`, `pine-ts` | Domain SDKs. The Phase 0 audit treats them as out of scope unless a software-lifecycle dependency is proven, and found none, so they need no pointer | Unaudited |
 
 Rules for these pointers:
 
@@ -918,7 +919,9 @@ only points to it and does not declare progress of its own.
 | Item | State | Evidence (path from the repository root) |
 |---|---|---|
 | Repository state audit (branch, SHA, dirty entries, pointers) | Recorded | `docs/operations/universal-engineering-orchestration/audits/D0-CONSOLIDATED.md` |
-| Active-pull-request separation (Kit #379, #378, #377) | Listed, not reconciled or reviewed | `docs/operations/universal-engineering-orchestration/audits/CONTAINMENT-DECISIONS.md` |
+| Active-pull-request separation (Kit #379, #378, #377) | Listed, not reviewed. #379 carried the Phase 0 audit, which is merged and is compared with this audit | `docs/operations/universal-engineering-orchestration/audits/PHASE0-RECONCILIATION.md` |
+| Phase 0 audit reconciliation | Recorded | `docs/operations/universal-engineering-orchestration/audits/PHASE0-RECONCILIATION.md` |
+| Checks for read-only work | Proposed in pull request #399. They address two of the fourteen assertions of `AE-01`, in part | `https://github.com/shubhamtaywade82/agentic-sdlc-kit/pull/399` |
 | Consumer and state inventory | Traced for `nexum` only | `docs/operations/universal-engineering-orchestration/audits/CONSUMER-STATE-INVENTORY.md` |
 | Candidate audit leads | `nexum` partially evidenced; `agentic-mods` host adapter unverified | `docs/operations/universal-engineering-orchestration/audits/D0-CONSOLIDATED.md` §3 |
 | Acceptance fixture `AE-01` | Manifest exists; not runnable and not executed | `fixtures/universal-engineering-orchestration/ae01-explanation/fixture.yaml` |
@@ -928,9 +931,9 @@ only points to it and does not declare progress of its own.
 
 The **current next action** is therefore the remainder of D0, in this order:
 
-1. Reconcile the D0 audit with active pull request #379 and record whether it supersedes any finding.
-2. Complete the D0 audit for `agentic-mods` and `agentic-runtime`, and confirm or reject their proposed roles.
-3. Make the `AE-01` fixture runnable against an actual repository checkout.
+1. Decide whether the five domain SDK repositories keep a pointer. The Phase 0 audit treats them as out of scope.
+2. Complete the D0 audit for `agentic-mods`, `agentic-runtime` and `agent-memory-kit`, starting from the Phase 0 findings, and confirm or reject their proposed roles.
+3. Select a repository for `AE-01` and make its fixture runnable against that checkout.
 4. Record an explicit D0 gate decision.
 
 No roadmap stage is complete on the strength of the documents or the pointers.

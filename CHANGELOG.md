@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.10.0...v2.10.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **init:** keep a declared strictness across kit init --force ([#391](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/391)) ([868ab2a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/868ab2ad46ba34494e399af5e12e1d52d78bffb0))
+
 ## [2.10.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.9.1...v2.10.0) (2026-12-20)
 
 

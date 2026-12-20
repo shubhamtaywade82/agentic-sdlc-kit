@@ -85,7 +85,7 @@
     "packages/core/src/discovery/stack-detector.ts": {
       "minitest": 3,
       "nextjs": 1,
-      "node-typescript": 2,
+      "node-typescript": 1,
       "pnpm": 6,
       "pytest": 7,
       "python": 1,
@@ -119,7 +119,7 @@
     "packages/core/src/project-profile/profiles.ts": {
       "minitest": 1,
       "nextjs": 5,
-      "node-typescript": 9,
+      "node-typescript": 8,
       "rails": 12,
       "rspec": 4,
       "ruby": 21

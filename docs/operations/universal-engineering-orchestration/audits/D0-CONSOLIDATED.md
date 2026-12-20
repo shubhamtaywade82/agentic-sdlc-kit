@@ -70,11 +70,18 @@ PRs were listed, not reviewed for code content. Active-PR separation requirement
 
 ## 6. Key findings
 
-1. All 14 participating repos have a UEO integration pointer of some form; none has implementation evidence beyond documentation and (in nexum) a Kit-specific adapter.
+1. All 23 non-canonical repositories in the ecosystem registry carry a UEO integration pointer of some form; none has implementation evidence beyond documentation and (in nexum) a Kit-specific adapter.
 2. Per-repo audit docs exist but are placeholders ("Unaudited (D0 placeholder)").
 3. Dirty working trees are widespread and include unrelated developer changes; must be preserved.
 4. Candidate leads (nexum execution adapter, agentic-mods host adapter) are at most partially evidenced; no governed interoperability proof found.
 5. No D0 exit evidence (source-linked audits with consumer/state inventory, runnable fixtures) exists yet beyond these placeholders.
+
+## 6.1 D0 audit progress (2026-12-21)
+
+- `agentic-mods`: host adapter for Claude Code confirmed as the integration surface. TDD phase and completion remain in the host store. Only two of the Kit's seven workflows are reachable from it. Duplicate mods remain. Audit record: `audits/agentic-mods.md`.
+- `agentic-runtime`: role still undetermined. It has its own orchestration module; overlap with `nexum` is unverified. Audit record: `audits/agentic-runtime.md`.
+- `AE-01` repository selected: `agentic-sdlc-kit` at `9e26fa8`. Rationale: `audits/AE01-SELECTION.md`.
+- The audit has been compared with the Phase 0 audit. See `audits/PHASE0-RECONCILIATION.md`.
 
 ## 7. Risks
 

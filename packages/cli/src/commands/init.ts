@@ -158,6 +158,9 @@ export const initCommand: Command = {
       // The posture `kit work route` reports and the write gates read (ADR-0052): a re-run must
       // not silently fall back to advisory.
       ...(preserved?.strictness ? { strictness: preserved.strictness } : {}),
+      // The stop-gate overlay (ADR-0034, ADR-0052) is project policy the gate reads, so a
+      // re-run keeps it.
+      ...(preserved?.stopGate ? { stopGate: preserved.stopGate } : {}),
     };
 
     const proposedText = serializeProfileToYaml(profile);

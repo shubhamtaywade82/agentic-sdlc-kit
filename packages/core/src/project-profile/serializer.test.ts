@@ -464,6 +464,78 @@ describe('stopGate section (PORT-2, ADR-0034)', () => {
     if (res.ok) expect(res.value.stopGate).toBeUndefined();
   });
 
+  it('round-trips preexisting and baseline through serialize → parse', () => {
+    const profile: ProjectProfile = {
+      schemaVersion: 1,
+      name: 'gate-policy',
+      stack: ['node-typescript'],
+      commands: { test: [['node', '--test']] },
+      stopGate: { preexisting: 'block', baseline: 'checks' },
+    };
+    const res = parseProfileFromYaml(serializeProfileToYaml(profile));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value).toEqual(profile);
+  });
+
+  it('round-trips build together with preexisting and baseline', () => {
+    const profile: ProjectProfile = {
+      schemaVersion: 1,
+      name: 'gate-policy-full',
+      stack: ['node-typescript'],
+      commands: { test: [['node', '--test']] },
+      stopGate: { build: true, preexisting: 'advise', baseline: 'fingerprint' },
+    };
+    const res = parseProfileFromYaml(serializeProfileToYaml(profile));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value).toEqual(profile);
+  });
+
+  it('parses the hand-written preexisting and baseline keys', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        'name: hand-written-policy',
+        'stack: [node-typescript]',
+        'commands: {}',
+        'stopGate:',
+        '  preexisting: block',
+        '  baseline: checks',
+      ].join('\n'),
+    );
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.stopGate).toEqual({ preexisting: 'block', baseline: 'checks' });
+  });
+
+  it('hard-errors on a preexisting value outside advise | block', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        'name: bad-preexisting',
+        'stack: [node-typescript]',
+        'commands: {}',
+        'stopGate:',
+        '  preexisting: maybe',
+      ].join('\n'),
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.message).toContain('maybe');
+  });
+
+  it('hard-errors on a baseline value outside fingerprint | checks', () => {
+    const res = parseProfileFromYaml(
+      [
+        'schemaVersion: 1',
+        'name: bad-baseline',
+        'stack: [node-typescript]',
+        'commands: {}',
+        'stopGate:',
+        '  baseline: sometimes',
+      ].join('\n'),
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.message).toContain('sometimes');
+  });
+
   it('hard-errors on an unknown stopGate key (fail closed, with line number)', () => {
     const res = parseProfileFromYaml(
       [

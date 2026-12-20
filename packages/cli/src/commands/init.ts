@@ -155,6 +155,9 @@ export const initCommand: Command = {
         : {}),
       ...(preserved?.verification ? { verification: preserved.verification } : {}),
       ...(preserved?.constitution ? { constitution: preserved.constitution } : {}),
+      // The posture `kit work route` reports and the write gates read (ADR-0052): a re-run must
+      // not silently fall back to advisory.
+      ...(preserved?.strictness ? { strictness: preserved.strictness } : {}),
     };
 
     const proposedText = serializeProfileToYaml(profile);

@@ -2,6 +2,7 @@
 
 **Status:** Proposed architecture and implementation programme  
 **Proposed canonical owner:** `agentic-sdlc-kit`  
+**Current evidence:** D0 audit and D1 minimal contracts are recorded under `docs/operations/universal-engineering-orchestration/`; no support is declared beyond **Designed**  
 **Document set:** 13 architecture, migration, implementation, and acceptance documents  
 **Implementation authority:** These documents define target behavior; they do not authorize repository rewrites, merges, releases, deployments, production operations, or destructive Git actions
 
@@ -105,6 +106,37 @@ An agent must not infer the current stage from the number of documents written, 
 | 11 | [ECOSYSTEM_MIGRATION_MAP.md](ECOSYSTEM_MIGRATION_MAP.md) | Current-state audit, target repository responsibilities, adapters, stored-state migration, coexistence, deprecation, and rollback | Before changing an existing repository’s responsibility, replacing routers/workflows, migrating records, or deprecating interfaces |
 | 12 | [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) | Dependency-ordered stages D0–D8, work packages, rollout, rollback, and stage exit gates | At every implementation-planning and stage-gate decision |
 | 13 | [ACCEPTANCE_AND_EVALUATION_PLAN.md](ACCEPTANCE_AND_EVALUATION_PLAN.md) | Fixtures, acceptance suites, AE scenarios, negative tests, evidence records, metrics, and release blockers | Before implementation planning, during verification, and before any support or completion declaration |
+
+### 4.1 Ecosystem integration pointers
+
+The canonical documents live only in this repository. Every other participating
+repository in the ecosystem registry carries a short local pointer at
+`docs/integrations/universal-engineering-orchestration.md` (plus a short section in
+its `AGENTS.md` or `CLAUDE.md` where that file exists). A pointer records the proposed
+local role and the local authority boundary only; it is **not** implementation evidence.
+
+| Repository | Proposed local role | Pointer status |
+|---|---|---|
+| `agentic-sdlc-kit` | Canonical documents, contracts, orchestration, central acceptance coordination | Canonical (this directory) |
+| `nexum` | Execution provider; checkpoints, retry, recovery | Unaudited |
+| `agentic-mods` | Host adapter; progress and approval interaction | Unaudited |
+| `agent-memory-kit` | Memory provider; retrieval, provenance, review | Unaudited |
+| `ci-agent` | PR/CI integration; revision-bound findings | Unaudited |
+| `engineering-workflows` | Discoverable verification-workflow descriptors | Unaudited |
+| `npm-release-kit` | Release preparation and publication integration | Unaudited |
+| `agentic-rails-pack`, `node-agent-skills`, `react-agent-skills`, `operator-persona-skills` | Skill descriptors and routing fixtures | Unaudited |
+| `rails-flow-explorer` | Code-intelligence provider descriptor and analysis adapter | Unaudited |
+| `ollama-sdk`, `ollama-client` | Model-provider integration only, when an approved work package requires it | Unaudited |
+| `agentic-runtime`, `agent-runtime` | Undetermined until the D0 role audit | Unaudited |
+| `claude-config`, `local-workbench` | Undetermined until the D0 role audit | Unaudited |
+| `zai-ci-bridge`, `binance-sdk`, `coindcx-sdk`, `dhanhq-sdk`, `contractful-ts`, `pine-ts` | Adjacent or domain repositories; no orchestration responsibility | Unaudited |
+
+Rules for these pointers:
+
+1. Resolve the canonical documents through the session's `UEO_DOCS_DIR`, or through the path recorded in the pointer; never infer the architecture from the pointer alone.
+2. Change a pointer's proposed role only after the D0 audit for that repository confirms it.
+3. Do not copy the 13 documents, the prompt pack, or the programme records into another repository.
+4. Multi-repository work uses one central work package in this repository; local pull requests reference its ID.
 
 ## 5. Authority by concern
 
@@ -877,6 +909,31 @@ It should be:
 > **Execute the bounded D0 audit for the components required by the first read-only and governed-write slices, establish reproducible acceptance fixtures, and produce the evidence-backed D1/D2 work packages. Confirm or reject the candidate audit leads in the Migration Map, and contain any verified critical safety path independently of the broader programme.**
 
 Only after the relevant D0 exit evidence exists should an agent implement the D1 foundation and D2 read-only vertical slice.
+
+### 19.1 Where the programme currently stands
+
+Recorded evidence lives in `docs/operations/universal-engineering-orchestration/`; this section
+only points to it and does not declare progress of its own.
+
+| Item | State | Evidence (path from the repository root) |
+|---|---|---|
+| Repository state audit (branch, SHA, dirty entries, pointers) | Recorded | `docs/operations/universal-engineering-orchestration/audits/D0-CONSOLIDATED.md` |
+| Active-pull-request separation (Kit #379, #378, #377) | Listed, not reconciled or reviewed | `docs/operations/universal-engineering-orchestration/audits/CONTAINMENT-DECISIONS.md` |
+| Consumer and state inventory | Traced for `nexum` only | `docs/operations/universal-engineering-orchestration/audits/CONSUMER-STATE-INVENTORY.md` |
+| Candidate audit leads | `nexum` partially evidenced; `agentic-mods` host adapter unverified | `docs/operations/universal-engineering-orchestration/audits/D0-CONSOLIDATED.md` §3 |
+| Acceptance fixture `AE-01` | Manifest exists; not runnable and not executed | `fixtures/universal-engineering-orchestration/ae01-explanation/fixture.yaml` |
+| Acceptance run `AR-0001` | `not_run` | `docs/operations/universal-engineering-orchestration/acceptance/runs/AR-0001.md` |
+| D1 minimal contracts | Implemented and unit-tested; not verified against a scenario | `packages/contracts/src/universal-engineering-orchestration/` |
+| Work packages | `WP-D1-CONTRACT-FOUNDATION` and `WP-D2-READ-ONLY-EXPLANATION` proposed | `docs/operations/universal-engineering-orchestration/work-packages/` |
+
+The **current next action** is therefore the remainder of D0, in this order:
+
+1. Reconcile the D0 audit with active pull request #379 and record whether it supersedes any finding.
+2. Complete the D0 audit for `agentic-mods` and `agentic-runtime`, and confirm or reject their proposed roles.
+3. Make the `AE-01` fixture runnable against an actual repository checkout.
+4. Record an explicit D0 gate decision.
+
+No roadmap stage is complete on the strength of the documents, the pointers, or the contract schemas.
 
 ## 20. Final operating principle
 

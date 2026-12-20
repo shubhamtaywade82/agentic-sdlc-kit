@@ -65,7 +65,7 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 ## Universal Engineering Orchestration work
 
 These rules apply when a task references Universal Engineering Orchestration,
-UEO, roadmap stages D0–D8, work packages WP-*, or acceptance scenarios AE-*.
+UEO, roadmap stages D0–D8, work packages WP-\*, or acceptance scenarios AE-\*.
 
 1. Read `docs/architecture/universal-engineering-orchestration/README.md`.
 2. Work on exactly one assigned work package or one confirmed containment issue.

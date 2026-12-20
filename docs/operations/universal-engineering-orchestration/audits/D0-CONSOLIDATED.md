@@ -33,8 +33,9 @@ nexum, agentic-mods, agent-memory-kit, ci-agent, agentic-rails-pack, node-agent-
 
 Notes:
 - "Dirty entries" counts include the shared untracked `docs/integrations/universal-engineering-orchestration.md` pointer (and in some repos modified `AGENTS.md`) plus other pre-existing developer changes. These must be preserved; none were reverted.
-- UEO integration pointer files are currently marked **Unaudited (D0 placeholder)** in every repository.
-- agentic-sdlc-kit's per-repo audit doc (`audits/agentic-sdlc-kit.md`) records an older SHA (`03a1ef0b...`) than current HEAD; treat as stale.
+- UEO integration pointer files are currently marked **Unaudited** in every repository.
+- Per-repository state snapshots (`audits/<repository>.md`) were refreshed on 2026-12-20 after this table was first written and now cover 24 repositories, including ones not listed in the table above. Where a snapshot and this table differ, the snapshot is the more recent observation; neither is a behavior audit.
+- The snapshot for `agentic-sdlc-kit` records the commit that was HEAD when the snapshot was taken. It predates the commit that stores the snapshot itself.
 
 ## 3. Candidate audit leads
 

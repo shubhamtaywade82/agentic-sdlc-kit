@@ -1,3 +1,20 @@
 # Audits
 
-Repository and component audit records.
+Audit records for the Universal Engineering Orchestration programme. Every record here describes what was observed, not what the programme assumes.
+
+## Files
+
+| File | What it contains | What it does not contain |
+|---|---|---|
+| `D0-CONSOLIDATED.md` | Read-only overview of participating repositories: revision, dirty state, pointer presence, candidate audit leads, active pull requests, risks | Verified behavior, support claims |
+| `CONSUMER-STATE-INVENTORY.md` | Traced consumers, state writes, checkpoints, retry and recovery paths, where they have been traced | Repositories that have not been traced yet (currently every repository except `nexum`) |
+| `CONTAINMENT-DECISIONS.md` | Containment posture, active-pull-request reconciliation, and what must be preserved | Authorization to change a repository |
+| `<repository>.md` | One source-control state snapshot per repository: branch, commit, dirty entries, pointer status | Execution paths, consumers, acceptance evidence |
+| `TEMPLATE.md` | Starting layout for a full repository audit | — |
+
+## Rules
+
+1. A snapshot is **Unaudited** until the paths it lists as not inspected have been traced.
+2. Record the branch, commit, and uncommitted changes that were observed, and never reset, stash, clean, or commit another repository's work to produce a record.
+3. Separate active pull requests from default-branch behavior.
+4. Store bulky artifacts, complete logs, and anything secret-bearing in the CI artifact store, not here.

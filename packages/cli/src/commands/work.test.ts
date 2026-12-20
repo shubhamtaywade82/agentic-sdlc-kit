@@ -27,6 +27,25 @@ function ctx(argv: readonly string[]): CommandContext {
   } as unknown as CommandContext;
 }
 
+/** A hand-written project profile; `strictness` is written only when given. */
+function profileYaml(strictness?: string): string {
+  return [
+    'schemaVersion: 1',
+    'name: demo-library',
+    'kind: library',
+    'stack:',
+    '  - node-typescript',
+    'commands: {}',
+    ...(strictness === undefined ? [] : [`strictness: ${strictness}`]),
+    '',
+  ].join('\n');
+}
+
+async function writeProfile(text: string): Promise<void> {
+  await fs.mkdir(path.join(root, '.ai-kit'), { recursive: true });
+  await fs.writeFile(path.join(root, '.ai-kit', 'project.yml'), text);
+}
+
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-work-cli-'));
   await run('git', ['init', '-q', '-b', 'main'], { cwd: root });
@@ -111,5 +130,53 @@ describe('kit work route --hook (UserPromptSubmit)', () => {
     }).run(ctx(['route', '--hook']));
     expect(r.exitCode).toBe(0);
     expect(out.join('')).toBe('');
+  });
+
+  it('stays silent when the project profile does not validate, rather than report a guess', async () => {
+    await writeProfile(profileYaml('relaxed'));
+    const r = await hook(
+      JSON.stringify({ prompt: 'Why is the checkout test failing?', cwd: root }),
+    );
+    expect(r.exitCode).toBe(0);
+    expect(out.join('')).toBe('');
+  });
+});
+
+describe('kit work route: project strictness (ADR-0052)', () => {
+  const routeJson = async (...words: string[]) => {
+    out = [];
+    const r = await createWorkCommand().run(ctx(['route', ...words, '--json']));
+    expect(r.exitCode).toBe(0);
+    return WorkRouteSchema.parse(JSON.parse(out.join('')));
+  };
+
+  it('reports the lockdown the project profile declares', async () => {
+    await writeProfile(profileYaml('lockdown'));
+    const route = await routeJson('Fix', 'the', 'login', 'bug');
+    expect(route.posture.strictness).toBe('lockdown');
+  });
+
+  it('reports advisory when the profile is silent on strictness', async () => {
+    await writeProfile(profileYaml());
+    expect((await routeJson('Fix', 'the', 'login', 'bug')).posture.strictness).toBe('advisory');
+  });
+
+  it('reports advisory when the project has no profile', async () => {
+    expect((await routeJson('Fix', 'the', 'login', 'bug')).posture.strictness).toBe('advisory');
+  });
+
+  it('prints the strictness in the report', async () => {
+    await writeProfile(profileYaml('lockdown'));
+    out = [];
+    await createWorkCommand().run(ctx(['route', 'Fix', 'the', 'login', 'bug']));
+    expect(out.join('')).toMatch(/Strictness: lockdown/);
+  });
+
+  it('refuses a profile whose strictness is outside the vocabulary, instead of reporting advisory', async () => {
+    await writeProfile(profileYaml('relaxed'));
+    const r = await createWorkCommand().run(ctx(['route', 'Fix', 'the', 'login', 'bug']));
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/project\.yml is invalid: strictness/);
   });
 });

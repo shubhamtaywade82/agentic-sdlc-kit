@@ -73,9 +73,16 @@ The Kit never copies skill content or runs pack code. Core names no technology: 
 | Stop hook (`kit stop-gate`)        | a check category that newly fails this session                             | failures already present at session start |
 | Everything in `posture.hardDenies` | always                                                                     | —                                         |
 
+### Strictness
+
+`posture.strictness` is the project's `strictness` in `.ai-kit/project.yml`: `advisory` (the default when the key is absent), `enforced` or `lockdown`, the vocabulary of the autonomy policy (`STRICTNESS_MODES`). One `routeRequest` serves `kit work route`, `kit work route --json`, the `--hook` brief and `kit_work_route`, so all four route with it. The report prints it as `Strictness:`.
+
+- A profile that does not validate fails the route with the schema issue (for example `.ai-kit/project.yml is invalid: strictness: …`): exit 1 in report mode, silence in hook mode. A route never reports a posture the project did not declare.
+- The TDD write gate takes its strictness from its host. The agentic-mods `tdd-conductor` reads `.agentic-mods/tdd.json`, not the profile (ADR-0052; that host lives outside this repository). Until the follow-up in ADR-0052 moves that value into the profile, a route and a host gate can disagree. The table above describes the gate as the host configures it.
+
 ## 6. Verification
 
 - `packages/core/src/work/route.test.ts`: the golden corpus (`fixtures/routing-cases.yaml`), recipe completeness, manifest forms, skill precision, seams, the read-only route.
 - `packages/core/src/tdd/host-gate.test.ts`, `packages/core/src/verification/stop-gate-baseline.test.ts`.
-- `packages/cli/src/commands/work.test.ts`: report, JSON, attachments, hook fail-open.
+- `packages/cli/src/commands/work.test.ts`: report, JSON, attachments, hook fail-open, project strictness (declared, default, invalid).
 - Add a corpus case for every misroute found in use.

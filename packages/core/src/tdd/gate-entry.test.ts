@@ -12,7 +12,12 @@ import * as core from '../index.js';
 import * as implementation from './host-gate.js';
 import * as light from './gate-entry.js';
 
-const GATE = ['isTestPath', 'nextTddGatePhase', 'productionWriteAllowed'] as const;
+const GATE = [
+  'isTestPath',
+  'nextTddGatePhase',
+  'productionWriteAllowed',
+  'tddWriteVerdict',
+] as const;
 
 /** Specifiers of value (non-type) imports and re-exports in a source file. */
 function runtimeImports(file: string): string[] {

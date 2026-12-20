@@ -1,7 +1,7 @@
 // .github/scripts/package-consumer-check/tdd-gate-entry.mjs
 //
 // 1d. The host TDD write gate entry, as agentic-mods tdd-conductor bundles it (ADR-0051): the subpath
-// exports exactly the three gate functions, is the same code as the core root, keeps the shipped table
+// exports exactly the four gate functions (tddWriteVerdict since ADR-0052), is the same code as the core root, keeps the shipped table, advises and never denies a write with no cycle open
 // and fails closed, and its runtime import graph reaches only the gate and the contracts vocabulary.
 
 import { spawnSync } from "node:child_process";
@@ -13,7 +13,7 @@ import { payloadLine, walkRuntimeGraph } from "./subpath.mjs";
 const TDD_ENTRY_SPECIFIER = "@agentic-sdlc-kit/core/tdd-gate";
 const TDD_ALLOWED_BARE = new Set(["@agentic-sdlc-kit/contracts/tdd-gate"]);
 const TDD_BUDGET_BYTES = 16 * 1024;
-const TDD_EXPECTED_KEYS = ["isTestPath", "nextTddGatePhase", "productionWriteAllowed"];
+const TDD_EXPECTED_KEYS = ["isTestPath", "nextTddGatePhase", "productionWriteAllowed", "tddWriteVerdict"];
 const TDD_RESULT_FILE = path.join(consumerDir, "consumer-tdd-gate-result.json");
 const TDD_PROBE = `
 const { writeFileSync } = await import("node:fs");
@@ -22,7 +22,7 @@ const core = await import("@agentic-sdlc-kit/core");
 const vocab = await import("@agentic-sdlc-kit/contracts/tdd-gate");
 const out = {
   keys: Object.keys(gate).sort(),
-  sameFunctions: ["isTestPath", "nextTddGatePhase", "productionWriteAllowed"].every((n) => gate[n] === core[n]),
+  sameFunctions: ["isTestPath", "nextTddGatePhase", "productionWriteAllowed", "tddWriteVerdict"].every((n) => gate[n] === core[n]),
   phases: vocab.TDD_GATE_PHASES,
   events: vocab.TDD_GATE_EVENTS,
 };
@@ -35,6 +35,17 @@ if (typeof gate.nextTddGatePhase === "function") {
 }
 if (typeof gate.productionWriteAllowed === "function") {
   out.writes = ["idle", "red", "green", "refactor", "complete"].map((p) => gate.productionWriteAllowed(p));
+}
+if (typeof gate.tddWriteVerdict === "function") {
+  const ctx = (strictness, governedRunActive) => ({ strictness, governedRunActive });
+  out.verdicts = [
+    gate.tddWriteVerdict("idle", ctx("advisory", false)).verdict,
+    gate.tddWriteVerdict("idle", ctx("lockdown", false)).verdict,
+    gate.tddWriteVerdict("idle", ctx("advisory", true)).verdict,
+    gate.tddWriteVerdict("red", ctx("lockdown", true)).verdict,
+    gate.tddWriteVerdict("green", ctx("advisory", false)).verdict,
+    gate.tddWriteVerdict("teleport", ctx("advisory", false)).verdict,
+  ];
 }
 if (typeof gate.isTestPath === "function") {
   out.paths = ["src/a.test.ts", "pkg/__tests__/x.js", "foo_test.go", "tests/test_x.py", "src/app.ts", "src\\\\b.spec.ts"].map((p) => gate.isTestPath(p));
@@ -78,6 +89,7 @@ function tddResultProblems(r) {
   if (!same(r.unknownPhase, { ok: false, reason: "unknown TDD gate phase: teleport" })) problems.push(`unknown phase: ${JSON.stringify(r.unknownPhase)}`);
   if (!same(r.unknownEvent, { ok: false, reason: "unknown TDD gate event: teleport" })) problems.push(`unknown event: ${JSON.stringify(r.unknownEvent)}`);
   if (!same(r.writes, [false, true, false, true, false])) problems.push(`productionWriteAllowed by phase: ${JSON.stringify(r.writes)}`);
+  if (!same(r.verdicts, ["advise", "deny", "deny", "allow", "deny", "deny"])) problems.push(`tddWriteVerdict cases: ${JSON.stringify(r.verdicts)}`);
   if (!same(r.paths, [true, true, true, true, false, true])) problems.push(`isTestPath corpus: ${JSON.stringify(r.paths)}`);
   return problems;
 }
@@ -88,7 +100,7 @@ export function checkTddGateProbe() {
   const problems = tddResultProblems(r);
   for (const p of problems) fail(`${TDD_ENTRY_SPECIFIER}: ${p}`);
   if (problems.length === 0) {
-    console.log("tdd-gate entry ok: three functions, same code as the core root, table and fail-closed cases hold");
+    console.log("tdd-gate entry ok: four functions, same code as the core root, table, write-verdict and fail-closed cases hold");
   }
 }
 

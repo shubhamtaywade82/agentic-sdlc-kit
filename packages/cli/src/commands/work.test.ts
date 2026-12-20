@@ -1,0 +1,115 @@
+// packages/cli/src/commands/work.test.ts
+//
+// `kit work route` (ADR-0052): report mode, the WorkRoute JSON, and the
+// UserPromptSubmit hook mode, which must always exit 0 and print nothing on
+// any error.
+import { execFile } from 'node:child_process';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
+import { createWorkCommand } from './work.js';
+import type { CommandContext } from './types.js';
+
+const run = promisify(execFile);
+let root = '';
+let out: string[] = [];
+let err: string[] = [];
+
+function ctx(argv: readonly string[]): CommandContext {
+  return {
+    argv,
+    cwd: root,
+    stdout: (t: string) => out.push(t),
+    stderr: (t: string) => err.push(t),
+  } as unknown as CommandContext;
+}
+
+beforeEach(async () => {
+  root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-work-cli-'));
+  await run('git', ['init', '-q', '-b', 'main'], { cwd: root });
+  out = [];
+  err = [];
+});
+
+afterEach(async () => {
+  await fs.rm(root, { recursive: true, force: true });
+});
+
+describe('kit work route (report mode)', () => {
+  it('prints the route with recipe, hard denies and limitations', async () => {
+    const r = await createWorkCommand().run(ctx(['route', 'Refactor', 'the', 'billing', 'module']));
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: refactor/);
+    expect(text).toMatch(/Verify by: characterization/);
+    expect(text).toMatch(/Always refused, whatever the route:/);
+  });
+
+  it('--json prints a valid WorkRoute', async () => {
+    const r = await createWorkCommand().run(
+      ctx(['route', 'Spike', 'a', 'Redis', 'cache', '--json']),
+    );
+    expect(r.exitCode).toBe(0);
+    const route = WorkRouteSchema.parse(JSON.parse(out.join('')));
+    expect(route.kinds[0]?.kind).toBe('spike');
+    expect(route.maturity).toBe('experimental');
+  });
+
+  it('reads attachments: a pasted stack trace routes to debug', async () => {
+    await fs.writeFile(path.join(root, 'trace.txt'), 'Error: x\n    at f (src/a.ts:1:2)\n');
+    const r = await createWorkCommand().run(
+      ctx(['route', 'help', '--attach', 'trace.txt', '--json']),
+    );
+    expect(r.exitCode).toBe(0);
+    expect(JSON.parse(out.join('')).kinds[0].kind).toBe('debug');
+  });
+
+  it('refuses a missing request, an unknown option and an unreadable attachment', async () => {
+    expect((await createWorkCommand().run(ctx(['route']))).exitCode).toBe(2);
+    expect((await createWorkCommand().run(ctx(['route', 'x', '--force']))).exitCode).toBe(2);
+    expect(
+      (await createWorkCommand().run(ctx(['route', 'x', '--attach', 'nope.txt']))).exitCode,
+    ).toBe(1);
+    expect((await createWorkCommand().run(ctx(['launch']))).exitCode).toBe(2);
+  });
+});
+
+describe('kit work route --hook (UserPromptSubmit)', () => {
+  const hook = (stdin: string) =>
+    createWorkCommand(async () => stdin).run(ctx(['route', '--hook']));
+
+  it('prints the capped brief for the prompt', async () => {
+    const r = await hook(
+      JSON.stringify({ prompt: 'Why is the checkout test failing?', cwd: root }),
+    );
+    expect(r.exitCode).toBe(0);
+    const brief = out.join('');
+    expect(brief).toMatch(/advice, not a gate/);
+    expect(brief).toMatch(/Work: debug/);
+    expect(brief.length).toBeLessThanOrEqual(1201);
+  });
+
+  it('stays silent for slash commands, empty prompts and malformed input', async () => {
+    for (const stdin of [
+      JSON.stringify({ prompt: '/review' }),
+      JSON.stringify({ prompt: '   ' }),
+      'not json',
+      JSON.stringify({ text: 'no prompt key' }),
+      '',
+    ]) {
+      expect((await hook(stdin)).exitCode).toBe(0);
+    }
+    expect(out.join('')).toBe('');
+  });
+
+  it('fails open when routing throws', async () => {
+    const r = await createWorkCommand(async () => {
+      throw new Error('stdin exploded');
+    }).run(ctx(['route', '--hook']));
+    expect(r.exitCode).toBe(0);
+    expect(out.join('')).toBe('');
+  });
+});

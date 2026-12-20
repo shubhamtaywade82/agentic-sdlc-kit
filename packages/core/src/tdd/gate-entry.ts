@@ -7,4 +7,9 @@
 // vocabulary. These are the same functions the core root exports; the rules
 // live only in host-gate.ts.
 
-export { isTestPath, nextTddGatePhase, productionWriteAllowed } from './host-gate.js';
+export {
+  isTestPath,
+  nextTddGatePhase,
+  productionWriteAllowed,
+  tddWriteVerdict,
+} from './host-gate.js';

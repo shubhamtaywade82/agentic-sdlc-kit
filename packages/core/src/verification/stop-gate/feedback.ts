@@ -3,11 +3,7 @@
 // The one-message feedback the model receives when the gate stops it.
 
 import { capOutput } from './digest.js';
-import {
-  STOP_GATE_MAX_ATTEMPTS,
-  type StopGateCheckResult,
-  type StopGateOutcome,
-} from './types.js';
+import { STOP_GATE_MAX_ATTEMPTS, type StopGateCheckResult, type StopGateOutcome } from './types.js';
 
 function plural(count: number, noun: string): string {
   return `${noun}${count === 1 ? '' : 's'}`;
@@ -15,8 +11,11 @@ function plural(count: number, noun: string): string {
 
 function passedFeedback(outcome: StopGateOutcome): string {
   const n = outcome.checks.length;
-  const lines = [`kit stop-gate: PASSED — test/lint/typecheck are green (${n} ${plural(n, 'command')}).`];
-  if (outcome.progress !== null) lines.push(`This run is a different state from the last (progress).`);
+  const lines = [
+    `kit stop-gate: PASSED — test/lint/typecheck are green (${n} ${plural(n, 'command')}).`,
+  ];
+  if (outcome.progress !== null)
+    lines.push(`This run is a different state from the last (progress).`);
   return lines.join('\n');
 }
 
@@ -37,7 +36,9 @@ function progressLines(outcome: StopGateOutcome): string[] {
     case 'stuck':
       return stuckLines(outcome);
     case 'regressed':
-      return ['The previous attempt PASSED these checks: this change regressed them — revisit the latest edits.'];
+      return [
+        'The previous attempt PASSED these checks: this change regressed them — revisit the latest edits.',
+      ];
     case 'progress':
       return ['The failing output CHANGED since the last attempt: the failure moved — keep going.'];
     case 'first':
@@ -70,8 +71,18 @@ function failingFeedback(outcome: StopGateOutcome): string {
  * last slice of each failing check's output. The message names the
  * commands by their argv, so the model can re-run exactly what failed.
  */
+function preexistingFeedback(outcome: StopGateOutcome): string {
+  const failing = outcome.checks.filter((c) => !c.passed);
+  const names = failing.map((c) => c.category).join(', ');
+  return [
+    `kit stop-gate: ${names} already failed on the tree this session started from; this session added no new failing category, so the stop stands.`,
+    'Mention the pre-existing failures in your summary; fix them only if the task asks for it.',
+  ].join('\n');
+}
+
 export function formatStopGateFeedback(outcome: StopGateOutcome): string {
   if (outcome.verdict === 'skipped') return '';
+  if (outcome.verdict === 'preexisting') return preexistingFeedback(outcome);
   if (outcome.verdict === 'passed') return passedFeedback(outcome);
   return failingFeedback(outcome);
 }

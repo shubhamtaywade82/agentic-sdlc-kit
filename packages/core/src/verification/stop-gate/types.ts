@@ -40,8 +40,12 @@ export interface StopGateCheckResult {
 }
 
 export interface StopGateOutcome {
-  /** 'skipped' when the fingerprint is unchanged (nothing to say). */
-  readonly verdict: 'passed' | 'failed' | 'skipped';
+  /**
+   * 'skipped' when the fingerprint is unchanged (nothing to say).
+   * 'preexisting' when every failing category already failed on the tree the
+   * session started on (ADR-0052): reported, never a reason to block.
+   */
+  readonly verdict: 'passed' | 'failed' | 'skipped' | 'preexisting';
   /** True when the tree+commands state differs from the last recorded attempt. */
   readonly changed: boolean;
   /** The fingerprint this attempt ran against; null when git was unavailable. */

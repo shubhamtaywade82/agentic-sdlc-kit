@@ -1,12 +1,27 @@
 {
-  "description": "session-brief: the classic SessionStart command hook (PORT-12). Runs `kit context --session`; per the official contract, plain stdout on SessionStart becomes model context. A missing kit or any failure emits nothing — a broken brief never blocks a session start.",
+  "description": "session-brief: the classic SessionStart command hook (PORT-12). Runs `kit context --session`; per the official contract, plain stdout on SessionStart becomes model context. A missing kit or any failure emits nothing \u2014 a broken brief never blocks a session start. On UserPromptSubmit it runs `kit work route --hook`: the prompt's work route (kind, recipe, verification, skills) is added as context next to the prompt, so nobody has to name a workflow or skill (ADR-0052). Advice only; any failure adds nothing.",
   "hooks": {
     "SessionStart": [
       {
         "type": "command",
         "command": "kit",
-        "args": ["context", "--session"],
+        "args": [
+          "context",
+          "--session"
+        ],
         "timeout": 60
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "type": "command",
+        "command": "kit",
+        "args": [
+          "work",
+          "route",
+          "--hook"
+        ],
+        "timeout": 30
       }
     ]
   }

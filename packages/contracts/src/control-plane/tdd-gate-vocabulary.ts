@@ -32,3 +32,25 @@ export type TddGateEvent = (typeof TDD_GATE_EVENTS)[number];
 export type TddGateTransition =
   | { readonly ok: true; readonly phase: TddGatePhase }
   | { readonly ok: false; readonly reason: string };
+
+/**
+ * The write verdict a host applies to a production-code write (ADR-0052).
+ * `advise` means the write proceeds and the host shows the reason as a
+ * nudge; only `deny` refuses it.
+ */
+export const TDD_WRITE_VERDICTS = ['allow', 'advise', 'deny'] as const;
+export type TddWriteVerdictKind = (typeof TDD_WRITE_VERDICTS)[number];
+
+/** Strictness names match the autonomy vocabulary (contracts/autonomy STRICTNESS_MODES). */
+export type TddWriteStrictness = 'advisory' | 'enforced' | 'lockdown';
+
+export interface TddWriteContext {
+  readonly strictness: TddWriteStrictness;
+  /** A Kit-governed run (`kit feature` / `kit fix`) is active for this workspace. */
+  readonly governedRunActive: boolean;
+}
+
+export interface TddWriteVerdict {
+  readonly verdict: TddWriteVerdictKind;
+  readonly reason: string;
+}

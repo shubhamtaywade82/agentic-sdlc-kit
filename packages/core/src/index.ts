@@ -53,3 +53,6 @@ export * from './knowledge/namespace-store.js';
 export * as improvement from './improvement/index.js';
 export * from './dashboard/run-snapshot.js';
 export * from './dashboard/review-snapshot.js';
+
+// Work intake (ADR-0052): classify a request, choose its recipe and capabilities.
+export * from './work/index.js';

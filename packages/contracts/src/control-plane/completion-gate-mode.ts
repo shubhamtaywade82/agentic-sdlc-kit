@@ -9,6 +9,9 @@
 //   - A repository's own config is read the same way: it can tighten, and
 //     a request to loosen is ignored and reported.
 //   - A Kit-bound completion with Kit unreachable is refused in every mode.
+//   - Warn refuses exactly what enforce refuses (Nemesis, Dec 20, review B1 on
+//     #380): failed or stale verification never passes. Warn only marks the
+//     refusal as `warned`, so a gate can report it at warning level.
 //
 // Every ignored request is returned, so the gate can log what it refused
 // to honour instead of dropping it silently.
@@ -66,18 +69,12 @@ export function resolveCompletionGateMode(inputs: CompletionGateModeInputs): Res
 
 export interface CompletionGateDecision {
   readonly allowed: boolean;
-  /** True when warn mode let a failed check through; the gate must surface it. */
+  /** True when warn mode refused a check: the same refusal, reported at warning level. */
   readonly warned: boolean;
   readonly reason: 'ok' | CompletionVerdictRefusal;
 }
 
-/** Refusals that no mode may let through (D5: Kit unreachable fails closed). */
-const ALWAYS_REFUSED: ReadonlySet<CompletionVerdictRefusal> = new Set(['kit_unreachable']);
-
 export function applyCompletionGateMode(check: CompletionVerdictCheck, mode: CompletionGateMode): CompletionGateDecision {
   if (check.ok) return { allowed: true, warned: false, reason: 'ok' };
-  if (mode === 'warn' && !ALWAYS_REFUSED.has(check.reason)) {
-    return { allowed: true, warned: true, reason: check.reason };
-  }
-  return { allowed: false, warned: false, reason: check.reason };
+  return { allowed: false, warned: mode === 'warn', reason: check.reason };
 }

@@ -422,8 +422,9 @@ applyCompletionGateMode(check, mode): CompletionGateDecision;
   verdict.
 - Blank, missing or extra fields are refused; nothing is inferred.
 - Mode (D5): trusted Kit config sets `enforce` or `warn`, default `enforce`;
-  task and repo config may only tighten it. `kit_unreachable` is refused in
-  every mode.
+  task and repo config may only tighten it. Warn refuses exactly what enforce
+  refuses and only reports the refusal at warning level; `kit_unreachable` and
+  every other refusal are refused in both modes.
 
 Issuing the verdict is TK-02 (core); consuming it in Nexum's completion gate
 is TK-04.

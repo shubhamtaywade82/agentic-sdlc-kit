@@ -1,0 +1,98 @@
+# D0 Consolidated Audit — Universal Engineering Orchestration
+
+- Date: 2026-12-20
+- Stage: D0 (audit current behavior and select fixtures)
+- Auditor: subagent (read-only)
+- Canonical owner: `agentic-sdlc-kit`
+- Method: Read-only inspection of source-control state, file presence, untracked integration pointers, active pull requests, and keyword search across participating repositories. No source files were modified. All "implemented" claims are avoided; statuses reflect inspection only.
+
+## 1. Scope
+
+Participating repositories per `ECOSYSTEM_MIGRATION_MAP.md`:
+
+nexum, agentic-mods, agent-memory-kit, ci-agent, agentic-rails-pack, node-agent-skills, react-agent-skills, rails-flow-explorer, engineering-workflows, npm-release-kit, agentic-runtime, claude-config, local-workbench, agentic-sdlc-kit.
+
+## 2. Per-repository state
+
+| Repository | Path | Branch | Commit SHA | Dirty entries | AGENTS.md | UEO pointer | UEO-related artifacts / code (observed) | Key entry points |
+|---|---|---|---|---|---|---|---|---|
+| nexum | agent-harnesses/nexum | fix/nex-016-benchmark-guard-exit | 40f8c234b785852bfc6888b92fa9b2b069ddae53 | 4 (1 modified, 3 untracked) | yes | yes (AGENTS.md + docs/integrations/) | `src/domains/agentic-sdlc-kit/adapter.ts` (typed Kit client/adapter); `src/tools/sdlc-tools.ts` | `npm run dev`, `npm run serve`, `npm test` |
+| agentic-mods | developer-integrations/agentic-mods | chore/neutral-spec-references | 6baccf38a5f17d34991b2b3a2b68ddc9eb3caa3a | 9 | no (AGENTS.md absent) | yes (docs/integrations/ only) | Host-adapter references in `packages/core/src/trace.ts`, `verification.ts`; `mods/trace` | `pnpm check`, `pnpm build`, `pnpm validate` |
+| agent-memory-kit | developer-integrations/agent-memory-kit | docs/mem-018-security-matrix | 60f93f2744dbce035d51ce47bddbcd9896620c12 | 3 | yes | yes | `docs/PROTOTYPE_AUDIT.md` (example host adapter); architecture docs | `npm test`, `npm run build` |
+| ci-agent | ci-automation/ci-agent | chore/neutral-cli-strings | 1650e328788408ec514d72e2cd10242def06a4fe | 8 | no | yes (docs/integrations/ only) | packages/core/github/cli; action bundle | `npm test`, `npm run build`, `npm run verify` |
+| agentic-rails-pack | developer-integrations/agentic-rails-pack | feat/rspec-migration | 0b2b8f83efa555ec30abcfcb9048d811fe3de6a3 | 2 | yes | yes | `skills/rails-host-adapters/`, `router/ROUTING.md`, host-adapter triggers | Ruby gem; `rspec`/bin tooling (not npm) |
+| node-agent-skills | agent-skills/node-agent-skills | main | 60e7d955d0f3be79ec028a257e28cf95f9bb7dd6 | 2 | yes | yes | skill packs, `adapters/`, routing evals | `npm test`, `npm run validate`, `npm run eval:routing` |
+| react-agent-skills | agent-skills/react-agent-skills | main | aa129728266f7b778692e51f93ad371de93552f5 | 2 | yes | yes | skill packs, `patterns/`, benchmarks | `npm test`, `npm run validate` |
+| rails-flow-explorer | developer-integrations/rails-flow-explorer | main | aa020760824206d81b05394f156d837fa13dcd8e | 2 | yes | yes | packages server/web, flow intelligence | `pnpm test`, `pnpm build` |
+| engineering-workflows | engineering-foundation/engineering-workflows | main | b09dc38270729fbf7ea22c690f997c159213baf4 | 2 | yes | yes | `scripts/`, docs | shell scripts (no package.json observed) |
+| npm-release-kit | engineering-foundation/npm-release-kit | main | ccd96d4995226efa92d49efc017fe25e67db4204 | 2 | yes | yes | `bin/`, `src/`, `schemas/` | `npm test`, `npm run check` |
+| agentic-runtime | agent-harnesses/agentic-runtime | main | 34f1e68e6b74cc0ad1252802108fff70be0d136c | 1 | yes | yes (docs/integrations/ only) | `src/`, `test/`, `dist/` | `pnpm test`, `pnpm build` |
+| claude-config | developer-integrations/claude-config | feat/cd04-skills-alignment | c9ef6c4aad80a8a7ea4fb4003c5ce235206dd521 | 1 | yes | yes | `skills/`, `global-skills/`, `ai-workspace/` | shell install/sync scripts |
+| local-workbench | developer-integrations/local-workbench | main | 981ab979377523360a3bc28a3314521c59f3cef9 | 1 | yes | yes | Next.js app, `prisma/`, `examples/` | `bun test`, `npm run build` |
+| agentic-sdlc-kit | engineering-foundation/agentic-sdlc-kit | docs/universal-engineering-orchestration | e41080eba6d9a333895e3341c7d0b6a7d0f49dc2 | 0 | yes | Partial (UEO section in AGENTS.md; no `docs/integrations/` file) | Canonical UEO docs under `docs/architecture/...` and `docs/operations/...`; `packages/*`, `plugins/*` | `pnpm verify`, `pnpm test` |
+
+Notes:
+- "Dirty entries" counts include the shared untracked `docs/integrations/universal-engineering-orchestration.md` pointer (and in some repos modified `AGENTS.md`) plus other pre-existing developer changes. These must be preserved; none were reverted.
+- UEO integration pointer files are currently marked **Unaudited (D0 placeholder)** in every repository.
+- agentic-sdlc-kit's per-repo audit doc (`audits/agentic-sdlc-kit.md`) records an older SHA (`03a1ef0b...`) than current HEAD; treat as stale.
+
+## 3. Candidate audit leads
+
+1. **nexum execution adapter** — Claimed role: execution runtime/delegation/sandboxing/recovery. Evidence inspected: `src/domains/agentic-sdlc-kit/adapter.ts` is a typed, deny-by-default client to the Kit CLI, not a generic UEO execution adapter. It proves a Kit-specific bridge exists; it does not by itself prove governed execution-runtime interoperability with UEO work packages. Status: **partially evidenced; needs deeper contract/execution-path audit.**
+2. **agentic-mods host adapter** — Claimed role: host integration, controls, interaction, approval presentation. Evidence inspected: host-adapter terminology appears in `packages/core/src/trace.ts` and `verification.ts`, plus `mods/trace`. No single "host adapter" implementation was identified as a UEO host adapter. Status: **terminology present; concrete adapter boundary unverified.**
+3. **agentic-runtime** — Migration map lists role as "Undetermined pending audit." No UEO-specific code found beyond the integration pointer. Status: **unverified; overlap with nexum/kit unassessed.**
+4. **claude-config / local-workbench** — Roles "Undetermined pending audit." Only configuration/workbench artifacts observed. Status: **unverified.**
+
+## 4. UEO/orchestration/workflow-related code and docs (search results)
+
+- Phrase "universal engineering orchestration" appears only in UEO canonical docs, per-repo `docs/integrations/universal-engineering-orchestration.md` pointers, AGENTS.md additions, and skill-pack routing manifests (agentic-rails-pack, node/react-agent-skills).
+- No repository outside the kit contains a "work package", "AE-0", or "D0" implementation artifact beyond docs. All such state is canonical in `agentic-sdlc-kit`.
+- Several repos carry untracked `docs/integrations/` UEO pointers (status Unaudited), indicating preparation but not implementation.
+
+## 5. Active pull requests (observed)
+
+| Repository | Open PRs (sample) |
+|---|---|
+| agentic-mods | #51 (tdd-conductor write verdict) |
+| agent-memory-kit | #16 (durable review_decisions) |
+| agentic-rails-pack | #157, #155, #154 |
+| node-agent-skills | #62 |
+| react-agent-skills | #34 |
+| rails-flow-explorer | #8,#7,#6,#5 (draft spikes) |
+| npm-release-kit | #14,#13,#7 |
+| agentic-sdlc-kit | #379 (Phase 0 ecosystem audit), #378, #377 |
+| others | none returned / not queried in detail |
+
+PRs were listed, not reviewed for code content. Active-PR separation requirement remains open.
+
+## 6. Key findings
+
+1. All 14 participating repos have a UEO integration pointer of some form; none has implementation evidence beyond documentation and (in nexum) a Kit-specific adapter.
+2. Per-repo audit docs exist but are placeholders ("Unaudited (D0 placeholder)").
+3. Dirty working trees are widespread and include unrelated developer changes; must be preserved.
+4. Candidate leads (nexum execution adapter, agentic-mods host adapter) are at most partially evidenced; no governed interoperability proof found.
+5. No D0 exit evidence (source-linked audits with consumer/state inventory, runnable fixtures) exists yet beyond these placeholders.
+
+## 7. Risks
+
+- Treating integration-pointer files or AGENTS.md edits as implementation evidence would overstate support.
+- Untracked `docs/integrations/` files and modified AGENTS.md files could be accidentally overwritten during later work.
+- Active PRs (especially #379 Phase 0 ecosystem audit) may supersede or duplicate this consolidated audit; reconcile before proceeding.
+- Dirty trees prevent clean baseline runs without stashing (prohibited).
+- nexum and agentic-mods on non-main branches; their PRs/branches may contain relevant unmerged work not inspected.
+
+## 8. Next actions (D0)
+
+1. Reconcile with PR #379 (Phase 0 ecosystem audit) to avoid duplicate/conflicting audit records.
+2. Deepen audit of nexum `src/domains/agentic-sdlc-kit/adapter.ts` execution paths and agentic-mods host-adapter boundaries; produce source-linked evidence.
+3. Establish consumer/state inventory and runnable fixtures for the first read-only slice (AE-01).
+4. Keep all repos in read-only/audit mode; no implementation until D0 exit evidence is recorded.
+5. Preserve all existing dirty changes; do not stash or clean.
+
+## 9. Unverified / not run
+
+- No builds, tests, or runtime checks were executed.
+- Active PR code content was not reviewed.
+- Component internals beyond keyword search were not fully inspected.
+- No assessment of `agentic-runtime`, `claude-config`, or `local-workbench` beyond file presence.
+- Dirty-entry counts may include generated artifacts; not classified.

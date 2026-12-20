@@ -21,7 +21,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { parseProfileYaml, runStopGate } from '@agentic-sdlc-kit/core';
+import { parseProfileYaml, recordStopGateSessionStart, runStopGate } from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 export const stopGateCommand: Command = {
@@ -33,7 +33,9 @@ export const stopGateCommand: Command = {
       return { exitCode: 0 };
     }
 
-    const isHook = ctx.argv.includes('--stop-hook');
+    const isSessionStart = ctx.argv.includes('--session-start');
+    // --session-start is a hook too: it must never fail a session start.
+    const isHook = ctx.argv.includes('--stop-hook') || isSessionStart;
     const isJson = ctx.argv.includes('--json');
     const targetArg = ctx.argv.find((a) => !a.startsWith('-'));
     const targetRoot = path.resolve(ctx.cwd, targetArg ?? '.');
@@ -59,6 +61,15 @@ export const stopGateCommand: Command = {
       return { exitCode: 1, message: msg };
     }
 
+    if (isSessionStart) {
+      // ADR-0052: record the tree this session starts on, silently. Any error
+      // leaves no baseline, which is the stricter direction for the gate.
+      await recordStopGateSessionStart(profileRes.value, targetRoot, {
+        runChecks: profileRes.value.stopGate?.baseline === 'checks',
+      }).catch(() => undefined);
+      return { exitCode: 0 };
+    }
+
     const res = await runStopGate(profileRes.value, targetRoot);
     if (!res.ok) {
       // An engine failure (unreadable record, unwritable state) is a
@@ -75,24 +86,30 @@ export const stopGateCommand: Command = {
       // The Stop-hook contract (code.claude.com/docs/en/hooks): exit 0 +
       // {"decision":"block","reason"} on stdout continues the work; no
       // output + exit 0 lets the stop stand. Everything else (skipped,
-      // passed, nothing configured) is "let it stop".
+      // passed, nothing configured, failures already present when the
+      // session started — ADR-0052) is "let it stop".
       if (outcome.verdict === 'failed') {
         ctx.stdout(`${JSON.stringify({ decision: 'block', reason: outcome.feedback })}\n`);
       }
       return { exitCode: 0 };
     }
 
+    // Report mode: checks that fail exit 1 even when they failed before the
+    // session (preexisting); only the Stop hook treats them as non-blocking.
+    const failing = outcome.verdict === 'failed' || outcome.verdict === 'preexisting';
     if (isJson) {
       ctx.stdout(JSON.stringify(outcome, null, 2) + '\n');
-      return { exitCode: outcome.verdict === 'failed' ? 1 : 0 };
+      return { exitCode: failing ? 1 : 0 };
     }
 
     if (outcome.verdict === 'skipped') {
-      ctx.stdout('kit stop-gate: skipped (no commands configured, or nothing changed since the recorded outcome)\n');
+      ctx.stdout(
+        'kit stop-gate: skipped (no commands configured, or nothing changed since the recorded outcome)\n',
+      );
     } else if (outcome.feedback) {
       ctx.stdout(`${outcome.feedback}\n`);
     }
-    return { exitCode: outcome.verdict === 'failed' ? 1 : 0 };
+    return { exitCode: failing ? 1 : 0 };
   },
 };
 
@@ -101,7 +118,7 @@ function formatHelp(): string {
     'kit stop-gate — Stop-hook quality gate (PORT-2, ADR-0034).',
     '',
     'USAGE:',
-    '  kit stop-gate [--stop-hook] [--json] [path]',
+    '  kit stop-gate [--stop-hook | --session-start] [--json] [path]',
     '',
     'Runs test/lint/typecheck (build opt-in via stopGate.build in the profile)',
     'when the agent stops. Failure output is digested: a DIFFERENT failure is',
@@ -113,6 +130,9 @@ function formatHelp(): string {
     '  (default)   Human/report mode: verdict + progress + capped feedback.',
     '  --stop-hook Claude Code Stop-hook mode: {"decision":"block","reason"}',
     '              JSON while checks fail; exit 0 always.',
+    '  --session-start  SessionStart hook: record the starting tree, so failures',
+    '              already present then are reported, not blocked',
+    '              (stopGate.preexisting; ADR-0052). Silent; exit 0 always.',
     '  --json      Machine-readable outcome (report mode).',
     '',
     'Exit codes (report mode): 0 passed/skipped, 1 failed, 1 profile/engine',

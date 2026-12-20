@@ -111,6 +111,18 @@ export type VerificationSettingsSection = z.infer<typeof VerificationSettingsSec
 export const StopGateSettingsSchema = z
   .object({
     build: z.boolean().optional(),
+    /**
+     * Failures already present on the tree a session started from (ADR-0052):
+     * `advise` (default) reports them without blocking the stop; `block`
+     * keeps the pre-baseline behaviour.
+     */
+    preexisting: z.enum(['advise', 'block']).optional(),
+    /**
+     * `fingerprint` (default) records only the starting tree at session start;
+     * `checks` also runs the checks then, so the baseline is known even when
+     * the agent edits before its first stop.
+     */
+    baseline: z.enum(['fingerprint', 'checks']).optional(),
   })
   .strict();
 export type StopGateSettings = z.infer<typeof StopGateSettingsSchema>;

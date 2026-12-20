@@ -73,6 +73,7 @@ describe('agent tool MCP server', () => {
       'kit_rules_resolve',
       'kit_status',
       'kit_verification_status',
+      'kit_work_route',
       'kit_workflow',
     ]);
     const phase = tools.find((t) => t.name === 'kit_phase');

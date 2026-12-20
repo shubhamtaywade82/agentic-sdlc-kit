@@ -2,6 +2,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { parseProfileFromYaml } from '@agentic-sdlc-kit/core';
 import { describe, expect, it } from 'vitest';
 import { initCommand } from './init.js';
 import type { CommandContext } from './types.js';
@@ -204,6 +205,48 @@ describe('initCommand', () => {
       expect(r.exitCode).toBe(0);
       const updated = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
       expect(updated).toContain('strictness: lockdown');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the stop-gate settings a file declares on a bare --force re-run (ADR-0034, ADR-0052)', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-stopgate-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: sdk-pkg',
+          'kind: library',
+          'stack:',
+          '  - node-typescript',
+          'commands: {}',
+          'stopGate:',
+          '  build: true',
+          '  preexisting: block',
+          '  baseline: checks',
+          '',
+        ].join('\n'),
+      );
+
+      const r = await initCommand.run(makeCtx(['--force'], tmp));
+      expect(r.exitCode).toBe(0);
+      const updated = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      const parsed = parseProfileFromYaml(updated);
+      expect(parsed.ok).toBe(true);
+      if (parsed.ok) {
+        expect(parsed.value.stopGate).toEqual({
+          build: true,
+          preexisting: 'block',
+          baseline: 'checks',
+        });
+      }
     } finally {
       await fs.rm(tmp, { recursive: true, force: true });
     }

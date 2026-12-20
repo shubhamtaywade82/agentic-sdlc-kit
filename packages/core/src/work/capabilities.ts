@@ -55,6 +55,11 @@ export async function servingPacks(
   return out;
 }
 
+/** The words of a skill name, lower-cased: request words are lower-cased, and manifests are not normalised. */
+function nameWords(name: string): string[] {
+  return name.toLowerCase().split('-');
+}
+
 /** Pack-wide facts that make a match more or less telling, computed once per pack. */
 interface PackStats {
   /** Name words most skills share (the pack's prefix): they say nothing about the subject. */
@@ -67,7 +72,7 @@ function packStats(pack: SkillPack): PackStats {
   const names = new Map<string, number>();
   const triggers = new Map<string, number>();
   for (const skill of pack.skills) {
-    for (const w of new Set(skill.name.split('-'))) names.set(w, (names.get(w) ?? 0) + 1);
+    for (const w of new Set(nameWords(skill.name))) names.set(w, (names.get(w) ?? 0) + 1);
     for (const t of new Set(skill.triggers.map((x) => x.trim().toLowerCase()))) {
       if (!/\s/.test(t)) triggers.set(t, (triggers.get(t) ?? 0) + 1);
     }
@@ -130,9 +135,9 @@ interface RequestView {
 function scoreSkill(pack: SkillPack, skill: PackSkill, req: RequestView, stats: PackStats): Scored {
   const { kinds } = req;
   const hits = triggerHits(skill, req.text, req.lower).slice(0, 3);
-  const nameHits = skill.name
-    .split('-')
-    .filter((w) => w.length >= 4 && !stats.sharedWords.has(w) && req.words.has(w));
+  const nameHits = nameWords(skill.name).filter(
+    (w) => w.length >= 4 && !stats.sharedWords.has(w) && req.words.has(w),
+  );
   const kindHit = kinds.findIndex((k) => skill.workKinds.includes(k.kind));
   const kindScore = kindHit === -1 ? 0 : kindHit === 0 ? 3 : 1.5;
   const reasons = [
@@ -159,9 +164,9 @@ const BOUNDARY =
 function sideWords(qualified: string, stats: ReadonlyMap<string, PackStats>): string[] {
   const [pack, skill] = qualified.split('/');
   const shared = stats.get(pack ?? '')?.sharedWords ?? new Set<string>();
-  return (skill ?? '')
-    .split('-')
-    .filter((w) => w.length >= 4 && w !== 'integration' && !shared.has(w));
+  return nameWords(skill ?? '').filter(
+    (w) => w.length >= 4 && w !== 'integration' && !shared.has(w),
+  );
 }
 
 /**

@@ -198,6 +198,37 @@ describe('selectSkills', () => {
     expect(ids).toEqual(['p/database']);
   });
 
+  it('matches skill-name words whatever their case in the manifest', () => {
+    const mixed: SkillPack = {
+      name: 'MixedPack',
+      language: null,
+      stacks: ['ruby-rails', 'react-typescript'],
+      seams: [
+        {
+          skill: 'MixedPack/Rails-React-Integration',
+          companionPack: 'MixedPack',
+          companionSkill: 'MixedPack/React-Client',
+        },
+      ],
+      yieldsTo: null,
+      notes: [],
+      manifestPath: 'm',
+      skills: [
+        { name: 'Rails-React-Integration', triggers: [], workKinds: [] },
+        { name: 'React-Client', triggers: [], workKinds: [] },
+        { name: 'Billing-Exports', triggers: [], workKinds: [] },
+      ],
+    };
+    const text = 'Add a billing exports API for the react client';
+    const ids = selectSkills([mixed], {
+      text,
+      stacks: ['ruby-rails'],
+      kinds: classifyWork({ text }),
+    }).map((c) => c.id);
+    expect(ids).toContain('MixedPack/Rails-React-Integration');
+    expect(ids).toContain('MixedPack/React-Client');
+  });
+
   it('loads no seam skill when the request names neither side of the seam', () => {
     const text = 'Upgrade the frontend dependencies and fix the API docs';
     const ids = selectSkills([rails, react], {

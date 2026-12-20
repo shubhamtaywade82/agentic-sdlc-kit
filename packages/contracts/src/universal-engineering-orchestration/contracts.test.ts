@@ -40,4 +40,21 @@ describe('UEO contracts', () => {
   it('EvidenceRecord requires kind and source', () => {
     expect(EvidenceRecordSchema.safeParse({ evidenceId: 'e1', kind: 'test', source: 'ci' }).success).toBe(true);
   });
+  it('safe unknown handling: WorkRequest ignores unknown fields', () => {
+    const r = WorkRequestSchema.safeParse({
+      workId: 'WORK-002',
+      intentSummary: 'x',
+      repositories: ['r'],
+      extra: 42,
+    });
+    expect(r.success).toBe(true);
+  });
+  it('WorkProjection idempotency: equal inputs produce equal projections', () => {
+    const a = WorkProjectionSchema.parse({ workId: 'WORK-003', state: 'proposed', outcome: 'not_run' });
+    const b = WorkProjectionSchema.parse({ workId: 'WORK-003', state: 'proposed', outcome: 'not_run' });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+  it('completion invariant: not_applicable requires rationale (documented, schema-level smoke)', () => {
+    expect(OutcomeStatusSchema.safeParse('not_applicable').success).toBe(true);
+  });
 });

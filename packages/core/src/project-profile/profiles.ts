@@ -116,7 +116,8 @@ export const PROFILE_CATALOG: readonly ProfileDefinition[] = [
   {
     id: 'nextjs-workbench',
     kind: 'workbench',
-    stacks: ['nextjs', 'react', 'node-typescript'],
+    // A browser workbench is not a Node stack; a Node server beside it is its pack's (ADR-0053).
+    stacks: ['nextjs', 'react'],
     release: 'internal',
     summary: 'Next.js/React/Bun workbench.',
     concerns: [
@@ -241,9 +242,11 @@ export function getProfile(id: ProfileId): ProfileDefinition {
 export function proposeProfileForScan(scan: RepositoryScan): ProfileId {
   const stacks = scan.detectedStacks;
   const has = (s: string): boolean => stacks.includes(s);
+  // A React stack is matched by its UI family, the prefix of its stack id.
+  const hasReactUi = stacks.some((s) => s.startsWith('react'));
   if (has('ruby-rails')) return 'rails-app';
   if (has('ruby')) return 'ruby-gem';
-  if (has('nextjs') || has('react')) return 'nextjs-workbench';
+  if (has('nextjs') || hasReactUi) return 'nextjs-workbench';
   if (has('node-typescript')) return 'node-typescript-sdk';
   return 'generic';
 }

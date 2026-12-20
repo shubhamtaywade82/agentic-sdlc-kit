@@ -28,10 +28,18 @@
 // private key and can rewrite the whole journal can still forge; key
 // custody is a Kit concern (KIT-LOCK-*), outside this contract.
 
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey, type KeyObject } from 'node:crypto';
 import { canonicalizeJson } from '../canonical/canonical.js';
-import type { JournalEvent } from '../observer/journal.js';
-import type { CompletionVerdict, CompletionVerdictClaims } from './completion-verdict.js';
+import { verifyLock } from '../canonical/sign.js';
+import { JournalEventSchema, type JournalEvent } from '../observer/journal.js';
+import {
+  COMPLETION_VERDICT_JOURNAL_KIND,
+  CompletionVerdictSchema,
+  completionVerdictDigest,
+  completionVerdictSigningPayload,
+  type CompletionVerdict,
+  type CompletionVerdictClaims,
+} from './completion-verdict.js';
 
 export const COMPLETION_VERDICT_REFUSALS = [
   'kit_unreachable',
@@ -83,13 +91,132 @@ export type CompletionVerdictCheck =
   | { readonly ok: true; readonly claims: CompletionVerdictClaims }
   | { readonly ok: false; readonly reason: CompletionVerdictRefusal; readonly detail: string };
 
+type Refusal = Extract<CompletionVerdictCheck, { ok: false }>;
+const refuse = (reason: CompletionVerdictRefusal, detail: string): Refusal => ({ ok: false, reason, detail });
+
+/** Kinds that only trace what Kit offered; they never move a task on. */
+const TRACE_ONLY_KINDS: ReadonlySet<string> = new Set(['next.offered']);
+/** Run-wide events that invalidate every earlier verdict of the run. */
+const RUN_RESET_KINDS: ReadonlySet<string> = new Set([
+  'workflow.started',
+  'criteria.locked',
+  'criteria.accepted',
+  'control.pinned',
+  'control.accepted',
+]);
+
 export function verifyCompletionVerdict(input: VerifyCompletionVerdictInput): CompletionVerdictCheck {
-  // RED STUB (TK-01): trusts the caller, like the uncalled Nexum gate does today.
-  const claims = (input.verdict as CompletionVerdict | undefined)?.claims as CompletionVerdictClaims;
-  return { ok: true, claims };
+  const { journal } = input;
+  if (journal?.status !== 'available' || !Array.isArray(journal.events)) {
+    const why = journal?.status === 'unreachable' ? journal.reason : 'unknown journal read';
+    return refuse('kit_unreachable', `Kit journal unavailable: ${why}`);
+  }
+  const parsed = CompletionVerdictSchema.safeParse(input.verdict);
+  if (!parsed.success) return refuse('malformed_verdict', parsed.error.issues[0]?.message ?? 'invalid verdict');
+  const verdict = parsed.data;
+  const blank = blankExpectation(input.expected);
+  if (blank) return refuse('missing_expectation', `expected.${blank} is blank`);
+  return (
+    checkSignature(verdict, input.trustedKeys) ??
+    checkClaims(verdict.claims, input.expected) ??
+    checkJournal(verdict, journal.events, journal.anchorHash) ??
+    checkOutcome(verdict.claims)
+  );
 }
 
-/** SHA-256 over the canonical event without `hash`. */
+function blankExpectation(expected: CompletionVerdictExpectation): string | undefined {
+  const fields = ['runId', 'taskId', 'workflow', 'acceptanceCriteriaHash', 'evidenceLedgerHash', 'codeStateHash'] as const;
+  return fields.find((f) => typeof expected?.[f] !== 'string' || expected[f].trim() === '');
+}
+
+function trustedKey(pem: string): KeyObject | undefined {
+  try {
+    const key = createPublicKey(pem);
+    return key.asymmetricKeyType === 'ed25519' ? key : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function checkSignature(verdict: CompletionVerdict, trustedKeys: Readonly<Record<string, string>>): Refusal | undefined {
+  const keys = trustedKeys ?? {};
+  if (Object.keys(keys).length === 0) return refuse('no_trusted_key', 'trusted Kit config names no verdict key');
+  const { keyId } = verdict.claims;
+  const pem = Object.hasOwn(keys, keyId) ? keys[keyId] : undefined;
+  const key = typeof pem === 'string' ? trustedKey(pem) : undefined;
+  if (!key) return refuse('untrusted_key', `key ${keyId} is not a trusted Ed25519 key`);
+  const payload = completionVerdictSigningPayload(verdict);
+  if (!verifyLock(payload, Buffer.from(verdict.signature, 'base64'), key)) {
+    return refuse('bad_signature', `signature does not verify with key ${keyId}`);
+  }
+  return undefined;
+}
+
+function checkClaims(claims: CompletionVerdictClaims, expected: CompletionVerdictExpectation): Refusal | undefined {
+  const pairs: Array<[keyof CompletionVerdictExpectation, CompletionVerdictRefusal]> = [
+    ['runId', 'run_id_mismatch'],
+    ['taskId', 'task_id_mismatch'],
+    ['workflow', 'workflow_mismatch'],
+    ['acceptanceCriteriaHash', 'acceptance_criteria_mismatch'],
+    ['evidenceLedgerHash', 'evidence_ledger_mismatch'],
+    ['codeStateHash', 'stale_code_state'],
+  ];
+  const hit = pairs.find(([field]) => claims[field] !== expected[field]);
+  return hit ? refuse(hit[1], `verdict ${hit[0]} differs from what the gate observes`) : undefined;
+}
+
+/** SHA-256 over the canonical event without `hash`: the same rule as Kit's journal writer. */
 export function journalEventDigest(event: Omit<JournalEvent, 'hash'>): string {
   return createHash('sha256').update(canonicalizeJson(event), 'utf8').digest('hex');
+}
+
+/** Parse and re-check the chain: schema, seq from 0, prevHash links, digests, one run. */
+function parseChain(events: readonly unknown[], runId: string): JournalEvent[] | string {
+  const chain: JournalEvent[] = [];
+  let prevHash = 'GENESIS';
+  for (const [i, raw] of events.entries()) {
+    const parsed = JournalEventSchema.safeParse(raw);
+    if (!parsed.success) return `event ${i} violates the journal contract`;
+    const { hash, ...body } = parsed.data;
+    if (body.seq !== i || body.prevHash !== prevHash) return `chain breaks at event ${i}`;
+    if (journalEventDigest(body) !== hash) return `event ${i} hash does not match its content`;
+    if (body.featureId !== runId) return `event ${i} belongs to run ${body.featureId}`;
+    chain.push(parsed.data);
+    prevHash = hash;
+  }
+  return chain.length === 0 ? 'journal is empty' : chain;
+}
+
+function checkJournal(verdict: CompletionVerdict, events: readonly unknown[], anchorHash: string): Refusal | undefined {
+  const chain = parseChain(events, verdict.claims.runId);
+  if (typeof chain === 'string') return refuse('journal_invalid', chain);
+  if (chain[chain.length - 1]?.hash !== anchorHash) {
+    return refuse('journal_truncated', 'the journal tail differs from the anchor Kit reported');
+  }
+  const { seq, eventHash } = verdict.journalRef;
+  const entry = chain[seq];
+  if (!entry) return refuse('journal_entry_missing', `journal has no event at seq ${seq}`);
+  if (!entryRecords(entry, verdict.claims) || entry.hash !== eventHash) {
+    return refuse('journal_entry_mismatch', `journal event ${seq} does not record this verdict`);
+  }
+  const later = chain.slice(seq + 1).find((e) => supersedes(e, verdict.claims.taskId));
+  return later ? refuse('verdict_superseded', `journal event ${later.seq} (${later.kind}) came after the verdict`) : undefined;
+}
+
+function entryRecords(entry: JournalEvent, claims: CompletionVerdictClaims): boolean {
+  return (
+    entry.kind === COMPLETION_VERDICT_JOURNAL_KIND &&
+    entry.taskId === claims.taskId &&
+    entry.payload['verdictDigest'] === completionVerdictDigest(claims)
+  );
+}
+
+function supersedes(event: JournalEvent, taskId: string): boolean {
+  if (RUN_RESET_KINDS.has(event.kind)) return true;
+  return event.taskId === taskId && !TRACE_ONLY_KINDS.has(event.kind);
+}
+
+function checkOutcome(claims: CompletionVerdictClaims): CompletionVerdictCheck {
+  if (claims.outcome !== 'pass') return refuse('kit_rejected_completion', 'Kit verdict outcome is fail');
+  return { ok: true, claims };
 }

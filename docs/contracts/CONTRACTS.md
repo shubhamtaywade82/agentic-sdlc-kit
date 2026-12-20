@@ -201,7 +201,8 @@ export type JournalEventKind =
   | 'phase.recorded' // attempt satisfied its invariant and advanced
   | 'phase.rejected' // recorded but did NOT advance (non-assertion Red)
   | 'phase.failed' // attempt ran and violated its invariant
-  | 'workflow.finalized';
+  | 'workflow.finalized'
+  | 'completion.verdict'; // Kit issued a completion verdict (§6.4); other kinds: see the source
 
 export interface JournalActor {
   kind: 'agent' | 'human' | 'kit'; // declared via --host / KIT_HOST, never inferred
@@ -376,6 +377,56 @@ export interface StrengthEvidence {
 The project profile surface is `verification.strength`
 (`enabled`/`threshold`/`budgetMs`/`scope`/`gateMode`), documented in
 ADR-0022 and validated by `ProjectProfileSchema`.
+
+### 6.4 CompletionVerdict: what a completion gate may trust (TK-01)
+
+```ts
+// packages/contracts/src/control-plane/completion-verdict.ts
+interface CompletionVerdict {
+  schemaVersion: 1;
+  claims: {
+    runId: string; // Kit feature run == journal featureId
+    taskId: string;
+    workflow: WorkflowMode;
+    outcome: 'pass' | 'fail';
+    acceptanceCriteriaHash: string; // SHA-256 hex, optionally sha256:-prefixed
+    evidenceLedgerHash: string;
+    codeStateHash: string;
+    issuedAt: string;
+    keyId: string; // looked up in trusted Kit config, never trusted from the verdict
+  };
+  journalRef: { seq: number; eventHash: string }; // the run's `completion.verdict` event
+  signature: string; // base64 Ed25519 over canonical {schemaVersion, claims, journalRef}
+}
+
+// packages/contracts/src/control-plane/completion-verdict-verify.ts
+verifyCompletionVerdict({ verdict, expected, journal, trustedKeys }): CompletionVerdictCheck;
+// packages/contracts/src/control-plane/completion-gate-mode.ts
+resolveCompletionGateMode({ kit, task, repo }): ResolvedCompletionGateMode;
+applyCompletionGateMode(check, mode): CompletionGateDecision;
+```
+
+**Critical invariants:**
+
+- A caller-made "approved" never passes: the verdict must be signed by a key
+  that trusted Kit config names, and the run's journal must hold a
+  `completion.verdict` event for the task whose `payload.verdictDigest` is
+  `completionVerdictDigest(claims)`.
+- The gate compares run, task, workflow and the three hashes with what it
+  observes itself; the code state hash is computed at completion time, so a
+  verdict taken on older code is refused as `stale_code_state`.
+- The journal is re-checked (seq, prevHash, digests, one run) and its tail
+  must equal the anchor Kit reports. Any later event on the task (except
+  `next.offered`) or a run reset (`workflow.started`, `criteria.locked`,
+  `criteria.accepted`, `control.pinned`, `control.accepted`) supersedes the
+  verdict.
+- Blank, missing or extra fields are refused; nothing is inferred.
+- Mode (D5): trusted Kit config sets `enforce` or `warn`, default `enforce`;
+  task and repo config may only tighten it. `kit_unreachable` is refused in
+  every mode.
+
+Issuing the verdict is TK-02 (core); consuming it in Nexum's completion gate
+is TK-04.
 
 ## 7. Policy (M10)
 

@@ -43,10 +43,25 @@ export interface ResolvedCompletionGateMode {
 }
 
 export function resolveCompletionGateMode(inputs: CompletionGateModeInputs): ResolvedCompletionGateMode {
-  // RED STUB (TK-01): whichever layer asks last wins, so a repo can loosen.
-  const asked = inputs.repo ?? inputs.task ?? inputs.kit;
-  const mode = asked === 'warn' ? 'warn' : 'enforce';
-  return { mode, source: 'repo', ignored: [] };
+  const ignored: IgnoredModeRequest[] = [];
+  let mode: CompletionGateMode = 'enforce';
+  let source: CompletionGateModeSource = 'default';
+  if (inputs.kit !== undefined) {
+    const kit = CompletionGateModeSchema.safeParse(inputs.kit);
+    if (kit.success) [mode, source] = [kit.data, 'kit'];
+    else ignored.push({ source: 'kit', requested: String(inputs.kit), why: 'invalid' });
+  }
+  for (const layer of ['task', 'repo'] as const) {
+    const value = inputs[layer];
+    if (value === undefined) continue;
+    const parsed = CompletionGateModeSchema.safeParse(value);
+    if (!parsed.success) ignored.push({ source: layer, requested: String(value), why: 'invalid' });
+    else if (parsed.data === 'enforce' && mode === 'warn') [mode, source] = ['enforce', layer];
+    else if (parsed.data === 'warn' && mode === 'enforce') {
+      ignored.push({ source: layer, requested: 'warn', why: 'cannot_loosen' });
+    }
+  }
+  return { mode, source, ignored };
 }
 
 export interface CompletionGateDecision {
@@ -56,8 +71,13 @@ export interface CompletionGateDecision {
   readonly reason: 'ok' | CompletionVerdictRefusal;
 }
 
+/** Refusals that no mode may let through (D5: Kit unreachable fails closed). */
+const ALWAYS_REFUSED: ReadonlySet<CompletionVerdictRefusal> = new Set(['kit_unreachable']);
+
 export function applyCompletionGateMode(check: CompletionVerdictCheck, mode: CompletionGateMode): CompletionGateDecision {
-  // RED STUB (TK-01): warn lets everything through.
-  if (check.ok || mode === 'warn') return { allowed: true, warned: false, reason: 'ok' };
+  if (check.ok) return { allowed: true, warned: false, reason: 'ok' };
+  if (mode === 'warn' && !ALWAYS_REFUSED.has(check.reason)) {
+    return { allowed: true, warned: true, reason: check.reason };
+  }
   return { allowed: false, warned: false, reason: check.reason };
 }

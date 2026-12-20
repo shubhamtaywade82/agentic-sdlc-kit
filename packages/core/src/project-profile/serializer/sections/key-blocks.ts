@@ -2,7 +2,7 @@
 //
 // Block sections whose body is a fixed set of scalar keys:
 //   constitution / reuseDecisions  `required: true|false`   (ADR-0023)
-//   stopGate                       `build: true|false`      (PORT-2, ADR-0034)
+//   stopGate                       `build`, `preexisting`, `baseline`  (PORT-2, ADR-0034; ADR-0052)
 //   budgets                        `runMinutes: <5..2880>`  (PORT-4, ADR-0036)
 //   release                        `channel: <name>`
 // Unknown keys are hard errors so a typo cannot silently weaken a policy.
@@ -40,27 +40,64 @@ export function parseRequiredFlagSection(
   return { flag: { required }, next };
 }
 
+type StopGate = NonNullable<ProjectProfile['stopGate']>;
+
+const PREEXISTING_MODES = ['advise', 'block'] as const;
+const BASELINE_MODES = ['fingerprint', 'checks'] as const;
+
 /**
- * stopGate: (PORT-2, ADR-0034) — an optional overlay whose only key is
- * `build: true|false`. An empty section ({}) is valid and keeps the
- * default check set (test/lint/typecheck, no build).
+ * stopGate: (PORT-2, ADR-0034; ADR-0052) — an optional overlay of scalar keys:
+ * `build: true|false`, `preexisting: advise|block`, `baseline: fingerprint|checks`.
+ * An empty section ({}) is valid and keeps the defaults. Every key the schema accepts
+ * must parse here: a file that declares an unparsed key fails to load, and a forced
+ * `kit init` re-run then loses the whole profile.
  */
 export function parseStopGateSection(lines: readonly SectionLine[]): {
-  stopGate: { build?: boolean };
+  stopGate: StopGate;
   next: number;
 } {
   const { items, next } = scanBlock(lines);
-  let build: boolean | undefined;
+  const stopGate: StopGate = {};
   for (const { line, lineNo, indent } of items) {
     const kv = KEY_VALUE.exec(line);
-    if (!kv || kv[1] !== 'build' || indent !== 2) {
+    if (!kv || indent !== 2) {
       throw new ProfileParseError(
-        `line ${lineNo}: unsupported key under stopGate: (expected build, got "${kv?.[1] ?? line}")`,
+        `line ${lineNo}: unsupported key under stopGate: (expected build, preexisting or baseline, got "${kv?.[1] ?? line}")`,
       );
     }
-    build = parseStrictBoolean(kv[2] ?? '', lineNo, 'build');
+    Object.assign(stopGate, parseStopGateEntry(kv[1]!, kv[2] ?? '', lineNo));
   }
-  return { stopGate: { ...(build !== undefined ? { build } : {}) }, next };
+  return { stopGate, next };
+}
+
+function parseStopGateEntry(key: string, raw: string, lineNo: number): StopGate {
+  switch (key) {
+    case 'build':
+      return { build: parseStrictBoolean(raw, lineNo, 'build') };
+    case 'preexisting':
+      return { preexisting: parseEnumValue(raw, lineNo, key, PREEXISTING_MODES) };
+    case 'baseline':
+      return { baseline: parseEnumValue(raw, lineNo, key, BASELINE_MODES) };
+    default:
+      throw new ProfileParseError(
+        `line ${lineNo}: unsupported key under stopGate: (expected build, preexisting or baseline, got "${key}")`,
+      );
+  }
+}
+
+function parseEnumValue<T extends string>(
+  raw: string,
+  lineNo: number,
+  key: string,
+  allowed: readonly T[],
+): T {
+  const value = unquote(raw.trim());
+  if (!(allowed as readonly string[]).includes(value)) {
+    throw new ProfileParseError(
+      `line ${lineNo}: ${key} must be one of ${allowed.join(' | ')}, got "${value}"`,
+    );
+  }
+  return value as T;
 }
 
 /**

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-008",
+  "lockedAt": "2026-12-20T17:12:58.706Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: With KIT_HOST=opencode set in the environment, elicit.test.ts and review.test.ts pass in full (21 tests).",
+        "ACC-002: With KIT_HOST=claude-code set in the environment, the same two files pass in full.",
+        "ACC-003: With the variable unset, the same two files pass in full.",
+        "ACC-004: With the variable set, the tests that assert a declared agent is refused still pass."
+      ],
+      "criteriaHash": "24d1a7eb642a6742fb0a710c975a8c4a1baef1b77363fa2f9e57d5ab1fd312c8"
+    }
+  ],
+  "lockHash": "81957136e97bccc5de7451f97217c4884dc676186afd602e0138672f52072a75"
+}

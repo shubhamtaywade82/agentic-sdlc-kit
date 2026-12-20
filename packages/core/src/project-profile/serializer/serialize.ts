@@ -83,15 +83,19 @@ function appendRelease(lines: string[], profile: ProjectProfile): void {
 }
 
 function appendStopGate(lines: string[], profile: ProjectProfile): void {
-  if (!profile.stopGate) return;
-  if (profile.stopGate.build === undefined) {
+  const stopGate = profile.stopGate;
+  if (!stopGate) return;
+  const entries: string[] = [];
+  if (stopGate.build !== undefined) entries.push(`  build: ${stopGate.build}`);
+  if (stopGate.preexisting !== undefined) entries.push(`  preexisting: ${stopGate.preexisting}`);
+  if (stopGate.baseline !== undefined) entries.push(`  baseline: ${stopGate.baseline}`);
+  if (entries.length === 0) {
     // Empty overlay: emit the empty mapping explicitly so the
     // round-trip preserves it (parse accepts `stopGate: {}`).
     lines.push('stopGate: {}');
     return;
   }
-  lines.push('stopGate:');
-  lines.push(`  build: ${profile.stopGate.build}`);
+  lines.push('stopGate:', ...entries);
 }
 
 function appendBudgets(lines: string[], profile: ProjectProfile): void {

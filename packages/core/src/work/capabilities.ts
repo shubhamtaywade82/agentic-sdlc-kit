@@ -121,22 +121,42 @@ function scoreSkill(pack: SkillPack, skill: PackSkill, req: RequestView, stats: 
 }
 
 const BOUNDARY =
-  /\b(api|endpoint|frontend|backend|client|integration|contract|payload|csrf|cors|json)\b/i;
+  /\b(api|endpoint|client|server|integration|contract|payload|csrf|cors|json|fetch)\b/i;
 
-/** At a boundary between two packs that both serve the repository, load both seam skills. */
-function seamSkills(text: string, serving: readonly SkillPack[]): CapabilityRef[] {
-  if (!BOUNDARY.test(text)) return [];
+/**
+ * Words in a seam skill's name that say which side it connects to: not the
+ * owning pack's shared prefix and not the generic `integration`. `react` in
+ * a server pack's `...-react-integration` names the other side.
+ */
+function sideWords(qualified: string, stats: ReadonlyMap<string, PackStats>): string[] {
+  const [pack, skill] = qualified.split('/');
+  const shared = stats.get(pack ?? '')?.sharedWords ?? new Set<string>();
+  return (skill ?? '')
+    .split('-')
+    .filter((w) => w.length >= 4 && w !== 'integration' && !shared.has(w));
+}
+
+/**
+ * At a boundary between two packs that both serve the repository, load both
+ * seam skills — but only for a seam the request names: a boundary word and a
+ * word naming one side of that seam must both appear.
+ */
+function seamSkills(req: RequestView, serving: readonly SkillPack[]): CapabilityRef[] {
+  if (!BOUNDARY.test(req.text)) return [];
   const names = new Set(serving.map((p) => p.name));
+  const stats = new Map(serving.map((p) => [p.name, packStats(p)] as const));
   const installed = new Set(serving.flatMap((p) => p.skills.map((s) => `${p.name}/${s.name}`)));
+  const named = (id: string): boolean => sideWords(id, stats).some((w) => req.words.has(w));
   return serving
     .flatMap((p) => p.seams)
     .filter((seam) => names.has(seam.companionPack))
+    .filter((seam) => named(seam.skill) || named(seam.companionSkill))
     .flatMap((seam) => [seam.skill, seam.companionSkill])
     .map((id) => ({
       id,
       source: 'skill-pack' as const,
       kind: 'skill' as const,
-      reason: 'cross-pack boundary: load both seam skills',
+      reason: 'cross-pack boundary named in the request: load both seam skills',
       available: installed.has(id),
     }));
 }
@@ -173,7 +193,7 @@ export function selectSkills(
     available: true,
   }));
   const seen = new Set(chosen.map((c) => c.id));
-  const seams = seamSkills(input.text, serving).filter((c) => {
+  const seams = seamSkills(req, serving).filter((c) => {
     if (seen.has(c.id)) return false;
     seen.add(c.id);
     return true;

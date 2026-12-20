@@ -190,6 +190,16 @@ describe('selectSkills', () => {
     expect(ids).toEqual(['p/database']);
   });
 
+  it('loads no seam skill when the request names neither side of the seam', () => {
+    const text = 'Upgrade the frontend dependencies and fix the API docs';
+    const ids = selectSkills([rails, react], {
+      text,
+      stacks: ['ruby-rails', 'react-typescript'],
+      kinds: classifyWork({ text }),
+    }).map((c) => c.id);
+    expect(ids.filter((id) => id.endsWith('-integration'))).toEqual([]);
+  });
+
   it('never returns more than MAX_SKILLS ranked skills', () => {
     const many: SkillPack = {
       name: 'agentic-rails-pack',

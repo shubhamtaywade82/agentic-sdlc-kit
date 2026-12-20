@@ -74,7 +74,7 @@ The Kit never copies skill content or runs pack code. Core names no technology: 
 
 ## 6. Verification
 
-- `packages/core/src/work/route.test.ts`: the 63-case corpus (`fixtures/routing-cases.yaml`), recipe completeness, manifest forms, skill precision, seams, the read-only route.
+- `packages/core/src/work/route.test.ts`: the golden corpus (`fixtures/routing-cases.yaml`), recipe completeness, manifest forms, skill precision, seams, the read-only route.
 - `packages/core/src/tdd/host-gate.test.ts`, `packages/core/src/verification/stop-gate-baseline.test.ts`.
 - `packages/cli/src/commands/work.test.ts`: report, JSON, attachments, hook fail-open.
 - Add a corpus case for every misroute found in use.

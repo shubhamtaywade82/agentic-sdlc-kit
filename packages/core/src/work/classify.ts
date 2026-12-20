@@ -97,6 +97,8 @@ const TEXT_RULES: readonly Rule[] = [
     /\b(refactor|restructure|extract|decouple|reorgani[sz]e|split (up|out|into)|rename)\b/i,
     1.5,
   ),
+  // Named error classes and raise/throw verbs: `NoMethodError`, `TypeError`, "raises", "throws".
+  r('debug', /\b[A-Z][A-Za-z]*(Error|Exception)\b|\b(raises?|raised|throws?|threw)\b/, 1.5),
   r('refactor', /\b(simplify|untangle|move .+ into|too (complex|big|long))\b/i),
   r(
     'cleanup',

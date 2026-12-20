@@ -76,6 +76,13 @@ cases:
       primary: debug,
     }
   - { text: 'Find the root cause of the duplicate charges', primary: debug }
+  - {
+      text: 'Why does checkout raise NoMethodError?',
+      primary: debug,
+      also: [explain],
+      not: [feature],
+    }
+  - { text: 'The webhook handler throws a TypeError on empty payloads', primary: debug }
   # Improving
   - { text: 'Refactor the OrdersController, it is too big', primary: refactor, not: [feature] }
   - { text: 'Extract the pricing logic into its own class', primary: refactor }

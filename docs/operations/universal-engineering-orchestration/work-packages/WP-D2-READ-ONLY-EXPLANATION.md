@@ -1,30 +1,82 @@
-# Work Package: WP-D2-READ-ONLY-EXPLANATION
+# Work package: WP-D2-READ-ONLY-EXPLANATION
 
-- roadmapStage: D2
-- targetGate: AE-01, actual no-change verification, progressive context, minimum capability selection, optional-provider degradation
-- status: proposed
+```yaml
+workPackageId: "WP-D2-READ-ONLY-EXPLANATION"
+roadmapStage: "D2"
+targetGate: "D2 exit: AE-01, actual no-change verification, progressive context, minimum capability selection, and optional-provider degradation"
+status: "proposed"
 
-## Objective
+objective: "Demonstrate a governed read-only explanation of a real repository, with evidence-backed answers and no repository changes"
+nonGoals:
+  - "Defect repair or any other write to a repository"
+  - "Cross-repository work"
+  - "Any support declaration"
 
-Prove a governed read-only explanation scenario (AE-01) with no repository writes and evidence-backed answers.
+currentState:
+  repositories: []
+  commitShas: []
+  activePullRequests: []
+  existingBranch: "unknown"
+  existingWorktreeChanges: "unknown"
+  baselineChecks: []
+  preExistingFailures: []
 
-## Non-goals
+documentsConsulted:
+  - document: "README.md"
+    sections: ["7 Progressive document-loading guide", "8 Roadmap execution model", "9 Required work package"]
 
-- Defect repair
-- Cross-repository work
-- Support declarations
+scope:
+  repositories: []
+  paths: []
+  providers: []
+  allowedActions: []
+  prohibitedActions:
+    - "any write to the repository being explained"
+    - "merge, push, publish, or release"
+    - "destructive Git operations"
 
-## Required documents
+implementation:
+  contracts: []
+  recipes: []
+  capabilities: []
+  compatibilityRequirements: []
+  migrationRequirements: []
 
-- UNIVERSAL_WORK_ORCHESTRATION.md
-- ADAPTIVE_WORKFLOW_RECIPES.md (explanation recipe)
-- DEVELOPER_CONTEXT_AND_REPOSITORY_CATALOG.md
-- CAPABILITY_DISCOVERY_AND_ROUTING.md
-- ACCEPTANCE_AND_EVALUATION_PLAN.md (AE-01)
+verification:
+  positiveScenarios: ["AE-01: not run"]
+  negativeScenarios: ["an accidental write attempt is blocked: not run"]
+  degradedScenarios: ["an optional provider is unavailable: not run"]
+  recoveryScenarios: ["context loading fails and the work recovers or reports honestly: not run"]
+  rollbackScenarios: ["not applicable to a read-only scenario; confirm when the recipe is designed"]
+  acceptanceAssertions: ["AE-01: not run"]
 
-## Verification
+riskAndGovernance:
+  actionClasses: ["read-only inspection"]
+  networkAccess: "none-unless-explicitly-required"
+  credentialAccess: "none-unless-explicitly-authorized"
+  approvalsRequired:
+    - "selection of the repository to explain"
+    - "any capability that is not read-only"
 
-- Positive: AE-01
-- Negative: accidental write attempt blocked
-- Degraded: optional provider unavailable
-- Recovery: context loading failure
+rollback:
+  disablementBehavior: "not applicable while the package is read-only; confirm when implemented"
+  stateCompatibility: "no stored state is planned"
+
+supportImpact:
+  declarationBefore: "not_advertised"
+  declarationAfter: "unchanged-until-evidence-is-reviewed"
+
+openQuestions:
+  - "Which repository AE-01 runs against has not been selected."
+  - "The fixture manifest at fixtures/universal-engineering-orchestration/ae01-explanation/fixture.yaml is not runnable; no harness loads it."
+  - "The read-only explanation recipe has not been designed against ADAPTIVE_WORKFLOW_RECIPES.md."
+  - "How a write attempt would be detected and blocked has not been designed."
+```
+
+## Status note
+
+**Proposed only.** This work package depends on the D1 exit evidence, which does not exist yet, and nothing has been implemented for it.
+
+## Prerequisite
+
+The D1 exit evidence in [WP-D1-CONTRACT-FOUNDATION](WP-D1-CONTRACT-FOUNDATION.md) must exist before work starts on this package.

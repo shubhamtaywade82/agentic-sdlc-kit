@@ -1,0 +1,24 @@
+# Acceptance runs
+
+Sanitized summaries of formal acceptance runs, stored as `runs/<acceptance-run-id>.md`.
+
+| Record | Scenario | Result |
+|---|---|---|
+| [AR-0001](runs/AR-0001.md) | `AE-01` | `not_run` |
+
+## Record
+
+A run record follows the acceptance evidence record in section 6 of `docs/architecture/universal-engineering-orchestration/ACCEPTANCE_AND_EVALUATION_PLAN.md`. Each assertion carries one of five states: `passed`, `failed`, `inconclusive`, `not_run`, or `not_applicable`.
+
+- `not_run` and `inconclusive` never count as a pass.
+- `not_applicable` requires a scenario-specific rationale.
+- A scenario cannot pass while any required assertion is failed, inconclusive, or not run.
+- Missing artifacts make the affected assertion unverified.
+
+## Retention
+
+Keep enough in the record to reproduce or investigate the run: exact source and fixture revisions, setup and execution methods, environment identity, and artifact digests. Store the bulky artifacts themselves (complete logs, test output, repository archives) in the CI artifact or evidence store and link them.
+
+Never commit secrets, credentials, unredacted private source, or production payloads.
+
+A change-scoped run must not be presented as a complete ecosystem acceptance run.

@@ -1,42 +1,105 @@
-# Work Package: WP-D1-CONTRACT-FOUNDATION
+# Work package: WP-D1-CONTRACT-FOUNDATION
 
-- roadmapStage: D1
-- targetGate: contract fixtures, projection concurrency, idempotency, safe unknown handling, repository snapshots, completion invariants
-- status: proposed
+```yaml
+workPackageId: "WP-D1-CONTRACT-FOUNDATION"
+roadmapStage: "D1"
+targetGate: "D1 exit: contract fixtures, projection concurrency, idempotency, safe unknown handling, repository snapshots, and completion invariants"
+status: "proposed"
 
-## Objective
+objective: "Establish the minimum shared contracts and authority boundaries required by the read-only explanation scenario AE-01, without publishing the full conceptual contract model"
+nonGoals:
+  - "The complete contract model described in UNIVERSAL_WORK_CONTRACTS.md"
+  - "Cross-repository execution"
+  - "Any support declaration"
 
-Establish the minimum shared contracts and authority boundaries required for a single read-only explanation scenario (AE-01), without publishing the full conceptual contract model.
+currentState:
+  repositories: ["agentic-sdlc-kit"]
+  commitShas: ["e5954f3", "fbf40f5"]
+  activePullRequests: ["#379", "#378", "#377"]
+  existingBranch: "docs/universal-engineering-orchestration"
+  existingWorktreeChanges: "none on this branch when the contract code was committed"
+  baselineChecks:
+    - "pnpm --filter @agentic-sdlc-kit/contracts typecheck: passed"
+    - "pnpm --filter @agentic-sdlc-kit/contracts test: 44 files, 496 tests passed"
+  preExistingFailures: []
 
-## Non-goals
+documentsConsulted:
+  - document: "README.md"
+    sections: ["6.4 Keep contracts minimal", "8 Roadmap execution model", "9 Required work package"]
+  - document: "UNIVERSAL_WORK_CONTRACTS.md"
+    sections: []
 
-- Full 13-doc contract surface
-- Cross-repository execution
-- Support declarations beyond Designed
+scope:
+  repositories: ["agentic-sdlc-kit"]
+  paths:
+    - "packages/contracts/src/universal-engineering-orchestration/"
+    - "fixtures/universal-engineering-orchestration/contracts/"
+  providers: []
+  allowedActions:
+    - "add contract schemas and tests inside packages/contracts"
+    - "add fixture manifests"
+  prohibitedActions:
+    - "changes outside packages/contracts for this package"
+    - "merge, push, publish, or release"
+    - "destructive Git operations"
 
-## Required documents
+implementation:
+  contracts:
+    - "WorkIdSchema"
+    - "WorkRequestSchema"
+    - "WorkProjectionSchema"
+    - "EvidenceRecordSchema"
+    - "OutcomeStatusSchema"
+    - "UeoRepositorySnapshotSchema"
+  recipes: []
+  capabilities: []
+  compatibilityRequirements: []
+  migrationRequirements: []
 
-- UNIVERSAL_WORK_CONTRACTS.md (identity, evidence, execution, outcomes, persistence, compatibility)
-- UNIVERSAL_WORK_ORCHESTRATION.md (projection, completion)
-- GOVERNANCE_AND_AUTONOMY_MODEL.md (action classes, approvals)
+verification:
+  positiveScenarios:
+    - "schema validity unit tests: run, passed"
+    - "pnpm run verify on this branch's working tree, 2026-12-20: exit 0. It covered the contract code at commits e5954f3 and fbf40f5 plus the formatting-only change to the test file."
+  negativeScenarios:
+    - "invalid WorkId and empty repository list rejected: unit-tested, passed"
+    - "unknown field on WorkRequest tolerated: unit-tested, passed"
+  degradedScenarios:
+    - "unknown schema version: not implemented, not tested"
+  recoveryScenarios:
+    - "projection concurrency and single-writer behavior: not implemented, not tested"
+  rollbackScenarios:
+    - "removal of the module and its export: not exercised"
+  acceptanceAssertions:
+    - "AC-CON: not run"
 
-## Proposed minimal contracts
+riskAndGovernance:
+  actionClasses: ["source edit in packages/contracts", "documentation edit"]
+  networkAccess: "none-unless-explicitly-required"
+  credentialAccess: "none-unless-explicitly-authorized"
+  approvalsRequired:
+    - "merge or push of this branch"
+    - "any change to the public surface of @agentic-sdlc-kit/contracts"
 
-- WorkId (string, versioned)
-- WorkRequest (id, intent summary, repository scope)
-- WorkProjection (id, state, evidence refs)
-- EvidenceRecord (id, kind, hash, source)
-- Outcome (status enum: passed/failed/inconclusive/not_run/not_applicable)
-- RepositorySnapshot (repo, commitSha, dirtyCount)
+rollback:
+  disablementBehavior: "remove the export line from packages/contracts/src/index.ts and delete the module directory"
+  stateCompatibility: "no stored state and no other package uses these schemas yet"
 
-## Authority
+supportImpact:
+  declarationBefore: "not_advertised"
+  declarationAfter: "unchanged-until-evidence-is-reviewed"
 
-- Universal work lifecycle writer: agentic-sdlc-kit (proposed, subject to D0 audit)
-- Local repositories own runtime state only
+openQuestions:
+  - "The schemas have not been compared with UNIVERSAL_WORK_CONTRACTS.md and may need to be reconciled or replaced."
+  - "The schemas are exported from the package root index.ts, which widens the public surface of @agentic-sdlc-kit/contracts; this has not been reviewed."
+  - "Whether open pull requests #379, #378, and #377 affect this package has not been determined."
+  - "The repository snapshot schema is named UeoRepositorySnapshot because a RepositorySnapshot contract already exists in the dashboard contracts; the relationship between the two has not been reviewed."
+```
 
-## Verification
+## What exists
 
-- Contract fixtures (valid/invalid)
-- Unknown version/field handling
-- Idempotency on repeated projection
-- Concurrency safety (single writer)
+- `packages/contracts/src/universal-engineering-orchestration/contracts.ts` and its test file.
+- Two fixture manifests under `fixtures/universal-engineering-orchestration/contracts/`; no code loads them yet.
+
+## What has not been done
+
+Every item listed above as not run, not tested, or not exercised. The unit tests show that the schemas accept and reject the chosen examples. They do not show that the schemas match the canonical contract document.

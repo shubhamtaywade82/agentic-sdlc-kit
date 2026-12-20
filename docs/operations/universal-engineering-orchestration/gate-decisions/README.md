@@ -1,0 +1,36 @@
+# Gate decisions
+
+One record per roadmap gate decision. No decision has been recorded yet, and no roadmap stage exit gate has been met.
+
+## Record
+
+Name a record `<stage>-<decision-id>.md`. A record answers four things, following the gate decision section of the [architecture README](../../../architecture/universal-engineering-orchestration/README.md):
+
+```yaml
+stage: "D0"
+decisionId: "unknown until the decision is made"
+decision: "unknown"
+evidenceReferences: []
+supportDeclarationChange: "none"
+remainingBlockers: []
+recommendedNextWorkPackage: "unknown"
+rationale: "unknown"
+```
+
+`decision` takes exactly one of these values:
+
+- Proceed to the next bounded stage.
+- Proceed with preview restrictions.
+- Remain in shadow mode.
+- Remain read-only.
+- Restrict a provider, host, recipe, or route.
+- Repeat the stage after correction.
+- Roll back the affected capability.
+- Abandon the approach and preserve useful findings.
+
+## Rules
+
+1. A decision must cite the acceptance-run evidence and the unresolved limitations behind it.
+2. Determine the stage from current acceptance evidence, not from document completion or the presence of implementations.
+3. The author of an implementation is not the sole acceptance authority for governance or completion behavior.
+4. A decision never grants authority to merge, publish, deploy, access production credentials, or run destructive Git operations.

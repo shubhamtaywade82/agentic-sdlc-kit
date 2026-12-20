@@ -119,6 +119,14 @@ export const JournalEventKindSchema = z.enum([
   'tuning.rejected',
   'tuning.kept',
   'tuning.reverted',
+  /**
+   * Kit issued a completion verdict for a task (TK-01): `payload.verdictDigest`
+   * is completionVerdictDigest() of the verdict's claims and `payload.outcome`
+   * is 'pass' | 'fail'. The signed verdict names this event by seq and hash;
+   * verifyCompletionVerdict() refuses a verdict whose entry is missing,
+   * different, or followed by later work on the task.
+   */
+  'completion.verdict',
 ]);
 export type JournalEventKind = z.infer<typeof JournalEventKindSchema>;
 

@@ -69,8 +69,7 @@
     "scan": {
       "detectedStacks": [
         "nextjs",
-        "react-typescript",
-        "node-typescript"
+        "react-typescript"
       ],
       "packageManagers": [
         "yarn"
@@ -90,8 +89,7 @@
       "kind": "generic",
       "stack": [
         "nextjs",
-        "react-typescript",
-        "node-typescript"
+        "react-typescript"
       ],
       "commands": {}
     }
@@ -341,7 +339,6 @@
     "scan": {
       "detectedStacks": [
         "react-typescript",
-        "node-typescript",
         "ruby-rails"
       ],
       "packageManagers": [
@@ -364,7 +361,6 @@
       "kind": "application",
       "stack": [
         "react-typescript",
-        "node-typescript",
         "ruby-rails"
       ],
       "commands": {
@@ -458,8 +454,7 @@
   "react-typescript": {
     "scan": {
       "detectedStacks": [
-        "react-typescript",
-        "node-typescript"
+        "react-typescript"
       ],
       "packageManagers": [
         "npm"
@@ -478,8 +473,7 @@
       "name": "react-typescript",
       "kind": "generic",
       "stack": [
-        "react-typescript",
-        "node-typescript"
+        "react-typescript"
       ],
       "commands": {
         "test": [

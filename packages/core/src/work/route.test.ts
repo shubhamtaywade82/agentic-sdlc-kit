@@ -410,7 +410,9 @@ describe('pack.yields_to', () => {
   const NODE_MANIFEST = `
 pack:
   name: node-agent-skills
-  stacks: [node, node-typescript]
+  # A browser-UI repository is labelled with its UI stacks only (ADR-0053). A pack that serves Node
+  # backends lists those stacks too, and yields on them unless its server evidence holds.
+  stacks: [node, node-typescript, react-typescript, nextjs]
   yields_to:
     stacks: [react-typescript, nextjs]
     unless:
@@ -441,6 +443,22 @@ skills:
     } finally {
       await fs.rm(frontend, { recursive: true, force: true });
       await fs.rm(fullstack, { recursive: true, force: true });
+    }
+  });
+
+  it('routes a React-only TypeScript repository with its UI stack and no Node stack (ADR-0053)', async () => {
+    const dir = await repoWith({
+      dependencies: { react: '19' },
+      devDependencies: { typescript: '6' },
+    });
+    try {
+      const route = await routeWork(
+        { text: 'the page has high latency' },
+        { projectRoot: dir, env: {} },
+      );
+      expect(route.stacks).toEqual(['react-typescript']);
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
     }
   });
 

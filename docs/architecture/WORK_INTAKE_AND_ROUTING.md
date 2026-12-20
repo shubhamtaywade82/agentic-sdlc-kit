@@ -55,6 +55,8 @@ Entry points: `kit work route` (CLI), `kit_work_route` (MCP), `kit work route --
 
 The Kit never copies skill content or runs pack code. Core names no technology: stacks and seams are pack data (ADR-0023 §4, `pnpm run check:tech-neutrality`).
 
+A browser-UI repository (react or next) is labelled with its UI stacks only (ADR-0053). A pack that serves Node backends lists those UI stacks in `pack.stacks` and yields on them with `unless` set to its server evidence; the repository then keeps the pack when a server is present, and the pack steps aside when it is not.
+
 ## 4. Ownership
 
 | Responsibility                                         | Owner                                                             |

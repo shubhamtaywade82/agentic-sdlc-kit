@@ -17,7 +17,8 @@ describe('UEO contracts', () => {
   });
   it('WorkRequest requires repositories', () => {
     expect(
-      WorkRequestSchema.safeParse({ workId: 'WORK-001', intentSummary: 'x', repositories: [] }).success
+      WorkRequestSchema.safeParse({ workId: 'WORK-001', intentSummary: 'x', repositories: [] })
+        .success,
     ).toBe(false);
   });
   it('OutcomeStatus includes not_run', () => {
@@ -34,11 +35,14 @@ describe('UEO contracts', () => {
   });
   it('UeoRepositorySnapshot rejects negative dirtyEntries', () => {
     expect(
-      UeoRepositorySnapshotSchema.safeParse({ repository: 'a', commitSha: 'b', dirtyEntries: -1 }).success
+      UeoRepositorySnapshotSchema.safeParse({ repository: 'a', commitSha: 'b', dirtyEntries: -1 })
+        .success,
     ).toBe(false);
   });
   it('EvidenceRecord requires kind and source', () => {
-    expect(EvidenceRecordSchema.safeParse({ evidenceId: 'e1', kind: 'test', source: 'ci' }).success).toBe(true);
+    expect(
+      EvidenceRecordSchema.safeParse({ evidenceId: 'e1', kind: 'test', source: 'ci' }).success,
+    ).toBe(true);
   });
   it('safe unknown handling: WorkRequest ignores unknown fields', () => {
     const r = WorkRequestSchema.safeParse({
@@ -50,8 +54,16 @@ describe('UEO contracts', () => {
     expect(r.success).toBe(true);
   });
   it('WorkProjection idempotency: equal inputs produce equal projections', () => {
-    const a = WorkProjectionSchema.parse({ workId: 'WORK-003', state: 'proposed', outcome: 'not_run' });
-    const b = WorkProjectionSchema.parse({ workId: 'WORK-003', state: 'proposed', outcome: 'not_run' });
+    const a = WorkProjectionSchema.parse({
+      workId: 'WORK-003',
+      state: 'proposed',
+      outcome: 'not_run',
+    });
+    const b = WorkProjectionSchema.parse({
+      workId: 'WORK-003',
+      state: 'proposed',
+      outcome: 'not_run',
+    });
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
   it('completion invariant: not_applicable requires rationale (documented, schema-level smoke)', () => {

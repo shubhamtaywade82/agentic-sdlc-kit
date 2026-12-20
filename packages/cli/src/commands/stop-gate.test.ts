@@ -162,6 +162,42 @@ describe('kit stop-gate --stop-hook (Claude Code Stop contract)', () => {
     }
   });
 
+  it('ADR-0052: failures already present at session start never block the stop', async () => {
+    const h = await setup();
+    try {
+      const start = await stopGateCommand.run(h.ctx(['--session-start']));
+      expect(start.exitCode).toBe(0);
+      expect(h.out.join('')).toBe('');
+      const r = await stopGateCommand.run(h.ctx(['--stop-hook']));
+      expect(r.exitCode).toBe(0);
+      expect(h.out.join('')).toBe('');
+      // Report mode still says the checks fail.
+      const report = await stopGateCommand.run(h.ctx([]));
+      expect(report.exitCode).toBe(1);
+      expect(h.out.join('')).toContain('already failed');
+    } finally {
+      await fs.rm(h.root, { recursive: true, force: true });
+    }
+  });
+
+  it('--session-start FAILS OPEN without a profile', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-stop-gate-cli-noprof-'));
+    try {
+      const out: string[] = [];
+      const ctx = {
+        argv: ['--session-start'],
+        cwd: root,
+        stdout: (t: string) => out.push(t),
+        stderr: (t: string) => out.push(t),
+      } as unknown as CommandContext;
+      const r = await stopGateCommand.run(ctx);
+      expect(r.exitCode).toBe(0);
+      expect(out.join('')).toBe('');
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
   it('FAILS OPEN: missing profile never blocks the stop', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-stop-gate-open-'));
     try {

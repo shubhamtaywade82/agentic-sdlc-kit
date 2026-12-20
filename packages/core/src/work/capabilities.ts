@@ -12,6 +12,7 @@ import type {
   WorkKind,
   WorkKindScore,
 } from '@agentic-sdlc-kit/contracts';
+import { holds, type RepoView } from '../packs/evidence.js';
 import type { PackSkill, SkillPack } from './skill-packs.js';
 
 export const MAX_SKILLS = 5;
@@ -27,6 +28,31 @@ export function packServes(pack: SkillPack, stacks: readonly string[]): boolean 
   // Whole stack-id segments only: language `c` must not match `javascript`.
   const language = pack.language;
   return language !== null && stacks.some((s) => s.split('-').includes(language));
+}
+
+/**
+ * The packs that serve this repository after `pack.yields_to`: a pack on one
+ * of its yield stacks steps aside unless its `unless` evidence holds here.
+ * Evidence is read through the read-only, bounded RepoView of core/packs.
+ */
+export async function servingPacks(
+  packs: readonly SkillPack[],
+  stacks: readonly string[],
+  repo: RepoView | null,
+): Promise<SkillPack[]> {
+  const out: SkillPack[] = [];
+  for (const pack of packs) {
+    if (!packServes(pack, stacks)) continue;
+    const y = pack.yieldsTo;
+    if (y === null || !y.stacks.some((s) => stacks.includes(s))) {
+      out.push(pack);
+      continue;
+    }
+    if (y.unless !== null && repo !== null && (await holds(y.unless, repo).catch(() => false))) {
+      out.push(pack);
+    }
+  }
+  return out;
 }
 
 /** Pack-wide facts that make a match more or less telling, computed once per pack. */

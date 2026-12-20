@@ -11,13 +11,24 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { WORK_KINDS, type WorkKind } from '@agentic-sdlc-kit/contracts';
+import {
+  EvidenceRuleSchema,
+  WORK_KINDS,
+  type EvidenceRule,
+  type WorkKind,
+} from '@agentic-sdlc-kit/contracts';
 
 export interface PackSkill {
   readonly name: string;
   readonly triggers: readonly string[];
   /** Optional pack-side hint (manifest `work_kinds`): the work this skill serves. */
   readonly workKinds: readonly WorkKind[];
+}
+
+export interface PackYield {
+  readonly stacks: readonly string[];
+  /** Evidence (the stack-pack rule grammar) that keeps the pack serving anyway. */
+  readonly unless: EvidenceRule | null;
 }
 
 /** A boundary both packs own (manifest `cross_pack.seam_contracts`): load both sides together. */
@@ -38,6 +49,15 @@ export interface SkillPack {
    */
   readonly stacks: readonly string[];
   readonly seams: readonly PackSeam[];
+  /**
+   * Manifest `pack.yields_to`: on a repository with one of `stacks`, the pack
+   * steps aside unless the `unless` evidence holds. A generic pack yields to a
+   * more specific one (a Node pack on a frontend-only repository) without the
+   * Kit knowing either technology.
+   */
+  readonly yieldsTo: PackYield | null;
+  /** Manifest problems that do not stop the pack from loading. */
+  readonly notes: readonly string[];
   readonly manifestPath: string;
   readonly skills: readonly PackSkill[];
 }
@@ -98,6 +118,26 @@ function readSeams(packName: string, crossPack: unknown): PackSeam[] {
   });
 }
 
+function readYield(pack: Record<string, unknown>, notes: string[]): PackYield | null {
+  const raw = pack['yields_to'];
+  if (raw === undefined) return null;
+  const y = asRecord(raw);
+  const stacks = strings(y['stacks']);
+  if (stacks.length === 0) {
+    notes.push('pack.yields_to has no stacks; ignored');
+    return null;
+  }
+  if (y['unless'] === undefined) return { stacks, unless: null };
+  const unless = EvidenceRuleSchema.safeParse(y['unless']);
+  if (!unless.success) {
+    notes.push(
+      `pack.yields_to.unless is not a valid evidence rule; yields_to ignored (${unless.error.message})`,
+    );
+    return null;
+  }
+  return { stacks, unless: unless.data };
+}
+
 /** Parse a pack manifest; a string is the reason it was refused. */
 export function parseSkillPackManifest(text: string, manifestPath: string): SkillPack | string {
   let doc: unknown;
@@ -124,7 +164,18 @@ export function parseSkillPackManifest(text: string, manifestPath: string): Skil
   if (skills.length === 0) return `${manifestPath}: no skills`;
   const language = typeof pack['language'] === 'string' ? pack['language'].toLowerCase() : null;
   const stacks = strings(pack['stacks']);
-  return { name, language, stacks, seams: readSeams(name, d['cross_pack']), manifestPath, skills };
+  const notes: string[] = [];
+  const yieldsTo = readYield(pack, notes);
+  return {
+    name,
+    language,
+    stacks,
+    seams: readSeams(name, d['cross_pack']),
+    yieldsTo,
+    notes,
+    manifestPath,
+    skills,
+  };
 }
 
 /**
@@ -204,7 +255,10 @@ export async function discoverSkillPacks(search: SkillPackSearch): Promise<Skill
       if (text === null) continue;
       const parsed = parseSkillPackManifest(text, file);
       if (typeof parsed === 'string') problems.push(parsed);
-      else if (!packs.has(parsed.name)) packs.set(parsed.name, parsed);
+      else if (!packs.has(parsed.name)) {
+        packs.set(parsed.name, parsed);
+        problems.push(...parsed.notes.map((n) => `${file}: ${n}`));
+      }
     }
   }
   return { packs: [...packs.values()], problems };

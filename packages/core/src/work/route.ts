@@ -19,7 +19,9 @@ import {
 import { detectGitState } from '../discovery/git-scanner.js';
 import { detectStacks } from '../discovery/stack-detector.js';
 import { listFeatureRunStates } from '../workflows/next-action/list.js';
-import { platformCapabilities, packServes, selectSkills } from './capabilities.js';
+import { promises as fs } from 'node:fs';
+import { createRepoView, type RepoView } from '../packs/evidence.js';
+import { platformCapabilities, packServes, selectSkills, servingPacks } from './capabilities.js';
 import { classifyWork, type WorkRequestInput } from './classify.js';
 import { WORK_RECIPES } from './recipes.js';
 import { discoverSkillPacks, type SkillPackDiscovery } from './skill-packs.js';
@@ -95,6 +97,15 @@ function packLimitations(discovery: SkillPackDiscovery, stacks: readonly string[
   return limitations;
 }
 
+/** Read-only, bounded view for pack evidence; the root must be a realpath (core/packs/evidence). */
+async function repoView(root: string): Promise<RepoView | null> {
+  try {
+    return createRepoView(await fs.realpath(root));
+  } catch {
+    return null;
+  }
+}
+
 /** Route one request. Read-only; never throws for missing git, packs or ecosystem facts. */
 export async function routeWork(
   request: WorkRequestInput,
@@ -109,7 +120,9 @@ export async function routeWork(
       discoverSkillPacks({ projectRoot: opts.projectRoot, home: opts.home, env: opts.env }),
   ]);
   const stacks = detected.detectedStacks;
-  const skills = selectSkills(discovery.packs, { text: request.text, stacks, kinds });
+  const repo = await repoView(opts.projectRoot);
+  const eligible = await servingPacks(discovery.packs, stacks, repo);
+  const skills = selectSkills(eligible, { text: request.text, stacks, kinds });
   const platform = platformCapabilities(kinds, opts.ecosystem);
   const governedRun =
     kinds[0]!.kind === 'feature' || kinds[0]!.kind === 'fix' ? primary.governedRun : null;

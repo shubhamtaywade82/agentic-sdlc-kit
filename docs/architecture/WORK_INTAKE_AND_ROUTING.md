@@ -43,14 +43,15 @@ Entry points: `kit work route` (CLI), `kit_work_route` (MCP), `kit work route --
 
 ## 3. Capability sources
 
-| Source               | Read from                                                                                                                                                          | Owner                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| Pack skills          | `skill-manifest.yml` (v3) under `AGENT_SKILLS_PACKS`, `<project>/.claude/skills`, `~/.claude/skills`, `~/.local/share/agent-skills`, at the root or one level down | each skill pack                      |
-| What a pack serves   | manifest `pack.stacks` (Kit stack ids); language when absent                                                                                                       | each skill pack                      |
-| Seam skills          | manifest `cross_pack.seam_contracts`                                                                                                                               | each skill pack                      |
-| Work-kind hints      | manifest per-skill `work_kinds` (optional)                                                                                                                         | each skill pack                      |
-| Kit commands         | `KIT_COMMANDS` in `capabilities.ts`                                                                                                                                | Kit                                  |
-| Ecosystem components | `kit ecosystem status` snapshot (`code-intelligence`, `ci-agent`, `npm-release-kit`)                                                                               | Kit reads; components own themselves |
+| Source                  | Read from                                                                                                                                                          | Owner                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| Pack skills             | `skill-manifest.yml` (v3) under `AGENT_SKILLS_PACKS`, `<project>/.claude/skills`, `~/.claude/skills`, `~/.local/share/agent-skills`, at the root or one level down | each skill pack                      |
+| What a pack serves      | manifest `pack.stacks` (Kit stack ids); language when absent                                                                                                       | each skill pack                      |
+| When a pack steps aside | manifest `pack.yields_to` (`stacks` + `unless` evidence in the stack-pack evidence grammar, read through core/packs `RepoView`)                                    | each skill pack                      |
+| Seam skills             | manifest `cross_pack.seam_contracts`                                                                                                                               | each skill pack                      |
+| Work-kind hints         | manifest per-skill `work_kinds` (optional)                                                                                                                         | each skill pack                      |
+| Kit commands            | `KIT_COMMANDS` in `capabilities.ts`                                                                                                                                | Kit                                  |
+| Ecosystem components    | `kit ecosystem status` snapshot (`code-intelligence`, `ci-agent`, `npm-release-kit`)                                                                               | Kit reads; components own themselves |
 
 The Kit never copies skill content or runs pack code. Core names no technology: stacks and seams are pack data (ADR-0023 §4, `pnpm run check:tech-neutrality`).
 

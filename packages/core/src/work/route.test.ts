@@ -13,7 +13,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WORK_KINDS, WorkRouteSchema, type WorkKind } from '@agentic-sdlc-kit/contracts';
 import { formatWorkBrief, WORK_BRIEF_CAP } from './brief.js';
 import { classifyWork } from './classify.js';
-import { MAX_SKILLS, packServes, selectSkills } from './capabilities.js';
+import { MAX_SKILLS, packServes, selectSkills, servingPacks } from './capabilities.js';
+import { createRepoView } from '../packs/evidence.js';
 import { WORK_RECIPES } from './recipes.js';
 import { routeWork } from './route.js';
 import {
@@ -175,6 +176,8 @@ describe('selectSkills', () => {
       language: null,
       stacks: ['ruby'],
       seams: [],
+      yieldsTo: null,
+      notes: [],
       manifestPath: 'm',
       skills: [
         { name: 'routing', triggers: ['routes'], workKinds: [] },
@@ -211,6 +214,8 @@ describe('selectSkills', () => {
       language: 'ruby',
       stacks: ['ruby'],
       seams: [],
+      yieldsTo: null,
+      notes: [],
       manifestPath: 'm',
       skills: Array.from({ length: 20 }, (_, i) => ({
         name: `s${i}`,
@@ -328,6 +333,8 @@ describe('review fixes', () => {
       language: 'c',
       stacks: [],
       seams: [],
+      yieldsTo: null,
+      notes: [],
       manifestPath: 'm',
       skills: [],
     };
@@ -341,6 +348,61 @@ describe('review fixes', () => {
       env: { AGENT_SKILLS_PACKS: `/a,/b${path.delimiter}/c` },
     });
     expect(roots.slice(0, 3)).toEqual(['/a', '/b', '/c']);
+  });
+});
+
+describe('pack.yields_to', () => {
+  const NODE_MANIFEST = `
+pack:
+  name: node-agent-skills
+  stacks: [node, node-typescript]
+  yields_to:
+    stacks: [react-typescript, nextjs]
+    unless:
+      fileMatches: { path: package.json, pattern: '"(express|fastify)"\\s*:' }
+skills:
+  - name: node-performance
+    triggers: [slow render, latency]
+`;
+
+  async function repoWith(pkg: object): Promise<string> {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-yield-'));
+    await fs.writeFile(path.join(dir, 'package.json'), JSON.stringify(pkg));
+    return fs.realpath(dir);
+  }
+
+  it('steps aside on a frontend-only repository and serves when a server is present', async () => {
+    const node = parseSkillPackManifest(NODE_MANIFEST, 'n.yml') as SkillPack;
+    expect(node.yieldsTo?.stacks).toEqual(['react-typescript', 'nextjs']);
+    const stacks = ['react-typescript', 'node-typescript'];
+    const frontend = await repoWith({ dependencies: { react: '19' } });
+    const fullstack = await repoWith({ dependencies: { react: '19', express: '5' } });
+    try {
+      expect(await servingPacks([node], stacks, createRepoView(frontend))).toEqual([]);
+      expect(await servingPacks([node], stacks, createRepoView(fullstack))).toEqual([node]);
+      expect(await servingPacks([node], ['node-typescript'], createRepoView(frontend))).toEqual([
+        node,
+      ]);
+    } finally {
+      await fs.rm(frontend, { recursive: true, force: true });
+      await fs.rm(fullstack, { recursive: true, force: true });
+    }
+  });
+
+  it('ignores an invalid unless rule and reports it, instead of dropping the pack', async () => {
+    const bad = `
+pack:
+  name: node-agent-skills
+  yields_to:
+    stacks: [react-typescript]
+    unless: { shell: 'run me' }
+skills:
+  - name: node-performance
+    triggers: [latency]
+`;
+    const pack = parseSkillPackManifest(bad, 'n.yml') as SkillPack;
+    expect(pack.yieldsTo).toBeNull();
+    expect(pack.notes.join(' ')).toMatch(/not a valid evidence rule/);
   });
 });
 

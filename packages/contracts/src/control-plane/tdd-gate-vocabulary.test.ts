@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import * as root from '../index.js';
 import * as vocabulary from './tdd-gate-vocabulary.js';
 
-const RUNTIME_EXPORTS = ['TDD_GATE_EVENTS', 'TDD_GATE_PHASES'] as const;
+const RUNTIME_EXPORTS = ['TDD_GATE_EVENTS', 'TDD_GATE_PHASES', 'TDD_WRITE_VERDICTS'] as const;
 
 describe('TDD gate vocabulary subpath', () => {
   it('exports exactly the gate vocabulary at runtime', () => {
@@ -34,6 +34,18 @@ describe('TDD gate vocabulary subpath', () => {
       'complete',
       'exception',
     ]);
+  });
+
+  it('defines the write verdicts, of which only deny refuses (ADR-0052)', () => {
+    expect(vocabulary.TDD_WRITE_VERDICTS).toEqual(['allow', 'advise', 'deny']);
+  });
+
+  it('names the same strictness modes as the autonomy vocabulary', () => {
+    type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+    const same: Same<root.TddWriteStrictness, root.StrictnessMode> = true;
+    expect(same).toBe(true);
+    const modes: readonly root.TddWriteStrictness[] = root.STRICTNESS_MODES;
+    expect(modes).toEqual(['advisory', 'enforced', 'lockdown']);
   });
 
   it('is the same definition the contracts root exports (no second copy)', () => {

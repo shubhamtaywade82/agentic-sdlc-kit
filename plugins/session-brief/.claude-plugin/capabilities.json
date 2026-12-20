@@ -1,8 +1,9 @@
 {
   "id": "session-brief",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "hooks": [
-    "SessionStart"
+    "SessionStart",
+    "UserPromptSubmit"
   ],
   "apiAccess": [],
   "filesystemAccess": [],

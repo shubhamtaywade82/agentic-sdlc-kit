@@ -22,6 +22,16 @@ type WorkflowMode = 'app' | 'feature' | 'fix' | 'refactor' | 'review';
 `kit optimize` prints performance-optimization guidance the same way. The user declares the mode;
 the Kit does not infer it, and a behaviour change is never silently combined with a refactor.
 
+### 1.1 Work intake (ADR-0052)
+
+Most work is not one of these modes. `kit work route <request>` (also `kit_work_route` over MCP,
+and the `session-brief` plugin's `UserPromptSubmit` hook) classifies any request into one or more
+of 23 work kinds — explore, explain, research, spike, poc, design, architecture-review, feature,
+extend, fix, debug, refactor, cleanup, optimize, upgrade, migrate, test-improve, document, review,
+ci-fix, release, incident, chore — and returns its verification profile, maturity, risk ceiling,
+recipe and applicable skills. The route is advice: it never starts a run, and only `feature` and
+`fix` name the mode above that they fit. See docs/architecture/WORK_INTAKE_AND_ROUTING.md.
+
 ## 2. Workflow status state machine
 
 ```ts

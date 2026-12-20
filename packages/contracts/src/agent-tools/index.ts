@@ -9,10 +9,12 @@ import { z } from 'zod';
 import { CODE_INTELLIGENCE_TOOL_NAMES } from './code-intelligence.js';
 import { REVIEW_TOOL_NAMES } from './review.js';
 import { ECOSYSTEM_TOOL_NAMES } from './ecosystem.js';
+import { WORK_TOOL_NAMES } from './work.js';
 
 export * from './code-intelligence.js';
 export * from './review.js';
 export * from './ecosystem.js';
+export * from './work.js';
 
 export const AGENT_TOOL_NAMES = [
   'kit_next',
@@ -34,6 +36,7 @@ export const AGENT_TOOL_NAMES = [
   ...CODE_INTELLIGENCE_TOOL_NAMES,
   ...REVIEW_TOOL_NAMES,
   ...ECOSYSTEM_TOOL_NAMES,
+  ...WORK_TOOL_NAMES,
 ] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 

@@ -18,7 +18,12 @@ import {
   type TddGatePhase,
   type TddGateTransition,
 } from '@agentic-sdlc-kit/contracts/tdd-gate';
-import { isTestPath, nextTddGatePhase, productionWriteAllowed } from './host-gate.js';
+import {
+  isTestPath,
+  nextTddGatePhase,
+  productionWriteAllowed,
+  tddWriteVerdict,
+} from './host-gate.js';
 
 const ok = (phase: TddGatePhase): TddGateTransition => ({ ok: true, phase });
 const no = (reason: string): TddGateTransition => ({ ok: false, reason });
@@ -125,6 +130,10 @@ describe('isTestPath', () => {
     'app/test_models.py',
     'C:\\repo\\src\\foo.test.ts',
     'pkg\\__tests__\\foo.ts',
+    'spec/models/user_spec.rb',
+    'spec/support/factories.rb',
+    'engines/billing/spec/requests/invoices_spec.rb',
+    'lib/parser_spec.rb',
   ])('treats %s as a test path', (path) => {
     expect(isTestPath(path)).toBe(true);
   });
@@ -137,9 +146,77 @@ describe('isTestPath', () => {
     'app/models.py',
     'app/test_models.rb',
     'svc/handler_test.rs',
-    'spec/models/user_spec.rb',
+    'lib/spectrum.rb',
+    'app/models/inspector.rb',
+    'app/specs.rb',
     '',
   ])('treats %s as production code', (path) => {
     expect(isTestPath(path)).toBe(false);
+  });
+});
+
+describe('tddWriteVerdict (ADR-0052)', () => {
+  const STRICT = ['advisory', 'enforced', 'lockdown'] as const;
+
+  it('allows production writes after a verified RED or during REFACTOR, under any strictness', () => {
+    for (const strictness of STRICT) {
+      for (const governedRunActive of [true, false]) {
+        for (const phase of ['red', 'refactor'] as const) {
+          expect(tddWriteVerdict(phase, { strictness, governedRunActive }).verdict).toBe('allow');
+        }
+      }
+    }
+  });
+
+  it('denies production writes at GREEN: the cycle is in progress', () => {
+    for (const strictness of STRICT) {
+      for (const governedRunActive of [true, false]) {
+        expect(tddWriteVerdict('green', { strictness, governedRunActive }).verdict).toBe('deny');
+      }
+    }
+  });
+
+  it('advises, never refuses, when no cycle is in progress and no governed run is active', () => {
+    for (const phase of ['idle', 'complete'] as const) {
+      for (const strictness of ['advisory', 'enforced'] as const) {
+        const result = tddWriteVerdict(phase, { strictness, governedRunActive: false });
+        expect(result.verdict).toBe('advise');
+        expect(result.reason).toMatch(/proceeds/);
+      }
+    }
+  });
+
+  it('denies with no cycle when a governed run is active or the project is in lockdown', () => {
+    for (const phase of ['idle', 'complete'] as const) {
+      expect(
+        tddWriteVerdict(phase, { strictness: 'advisory', governedRunActive: true }).verdict,
+      ).toBe('deny');
+      expect(
+        tddWriteVerdict(phase, { strictness: 'lockdown', governedRunActive: false }).verdict,
+      ).toBe('deny');
+    }
+  });
+
+  it('never allows more than productionWriteAllowed inside a cycle', () => {
+    for (const phase of TDD_GATE_PHASES) {
+      if (phase === 'idle' || phase === 'complete') continue;
+      const verdict = tddWriteVerdict(phase, { strictness: 'advisory', governedRunActive: false });
+      expect(verdict.verdict === 'allow').toBe(productionWriteAllowed(phase));
+    }
+  });
+
+  it('fails closed on an unknown phase or strictness', () => {
+    expect(
+      tddWriteVerdict('teleport' as TddGatePhase, {
+        strictness: 'advisory',
+        governedRunActive: false,
+      }),
+    ).toEqual({ verdict: 'deny', reason: 'unknown TDD gate phase: teleport' });
+    expect(
+      tddWriteVerdict('idle', {
+        strictness: 'relaxed' as 'advisory',
+        governedRunActive: false,
+      }),
+    ).toEqual({ verdict: 'deny', reason: 'unknown strictness: relaxed' });
   });
 });

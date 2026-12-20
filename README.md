@@ -113,7 +113,25 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 48 commands covering the complete SDLC:
+The kit provides 49 commands covering the complete SDLC:
+
+### 0. Any engineering request (`kit work route`)
+
+Not every task is a feature. `kit work route` classifies any request — explore, explain, research,
+spike, POC, design, architecture review, feature, extending existing work, fix, debug, refactor,
+cleanup, optimize, upgrade, migrate, tests, docs, review, CI, release, incident, chore — and prints
+its route: how to verify it, the maturity its output aims at, its risk ceiling, the recipe steps,
+the installed pack skills and Kit tools that apply, and what is unavailable (ADR-0052). It is
+advice: it authorizes nothing and starts no run. Only `feature` and `fix` fit a governed run.
+
+```bash
+kit work route "Why is the reports page slow?"
+kit work route "Continue the half-done export work" --json
+kit work route "What is this?" --attach error.log
+```
+
+With the `session-brief` plugin, Claude Code gets the same route automatically for every prompt
+(`kit work route --hook` on UserPromptSubmit), so nobody has to name a workflow or a skill.
 
 ### 1. Repository Discovery & Initialization
 
@@ -415,6 +433,7 @@ Workflow tools:
 - `kit_review_findings`: record independent standards/specification assessments and adjudicated findings for a review run.
 - `kit_review_resolve`: mark an open review finding as fixed. Waiving is human-only: an agent's `waived` disposition is refused (`waiver.requires-human`).
 - `kit_ecosystem_status`: read-only report of how the kit is linked to memory, the user MCP registry and the Claude mod (`ecosystem-status/1`). It takes no argument and starts no server.
+- `kit_work_route`: classify any engineering request (explore, explain, spike, refactor, upgrade, incident, ...) and return its `WorkRoute`: work kinds with evidence, verification profile, maturity, risk ceiling, recipe, the skills and Kit tools that apply, and what is unavailable. Read-only advice; it authorizes nothing (ADR-0052).
 
 Read-only context tools (`kit_rules_resolve`, `kit_rules_evaluate`, `kit_project_context`, `kit_rules_explain`, `kit_adr_search`, `kit_patterns_search`, `kit_verification_status`):
 
@@ -595,7 +614,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (48 commands)
+│   ├── cli/                  # `kit` command-line interface (49 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

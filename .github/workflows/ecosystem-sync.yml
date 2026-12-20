@@ -32,6 +32,7 @@ on:
     paths:
       - 'ecosystem/**'
       - 'scripts/ecosystem-observe.ts'
+      - 'scripts/ecosystem-observe/**'
       - 'scripts/validate-ecosystem-registry.ts'
       - 'scripts/validate-ecosystem-registry/**'
       - '.github/workflows/ecosystem-sync.yml'

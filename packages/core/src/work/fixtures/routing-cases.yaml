@@ -1,0 +1,125 @@
+# Golden routing corpus (ADR-0052). Each case: the request, the primary kind
+# the classifier must choose, kinds that must also appear (`also`) and kinds
+# that must not appear at all (`not`). Add a case for every misroute found.
+cases:
+  # Understanding the codebase
+  - {
+      text: 'Explain how authentication works in this Rails app',
+      primary: explain,
+      not: [feature, fix],
+    }
+  - { text: 'How does the order checkout flow work?', primary: explain, not: [feature] }
+  - {
+      text: 'I want to understand how this repository is structured before changing anything',
+      primary: explore,
+      not: [feature, refactor],
+    }
+  - { text: 'Give me an overview of the codebase', primary: explore }
+  - { text: 'Where is the payment webhook handled?', primary: explore, not: [fix] }
+  - { text: 'Which service owns invoice generation?', primary: explore }
+  - { text: 'Walk me through the request lifecycle for POST /orders', primary: explain }
+  - { text: 'What does the SyncJob do?', primary: explain }
+  - { text: 'hello', primary: explore }
+  - { text: '', primary: explore }
+  # Questions about failures are not change requests
+  - { text: 'Explain why the fix for the login bug failed', primary: explain, also: [debug] }
+  - { text: 'Why is this test failing?', primary: debug, not: [feature] }
+  - {
+      text: 'Why does the API become slow under load?',
+      primary: debug,
+      also: [explain],
+      not: [feature],
+    }
+  # Research, spikes, POCs, design
+  - {
+      text: 'Compare Sidekiq and GoodJob for our background jobs',
+      primary: research,
+      not: [feature],
+    }
+  - { text: 'Should we use Redis or Memcached for caching? List the trade-offs', primary: research }
+  - { text: 'Spike: can we stream market data through Action Cable?', primary: spike }
+  - { text: 'Run a time-boxed experiment with a Postgres read replica', primary: spike }
+  - { text: 'Build a proof of concept for PDF export', primary: poc }
+  - { text: 'Prototype a drag and drop kanban board', primary: poc }
+  - { text: 'Design the data model for multi-tenant billing', primary: design }
+  - { text: 'Write an ADR for moving to event sourcing', primary: design }
+  # Architecture
+  - {
+      text: 'Review the architecture of the payments module',
+      primary: architecture-review,
+      not: [feature],
+    }
+  - {
+      text: 'Is the service layer too coupled? Look at the boundaries',
+      primary: architecture-review,
+    }
+  - { text: 'Find technical debt in this repository', primary: architecture-review }
+  # Building
+  - { text: 'Add an endpoint to cancel an order', primary: feature }
+  - { text: 'Implement password reset via email', primary: feature }
+  - { text: 'Allow users to export their trades as CSV', primary: feature }
+  - { text: 'Continue the existing order cancellation work on this branch', primary: extend }
+  - { text: 'Extend the existing search endpoint to support filters', primary: extend }
+  - { text: 'Finish the half-done notifications feature', primary: extend }
+  # Fixing
+  - { text: 'Fix the bug where totals are wrong for discounted orders', primary: fix }
+  - { text: 'Login is broken after the last deploy', primary: fix }
+  - { text: 'The import fails when the CSV has a BOM', primary: fix }
+  - {
+      text: 'Debug this error',
+      attachments: ["Error: boom\n    at handler (src/app.ts:12:7)\n    at run (src/run.ts:3:1)"],
+      primary: debug,
+    }
+  - {
+      text: 'What is going on here?',
+      attachments: ["Traceback (most recent call last):\n  File \"app.py\", line 3"],
+      primary: debug,
+    }
+  - { text: 'Find the root cause of the duplicate charges', primary: debug }
+  # Improving
+  - { text: 'Refactor the OrdersController, it is too big', primary: refactor, not: [feature] }
+  - { text: 'Extract the pricing logic into its own class', primary: refactor }
+  - { text: 'Decouple the notifier from the user model', primary: refactor }
+  - { text: 'Clean up dead code in the billing module', primary: cleanup }
+  - { text: 'Remove unused feature flags', primary: cleanup }
+  - { text: 'Optimize the dashboard query, it has an N+1', primary: optimize }
+  - { text: 'The reports page is slow, speed it up', primary: optimize }
+  - { text: 'Upgrade Rails to 8.1', primary: upgrade }
+  - { text: 'Bump all outdated npm packages', primary: upgrade }
+  - { text: 'Migrate from Webpacker to Vite', primary: migrate }
+  - { text: 'Switch from REST polling to WebSockets', primary: migrate }
+  # Tests, docs, chores
+  - { text: 'Add tests for the refund service', primary: test-improve, not: [feature] }
+  - { text: 'This spec is flaky, make it reliable', primary: test-improve }
+  - { text: 'Improve test coverage of the risk engine', primary: test-improve }
+  - { text: 'Document the order state machine in the README', primary: document }
+  - { text: 'Write a runbook for the market-feed reconnect', primary: document }
+  - { text: 'Configure ESLint for the monorepo', primary: chore }
+  - { text: 'Set up a Dockerfile for local development', primary: chore }
+  # Review, CI, release, incidents
+  - { text: 'Review my PR before I merge', primary: review }
+  - {
+      text: 'Can you review this pull request?',
+      attachments: ['https://github.com/acme/app/pull/42'],
+      primary: review,
+    }
+  - { text: 'CI is failing on main', primary: ci-fix }
+  - {
+      text: 'The build is broken',
+      attachments: ['https://github.com/acme/app/actions/runs/123'],
+      primary: ci-fix,
+    }
+  - { text: 'Cut a release and publish the package', primary: release }
+  - { text: "Production is down, customers can't log in", primary: incident }
+  - { text: 'We have an incident: order placement errors spiked', primary: incident }
+  # Multi-intent
+  - {
+      text: 'Investigate why this module has slow queries and implement the safest optimization',
+      primary: optimize,
+      also: [debug],
+    }
+  - {
+      text: 'Understand the auth flow, then refactor the session handling',
+      primary: refactor,
+      also: [explore],
+    }

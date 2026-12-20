@@ -178,6 +178,37 @@ describe('initCommand', () => {
     }
   });
 
+  it('keeps a strictness the file declares on a bare --force re-run (ADR-0052)', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-strictness-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'sdk-pkg', scripts: { test: 'node --test' } }),
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: sdk-pkg',
+          'kind: library',
+          'stack:',
+          '  - node-typescript',
+          'commands: {}',
+          'strictness: lockdown',
+          '',
+        ].join('\n'),
+      );
+
+      const r = await initCommand.run(makeCtx(['--force'], tmp));
+      expect(r.exitCode).toBe(0);
+      const updated = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      expect(updated).toContain('strictness: lockdown');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('keeps an explicit release opt-out (channel none) rather than re-suggesting a channel', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-none-'));
     try {

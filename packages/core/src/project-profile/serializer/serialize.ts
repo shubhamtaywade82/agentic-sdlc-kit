@@ -31,6 +31,9 @@ function appendHeader(lines: string[], profile: ProjectProfile): void {
   if (profile.kind !== undefined) {
     lines.push(`kind: ${profile.kind}`);
   }
+  if (profile.strictness !== undefined) {
+    lines.push(`strictness: ${profile.strictness}`);
+  }
   lines.push('stack:');
   for (const s of profile.stack) {
     lines.push(`  - ${s}`);

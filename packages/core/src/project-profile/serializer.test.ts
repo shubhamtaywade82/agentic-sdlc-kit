@@ -495,3 +495,31 @@ describe('stopGate section (PORT-2, ADR-0034)', () => {
     if (!res.ok) expect(res.error.message).toContain('build');
   });
 });
+
+// ---------------------------------------------------------------------------
+// strictness (ADR-0052): the project posture `kit work route` reports. The
+// parser is strict about unknown keys, so the key must be known here, not
+// only in the schema, or a profile that declares it would not load at all.
+// ---------------------------------------------------------------------------
+describe('strictness (ADR-0052)', () => {
+  it('round-trips every declared mode through serialize → parse', () => {
+    for (const strictness of ['advisory', 'enforced', 'lockdown'] as const) {
+      const yaml = serializeProfileToYaml({ ...sampleProfile, strictness });
+      expect(yaml).toContain(`strictness: ${strictness}`);
+      const parsed = parseProfileFromYaml(yaml);
+      expect(parsed.ok).toBe(true);
+      if (parsed.ok) expect(parsed.value.strictness).toBe(strictness);
+    }
+  });
+
+  it('writes nothing for a profile without strictness (existing output unchanged)', () => {
+    expect(serializeProfileToYaml(sampleProfile)).not.toContain('strictness');
+  });
+
+  it('hard-errors on a value outside the vocabulary (fail closed)', () => {
+    const parsed = parseProfileFromYaml(
+      `${serializeProfileToYaml(sampleProfile)}strictness: relaxed\n`,
+    );
+    expect(parsed.ok).toBe(false);
+  });
+});

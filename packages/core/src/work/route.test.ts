@@ -10,7 +10,12 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { parse as parseYaml } from 'yaml';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { WORK_KINDS, WorkRouteSchema, type WorkKind } from '@agentic-sdlc-kit/contracts';
+import {
+  STRICTNESS_MODES,
+  WORK_KINDS,
+  WorkRouteSchema,
+  type WorkKind,
+} from '@agentic-sdlc-kit/contracts';
 import { formatWorkBrief, WORK_BRIEF_CAP } from './brief.js';
 import { classifyWork } from './classify.js';
 import { MAX_SKILLS, packServes, selectSkills, servingPacks } from './capabilities.js';
@@ -354,6 +359,25 @@ describe('routeWork', () => {
   it('discovers a pack whose manifest sits in a hidden metadata directory', async () => {
     const found = await discoverSkillPacks({ projectRoot: root, env: env() });
     expect(found.packs.map((p) => p.name)).toEqual(['agentic-rails-pack']);
+  });
+});
+
+describe('posture.strictness (ADR-0052)', () => {
+  const env = (): NodeJS.ProcessEnv => ({ AGENT_SKILLS_PACKS: packsDir });
+
+  it('defaults to advisory when the caller names no strictness', async () => {
+    const route = await routeWork({ text: 'Fix the login bug' }, { projectRoot: root, env: env() });
+    expect(route.posture.strictness).toBe('advisory');
+  });
+
+  it('reports exactly the strictness it is given, for every mode', async () => {
+    for (const strictness of STRICTNESS_MODES) {
+      const route = await routeWork(
+        { text: 'Fix the login bug' },
+        { projectRoot: root, env: env(), strictness },
+      );
+      expect(WorkRouteSchema.parse(route).posture.strictness).toBe(strictness);
+    }
   });
 });
 

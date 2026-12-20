@@ -76,6 +76,28 @@ describe('agent tool surface', () => {
     expect(bad.ok).toBe(false);
   });
 
+  it('routes with the strictness the project profile declares (ADR-0052)', async () => {
+    const root = await emptyProject();
+    await fs.mkdir(path.join(root, '.ai-kit'), { recursive: true });
+    await fs.writeFile(
+      path.join(root, '.ai-kit', 'project.yml'),
+      [
+        'schemaVersion: 1',
+        'name: demo-library',
+        'kind: library',
+        'stack:',
+        '  - node-typescript',
+        'commands: {}',
+        'strictness: lockdown',
+        '',
+      ].join('\n'),
+    );
+    const res = await callAgentTool('kit_work_route', { text: 'Explain how the router works' }, { projectRoot: root });
+    expect(res.ok).toBe(true);
+    const route = (res as { ok: true; value: { posture: { strictness: string } } }).value;
+    expect(route.posture.strictness).toBe('lockdown');
+  });
+
   it('answers kit_ecosystem_status with the ecosystem-status/1 snapshot and refuses any argument', async () => {
     const root = await emptyProject();
     const res = await callAgentTool('kit_ecosystem_status', {}, { projectRoot: root });

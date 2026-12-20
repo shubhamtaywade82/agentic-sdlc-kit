@@ -28,6 +28,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'schemaVersion',
   'name',
   'kind',
+  'strictness',
   'stack',
   'commands',
   'release',
@@ -131,6 +132,10 @@ function applyTopLevelKey(state: ParseState, entry: TopLevelEntry, cursor: Curso
       return 0;
     case 'kind':
       state.kind = unquote(entry.rest) as ProjectProfile['kind'];
+      return 0;
+    case 'strictness':
+      // Validated by the schema after parsing, so a value outside the vocabulary fails closed.
+      state.strictness = unquote(entry.rest) as ProjectProfile['strictness'];
       return 0;
     case 'stack':
       readStackValue(state, entry);

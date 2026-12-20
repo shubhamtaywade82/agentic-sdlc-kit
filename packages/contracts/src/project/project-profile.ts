@@ -16,6 +16,7 @@
 
 import { z } from 'zod';
 import { CodeIntelligenceConfigSchema } from '../code-intelligence/provider.js';
+import { STRICTNESS_MODES } from '../control-plane/autonomy-vocabulary.js';
 import { ReviewSettingsSectionSchema } from '../review/findings.js';
 import { StrengthSettingsSchema } from '../verification/strength.js';
 
@@ -143,6 +144,15 @@ export const BudgetsSettingsSchema = z
   .strict();
 export type BudgetsSettings = z.infer<typeof BudgetsSettingsSchema>;
 
+/**
+ * Project strictness (ADR-0052): the posture `kit work route` reports, in the
+ * same three modes as the autonomy policy and the TDD write gate, so the value
+ * can be handed to them unchanged. Absent means `advisory`, which is what the
+ * route reported before this key existed.
+ */
+export const ProjectStrictnessSchema = z.enum(STRICTNESS_MODES);
+export const PROJECT_STRICTNESS_DEFAULT = 'advisory' as const;
+
 /** Release contract section (ADR-ECO-006). */
 export const ReleaseSettingsSectionSchema = z
   .object({
@@ -158,6 +168,8 @@ export const ProjectProfileSchema = z
     // Project kind, separate from stack (ADR-ECO-006). Optional and
     // additive: absent means the pre-ADR-ECO-006 behaviour.
     kind: z.enum(PROJECT_KINDS).optional(),
+    // Project strictness (ADR-0052). Optional and additive: absent means advisory.
+    strictness: ProjectStrictnessSchema.optional(),
     stack: z
       .array(
         z

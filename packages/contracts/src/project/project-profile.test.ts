@@ -1,5 +1,6 @@
 // packages/contracts/src/project/project-profile.test.ts
 import { describe, expect, it } from 'vitest';
+import { STRICTNESS_MODES } from '../control-plane/autonomy-vocabulary.js';
 import {
   PROJECT_KINDS,
   PROJECT_PROFILE_SCHEMA_VERSION,
@@ -162,5 +163,23 @@ describe('makeProfile', () => {
     const p = makeProfile({ ...rest, kind: 'ruby-gem', release: { channel: 'rubygems' } });
     expect(p.kind).toBe('ruby-gem');
     expect(p.release?.channel).toBe('rubygems');
+  });
+});
+
+describe('strictness (ADR-0052)', () => {
+  it('accepts every mode of the autonomy vocabulary', () => {
+    for (const strictness of STRICTNESS_MODES) {
+      expect(ProjectProfileSchema.safeParse({ ...validProfile, strictness }).success).toBe(true);
+    }
+  });
+
+  it('rejects any value outside the vocabulary', () => {
+    for (const strictness of ['relaxed', 'Lockdown', 'off', '']) {
+      expect(ProjectProfileSchema.safeParse({ ...validProfile, strictness }).success).toBe(false);
+    }
+  });
+
+  it('keeps profiles without strictness valid: absent means advisory', () => {
+    expect(ProjectProfileSchema.safeParse(validProfile).success).toBe(true);
   });
 });

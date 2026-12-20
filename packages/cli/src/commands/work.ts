@@ -113,7 +113,7 @@ function parseReportArgs(argv: ReadonlyArray<string>): ReportArgs | string {
 function formatRoute(route: WorkRoute): string {
   const lines = [
     `Work kinds: ${route.kinds.map((k) => `${k.kind} (${k.confidence}; ${k.signals.join(', ')})`).join(' | ')}`,
-    `Verify by: ${route.verification}    Maturity: ${route.maturity}    Risk ceiling: ${route.posture.ceiling}`,
+    `Verify by: ${route.verification}    Maturity: ${route.maturity}    Risk ceiling: ${route.posture.ceiling}    Strictness: ${route.posture.strictness}`,
     `Governed run: ${route.governedRun ?? 'none (no state machine; the recipe and verification profile apply)'}`,
     `Starting point: ${route.startingPoint.isRepo ? `branch ${route.startingPoint.branch}${route.startingPoint.dirty ? ', uncommitted changes' : ''}` : 'not a git repository'}${route.startingPoint.activeRuns.length > 0 ? `; unfinished runs ${route.startingPoint.activeRuns.join(', ')}` : ''}`,
     `Stacks: ${route.stacks.join(', ') || 'none detected'}`,
@@ -160,7 +160,16 @@ async function runReport(ctx: CommandContext, argv: ReadonlyArray<string>): Prom
     ctx.stderr(`kit work route: ${attachments}\n`);
     return { exitCode: 1, message: attachments };
   }
-  const route = await routeRequest({ text: args.text, attachments }, ctx.cwd);
+  let route: WorkRoute;
+  try {
+    route = await routeRequest({ text: args.text, attachments }, ctx.cwd);
+  } catch (err) {
+    // An unreadable profile is refused, not routed as advisory: see projectStrictness.
+    // No `message`: the entrypoint prints it to stdout, where a --json reader would find it.
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work route: ${message}\n`);
+    return { exitCode: 1 };
+  }
   ctx.stdout(args.json ? `${JSON.stringify(route, null, 2)}\n` : formatRoute(route));
   return { exitCode: 0 };
 }

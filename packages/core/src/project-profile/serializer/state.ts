@@ -14,6 +14,7 @@ export interface ParsedDocument {
   schemaVersion: number;
   name: string;
   kind?: ProjectProfile['kind'];
+  strictness?: ProjectProfile['strictness'];
   stack: string[];
   commands: ProjectProfile['commands'];
   release?: Section<'release'>;
@@ -31,6 +32,7 @@ export interface ParseState {
   schemaVersion: number;
   name: string;
   kind: ProjectProfile['kind'] | undefined;
+  strictness: ProjectProfile['strictness'] | undefined;
   readonly stack: string[];
   readonly commands: ProjectProfile['commands'];
   release: Section<'release'> | undefined;
@@ -52,6 +54,7 @@ export function createParseState(): ParseState {
     // read as '' and fails schema validation.
     name: 'unnamed',
     kind: undefined,
+    strictness: undefined,
     stack: [],
     commands: {},
     release: undefined,
@@ -73,6 +76,7 @@ export function toParsedDocument(state: ParseState): ParsedDocument {
     schemaVersion: state.schemaVersion,
     name: state.name,
     ...(state.kind !== undefined ? { kind: state.kind } : {}),
+    ...(state.strictness !== undefined ? { strictness: state.strictness } : {}),
     stack: state.stack,
     commands: state.commands,
     ...(state.release !== undefined ? { release: state.release } : {}),

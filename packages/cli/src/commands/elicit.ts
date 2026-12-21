@@ -26,6 +26,7 @@ import {
   type QuestionStack,
 } from '@agentic-sdlc-kit/core';
 import { humanOnlyRefusal, resolveDeclaredActor } from '../application/human-only.js';
+import { loadCockpit } from './cockpit.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const FEATURE_ID = /^[A-Za-z][A-Za-z0-9-]{1,63}$/;
@@ -99,8 +100,8 @@ function parseAnswersFile(raw: string): Array<{ id: string; value: string; sourc
   });
 }
 
-function formatQuestion(q: Question): string {
-  const opts = q.options.length > 0 ? `  [${q.options.join(' | ')}]` : '';
+function formatQuestion(q: Question, listOptions: boolean): string {
+  const opts = listOptions && q.options.length > 0 ? `  [${q.options.join(' | ')}]` : '';
   const tag = q.blocking ? 'BLOCKING' : 'optional';
   return `\n${q.id} (${tag}): ${q.prompt}${opts}\n  why: ${q.why}`;
 }
@@ -111,12 +112,16 @@ async function interactive(
   record: ElicitationRecord,
   ctx: CommandContext,
 ): Promise<ElicitationRecord> {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const cockpit = await loadCockpit();
+  const rl = cockpit === null ? readline.createInterface({ input: process.stdin, output: process.stdout }) : null;
+  const ask = async (q: Question): Promise<string> =>
+    cockpit !== null ? cockpit.askAnswer(q.options) : ((await rl?.question('> ')) ?? '').trim();
   let current = record;
   try {
     for (const q of questions) {
-      ctx.stdout(formatQuestion(q) + '\n');
-      const answer = (await rl.question('> ')).trim();
+      // The termina select already shows the options; only the readline fallback needs them inline.
+      ctx.stdout(formatQuestion(q, cockpit === null) + '\n');
+      const answer = await ask(q);
       if (answer === '' || answer.toLowerCase() === 'skip') {
         if (q.blocking) ctx.stdout('  blocking question; it stays open until answered\n');
         continue;
@@ -130,7 +135,7 @@ async function interactive(
       await saveRecord(file, current);
     }
   } finally {
-    rl.close();
+    rl?.close();
   }
   return current;
 }

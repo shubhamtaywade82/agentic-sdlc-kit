@@ -1,5 +1,43 @@
 # Changelog
 
+## [2.13.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.12.0...v2.13.0) (2026-12-21)
+
+
+### Features
+
+* **sdlc-guard:** clearer approval dialog with the host's button wording ([#412](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/412)) ([2af8864](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2af88647f1d993692d08d1999a5aed04b6529c90))
+
+## [2.12.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.11.0...v2.12.0) (2026-12-21)
+
+
+### Features
+
+* **cockpit:** kit cockpit TUI and termina prompts on the kit release line ([#414](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/414)) ([e5eea79](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e5eea79a44b611def42107171e3e2f494b89c5a1))
+
+
+### Bug Fixes
+
+* **init:** keep declared reuseDecisions and codeIntelligence on --force ([#409](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/409)) ([014039e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/014039eec1047b7e4b52ca6d7de665d23b0b206b))
+* **sdlc-guard:** classify destructive SQL in psql, mysql and sqlite3 heredoc bodies ([#411](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/411)) ([78756f9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/78756f9602ef46c145d4c02f81c3abbe3d52e5d9))
+
+## [2.11.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.10.1...v2.11.0) (2026-12-21)
+
+
+### Features
+
+* **validate-plan:** warn when a later task lists a file an earlier task also lists ([#404](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/404)) ([b6e0997](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b6e0997f7fd3c2c6a0cb27c48064635458b2c2b7)), refs [#402](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/402)
+* **work:** add read-only checks for changed files and citations ([#399](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/399)) ([a0b928b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a0b928b298628de602214bb4c41dd0e8d3efee9e))
+
+
+### Bug Fixes
+
+* **cli:** keep human-path tests independent of a declared host ([#395](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/395)) ([e3bd732](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e3bd732f0a8c1e96b6e4f5698683a2d24c0c536b))
+* **feature:** re-run the final check of a completed task whose evidence went stale ([#405](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/405)) ([b178d14](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b178d148b3d6f08090a338bfee3d408ead47531b)), refs [#401](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/401)
+* **init:** keep a declared stopGate across kit init --force ([#394](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/394)) ([35c0db5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/35c0db5c681af8ef790c4416f2b2d105a327b4d9))
+* **init:** keep declared budgets and review across kit init --force ([#398](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/398)) ([acec806](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/acec80628d2891c56269e8cf74e3d9109c5e1219))
+* **sdlc-guard:** one approval prompt per destructive command, and heredoc bodies are data ([#408](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/408)) ([73d857b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/73d857ba3461ecbf83dae81dfa68341055f8fcca)), refs [#406](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/406)
+* **verify:** name the failing test in the report and keep the failing output ([#407](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/407)) ([0f373df](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0f373df73a6addd3cd2fb93c30e9ecf92f1ab78a)), refs [#403](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/403)
+
 ## [2.10.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.10.0...v2.10.1) (2026-12-20)
 
 

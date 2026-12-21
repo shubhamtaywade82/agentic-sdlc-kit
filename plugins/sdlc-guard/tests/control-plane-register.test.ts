@@ -25,7 +25,7 @@ function runtimeWith(): MockRuntime {
 describe('sdlc-guard control-plane writes', () => {
   it('asks before an agent edits kit-owned state, and forwards on approval', async () => {
     const runtime = runtimeWith();
-    runtime.queueAskAnswers('Allow write');
+    runtime.queueAskAnswers('Allow once');
     const result = await runtime.fire('tool.call', {
       tool: 'Edit',
       tool_use_id: 't1',
@@ -82,7 +82,7 @@ describe('sdlc-guard control-plane writes', () => {
   it('asks before a plan write once the feature is locked', async () => {
     const runtime = runtimeWith();
     runtime.queueProcessResults(LOCKED);
-    runtime.queueAskAnswers('Refuse');
+    runtime.queueAskAnswers('Deny');
     const result = await runtime.fire('tool.call', {
       tool: 'Edit',
       tool_use_id: 't5',

@@ -32,14 +32,15 @@ function tddEvidenceOf(state: FeatureRunState, executionOrder: readonly string[]
 }
 
 function refuseStaleEvidence(featureId: string, stale: readonly string[]): Result<never> {
+  const reruns = stale.map((id) => `kit feature ${featureId} refactor ${id}`).join('; ');
   return {
     ok: false,
     error: Errors.verificationFailed(
       `Refusing completion for ${featureId}: verification evidence is stale for ` +
         `tasks [${stale.join(', ')}] — it was recorded against an older tree state ` +
         `and the relevant files changed after the final check (or the record carries no ` +
-        `diff fingerprint). Re-run the task's red/green/refactor chain against the current ` +
-        `files (SPEC §9.4).`,
+        `diff fingerprint). Re-run each stale task's final check against the current files: ` +
+        `${reruns} (SPEC §9.4).`,
     ),
   };
 }

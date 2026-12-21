@@ -57,6 +57,14 @@ function boundsOf(opts: ProcessRunOptions): ExecBounds {
   };
 }
 
+/**
+ * How much of a command's output the report keeps. A failed step keeps enough to name the failing test (#403);
+ * a passing step keeps the short tail it always had.
+ */
+function tailChars(status: string): number {
+  return status === 'passed' ? 2000 : 16000;
+}
+
 export class ProcessVerificationRunner implements VerificationRunner {
   private readonly exec: CommandExecutor;
 
@@ -148,7 +156,7 @@ export class ProcessVerificationRunner implements VerificationRunner {
       required: true,
       command: cmd,
       durationMs: outcome.durationMs,
-      evidence: [...ctx.isoNote, ...(outcome.output ? [outcome.output.slice(-2000)] : [])],
+      evidence: [...ctx.isoNote, ...(outcome.output ? [outcome.output.slice(-tailChars(outcome.status))] : [])],
     };
   }
 

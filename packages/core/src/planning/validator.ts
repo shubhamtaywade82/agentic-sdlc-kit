@@ -16,6 +16,7 @@ import { topologicalSort, type DagAnalysis } from './dag.js';
 import { findOwnershipConflicts } from './ownership.js';
 import { analyzeVerificationTargeting, type TargetingFinding } from './targeting.js';
 import { evaluateStoryKindGates } from './story-kind-gates.js';
+import { findLikelyFileOverlaps, type LikelyFileOverlap } from './likely-file-overlap.js';
 
 export interface PlanValidationResult {
   readonly plan: ImplementationPlan;
@@ -34,6 +35,12 @@ export interface PlanValidationResult {
    */
   readonly storyKindFindings: ReadonlyArray<StoryKindGateFinding>;
   readonly storyKindSummary: ReadonlyArray<string>;
+  /**
+   * #402: earlier-later task pairs that share a likely file. Advisory, like the
+   * targeting warnings: completing the later task changes a file the earlier
+   * task's final check covers, so the earlier task's evidence can go stale.
+   */
+  readonly overlapWarnings: ReadonlyArray<LikelyFileOverlap>;
 }
 
 function checkTaskReferences(plan: ImplementationPlan): string[] {
@@ -143,6 +150,7 @@ export function validatePlan(candidate: unknown): Result<PlanValidationResult> {
       targetingWarnings: targeting.filter((f) => f.severity === 'warning'),
       storyKindFindings: kindGates.findings,
       storyKindSummary: kindGates.summary,
+      overlapWarnings: findLikelyFileOverlaps(plan.tasks, dagResult.value.executionOrder),
     },
   };
 }

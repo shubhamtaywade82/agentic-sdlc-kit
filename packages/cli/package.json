@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/cli",
-  "version": "2.10.1",
+  "version": "2.13.0",
   "description": "The `kit` executable: user-facing entry point for the Agentic SDLC Kit.",
   "repository": {
     "type": "git",
@@ -43,9 +43,18 @@
     "@modelcontextprotocol/server": "2.5.0"
   },
   "devDependencies": {
+    "@agentic-sdlc-kit/cockpit": "workspace:*",
     "@agentic-sdlc-kit/testing": "workspace:*",
     "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@agentic-sdlc-kit/cockpit": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@agentic-sdlc-kit/cockpit": {
+      "optional": true
+    }
   }
 }

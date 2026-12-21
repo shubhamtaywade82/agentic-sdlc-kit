@@ -16,6 +16,8 @@ docs/.vitepress/cache/
 # Coverage
 coverage/
 *.lcov
+# Exception: UEO coverage records are documentation, not test output.
+!docs/operations/universal-engineering-orchestration/coverage/
 
 # Editor / OS
 .DS_Store

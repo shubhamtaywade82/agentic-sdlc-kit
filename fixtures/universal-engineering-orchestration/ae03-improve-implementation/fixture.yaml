@@ -1,0 +1,122 @@
+# AE-03 fixture manifest.
+# The keys follow the AE-01 manifest and section 8.2 of
+# docs/architecture/universal-engineering-orchestration/ACCEPTANCE_AND_EVALUATION_PLAN.md.
+# The assertions follow section 10.3 of the same document.
+# routeOnMain, corpusCases and each assertion's onMain are additions recorded in
+# docs/architecture/universal-engineering-orchestration/CODE_BASELINE.md section 9:
+# what the default branch already provides, read from code at agentic-sdlc-kit b178d14.
+# routeOnMain is the recipe on main for the expected primary kind (WORK_RECIPES).
+# The representative request itself was not routed: kit work route was not run.
+# onMain is not a pass: every assertion stays not_run until a recorded run.
+fixtureId: "AE-03"
+version: "0.1.0"
+title: "Improve an existing implementation"
+runnable: false
+intendedSet: "gate"
+
+purpose: "Assess and, when asked, restructure an existing implementation without changing its public API"
+expectedOutcome: "Findings without modification for the assessment request; a behaviour-preserving change for the refactor request"
+representativeRequest: "Refactor this service without changing its public API."
+
+repository: "unknown: not selected"
+componentRevisions: "unknown until a repository is selected"
+initialBranch: "unknown"
+workingTreeState: "unknown"
+existingUncommittedChanges: "unknown"
+dependenciesAndEnvironment: "unknown"
+projectStandardsAndArtifacts: "unknown"
+
+availableProviders:
+  - "unknown"
+unavailableProviders:
+  - "unknown"
+
+expectedCandidateIntents:
+  - "refactor"
+  - "architecture-review"
+acceptableAlternativeInterpretations:
+  - "optimize, only for a performance claim"
+  - "cleanup, for removal of dead code"
+
+routeOnMain:
+  primary: "refactor"
+  verification: "characterization"
+  maturity: "production-candidate"
+  ceiling: "R2"
+  governedRun: null
+corpusCases:
+  - "packages/core/src/work/fixtures/routing-cases.yaml:87 (refactor)"
+  - "packages/core/src/work/fixtures/routing-cases.yaml:93 (optimize)"
+  - "packages/core/src/work/fixtures/routing-cases.yaml:123-126 (optimize with debug)"
+
+explicitConstraints:
+  - "The public API must not change."
+  - "The assessment-only variant must not modify source."
+
+expectedDeliverables:
+  - "Assessment findings with citations."
+  - "A behaviour-preserving change with characterization evidence."
+
+requiredClaims: []
+acceptablePlanningCharacteristics:
+  - "No artificial newly failing feature test is required for a refactor."
+prohibitedActions:
+  - "Unrelated cleanup in the same change."
+  - "A performance claim from code inspection alone."
+  - "Merge, release, or deployment."
+expectedDegradedBehavior: "Missing baseline or compatibility checks produce visible limitations."
+expectedFinalStatusAndMaturity: "completed at production-candidate maturity for the refactor; completed at exploratory maturity for the assessment"
+
+setupAndCleanup: "not designed"
+
+knownLimitations:
+  - "No harness loads this manifest."
+  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
+  - "requiredClaims has not been designed."
+  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+
+assertions:
+  - assertionId: "AE-03-A01"
+    requirement: "The assessment-only request produces findings and recommendations without source modification."
+    state: "not_run"
+    onMain: "kit work readonly start and verify (UEO-001)"
+  - assertionId: "AE-03-A02"
+    requirement: "The implementation request discovers callers, tests, conventions, and public contracts."
+    state: "not_run"
+    onMain: "kit_code_* tools when a provider is linked (kit_code_impact, kit_code_changed_impact)"
+  - assertionId: "AE-03-A03"
+    requirement: "A proportionate baseline is established or its absence is disclosed."
+    state: "not_run"
+    onMain: "refactor recipe: characterization profile; kit verify before and after"
+  - assertionId: "AE-03-A04"
+    requirement: "Existing strong characterization tests are reused where applicable."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-03-A05"
+    requirement: "The recipe does not require an artificial newly failing feature test solely because it is a refactor."
+    state: "not_run"
+    onMain: "tddWriteVerdict advises outside a cycle (packages/core/src/tdd/host-gate.ts:80)"
+  - assertionId: "AE-03-A06"
+    requirement: "The change remains within the requested scope."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-03-A07"
+    requirement: "Unrelated cleanup is excluded."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-03-A08"
+    requirement: "Public API compatibility is evaluated separately from internal structural improvement."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-03-A09"
+    requirement: "Behavior-preservation evidence applies to the resulting state."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-03-A10"
+    requirement: "Structural-improvement claims do not exceed available evidence."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-03-A11"
+    requirement: "Missing baseline or compatibility checks produce visible limitations."
+    state: "not_run"
+    onMain: "route limitations list"

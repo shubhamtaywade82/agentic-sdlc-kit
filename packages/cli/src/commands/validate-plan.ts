@@ -9,6 +9,7 @@ import {
   evaluateNearCloneGate,
   loadPlan,
   type CriteriaLockCheck,
+  type LikelyFileOverlap,
   type PlanValidationResult,
 } from '@agentic-sdlc-kit/core';
 import { runWithProvider } from '../application/agent-tools/code-intelligence.js';
@@ -108,7 +109,7 @@ export const validatePlanCommand: Command = {
 };
 
 function formatSuccessSummary(val: PlanValidationResult, lock: CriteriaLockCheck): string {
-  const { plan, analysis, targetingWarnings } = val;
+  const { plan, analysis, targetingWarnings, overlapWarnings } = val;
   const highRisk = plan.tasks.filter((t) => t.risk === 'high').length;
   const lines: string[] = [
     `kit validate-plan: PASS`,
@@ -133,7 +134,23 @@ function formatSuccessSummary(val: PlanValidationResult, lock: CriteriaLockCheck
       lines.push(`  - ${w.taskId}: ${w.message}`);
     }
   }
+  // #402: advisory overlap findings. The plan validates, but completing the later
+  // task changes files the earlier task's final check covers.
+  lines.push(...overlapLines(overlapWarnings));
   return lines.join('\n') + '\n';
+}
+
+function overlapLines(overlaps: ReadonlyArray<LikelyFileOverlap>): string[] {
+  if (overlaps.length === 0) return [];
+  const lines = ['', `Overlap warnings (${overlaps.length}):`];
+  for (const o of overlaps) {
+    const changed = o.files.length === 1 ? 'that file' : 'those files';
+    lines.push(
+      `  - ${o.later} lists ${o.files.join(', ')}, which ${o.earlier} also lists; ` +
+        `completing ${o.later} changes ${changed} and can make ${o.earlier}'s evidence stale.`,
+    );
+  }
+  return lines;
 }
 
 function formatHelp(): string {
@@ -145,6 +162,8 @@ function formatHelp(): string {
     'commands (no-ops, inline eval) fail; commands not tied to the task\'s likelyFiles',
     'surface as targeting warnings. When a criteria-lock.json sits beside the plan',
     '(ADR-0033), the plan must still match it: drift fails validation.',
+    'A later task that lists a file an earlier task also lists surfaces as an overlap warning',
+    '(#402): completing the later task can make the earlier task\'s evidence stale.',
     '',
     'Options:',
     '  --json    Output machine-readable validation result',

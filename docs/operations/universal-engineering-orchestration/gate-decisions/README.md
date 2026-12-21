@@ -7,14 +7,14 @@ One record per roadmap gate decision. No decision has been recorded yet, and no 
 Name a record `<stage>-<decision-id>.md`. A record answers four things, following the gate decision section of the [architecture README](../../../architecture/universal-engineering-orchestration/README.md):
 
 ```yaml
-stage: "D0"
-decisionId: "unknown until the decision is made"
-decision: "unknown"
+stage: 'D0'
+decisionId: 'unknown until the decision is made'
+decision: 'unknown'
 evidenceReferences: []
-supportDeclarationChange: "none"
+supportDeclarationChange: 'none'
 remainingBlockers: []
-recommendedNextWorkPackage: "unknown"
-rationale: "unknown"
+recommendedNextWorkPackage: 'unknown'
+rationale: 'unknown'
 ```
 
 `decision` takes exactly one of these values:

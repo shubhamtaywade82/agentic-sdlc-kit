@@ -12,7 +12,7 @@ Start with [CURRENT_STATUS.md](CURRENT_STATUS.md) for the roadmap position, and 
 | `audits/` | Repository state snapshots, the D0 overview, consumer and state inventory, containment decisions | D0 in progress |
 | `work-packages/` | One record per bounded work package, with a template | Two proposed |
 | `prompts/` | One file per prompt, plus an index | 20 prompts, none run to completion |
-| `gate-decisions/` | One record per roadmap gate decision | None recorded |
+| `gate-decisions/` | One record per roadmap gate decision | One recorded: `D0-2026-12-21.md` |
 | `coverage/` | One support declaration per lifecycle activity | None recorded; nothing advertised |
 | `acceptance/` | Sanitized acceptance-run summaries | One run, `not_run` |
 

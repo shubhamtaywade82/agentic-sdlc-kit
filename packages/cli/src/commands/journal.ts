@@ -15,7 +15,7 @@
 // hash so it can be anchored externally.
 
 import path from 'node:path';
-import { readJournal, verifyJournal } from '@agentic-sdlc-kit/core';
+import { readJournal, verifyJournal, computeKitCompletionVerdict } from '@agentic-sdlc-kit/core';
 import type { JournalEvent } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -47,8 +47,16 @@ export const journalCommand: Command = {
     if (verify) {
       const res = await verifyJournal(root, featureId);
       if (!res.ok) return fail(ctx, res.error.message);
+      // Compute the Kit completion verdict (governance authority).
+      const completionVerdict = await computeKitCompletionVerdict({ projectRoot: root, featureId });
       if (isJson) {
-        ctx.stdout(JSON.stringify({ featureId, valid: true, ...res.value }, null, 2) + '\n');
+        ctx.stdout(
+          JSON.stringify(
+            { featureId, valid: true, ...res.value, completionVerdict },
+            null,
+            2,
+          ) + '\n',
+        );
       } else {
         const hash = res.value.lastHash ? ` (last hash ${res.value.lastHash.slice(0, 12)}…)` : '';
         const anchorNote =

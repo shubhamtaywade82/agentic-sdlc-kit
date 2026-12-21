@@ -1450,3 +1450,18 @@ The design depends on eight distinctions:
 The initial implementation should prove local discovery, monorepo representation, progressive context assembly, and one evidence-backed cross-repository relationship before attempting universal ecosystem inventory.
 
 The catalog succeeds when developers no longer need to know the internal repository map, while the environment remains honest about what it has discovered, what is stale, and what remains unknown.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** Context the route already gathers: branch, dirty tree and unfinished Kit runs (`WorkStartingPointSchema`), detected stacks (`packages/core/src/discovery`), and the project profile (`.ai-kit/project.yml`). The ecosystem catalog is `ecosystem/registry.json` with 24 repositories (its prose still says 22 of 197; [Code Baseline](CODE_BASELINE.md) C15) and an observed snapshot of heads and releases in `ecosystem/observed.json` (written by `scripts/ecosystem-observe.ts`, last on 2026-12-17). There is no package-level or cross-repository relationship graph.
+
+**Canonical owner.** Kit for the catalog contract and registry; each repository for its own facts.
+
+**Migration strategy.** Extend the registry schema (`ecosystem/registry.schema.json`) with relationships and freshness before building discovery; registry validation already runs as `pnpm run registry:validate`.
+
+**Acceptance criteria.**
+
+1. Every relationship in the catalog has a source, a revision and a freshness date.
+2. The route reports a repository as unknown, not guessed, when the catalog has no entry.

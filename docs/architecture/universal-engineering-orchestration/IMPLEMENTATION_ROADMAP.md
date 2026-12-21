@@ -1674,3 +1674,21 @@ The sequence is:
 The programme should stop expanding whenever it cannot preserve developer work, enforce action boundaries, recover accurately, or support its completion claims.
 
 Its first success is not a comprehensive platform. It is a small number of engineering tasks completed coherently, safely, and honestly without requiring the developer to understand the internal toolchain.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** Part of the first slice is done: work intake (Kit #378), project strictness (Kit #390) and the read-only no-change and citation checks (Kit #399, UEO-001). The `D0`–`D8` stage names here collide with decision labels D1–D6 (`PLAN_CORRECTIONS.md` item 16).
+
+**Proposed order of the remaining work**, each item one pull request with its own acceptance criteria in [Code Baseline](CODE_BASELINE.md) §8. All are proposals with no register ID approved:
+
+1. Answer Q1 to Q5 ([Code Baseline](CODE_BASELINE.md) §6).
+2. Kit: `WorkOutcome` for non-governed kinds, so AE-01 and AE-04 can complete at their maturity.
+3. Nexum: depend on Kit contracts; call the completion gate (GAP-001); take the route as input (D-02).
+4. Mods: show the route at prompt submit; move TDD phase and strictness to the Kit (D-03, D-05).
+5. CI Agent: findings as Kit evidence (AE-06).
+6. Kit: `CapabilityDescriptor` from manifest fields (D-01, Q4).
+7. Kit: multi-repository route scope (AE-07).
+
+**Acceptance criteria.** A stage is done when its AE manifests' assertions pass in a recorded run, not when its documents merge.

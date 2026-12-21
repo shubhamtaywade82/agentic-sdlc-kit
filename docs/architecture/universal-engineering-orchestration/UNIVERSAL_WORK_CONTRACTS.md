@@ -1910,3 +1910,21 @@ Their most important distinctions are:
 - A valid schema is not proof of authenticity or safety.
 
 The initial implementation should publish only the contracts needed by working vertical slices, test their invariants aggressively, and expand the public surface only when real integrations require it.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** Of the 18 contracts proposed here, 12 have an existing equivalent to extend or reuse; three (`CapabilityDescriptor`, `WorkProgress`, `WorkOutcome`) have none for the 21 non-governed kinds; none supports more than one repository per request. The full mapping, with file paths, is [Code Baseline](CODE_BASELINE.md) §4.
+
+**Canonical owner.** `@agentic-sdlc-kit/contracts`.
+
+**Dependencies.** Open decision Q5 (full set or gaps only). `WP-D1-CONTRACT-FOUNDATION.md` records six schemas that were added to this branch and removed.
+
+**Migration strategy.** Versioned additions to existing schemas (`WORK_ROUTE_SCHEMA_VERSION` 1 → 2), old readers kept; Nexum moves from its structural mirror of `OrchestrationPort` (`nexum` `src/orchestration/kit-orchestration-port.ts`) to the published package so a contract change fails its build.
+
+**Acceptance criteria.**
+
+1. Each new contract cites the existing schema it extends, or states why none fits.
+2. A v1 `WorkRoute` still validates after any v2 change.
+3. No contract duplicates `AutonomyDecision`, `ApprovalDecisionSchema` or `EvidenceCheckRecord`.

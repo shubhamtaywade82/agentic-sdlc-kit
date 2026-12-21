@@ -609,3 +609,20 @@ The central product question is:
 The answer must be demonstrated through working scenarios, including degraded and partial outcomes.
 
 A successful platform is not one that always produces code or always reports completion. It is one that reliably produces the appropriate useful engineering outcome and represents that outcome accurately.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** A developer can already send any request to `kit work route`, `kit_work_route` (MCP) or the Claude Code prompt hook, and get back the kind of work, its verification profile, maturity, risk ceiling, steps, skills and missing capabilities, without naming a workflow (ADR-0052; `packages/core/src/work/route.ts:112`). The route is advice: it starts nothing and authorizes nothing. What the vision adds beyond that is execution and evidence for the 21 kinds that have no governed run, cross-repository scope, and a recorded outcome.
+
+**Canonical owner.** `agentic-sdlc-kit` (vocabulary, routes, policy, completion). Unchanged from ADR-ECO-001 and ADR-ECO-003.
+
+**Dependencies.** ADR-0052 (status "proposed" while its code is released: open decision Q3 in [Code Baseline](CODE_BASELINE.md) §6).
+
+**Migration strategy.** Extend the work-intake contracts in place; no second front door.
+
+**Acceptance criteria.**
+
+1. The answer to the closing question of the programme brief is demonstrated by AE-01 to AE-07 (`fixtures/universal-engineering-orchestration/`), not by this document.
+2. Every capability claimed here names the file that implements it, or is marked "designed".

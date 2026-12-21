@@ -1441,3 +1441,25 @@ Its essential rules are:
 12. **Every claimed integration requires executable proof.**
 
 The target is not maximum connectivity between repositories. It is the minimum explicit integration necessary to provide one coherent, safe, evidence-producing developer experience.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.**
+
+| Integration | State on `main` |
+| --- | --- |
+| Kit → Rails Flow Explorer | Provider bridge `packages/cli/src/application/code-intelligence/rfe-bridge.ts`, ten `kit_code_*` tools |
+| Mods → Kit | `tddWriteVerdict`, `kit next` and evidence API; only `feature-development` and `bug-fix` are Kit-backed (`agentic-mods` `packages/core/src/kit-bridge.ts:62-65`); no route consumer |
+| Nexum → Kit | Structural mirror of `OrchestrationPort`, no package dependency; Kit journal-verify on completion; Kit completion gate uncalled (GAP-001) |
+| Memory Kit → Kit | Depends on `@agentic-sdlc-kit/contracts ^2.10.1` |
+| CI Agent → Kit | Contracts used in `packages/core/src/plan-executor.ts` only; findings are not Kit evidence |
+| Packs → Kit | Kit reads v3 manifests; packs keep their own routers |
+
+The repository migration matrix with owner, change, dependency, strategy and acceptance criteria per repository is [Code Baseline](CODE_BASELINE.md) §8. Duplicate owners are §7.
+
+**Acceptance criteria.**
+
+1. AE-07 runs with at least two repositories and two skill packs, and each component reports its own outcome.
+2. No integration in the matrix depends on another repository's internals; each crosses a published contract.

@@ -1746,3 +1746,20 @@ The model depends on ten rules:
 10. **Cross-repository and production work preserve separate scopes, targets, evidence, and outcomes.**
 
 The desired developer experience is not “maximum autonomy” or “maximum control.” It is the minimum necessary interruption combined with enforceable action boundaries and honest, evidence-derived engineering outcomes.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** The Kit's autonomy policy classifies 18 operation kinds into risk bands R0–R4 (`packages/core/src/autonomy/decide.ts:22-44`) and decides `ALLOW`, `ASK` or `DENY` with rule ids and an audit line (`decideOperation`, line 114). POL-06 denies commit, push, pull request, release and publish without fresh passing evidence. POL-08, POL-09 and POL-10 are never downgradable. Strictness has three modes (`advisory`, `enforced`, `lockdown`). The completion gate mode follows D5: trusted Kit config sets it, a task or repository may only tighten it, Kit unreachable refuses, warn refuses what enforce refuses (`packages/contracts/src/control-plane/completion-gate-mode.ts`).
+
+**Conflicts with this document, for the user to decide** ([Code Baseline](CODE_BASELINE.md) §6):
+
+- Q1: this document's A0–A4 levels duplicate R0–R4. Proposed mapping A0 and A1 → R0, A2 → R1, A3 → R2, A4 → R3 and R4. "A0" also names the approved canonical-identity step.
+- Q2: route strictness is read from the repository's own `.ai-kit/project.yml`, `advisory` when absent (Kit #390); Mods `tdd-conductor` reads `.agentic-mods/tdd.json`, also falling back to `advisory`. D5's "repo config can't downgrade" governs the completion gate, not strictness.
+- The R3 ceiling is fixed (project decision, 2026-12-15); nothing here proposes to change it.
+
+**Acceptance criteria.**
+
+1. This document uses one risk ladder, the Kit's, once Q1 is answered.
+2. No route, recipe or adaptive gate changes a `DENY` from a never-downgradable rule (testable today against `decide.ts`).

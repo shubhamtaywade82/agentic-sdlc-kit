@@ -1252,3 +1252,20 @@ Its essential properties are:
 - Routing quality is measured by correct outcomes and preserved boundaries, not merely by assigning a plausible label.
 
 The taxonomy succeeds when a developer can state an objective naturally and the environment selects an appropriate engineering response without unnecessary ceremony or unauthorized expansion.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** The canonical vocabulary is `WORK_KINDS` (23 kinds), `WORK_MATURITY` (5 levels, separate from completion) and `VERIFICATION_PROFILES` (10), all in `packages/contracts/src/work/index.ts`. Requests may carry several kinds, ranked with confidence and matched signals (`WorkKindScoreSchema`). The behaviour is pinned by a 65-case corpus (`packages/core/src/work/fixtures/routing-cases.yaml`).
+
+**Reconciliation.** This document's dotted intent ids (for example `understand.code_explanation`) are a second vocabulary for the same thing. Proposal: `WORK_KINDS` stays canonical; dotted ids become documentation aliases; the workflow families become groupings of kinds. Kinds named here that `WORK_KINDS` lacks are listed in [Code Baseline](CODE_BASELINE.md) §5 as proposed register IDs UEO-T1 to UEO-T4 (not approved).
+
+**Canonical owner.** `agentic-sdlc-kit` contracts.
+
+**Migration strategy.** Any new kind is an additive enum change plus at least one corpus case, under the ADR-0052 rule "every misroute found becomes a case".
+
+**Acceptance criteria.**
+
+1. No document or fixture in this directory uses an intent id without its `WORK_KINDS` equivalent.
+2. A new kind lands only with a corpus case and a recipe (`route.test.ts` checks recipe completeness).

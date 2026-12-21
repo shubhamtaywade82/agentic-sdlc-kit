@@ -1529,3 +1529,20 @@ The evaluation programme must establish that:
 - Support claims never exceed reproducible evidence.
 
 The platform succeeds when developers can provide intent without knowing the internal toolchain and receive either a useful verified engineering outcome or an honest, actionable account of what was achieved, what remains uncertain, and what was deliberately not performed.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** AE-01 has a manifest (`fixtures/universal-engineering-orchestration/ae01-explanation/fixture.yaml`). This branch adds manifests for AE-02 to AE-07 in the same format. All are `runnable: false` with every assertion `not_run`; no harness loads them.
+
+**What is already executable.** The routing assertion of each scenario is pinned today by a corpus case run in `packages/core/src/work/route.test.ts` ([Code Baseline](CODE_BASELINE.md) §5 lists the lines). AE-01's no-change and citation assertions (A08, A11) map to `kit work readonly verify`, which exists. Nothing else in the six scenarios has an implementation to run.
+
+**What blocks an end-to-end run.** A harness that loads manifests; a selected fixture repository per scenario (AE-01 selection is recorded in `docs/operations/universal-engineering-orchestration/audits/AE01-SELECTION.md`); a recorded `WorkOutcome`.
+
+**Evaluation.** Routing quality is measurable now from the corpus; the evaluation programme (E-01 in ADR-0052) should report corpus size and misroutes added per release before any model-assisted ranking is introduced.
+
+**Acceptance criteria.**
+
+1. Each AE manifest names its corpus case and the assertions with no implementation on `main`.
+2. No assertion moves from `not_run` without a recorded run under `docs/operations/universal-engineering-orchestration/acceptance/runs/`.

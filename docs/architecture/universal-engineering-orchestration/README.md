@@ -107,6 +107,8 @@ An agent must not infer the current stage from the number of documents written, 
 | 12  | [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md)                                       | Dependency-ordered stages D0–D8, work packages, rollout, rollback, and stage exit gates                                           | At every implementation-planning and stage-gate decision                                                                           |
 | 13  | [ACCEPTANCE_AND_EVALUATION_PLAN.md](ACCEPTANCE_AND_EVALUATION_PLAN.md)                       | Fixtures, acceptance suites, AE scenarios, negative tests, evidence records, metrics, and release blockers                        | Before implementation planning, during verification, and before any support or completion declaration                              |
 
+[CODE_BASELINE.md](CODE_BASELINE.md) is not one of the 13. It records what the default branches implement today (inspected 2026-12-21), checks the claims behind this design against code, maps the proposed contracts onto existing ones, and lists open decisions. Each of the 13 documents ends with an "Inspected baseline" section that points to it. Read it before implementing anything here.
+
 ### 4.1 Ecosystem integration pointers
 
 The canonical documents live only in this repository. Every other participating

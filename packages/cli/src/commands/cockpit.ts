@@ -1,13 +1,13 @@
 // packages/cli/src/commands/cockpit.ts
 //
 // `kit cockpit` — interactive terminal view of the dashboard snapshot. The TUI
-// lives in the optional @agentic-mods/cockpit package so the core CLI carries
+// lives in the optional @agentic-sdlc-kit/cockpit package so the core CLI carries
 // no React/Yoga dependency; without a TTY it prints the plain-text dashboard.
 
 import { buildDashboardSnapshot, formatHuman } from './dashboard.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
-const COCKPIT_PACKAGE = '@agentic-mods/cockpit';
+const COCKPIT_PACKAGE = '@agentic-sdlc-kit/cockpit';
 
 export interface CockpitModule {
   runCockpit(load: () => ReturnType<typeof buildDashboardSnapshot>): Promise<void>;
@@ -18,7 +18,7 @@ export interface CockpitModule {
 export async function loadCockpit(): Promise<CockpitModule | null> {
   try {
     // Quoted specifier (ADR-0029): the architecture check cannot verify a computed one.
-    return (await import('@agentic-mods/cockpit')) as CockpitModule;
+    return (await import('@agentic-sdlc-kit/cockpit')) as CockpitModule;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ERR_MODULE_NOT_FOUND') return null;
     throw error;

@@ -95,7 +95,7 @@ jobs:
             --filter @agentic-sdlc-kit/mod-sdk \
             --filter @agentic-sdlc-kit/testing \
             --filter @agentic-sdlc-kit/claude-code-adapter \
-            --filter @agentic-mods/cockpit \
+            --filter @agentic-sdlc-kit/cockpit \
             pack --pack-destination release-tarballs
 
       - name: Checksum the tarballs

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from '@nemesis-oss/termina-core';
 import type { DashboardSnapshot } from '@agentic-sdlc-kit/contracts';
-import { Cockpit } from './app.js';
+import { Cockpit, CockpitView } from './app.js';
 
 const snapshot: DashboardSnapshot = {
   schemaVersion: 2,
@@ -18,7 +18,19 @@ describe('Cockpit', () => {
   });
 
   it('should list the key hints', () => {
-    const output = renderToString(<Cockpit load={() => Promise.resolve(snapshot)} />);
+    const output = renderToString(<CockpitView snapshot={snapshot} loadError={null} />);
     expect(output).toContain('q quit');
+  });
+
+  it('should show both tab labels and the first tab content', () => {
+    const output = renderToString(<CockpitView snapshot={snapshot} loadError={null} />);
+    expect(output).toContain('Runs (0)');
+    expect(output).toContain('Reviews (0)');
+    expect(output).toContain('runs: none');
+  });
+
+  it('should show the refresh error', () => {
+    const output = renderToString(<CockpitView snapshot={snapshot} loadError="boom" />);
+    expect(output).toContain('refresh failed: boom');
   });
 });

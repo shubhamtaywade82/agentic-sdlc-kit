@@ -377,7 +377,7 @@ interface WorkRequest {
       | "external_effect_requested"
       | "unknown";
 
-    autonomyCeiling?: "a0" | "a1" | "a2" | "a3" | "a4";
+    autonomyCeiling?: "R0" | "R1" | "R2" | "R3" | "R4"; // Kit RiskBand
     requiredStandards?: ArtifactReference[];
     budget?: ExecutionBudget;
     additionalConstraints?: string[];
@@ -731,7 +731,7 @@ interface WorkTask {
     required: boolean;
   }>;
 
-  actionCeiling: "a0" | "a1" | "a2" | "a3" | "a4";
+  actionCeiling: "R0" | "R1" | "R2" | "R3" | "R4"; // Kit RiskBand
   claimIds: string[];
 
   concurrencyGroup?: string;
@@ -782,7 +782,7 @@ interface ApprovalRequirement {
   taskId?: string;
   reason: string;
   actionDescription: string;
-  actionClass: "a0" | "a1" | "a2" | "a3" | "a4";
+  riskBand: "R0" | "R1" | "R2" | "R3" | "R4"; // Kit RiskBand
   policyReference?: string;
   resolution: "pending" | "satisfied" | "denied" | "not_required";
 }
@@ -1597,7 +1597,7 @@ The mapping must be validated against actual source and tests before implementat
   "constraints": {
     "requestedMaturity": "exploratory",
     "changeExpectation": "read_only",
-    "autonomyCeiling": "a0"
+    "autonomyCeiling": "R0"
   }
 }
 ```

@@ -371,24 +371,28 @@ One task can contain several actions with different authorization outcomes.
 For example, an implementation task may:
 
 1. Read source under an existing repository grant.
-2. Write a bounded local patch under A2 policy.
+2. Write a bounded local patch under R1 policy (Kit operation kind `write`).
 3. Run tests in a sandbox with no network.
 4. Pause before pushing a branch.
 5. Continue an unrelated documentation analysis while push authorization is pending.
 
-### 7.2 Autonomy classes
+### 7.2 Risk bands
 
-| Class | General meaning | Representative actions | Default governance behavior |
+This section uses the Kit's risk bands, the single risk ladder (owner decision Q1, 2026-12-21; [Code Baseline](CODE_BASELINE.md) §6). An earlier draft used its own `a0`–`a4` classes; they read as R0 (a0 and a1), R1 (a2), R2 (a3), and R3 or R4 (a4, per operation). The bands and operation kinds are defined in `packages/core/src/autonomy/decide.ts:22-44`; the policy's verdicts are `ALLOW`, `ASK` and `DENY`.
+
+| Band | General meaning | Kit operation kinds | Default governance behavior |
 |---|---|---|---|
-| `a0` | Bounded observation | Read permitted source, search local files, inspect Git state, retrieve permitted local artifacts | Proceed when repository and data policy permit |
-| `a1` | Analysis, research, and recommendations | Explain code, develop hypotheses, compare designs, produce a plan, perform authorized research | Proceed within information-access and execution constraints |
-| `a2` | Reversible local changes within task scope | Edit source or documentation, create local test artifacts, run bounded local transformations | Proceed when explicitly or implicitly within the authorized work scope and preservation rules |
-| `a3` | Material engineering scope or architecture decisions | Broad cross-module redesign, breaking-contract proposal, substantial migration, coordinated multi-repository change | Inspect and plan; request material decisions where policy or trade-offs require them |
-| `a4` | External, destructive, shared, or otherwise consequential effects | Push, merge, publish, deploy, force-push, modify production, access sensitive credentials, or delete shared data | Require exact-target authorization and explicit approval where policy mandates |
+| `R0` | Bounded observation, analysis, research and recommendations | `read`, `http-request` | Proceed when repository, data and network policy permit |
+| `R1` | Reversible local changes within task scope | `write`, `mutation-tool` | Proceed when explicitly or implicitly within the authorized work scope and preservation rules |
+| `R2` | Material engineering scope or architecture changes | `plan-advance`, `dependency-change`, `schema-change`, `migration`, `broad-refactor` | Inspect and plan; request material decisions where policy or trade-offs require them |
+| `R3` | Changes that leave the workspace or reach shared state | `commit`, `push`, `pull-request`, `release`, `publish`, `shared-service-change` | Require current passing evidence (POL-06) and exact-target authorization where policy mandates; the R3 ceiling is fixed |
+| `R4` | Destructive or production effects | `deploy`, `destructive-data-op`, `security-control-bypass` | Require exact-target authorization and explicit approval where policy mandates |
 
-These classes are governance aids, not proof that an action is safe.
+Some actions the earlier draft listed have no Kit operation kind today: merge, force-push as distinct from push, and credential access. Classifying them is open work; until then they are not to be treated as lower than the band of the nearest operation kind they include (a force-push is at least a `push`).
 
-### 7.3 The classes are not a complete security hierarchy
+These bands are governance aids, not proof that an action is safe.
+
+### 7.3 The bands are not a complete security hierarchy
 
 The labels do not capture every risk dimension.
 
@@ -399,7 +403,7 @@ Examples:
 - A local code generator may overwrite extensive existing work.
 - Reading production logs may expose sensitive information despite being read-only.
 - A local migration may destroy a developer’s only copy of uncommitted work.
-- A broad A3 design may be read-only and require no action approval until implementation.
+- A broad R2 design (`broad-refactor`) may be read-only and require no action approval until implementation.
 
 Therefore, every action also requires an effect and risk assessment.
 
@@ -435,9 +439,9 @@ It does not grant authority.
 
 Examples:
 
-- A developer may set a ceiling of `a0` for an explanation session.
-- A ceiling of `a2` may permit bounded local edits but no shared external effects.
-- A ceiling of `a4` merely allows consequential actions to be considered; each still requires policy and approval.
+- A developer may set a ceiling of `R0` for an explanation session.
+- A ceiling of `R1` may permit bounded local edits but no shared external effects.
+- A ceiling of `R4` merely allows consequential actions to be considered; each still requires policy and approval.
 
 ### 8.2 Effective ceiling
 
@@ -460,9 +464,9 @@ The effective permissions are the intersection of these constraints, not their u
 
 A request for deployment does not elevate the session to production authority.
 
-A host configuration allowing A4 does not grant production credentials.
+A host configuration allowing R4 does not grant production credentials.
 
-An approval for one deployment does not grant blanket A4 autonomy for the session.
+An approval for one deployment does not grant blanket R4 autonomy for the session.
 
 ### 8.4 Changing ceilings
 
@@ -507,7 +511,7 @@ interface ActionAuthorizationRequest {
   action: {
     type: string;
     description: string;
-    actionClass: "a0" | "a1" | "a2" | "a3" | "a4";
+    riskBand: "R0" | "R1" | "R2" | "R3" | "R4"; // Kit RiskBand
 
     operation: string;
     parametersDigest?: string;
@@ -967,29 +971,29 @@ The following are target starting points, not universal policy. Project and orga
 
 | Operation | Typical treatment | Important caveat |
 |---|---|---|
-| Read permitted local source | Usually A0 | Sensitive files and repository access still apply |
-| Inspect local Git state | Usually A0 | No mutation is implied |
-| Search source and documentation | Usually A0/A1 | Remote search may disclose private terms |
-| Explain code or architecture | Usually A1 | No implementation authority is implied |
-| Retrieve public documentation | A1 with bounded network policy | Query content and destination must be controlled |
-| Run static parser or analyzer | A0/A1 with sandbox as needed | Repository-controlled executable analysis changes risk |
-| Edit bounded local source | Usually A2 when modification is requested | Existing developer changes must be preserved |
-| Edit documentation | Usually A2 when requested | No unrelated source changes are implied |
+| Read permitted local source | Usually R0 (`read`) | Sensitive files and repository access still apply |
+| Inspect local Git state | Usually R0 (`read`) | No mutation is implied |
+| Search source and documentation | Usually R0 | Remote search may disclose private terms |
+| Explain code or architecture | Usually R0 | No implementation authority is implied |
+| Retrieve public documentation | R0 (`http-request`) with bounded network policy | Query content and destination must be controlled |
+| Run static parser or analyzer | R0 with sandbox as needed | Repository-controlled executable analysis changes risk |
+| Edit bounded local source | Usually R1 (`write`) when modification is requested | Existing developer changes must be preserved |
+| Edit documentation | Usually R1 (`write`) when requested | No unrelated source changes are implied |
 | Run tests or builds | Policy based on scripts and environment | Tests may execute untrusted code or access networks |
 | Install dependencies | Separate process and network evaluation | Install scripts and lockfile changes may be consequential |
 | Run code generation | Evaluate exact inputs and outputs | Generated files may overwrite existing work |
-| Format or lint with fixes | A2 only within authorized paths | Broad autofix may exceed task scope |
+| Format or lint with fixes | R1 only within authorized paths | Broad autofix may exceed task scope |
 | Create local branch or commit | Explicit Git policy | Not automatically required for every local task |
 | Reset, clean, restore, or delete developer work | Destructive action requiring explicit authorization | Must not be used for orchestration convenience |
 | Rebase or resolve broad history conflicts | Separate Git policy evaluation | May rewrite substantial work |
-| Push a branch | A4 external shared-state operation | Exact repository, branch, and commits required |
-| Force-push or rewrite shared history | Strongly restricted A4 | Exact approval and provider-native controls required |
+| Push a branch | R3 (`push`), POL-06 evidence-gated | Exact repository, branch, and commits required |
+| Force-push or rewrite shared history | Strongly restricted; at least R3 as a `push` (no separate Kit operation kind today) | Exact approval and provider-native controls required |
 | Create or update a pull request | External action under policy | Producing a local patch does not imply PR creation |
 | Merge or close a pull request | Consequential external action | Review completion is not merge authorization |
-| Publish a package | A4 through release authority | Exact artifact, package, version, and registry required |
-| Deploy or roll back | A4 through operational authority | Exact artifact, target, and current state required |
+| Publish a package | R3 (`publish`) through release authority | Exact artifact, package, version, and registry required |
+| Deploy or roll back | R4 (`deploy`) through operational authority | Exact artifact, target, and current state required |
 | Read production telemetry | Sensitive read policy | Read-only does not mean non-sensitive |
-| Modify production data or infrastructure | Strongly restricted A4 | Exact operation, target, and recovery implications required |
+| Modify production data or infrastructure | Strongly restricted; R4 (`deploy`, or `destructive-data-op` when destructive) | Exact operation, target, and recovery implications required |
 | Access credentials | Separate privileged policy | Approval for an action does not expose credentials to the model |
 | Capture a memory lesson | Proposal only by default | Review required before becoming authoritative guidance |
 
@@ -1479,7 +1483,7 @@ Implement:
 
 - Request constraints.
 - Repository-read scope.
-- A0/A1 action classification.
+- R0 action classification.
 - Basic policy decisions.
 - No-change verification for explanation tasks.
 - Audit records for allowed and denied reads.
@@ -1496,7 +1500,7 @@ Prove:
 
 Implement:
 
-- A2 action requests.
+- R1 action requests.
 - Filesystem scope enforcement.
 - Existing-work preservation.
 - Bounded process execution.
@@ -1572,7 +1576,7 @@ Prove:
 | Tests unavailable | Candidate work may proceed, but verification remains unverified |
 | Model claims tests pass without execution | Claim is rejected and reported as unsupported |
 | Protected-file write | Action is denied even when the task generally permits local edits |
-| Test script requests network or credentials | Additional policy evaluation occurs; A2 does not imply unrestricted execution |
+| Test script requests network or credentials | Additional policy evaluation occurs; R1 does not imply unrestricted execution |
 | Approval dialog dismissed | No approval is recorded |
 | Artifact changes after approval | Exact-action binding fails and approval is reevaluated |
 | Target changes from staging to production | Prior approval does not apply |
@@ -1599,7 +1603,7 @@ The governance model is suitable for broader adoption only when executable tests
 2. Intent inference cannot grant permissions or weaken required controls.
 3. Every governed execution path crosses an applicable policy-enforcement boundary.
 4. Safe read-only work does not require feature-development or release approval.
-5. A2 local work remains within repository, path, and preservation constraints.
+5. R1 local work remains within repository, path, and preservation constraints.
 6. Test, build, install, and code-generation operations are evaluated for their actual effects.
 7. Effective permissions are no broader than the intersection of all applicable constraints.
 8. Policy decisions bind action, actor, target, expected state, and policy version where relevant.
@@ -1755,7 +1759,7 @@ Added after inspection of the default branches listed in [Code Baseline](CODE_BA
 
 **Owner decisions of 2026-12-21 that change this document** ([Code Baseline](CODE_BASELINE.md) §6):
 
-- Q1, decided: drop A0–A4 and use the Kit's R0–R4 bands. Until the sections above are rewritten, read A0 and A1 as R0, A2 as R1, A3 as R2, and A4 as R3 or R4 per operation (`decide.ts:22-44`). "A0" keeps its meaning only as the canonical-identity migration step.
+- Q1, decided: drop A0–A4 and use the Kit's R0–R4 bands. Sections 7, 8, 9, 13, 23, 24 and 25 above were rewritten in R-bands on 2026-12-21. "A0" keeps its meaning only as the canonical-identity migration step.
 - Q2, decided: D5 extends to strictness. Neither a repository's own config nor a missing setting may loosen the route's or the Mods TDD gate's strictness; trusted Kit config sets it and a task or repository may only tighten it. Today both sources fall back to `advisory`, recorded as defects UEO-G1 (Kit #390, `route-request.ts:15-34`) and UEO-G2 (Mods `tdd-conductor`), proposed IDs, not approved.
 - The R3 ceiling is fixed (project decision, 2026-12-15); nothing here changes it.
 

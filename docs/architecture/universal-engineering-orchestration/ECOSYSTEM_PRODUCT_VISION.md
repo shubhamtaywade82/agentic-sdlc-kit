@@ -387,13 +387,15 @@ The aggregate outcome must reflect unresolved dependencies. For example, a compl
 
 The product should support the following action classes:
 
-| Level | Example actions | Default product behavior |
+| Band | Example actions | Default product behavior |
 |---|---|---|
-| A0 | Read, search, inspect, explain | Proceed within allowed scope |
-| A1 | Research, analysis, design, recommendations | Proceed while identifying external access or usage constraints |
-| A2 | Reversible local source or documentation changes | Proceed within approved task and repository scope |
-| A3 | Material architecture, migration, or cross-repository decisions | Inspect and plan; request a decision when policy or material trade-offs require one |
-| A4 | Deployment, publication, destructive operations, shared-history modification, credential access, or other consequential external effects | Require explicit authorization according to policy |
+| R0 | Read, search, inspect, explain, research, analysis, design, recommendations | Proceed within allowed scope, identifying external access or usage constraints |
+| R1 | Reversible local source or documentation changes | Proceed within approved task and repository scope |
+| R2 | Material architecture, migration, dependency, schema or broad refactoring changes | Inspect and plan; request a decision when policy or material trade-offs require one |
+| R3 | Commit, push, pull request, release, publication, shared-history and shared-service changes | Require current passing evidence and explicit authorization according to policy |
+| R4 | Deployment, destructive data operations, security-control bypass | Require explicit authorization according to policy |
+
+The bands are the Kit's (`packages/core/src/autonomy/decide.ts:22-44`; owner decision Q1, 2026-12-21). Credential access has no Kit operation kind yet.
 
 These are action permissions, not workflow modes.
 

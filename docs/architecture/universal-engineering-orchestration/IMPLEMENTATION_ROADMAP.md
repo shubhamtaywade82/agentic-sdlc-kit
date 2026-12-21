@@ -1683,7 +1683,7 @@ Added after inspection of the default branches listed in [Code Baseline](CODE_BA
 
 **Proposed order of the remaining work**, each item one pull request with its own acceptance criteria in [Code Baseline](CODE_BASELINE.md) §8. All are proposals with no register ID approved:
 
-1. Done: Q1 to Q5 decided on 2026-12-21 ([Code Baseline](CODE_BASELINE.md) §6). Next on this line: rewrite this design set's A0–A4 text in R-bands (Q1), and fix UEO-G1 and UEO-G2 with a migration plan for projects that rely on the `advisory` default (Q2).
+1. Done: Q1 to Q5 decided on 2026-12-21 ([Code Baseline](CODE_BASELINE.md) §6). The design set's A0–A4 text was rewritten in R-bands the same day (Q1). Next on this line: fix UEO-G1 and UEO-G2 with a migration plan for projects that rely on the `advisory` default (Q2).
 2. Kit: `WorkOutcome` and `WorkProgress` for non-governed kinds, so AE-01 and AE-04 can complete at their maturity (Q5: these and `CapabilityDescriptor` are the only new contracts).
 3. Nexum: depend on Kit contracts; call the completion gate (GAP-001); take the route as input (D-02).
 4. Mods: show the route at prompt submit; move TDD phase and strictness to the Kit (D-03, D-05).

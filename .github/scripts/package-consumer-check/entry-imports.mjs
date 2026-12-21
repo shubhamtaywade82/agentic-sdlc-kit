@@ -28,7 +28,7 @@ await record("@agentic-sdlc-kit/core", () => import("@agentic-sdlc-kit/core"));
 await record("@agentic-sdlc-kit/testing", () => import("@agentic-sdlc-kit/testing"));
 await record("@agentic-sdlc-kit/mod-sdk", () => import("@agentic-sdlc-kit/mod-sdk"));
 await record("@agentic-sdlc-kit/claude-code-adapter", () => import("@agentic-sdlc-kit/claude-code-adapter"));
-await record("@agentic-mods/cockpit", () => import("@agentic-mods/cockpit"));
+await record("@agentic-sdlc-kit/cockpit", () => import("@agentic-sdlc-kit/cockpit"));
 writeFileSync(process.env.RESULT_FILE, JSON.stringify(results));
 `;
 

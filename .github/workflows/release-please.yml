@@ -13,8 +13,7 @@
 # npm trusted publishing validates the calling workflow, so the trusted-publisher entry on
 # npmjs.com for each kit package must name release-please.yml.
 #
-# @agentic-mods/cockpit ships on the kit line (same version, same tag). Other @agentic-mods packages
-# are not released here; they have their own version line.
+# @agentic-mods packages are not released here; they have their own version line.
 
 name: Release Please
 

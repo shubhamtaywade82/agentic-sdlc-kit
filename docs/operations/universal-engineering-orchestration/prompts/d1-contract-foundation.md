@@ -1,11 +1,11 @@
 Implement one bounded D1 work package for the minimum contract and authority foundation.
 
 Read:
-- <DOCS_DIR>/UNIVERSAL_WORK_CONTRACTS.md
-- <DOCS_DIR>/UNIVERSAL_WORK_ORCHESTRATION.md
-- <DOCS_DIR>/GOVERNANCE_AND_AUTONOMY_MODEL.md
-- <DOCS_DIR>/IMPLEMENTATION_ROADMAP.md, stage D1
-- <DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md, AC-CON and relevant AC-ORCH tests
+- `<DOCS_DIR>/UNIVERSAL_WORK_CONTRACTS.md`
+- `<DOCS_DIR>/UNIVERSAL_WORK_ORCHESTRATION.md`
+- `<DOCS_DIR>/GOVERNANCE_AND_AUTONOMY_MODEL.md`
+- `<DOCS_DIR>/IMPLEMENTATION_ROADMAP.md`, stage D1
+- `<DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md`, AC-CON and relevant AC-ORCH tests
 
 Use the current D0 audit to select the actual repository, persistence mechanism, schema conventions, and public interfaces.
 

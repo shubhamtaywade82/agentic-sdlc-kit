@@ -1,6 +1,6 @@
 Perform a D8 change-triggered regression evaluation.
 
-Changed component or contract: <TARGET>
+Changed component or contract: `<TARGET>`
 
 Tasks:
 

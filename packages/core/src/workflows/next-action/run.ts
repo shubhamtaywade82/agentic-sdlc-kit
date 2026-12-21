@@ -11,6 +11,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { constitutionLessons } from '../../constitution/lessons.js';
 import { loadPlan } from '../../planning/parser.js';
+import { findStaleTasks } from '../feature-workflow/gates.js';
 import { assessRecovery } from '../../recovery/policy.js';
 import { loadFeatureRunState, type FeatureRunState, type TaskRunState } from '../tdd-run-store.js';
 import { completedAction, taskAction, verifyAction } from './actions.js';
@@ -37,9 +38,37 @@ export async function computeRunAction(opts: NextActionOptions): Promise<Result<
     return task === undefined || task.phase !== 'completed';
   });
   if (nextTaskId === undefined) {
-    return { ok: true, value: await runLevelAction(opts) };
+    return staleRerunOrRunLevel(opts, state, plan, analysis.executionOrder);
   }
   return taskLevelAction(opts, state, plan, nextTaskId);
+}
+
+/**
+ * #401: every task is completed, but a completed task whose final check went stale must record that check
+ * again before the run can verify. The first such task is the subject of the answer.
+ */
+async function staleRerunOrRunLevel(
+  opts: NextActionOptions,
+  state: FeatureRunState,
+  plan: ImplementationPlan,
+  executionOrder: readonly string[],
+): Promise<Result<NextAction>> {
+  const stale = await findStaleTasks(opts.projectRoot, plan, state, executionOrder);
+  if (!stale.ok) return stale;
+  const taskId = stale.value[0];
+  if (taskId === undefined) return { ok: true, value: await runLevelAction(opts) };
+  const taskDef = plan.tasks.find((t) => t.id === taskId);
+  const taskState = state.tasks[taskId];
+  if (!taskDef || !taskState) {
+    return {
+      ok: false,
+      error: Errors.planInvalid(
+        `Stale task '${taskId}' is missing from the plan or the run state for ` +
+          `${opts.featureId} — refusing to guess`,
+      ),
+    };
+  }
+  return taskActionFor(opts, taskState, taskDef, 'refactor');
 }
 
 /** Every task is completed: close out when the journal's last verdict passed, otherwise verify. */

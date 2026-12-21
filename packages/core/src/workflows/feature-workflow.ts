@@ -28,6 +28,7 @@ export type {
   TddPhaseRequest,
 } from './feature-workflow/types.js';
 export { getFeatureRunState } from './feature-workflow/context.js';
+export { staleCompletedTaskIds } from './feature-workflow/stale-tasks.js';
 export { hasCompleteChain } from './feature-workflow/chain.js';
 export { startFeatureRun } from './feature-workflow/start.js';
 export { runTddPhase } from './feature-workflow/tdd-phase.js';

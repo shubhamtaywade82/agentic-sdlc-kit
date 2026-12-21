@@ -25,7 +25,7 @@ No stage exit gate has been met. Nothing in this programme is beyond **Designed*
 | `AR-0002` | `AE-01`, by hand                  | `partial` |
 | `AR-0003` | `AE-01`, by harness               | `partial` |
 
-No acceptance run has been produced through the harness. `AR-0002` was performed by hand; only the no-change and citation checks were automated.
+`AR-0002` was performed by hand and `AR-0003` by harness; in both, only the no-change and citation checks were automated.
 
 ## Where the evidence is
 

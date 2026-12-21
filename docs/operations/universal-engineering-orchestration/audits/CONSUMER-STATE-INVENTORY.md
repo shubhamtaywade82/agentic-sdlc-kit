@@ -9,10 +9,12 @@
 `src/domains/agentic-sdlc-kit/adapter.ts` — `SdlcKitAdapter` (typed, deny-by-default client to Kit CLI; stateless; all workflow state lives in Kit).
 
 Direct source consumers:
+
 - `src/cli/mission-cli.ts` — imports `SdlcKitAdapter`, `SdlcKitCommand`; bridges adapter onto mission-plane `KitPort` via `kitPortFor()`; instantiates `new SdlcKitAdapter({ cwd })` only for `--kit feature:<ID>`/`fix:<ID>` bound runs; surfaces unavailable Kit as `external-unavailable` (SPEC §10.5). Composition root (may import both planes).
 - `src/orchestration/mission/verification.ts` — structural twin `KitPort`/`KitOutcome` (no direct import; layering forbids domains import); mirror-sync tested for assignability. Consumes adapter only through injected port.
 
 `sdlc-tools.ts` (`executeKitCommand`, `resolveKitCliPath`, five `sdlc_*` tools) consumers:
+
 - `src/domains/agentic-sdlc-kit/adapter.ts` — default runner wraps `executeKitCommand`; CLI resolution via `resolveKitCliPath` (shared path, R-06).
 - `src/tools/packs/sdlc-pack.ts` — imports from `../sdlc-tools.js`.
 - `src/evolution/mutation/verification-profile.ts` — imports `resolveKitCliPath`.
@@ -23,17 +25,20 @@ Deny-by-default: adapter accepts only `SdlcKitCommand` union; IDs regex-validate
 ## State writes / checkpoints / retry / recovery paths (nexum)
 
 Durable state ownership (see `src/runtime/persistence/state-model.ts` `PERSISTENCE_OWNERSHIP`):
+
 - Run: `ExecutionEventStore` (`.nexum/runs/<runId>.events.jsonl`, append-only).
 - Session: `SessionStore` (`.nexum/sessions/`).
 - Checkpoint: `CheckpointStore` (`.nexum/checkpoints/<runId>.json`) — atomic tmp+rename write (`src/runtime/checkpoint.ts`).
 - Approval/ToolInvocation/ModelCall/PolicyDecision/Delegation/Idempotency: run events / `IdempotencyManager`.
 
 Mission lifecycle (`src/orchestration/mission/mission-lifecycle.ts`):
+
 - `MissionCheckpointStore` at `.nexum/missions/<missionId>/checkpoint.json`; `save()` schema-validated; atomic rename; terminal states immutable (I7).
 - `MissionLifecycle.fromCheckpoint` / resume semantics; in-flight delegations captured; resume resets to `observing` and tracks orphaned delegations.
 - Every transition emits `mission.phase` event and persists checkpoint.
 
 Retry/recovery:
+
 - Adapter: timed-out `runOnce` retried once (bounded); then `timeout` failure + blocker.
 - Subagents: `createRetryingHandle` retry runner (`src/subagents/index.ts`).
 - Evolution runtimes: exponential backoff `3000 * 2^attempt` (`kernel-agent-runtime.ts`, `nexum-agent-runtime.ts`).
@@ -46,3 +51,23 @@ State machine recovery targets: `src/evolution/state-machine.ts` documents recov
 ## Other repos
 
 Not traced in this pass; per-repo audit docs remain D0 placeholders. agentic-mods host-adapter boundary and agentic-runtime overlap unverified.
+
+## agentic-mods (host adapter)
+
+- Entry points: mod `register.tsx` files (thin adapters to Claude Code's event API). `packages/core/src` holds pure logic; `mods/*/src/register.tsx` holds host wiring.
+- State writers:
+  - `$.store` keys: `phase`, `exception`, `run`, `kitRun`, `conductor`, `gate`, `context`, `run` (workflow-conductor), `kitRun` (workflow-conductor kit pointer).
+  - Files: `.agentic-mods/tdd.json` (config), `.agentic-mods/tdd-exceptions.log` (append), `.agentic-mods/tasks/<task>/*.md` (artifacts), `.agentic-mods/plan.json`, `.agentic-mods/contract.json`, `.agentic-mods/behavior/*.json`, `.agentic-mods/lessons.json`, `.agentic-mods/incident-timeline.jsonl`, postmortem markdown.
+- State readers: mirror of writers; `loadRun` at `workflow-conductor/src/register.tsx:252`, `loadKitRun` at `:356`.
+- Consumers: Claude Code plugin marketplace (53 entries). No npm/runtime consumers inside the repo. The Kit is invoked as an external CLI via `$.process.run` (workflow-conductor shells out to `kit next`, `kit feature start`, etc.).
+- Retry/recovery: no explicit recovery logic. State persists in `$.store` and `$.fs`. On session start, commands re-register. Store lifetime across process restarts is unverified.
+- Approval interaction: only `workflow-conductor` uses `$.ui.ask` (L604) for deferral approval. `evidence-gate` gates git actions by running checks. `tdd-conductor` guards production `Edit`/`Write`/`NotebookEdit` calls by TDD phase.
+- Disconnect/reconnect: no explicit reconnect logic found. Mods rely on persistent `$.store`/`$.fs` and re-register commands on `session.start`.
+
+## agentic-mods: candidate lead confirmed as terminology only
+
+- "Host adapter" is terminology in `packages/core/src/trace.ts:52` and `verification.ts:15`, not a component.
+- No single `HostAdapter` symbol exists. The actual code is thin per-mod adapters to Claude Code's event API.
+- No source file imports from `@agentic-sdlc-kit/*`. The Kit is treated as an external CLI.
+- TDD phase lives in the host store (`$.store`), not in the Kit journal.
+- Only two of the Kit's seven workflows are reachable from Mods.

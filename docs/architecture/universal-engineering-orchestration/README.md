@@ -942,6 +942,7 @@ The **current next action** is therefore the remainder of D0, in this order:
 4. Make the `AE-01` fixture runnable. Done: the fixture is runnable by both the Kit's internal harness and an external runner (`run.mjs`). See `AR-0003`.
 5. Review active pull requests #378 and #377 for code content. Done: both are merged.
 6. Record an explicit D0 gate decision. Done on 2026-12-21: `audits/gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction". The fixture is now runnable, so the decision should be re-evaluated.
+7. Re-evaluate the D0 gate decision. Done: `audits/gate-decisions/D0-2026-12-21-revised.md` records "repeat the stage after correction" with the updated evidence. The fixture is runnable and three more repositories have been traced, but only one repository has been traced deeply and the candidate leads are not confirmed as governed interop layers.
 
 No roadmap stage is complete on the strength of the documents or the pointers.
 

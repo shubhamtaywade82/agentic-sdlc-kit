@@ -112,12 +112,12 @@ function readManifest() {
   const versionMatch = lines.map((l) => /^version: "(.*)"$/.exec(l)).find(Boolean);
   const assertions = [];
   for (const line of lines) {
-    const id = /^ {4}- assertionId: "(AE-01-A\d+)"/.exec(line);
+    const id = /^  - assertionId: "(AE-01-A\d+)"/.exec(line);
     if (id) {
       assertions.push({ assertionId: id[1], requirement: '' });
       continue;
     }
-    const requirement = /^ {4}requirement: "(.*)"$/.exec(line);
+    const requirement = /^  requirement: "(.*)"$/.exec(line);
     if (requirement && assertions.length > 0) assertions[assertions.length - 1].requirement = requirement[1];
   }
   if (assertions.length !== 14) fail(`fixture.yaml lists ${assertions.length} assertions; expected 14`);

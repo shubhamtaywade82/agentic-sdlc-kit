@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-002",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Developers and reviewers who need to load and run the AE-01 fixture manifest",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:44:46.967Z"
+    },
+    {
+      "questionId": "done",
+      "value": "A test loads the manifest, validates it, runs the no-change and citation checks on a temporary repository, and all pass",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:44:52.363Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:44:56.129Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:44:59.253Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:45:00.435Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:45:07.428Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:45:08.524Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:45:33.488Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:45:36.274Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "The test result, which records whether the fixture loaded and the checks passed.",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:45:37.951Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-21T05:48:03.948Z"
+    }
+  ]
+}

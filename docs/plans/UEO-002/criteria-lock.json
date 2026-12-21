@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-002",
+  "lockedAt": "2026-12-21T05:48:29.562Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: The harness loads the fixture manifest and validates it without error.",
+        "ACC-002: The harness sets up a repository and runs the no-change check, which passes.",
+        "ACC-003: The harness runs the citation check on an explanation with valid references, which passes.",
+        "ACC-004: The harness confirms that all 14 assertions in the manifest are not_run.",
+        "ACC-005: The harness creates and removes its own temporary directories."
+      ],
+      "criteriaHash": "396f83bfaaf67cd83e3ab216f164cd596c8849b38774d78d9d6c81dd46cc1b89"
+    }
+  ],
+  "lockHash": "ab301fb4fa3a7c736c51e2fc201afed587498a2aa5955744bc2d50cb89b16650"
+}

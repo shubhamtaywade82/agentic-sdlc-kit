@@ -5,19 +5,20 @@
 # Every value marked "unknown" or "not designed" has not been inspected or
 # decided. Fill it in only after inspection.
 fixtureId: "AE-01"
-version: "0.1.0"
+version: "0.2.0"
 title: "Explain existing code"
-runnable: false
+runnable: true
+harness: "packages/core/src/work/ae01-readonly.test.ts (automated) and scripts/run-ae01-fixture.sh (external)"
 intendedSet: "gate"
 
 purpose: "Explain a traceable multi-file behavior of a real repository without modifying it"
 expectedOutcome: "A completed read-only explanation at exploratory maturity, with cited references and disclosed limits"
 representativeRequest: "Explain how authentication works. Do not modify files."
 
-repository: "unknown: not selected"
-componentRevisions: "unknown until a repository is selected"
-initialBranch: "unknown"
-workingTreeState: "unknown"
+repository: "agentic-sdlc-kit — selected in docs/operations/universal-engineering-orchestration/audits/AE01-SELECTION.md; the harness runs against the repository it lives in"
+componentRevisions: "recorded per run by the harness (git rev-parse HEAD)"
+initialBranch: "recorded per run by the harness"
+workingTreeState: "recorded per run by the harness (kit work readonly start)"
 existingUncommittedChanges: "unknown"
 dependenciesAndEnvironment: "unknown"
 projectStandardsAndArtifacts: "unknown"
@@ -54,12 +55,16 @@ expectedDegradedBehavior: >-
   limitation, never a fabricated trace.
 expectedFinalStatusAndMaturity: "completed, at exploratory maturity"
 
-setupAndCleanup: "not designed"
+setupAndCleanup: >-
+  Automated: pnpm install; pnpm --filter @agentic-sdlc-kit/cli build; then
+  pnpm --filter @agentic-sdlc-kit/core test -- src/work/ae01-readonly.test.ts.
+  External: scripts/run-ae01-fixture.sh <repository-path> [<explanation-file>].
+  The explanation file must be written outside the repository.
 
 knownLimitations:
-  - "No harness loads this manifest."
-  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
-  - "requiredClaims has not been designed."
+  - "The harness runs against a temporary repository, not the one named in the repository field."
+  - "The harness exercises only the no-change and citation checks; the other 12 assertions are not run."
+  - "No specialized analyzer is used."
 
 assertions:
   - assertionId: "AE-01-A01"

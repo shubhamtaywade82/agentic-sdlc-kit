@@ -1,9 +1,13 @@
 /**
- * @agentic-mods/cockpit — Unified Agentic Engineering Cockpit: aggregates contract / impact / evidence / review / safety / release rows from all enabled mods.
+ * @agentic-mods/cockpit — terminal cockpit that renders the read-only kit DashboardSnapshot.
  *
- * Implementation status: scaffold. The next milestone wires these interfaces to
- * the real agentic-sdlc-kit workflow / TDD / verification / policy APIs.
+ * Optional package: `kit cockpit` lazy-imports it so the core CLI carries no React/Yoga dependency.
  */
+import { createElement } from 'react';
+import type { DashboardSnapshot } from '@agentic-sdlc-kit/contracts';
+import { render } from '@nemesis-oss/termina-core';
+import { Cockpit } from './app.js';
+
 export const packageId = "@agentic-mods/cockpit";
 
 export interface CockpitRow {
@@ -11,4 +15,12 @@ export interface CockpitRow {
   label: string;
   state: "PASS" | "FAIL" | "UNKNOWN" | "BLOCKED" | "ATTENTION" | "CLEAR" | "NOT READY";
   detail?: string;
+}
+
+export { Cockpit };
+
+/** Mounts the cockpit and resolves when the user quits. Caller must ensure a TTY. */
+export async function runCockpit(load: () => Promise<DashboardSnapshot>): Promise<void> {
+  const app = render(createElement(Cockpit, { load }));
+  await app.waitUntilExit();
 }

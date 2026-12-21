@@ -5,9 +5,10 @@
 # Every value marked "unknown" or "not designed" has not been inspected or
 # decided. Fill it in only after inspection.
 fixtureId: "AE-01"
-version: "0.1.0"
+version: "0.2.0"
 title: "Explain existing code"
-runnable: false
+runnable: true
+harness: "packages/core/src/work/ae01-readonly.test.ts"
 intendedSet: "gate"
 
 purpose: "Explain a traceable multi-file behavior of a real repository without modifying it"

@@ -77,6 +77,7 @@ openQuestions:
   - 'How a write attempt would be detected and blocked has not been designed.'
   - "The fixture's pinned commit SHA is recorded in the manifest when it is made runnable."
   - 'The first run (AR-0002) was performed by hand and is not yet reproducible from the fixture manifest.'
+  - 'The second run (AR-0003) was performed by the harness and is reproducible from the fixture manifest.'
 ```
 
 ## Selected repository

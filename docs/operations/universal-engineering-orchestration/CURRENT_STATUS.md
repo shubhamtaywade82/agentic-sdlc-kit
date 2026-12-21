@@ -24,6 +24,8 @@ Two checks that the read-only explanation scenario needs are proposed in pull re
 | Run       | Scope                              | Result    |
 | --------- | ---------------------------------- | --------- |
 | `AR-0001` | D0 baseline; fixture manifest only | `not_run` |
+| `AR-0002` | `AE-01`, by hand                   | `passed`  |
+| `AR-0003` | `AE-01`, by harness                | `passed`  |
 
 No acceptance scenario has been executed.
 

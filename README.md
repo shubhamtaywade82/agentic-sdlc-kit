@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 49 commands covering the complete SDLC:
+The kit provides 50 commands covering the complete SDLC:
 
 ### 0. Any engineering request (`kit work route`)
 
@@ -548,7 +548,7 @@ kit install --profile full-sdlc --stack node-typescript
 This repository also hosts the **agentic-mods** marketplace layer: the Claude Code distribution and UX surface built on top of the kit's engineering core. The scaffold (merged from the standalone `agentic-mods` design, see the integration plan below) adds:
 
 - **`mods/`** — 8 engineering workflow mods: `sdlc-controller`, `evidence-gate`, `change-contract`, `tdd-conductor`, `regression-orchestrator`, `pr-readiness`, `architecture-guard`, `release-conductor`. Each ships an `agenticMods` capability manifest in `.claude-plugin/plugin.json` (hooks, network/process access, `claudeCode >= 2.1.287`).
-- **Marketplace packages** — `@agentic-mods/sdlc-bridge` (the only package allowed to coordinate `@agentic-sdlc-kit/core`), `workflow-ui`, `cockpit`, `preset-resolver`, `external-mod-adapters`.
+- **Marketplace packages** — `@agentic-mods/sdlc-bridge` (the only package allowed to coordinate `@agentic-sdlc-kit/core`), `workflow-ui`, `preset-resolver`, `external-mod-adapters`; and `@agentic-mods/cockpit`, the optional terminal UI for `kit cockpit` (install it next to the CLI; it releases with the kit).
 - **`workflows/`** — declarative stage machines for feature-development, tdd, bug-fix, regression, review, refactoring and release, with per-stage mod bindings.
 - **`marketplace/presets/`** — installable bundles: `essential`, `engineering`, `tdd`, `release`, `regulated`.
 - **`tooling/`** — `pnpm marketplace:generate` / `pnpm marketplace:validate` maintain [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json), which now registers the 8 mods alongside the 4 runtime guard plugins.
@@ -626,7 +626,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (49 commands)
+│   ├── cli/                  # `kit` command-line interface (50 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

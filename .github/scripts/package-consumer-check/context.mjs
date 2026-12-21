@@ -11,6 +11,7 @@ export const PUBLIC_PACKAGES = [
   "@agentic-sdlc-kit/testing",
   "@agentic-sdlc-kit/mod-sdk",
   "@agentic-sdlc-kit/claude-code-adapter",
+  "@agentic-mods/cockpit",
 ];
 
 // Library packages whose entry point is importable in-process. `cli` is excluded:

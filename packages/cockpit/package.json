@@ -1,13 +1,20 @@
 {
   "name": "@agentic-mods/cockpit",
-  "version": "0.1.0",
+  "version": "2.11.0",
+  "description": "Terminal cockpit for the Agentic SDLC Kit: renders the kit dashboard snapshot.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhamtaywade82/agentic-sdlc-kit.git",
+    "directory": "packages/cockpit"
+  },
+  "license": "MIT",
   "private": false,
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
     "dist",
-    ".claude-plugin"
+    "!dist/**/*.test.*"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -16,7 +23,17 @@
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "devDependencies": {
+    "@types/react": "^19.3.3",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@agentic-sdlc-kit/contracts": "workspace:*",
+    "@nemesis-oss/termina-core": "0.3.0",
+    "@nemesis-oss/termina-ui": "0.3.0",
+    "react": "19.3.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

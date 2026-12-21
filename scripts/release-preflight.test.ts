@@ -16,7 +16,8 @@ const KIT: PublishableManifest[] = [
   { name: '@agentic-sdlc-kit/core', version: '0.9.2', private: false },
   { name: '@agentic-sdlc-kit/cli', version: '0.9.2', private: false },
 ];
-const MODS: PublishableManifest[] = [{ name: '@agentic-mods/cockpit', version: '0.1.0', private: false }];
+const COCKPIT: PublishableManifest = { name: '@agentic-mods/cockpit', version: '0.9.2', private: false };
+const MODS: PublishableManifest[] = [{ name: '@agentic-mods/preset-resolver', version: '0.1.0', private: false }];
 
 function absentAll(manifests: readonly PublishableManifest[]): Map<string, RegistryLookup> {
   return new Map(manifests.map((m) => [`${m.name}@${m.version}`, { kind: 'absent' } as const]));
@@ -31,7 +32,7 @@ describe('planReleasePreflight', () => {
       assert.deepEqual(result.plan, [
         '@agentic-sdlc-kit/core@0.9.2',
         '@agentic-sdlc-kit/cli@0.9.2',
-        '@agentic-mods/cockpit@0.1.0',
+        '@agentic-mods/preset-resolver@0.1.0',
       ]);
     }
   });
@@ -46,7 +47,21 @@ describe('planReleasePreflight', () => {
   test('mods packages on their own version line do not have to match the tag', () => {
     const manifests = [...KIT, ...MODS];
     const result = planReleasePreflight({ tag: 'v0.9.2', manifests, registry: absentAll(manifests) });
-    assert.equal(result.ok, true, 'cockpit at 0.1.0 is not compared with v0.9.2');
+    assert.equal(result.ok, true, 'preset-resolver at 0.1.0 is not compared with v0.9.2');
+  });
+
+  test('cockpit ships on the kit line: a version other than the tag blocks the release', () => {
+    const manifests = [...KIT, { ...COCKPIT, version: '0.1.0' }];
+    const result = planReleasePreflight({ tag: 'v0.9.2', manifests, registry: absentAll(manifests) });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.match(result.errors.join('\n'), /@agentic-mods\/cockpit is 0\.1\.0 but release tag v0\.9\.2 expects 0\.9\.2/);
+  });
+
+  test('cockpit at the tag version is planned with the kit packages', () => {
+    const manifests = [...KIT, COCKPIT];
+    const result = planReleasePreflight({ tag: 'v0.9.2', manifests, registry: absentAll(manifests) });
+    assert.equal(result.ok, true);
+    if (result.ok) assert.ok(result.plan.includes('@agentic-mods/cockpit@0.9.2'));
   });
 
   test('a version already on the registry blocks the release and names the package', () => {

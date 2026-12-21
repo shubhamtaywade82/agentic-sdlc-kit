@@ -1,10 +1,11 @@
 // scripts/release-preflight.ts
 //
 // Gate that runs before `pnpm publish`. Every check fails closed:
-//   1. A release tag must name the kit line, and a publishable
-//      @agentic-sdlc-kit package must match it. This pipeline releases the kit
-//      line only: @agentic-mods packages have their own version line and their
-//      own publish decision, so they are neither checked nor published here.
+//   1. A release tag must name the kit line, and every publishable kit-line
+//      package must match it. The kit line is the @agentic-sdlc-kit packages
+//      plus the named @agentic-mods packages in KIT_LINE_MODS (cockpit).
+//      Other @agentic-mods packages have their own version line and their own
+//      publish decision, so they are neither checked nor published here.
 //   2. Every publishable package version must be absent from the npm registry.
 //      A re-run of a half-finished publish therefore stops before any write.
 //   3. Every registry question needs a definite answer. Only npm's E404 means
@@ -52,6 +53,12 @@ export interface NpmReply {
 }
 
 const KIT_SCOPE = '@agentic-sdlc-kit/';
+// @agentic-mods packages that ship on the kit line and version with it.
+const KIT_LINE_MODS: ReadonlySet<string> = new Set(['@agentic-mods/cockpit']);
+
+function isKitLine(name: string): boolean {
+  return name.startsWith(KIT_SCOPE) || KIT_LINE_MODS.has(name);
+}
 const RELEASE_TAG = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
 
 export function planReleasePreflight(input: PreflightInput): PreflightResult {
@@ -74,7 +81,7 @@ function tagErrors(tag: string | undefined, publishable: readonly PublishableMan
   if (tag === undefined) return [];
   const match = RELEASE_TAG.exec(tag);
   if (match === null) return [`release tag ${JSON.stringify(tag)} is not vMAJOR.MINOR.PATCH[-prerelease]`];
-  const kit = publishable.filter((m) => m.name.startsWith(KIT_SCOPE));
+  const kit = publishable.filter((m) => isKitLine(m.name));
   if (kit.length === 0) {
     return [`release tag ${tag} has no publishable ${KIT_SCOPE}* package to match`];
   }
@@ -146,7 +153,7 @@ async function readManifests(root: string): Promise<PublishableManifest[]> {
     if (typeof pkg.name !== 'string' || typeof pkg.version !== 'string') {
       throw new Error(`${path} has no string name and version`);
     }
-    if (!pkg.name.startsWith(KIT_SCOPE)) continue;
+    if (!isKitLine(pkg.name)) continue;
     out.push({ name: pkg.name, version: pkg.version, private: pkg.private === true });
   }
   return out;

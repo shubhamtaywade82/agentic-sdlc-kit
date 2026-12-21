@@ -4,7 +4,7 @@
 # `pnpm pack`, which rewrites workspace: specs to real versions. This workflow packs
 # EXACTLY like the release and then proves the tarballs in a clean consumer project:
 #
-#   verify      build, pack the same six packages (same command as publish.yml)
+#   verify      build, pack the same seven packages (same command as publish.yml)
 #   consumer    npm-install the tarballs into an empty project, then:
 #                - import every public entry point from the installed packages
 #                - call the autonomy policy engine through the core root, and
@@ -73,7 +73,7 @@ jobs:
         run: pnpm -r --filter "./packages/*" build
 
       - name: Pack the kit packages (exactly as the release pipeline)
-        # The same six and the same command as publish.yml.
+        # The same seven and the same command as publish.yml.
         run: |
           pnpm -r \
             --filter @agentic-sdlc-kit/contracts \
@@ -82,6 +82,7 @@ jobs:
             --filter @agentic-sdlc-kit/mod-sdk \
             --filter @agentic-sdlc-kit/testing \
             --filter @agentic-sdlc-kit/claude-code-adapter \
+            --filter @agentic-mods/cockpit \
             pack --pack-destination release-tarballs
           ls release-tarballs/
 

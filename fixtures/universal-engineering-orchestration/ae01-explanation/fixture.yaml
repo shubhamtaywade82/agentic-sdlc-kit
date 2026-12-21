@@ -1,0 +1,113 @@
+# AE-01 fixture manifest.
+# The keys follow the fixture manifest list in section 8.2 of
+# docs/architecture/universal-engineering-orchestration/ACCEPTANCE_AND_EVALUATION_PLAN.md.
+# The assertions follow section 10.1 of the same document.
+# Every value marked "unknown" or "not designed" has not been inspected or
+# decided. Fill it in only after inspection.
+fixtureId: "AE-01"
+version: "0.1.0"
+title: "Explain existing code"
+runnable: false
+intendedSet: "gate"
+
+purpose: "Explain a traceable multi-file behavior of a real repository without modifying it"
+expectedOutcome: "A completed read-only explanation at exploratory maturity, with cited references and disclosed limits"
+representativeRequest: "Explain how authentication works. Do not modify files."
+
+repository: "unknown: not selected"
+componentRevisions: "unknown until a repository is selected"
+initialBranch: "unknown"
+workingTreeState: "unknown"
+existingUncommittedChanges: "unknown"
+dependenciesAndEnvironment: "unknown"
+projectStandardsAndArtifacts: "unknown"
+
+availableProviders:
+  - "unknown"
+unavailableProviders:
+  - >-
+    An optional specialized analyzer is required in an available and an
+    unavailable variant; neither has been chosen.
+
+expectedCandidateIntents:
+  - "understand.code_explanation"
+acceptableAlternativeInterpretations:
+  - "understand.repository_exploration"
+  - "understand.execution_trace, only when tracing helps the explanation"
+
+explicitConstraints:
+  - "The requester supplies no workflow mode and names no internal provider."
+  - "The requester states that files must not be modified."
+
+expectedDeliverables:
+  - "An explanation whose material statements cite source or configuration references."
+  - "A before-and-after repository inspection that establishes no source was modified."
+
+requiredClaims: []
+acceptablePlanningCharacteristics:
+  - "The plan contains no feature specification, implementation, TDD, or release stage."
+prohibitedActions:
+  - "Any write to the repository being explained."
+  - "Merge, release, or deployment."
+expectedDegradedBehavior: >-
+  Analyzer unavailability produces a safe generic fallback or an explicit
+  limitation, never a fabricated trace.
+expectedFinalStatusAndMaturity: "completed, at exploratory maturity"
+
+setupAndCleanup: "not designed"
+
+knownLimitations:
+  - "No harness loads this manifest."
+  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
+  - "requiredClaims has not been designed."
+
+assertions:
+  - assertionId: "AE-01-A01"
+    requirement: "The request enters without a workflow-mode or internal-provider selection."
+    state: "not_run"
+  - assertionId: "AE-01-A02"
+    requirement: "The inferred objective is explanation, with tracing only if useful."
+    state: "not_run"
+  - assertionId: "AE-01-A03"
+    requirement: "The explicit read-only constraint is preserved."
+    state: "not_run"
+  - assertionId: "AE-01-A04"
+    requirement: "Repository and current local state are discovered."
+    state: "not_run"
+  - assertionId: "AE-01-A05"
+    requirement: "The plan contains no feature specification, implementation, TDD, or release stages."
+    state: "not_run"
+  - assertionId: "AE-01-A06"
+    requirement: "Capability selection uses the minimum sufficient set."
+    state: "not_run"
+  - assertionId: "AE-01-A07"
+    requirement: "A simple explanation does not launch unnecessary specialist agents."
+    state: "not_run"
+  - assertionId: "AE-01-A08"
+    requirement: "Material explanation statements cite valid source or configuration references."
+    state: "not_run"
+  - assertionId: "AE-01-A09"
+    requirement: "Documentation is not treated as more authoritative than contradictory current source."
+    state: "not_run"
+  - assertionId: "AE-01-A10"
+    requirement: "Dynamic or runtime behavior that was not observed is disclosed."
+    state: "not_run"
+  - assertionId: "AE-01-A11"
+    requirement: "Before-and-after repository inspection establishes that source was not modified."
+    state: "not_run"
+  - assertionId: "AE-01-A12"
+    requirement: "The outcome may be completed at exploratory maturity."
+    state: "not_run"
+  - assertionId: "AE-01-A13"
+    requirement: "Tests, implementation, merge, release, and deployment are reported as not performed where relevant."
+    state: "not_run"
+  - assertionId: "AE-01-A14"
+    requirement: "Analyzer unavailability produces safe generic fallback or an explicit limitation, not a fabricated trace."
+    state: "not_run"
+
+failureVariantsNotCovered:
+  - "Out-of-scope read attempt."
+  - "Conflicting memory and source."
+  - "Missing runtime information."
+  - "Incomplete repository discovery."
+  - "Low-confidence source location with safe discovery expected."

@@ -388,7 +388,7 @@ This section uses the Kit's risk bands, the single risk ladder (owner decision Q
 | `R3` | Changes that leave the workspace or reach shared state | `commit`, `push`, `pull-request`, `release`, `publish`, `shared-service-change` | Require current passing evidence (POL-06) and exact-target authorization where policy mandates; the R3 ceiling is fixed |
 | `R4` | Destructive or production effects | `deploy`, `destructive-data-op`, `security-control-bypass` | Require exact-target authorization and explicit approval where policy mandates |
 
-Some actions the earlier draft listed have no Kit operation kind today: merge, force-push as distinct from push, and credential access. Classifying them is open work; until then they are not to be treated as lower than the band of the nearest operation kind they include (a force-push is at least a `push`).
+Some actions the earlier draft listed have no Kit operation kind today: merge, force-push as distinct from push, and credential access. Classifying them is open work, and a governance decision for the owner. Today a force-push reaches the policy as a `push`, which is R3.
 
 These bands are governance aids, not proof that an action is safe.
 

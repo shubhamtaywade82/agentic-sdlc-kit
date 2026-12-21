@@ -9,6 +9,14 @@ import { featurePlanDir, unknownTaskRefusal } from '../context.js';
 import type { TddPhaseRequest } from '../types.js';
 import type { PhaseTarget, PlannedTask } from './shapes.js';
 
+/**
+ * #401: a completed task may ask for its final check again. Whether that check is stale is decided once
+ * the plan is loaded (reopen.ts), so the request is accepted here and refused there if the check holds.
+ */
+function isFinalCheckRerun(current: string, requested: string): boolean {
+  return current === 'completed' && requested === 'refactor';
+}
+
 export async function loadPhaseTarget(opts: TddPhaseRequest): Promise<Result<PhaseTarget>> {
   const stateRes = await loadFeatureRunState(opts.projectRoot, opts.featureId);
   if (!stateRes.ok) return stateRes;
@@ -16,7 +24,7 @@ export async function loadPhaseTarget(opts: TddPhaseRequest): Promise<Result<Pha
 
   const task = state.tasks[opts.taskId];
   if (!task) return unknownTaskRefusal(opts.featureId, opts.taskId);
-  if (task.phase !== opts.phase) {
+  if (task.phase !== opts.phase && !isFinalCheckRerun(task.phase, opts.phase)) {
     return {
       ok: false,
       error: Errors.contractInvalid(

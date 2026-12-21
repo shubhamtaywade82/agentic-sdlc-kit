@@ -45,18 +45,25 @@ export function startMessage(featureId: string, taskIds: string[], lockLine: str
   return lines.join('\n');
 }
 
-/** The `status` text: one line per task, then the next action (or completion). */
+/**
+ * The `status` text: one line per task, then the next action. A completed task whose final check is stale
+ * (#401) is marked, and its refactor check is the next action, because verify would only refuse it.
+ */
 export function statusText(
   featureId: string,
   tasks: ReadonlyArray<{ readonly taskId: string; readonly phase: string; readonly records: ReadonlyArray<unknown> }>,
+  staleTaskIds: readonly string[] = [],
 ): string {
   const lines = [`Feature run ${featureId}:`];
   for (const task of tasks) {
-    lines.push(`  ${task.taskId}: ${task.phase} (${task.records.length} record(s))`);
+    const stale = staleTaskIds.includes(task.taskId) ? ' — final check stale' : '';
+    lines.push(`  ${task.taskId}: ${task.phase} (${task.records.length} record(s))${stale}`);
   }
   const pending = tasks.find((t) => t.phase !== 'completed');
   if (pending) {
     lines.push(`Next action: kit feature ${featureId} ${pending.phase} ${pending.taskId}`);
+  } else if (staleTaskIds.length > 0) {
+    lines.push(`Next action: kit feature ${featureId} refactor ${staleTaskIds[0]}`);
   } else {
     lines.push(`All tasks complete. Next action: kit feature ${featureId} verify`);
   }

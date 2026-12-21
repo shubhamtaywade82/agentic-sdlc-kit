@@ -388,7 +388,7 @@ This section uses the Kit's risk bands, the single risk ladder (owner decision Q
 | `R3` | Changes that leave the workspace or reach shared state | `commit`, `push`, `pull-request`, `release`, `publish`, `shared-service-change` | Require current passing evidence (POL-06) and exact-target authorization where policy mandates; the R3 ceiling is fixed |
 | `R4` | Destructive or production effects | `deploy`, `destructive-data-op`, `security-control-bypass` | Require exact-target authorization and explicit approval where policy mandates |
 
-Some actions the earlier draft listed have no Kit operation kind today: merge, force-push as distinct from push, and credential access. Classifying them is open work, and a governance decision for the owner. Today a force-push reaches the policy as a `push`, which is R3.
+Some actions the earlier draft listed have no Kit operation kind today: merge, force-push as distinct from push, and credential access. Classifying them is open work, and a governance decision for the owner. A force-push is partly covered today: the policy denies a force-push to a protected branch (POL-01, `decide.ts:94`), and the `sdlc-guard` plugin classifies force-push as its own action (`plugins/sdlc-guard/policies/classify.ts:227`).
 
 These bands are governance aids, not proof that an action is safe.
 
@@ -987,7 +987,7 @@ The following are target starting points, not universal policy. Project and orga
 | Reset, clean, restore, or delete developer work | Destructive action requiring explicit authorization | Must not be used for orchestration convenience |
 | Rebase or resolve broad history conflicts | Separate Git policy evaluation | May rewrite substantial work |
 | Push a branch | R3 (`push`), POL-06 evidence-gated | Exact repository, branch, and commits required |
-| Force-push or rewrite shared history | Strongly restricted; at least R3 as a `push` (no separate Kit operation kind today) | Exact approval and provider-native controls required |
+| Force-push or rewrite shared history | Strongly restricted; denied to a protected branch (POL-01); no separate Kit operation kind | Exact approval and provider-native controls required |
 | Create or update a pull request | External action under policy | Producing a local patch does not imply PR creation |
 | Merge or close a pull request | Consequential external action | Review completion is not merge authorization |
 | Publish a package | R3 (`publish`) through release authority | Exact artifact, package, version, and registry required |

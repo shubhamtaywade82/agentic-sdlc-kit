@@ -377,7 +377,7 @@ interface WorkRequest {
       | "external_effect_requested"
       | "unknown";
 
-    autonomyCeiling?: "a0" | "a1" | "a2" | "a3" | "a4";
+    autonomyCeiling?: "R0" | "R1" | "R2" | "R3"; // Kit RiskBand; R3 ceiling is fixed, R4 is never a ceiling
     requiredStandards?: ArtifactReference[];
     budget?: ExecutionBudget;
     additionalConstraints?: string[];
@@ -731,7 +731,7 @@ interface WorkTask {
     required: boolean;
   }>;
 
-  actionCeiling: "a0" | "a1" | "a2" | "a3" | "a4";
+  actionCeiling: "R0" | "R1" | "R2" | "R3"; // Kit RiskBand; R3 ceiling is fixed, R4 is never a ceiling
   claimIds: string[];
 
   concurrencyGroup?: string;
@@ -782,7 +782,7 @@ interface ApprovalRequirement {
   taskId?: string;
   reason: string;
   actionDescription: string;
-  actionClass: "a0" | "a1" | "a2" | "a3" | "a4";
+  riskBand: "R0" | "R1" | "R2" | "R3" | "R4"; // Kit RiskBand
   policyReference?: string;
   resolution: "pending" | "satisfied" | "denied" | "not_required";
 }
@@ -1597,7 +1597,7 @@ The mapping must be validated against actual source and tests before implementat
   "constraints": {
     "requestedMaturity": "exploratory",
     "changeExpectation": "read_only",
-    "autonomyCeiling": "a0"
+    "autonomyCeiling": "R0"
   }
 }
 ```
@@ -1910,3 +1910,21 @@ Their most important distinctions are:
 - A valid schema is not proof of authenticity or safety.
 
 The initial implementation should publish only the contracts needed by working vertical slices, test their invariants aggressively, and expand the public surface only when real integrations require it.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** Of the 18 contracts proposed here, 15 have an existing equivalent to extend or reuse; three (`CapabilityDescriptor`, `WorkProgress`, `WorkOutcome`) have none for the 21 non-governed kinds; none supports more than one repository per request. The full mapping, with file paths, is [Code Baseline](CODE_BASELINE.md) §4.
+
+**Canonical owner.** `@agentic-sdlc-kit/contracts`.
+
+**Dependencies.** Q5, decided 2026-12-21: only `CapabilityDescriptor`, `WorkProgress` and `WorkOutcome` are new contracts; the other 15 extend or reuse what section 4 of [Code Baseline](CODE_BASELINE.md) maps. `WP-D1-CONTRACT-FOUNDATION.md` records six schemas that were added to this branch and removed.
+
+**Migration strategy.** Versioned additions to existing schemas (`WORK_ROUTE_SCHEMA_VERSION` 1 → 2), old readers kept; Nexum moves from its structural mirror of `OrchestrationPort` (`nexum` `src/orchestration/kit-orchestration-port.ts`) to the published package so a contract change fails its build.
+
+**Acceptance criteria.**
+
+1. Each new contract cites the existing schema it extends, or states why none fits.
+2. A v1 `WorkRoute` still validates after any v2 change.
+3. No contract duplicates `AutonomyDecision`, `ApprovalDecisionSchema` or `EvidenceCheckRecord`.

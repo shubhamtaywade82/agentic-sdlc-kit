@@ -87,4 +87,11 @@ describe('vendored parser', () => {
     const vendored = readFileSync(new URL('../policies/command-parser.ts', import.meta.url), 'utf8');
     expect(vendored.endsWith(original)).toBe(true);
   });
+
+  // The parser imports the heredoc module, so that module is vendored with it.
+  it("is byte-identical to sdlc-guard's heredoc module (below the vendoring header)", () => {
+    const original = readFileSync(new URL('../../sdlc-guard/policies/heredoc.ts', import.meta.url), 'utf8');
+    const vendored = readFileSync(new URL('../policies/heredoc.ts', import.meta.url), 'utf8');
+    expect(vendored.endsWith(original)).toBe(true);
+  });
 });

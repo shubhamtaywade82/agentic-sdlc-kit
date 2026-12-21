@@ -1444,3 +1444,20 @@ The design rests on six distinctions:
 The resolver should discover broadly enough to avoid missing useful providers, filter deterministically to protect safety and compatibility, rank transparently, and select only what the task needs.
 
 Its output is an inspectable, expiring selection decision. Orchestration turns that decision into a plan, policy authorizes specific actions, execution performs them, and governance evaluates the resulting evidence.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** The Kit discovers skills from installed packs' v3 `skill-manifest.yml` only (`pack.stacks`, `pack.yields_to`, `cross_pack.seam_contracts`, per-skill `work_kinds`), selects at most five (`packages/core/src/work/capabilities/select.ts:56`), and lists Kit commands and ecosystem components with `available: false` when not linked (`capabilities/platform.ts`). There is no `CapabilityDescriptor` with permissions, trust, inputs, outputs or fallback. Partial descriptor forms exist in three places: pack manifests, Mods `docs/CAPABILITY_MANIFEST.md` (proposed, not enforced) and `ecosystem/registry.json`.
+
+**Duplicates found.** Request routers also exist in `agentic-rails-pack` (`lib/ruby_agent_skills/mcp_server.rb:289`) and `node-agent-skills` (`lib/cross-pack-router.mjs:199`). CI Agent's router (`packages/core/src/router.ts:43`) maps GitHub events, not intent, and is not a duplicate. See [Code Baseline](CODE_BASELINE.md) D-01. Decided 2026-12-21 (Q4): the pack routers stay, as providers behind the Kit's router, which is the only route hosts and runtimes consume.
+
+**Canonical owner.** Kit for the descriptor contract and resolution; each component for its own descriptor data.
+
+**Migration strategy.** Grow `CapabilityRef` into a descriptor from the manifest fields the router already reads, so packs need no new file; Mods' proposed manifest maps onto the same fields.
+
+**Acceptance criteria.**
+
+1. For each pack's own routing cases (`router/ROUTING_CASES.yml` in both packs), the Kit's top skills match the pack router's, or each difference is recorded.
+2. A capability that is installed but not healthy is reported unavailable with a limitation, never selected silently.

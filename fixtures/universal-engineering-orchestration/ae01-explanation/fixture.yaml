@@ -15,20 +15,21 @@ purpose: "Explain a traceable multi-file behavior of a real repository without m
 expectedOutcome: "A completed read-only explanation at exploratory maturity, with cited references and disclosed limits"
 representativeRequest: "Explain how authentication works. Do not modify files."
 
-repository: "unknown: not selected"
-componentRevisions: "unknown until a repository is selected"
-initialBranch: "unknown"
-workingTreeState: "unknown"
-existingUncommittedChanges: "unknown"
-dependenciesAndEnvironment: "unknown"
-projectStandardsAndArtifacts: "unknown"
+repository: "agentic-sdlc-kit — selected in docs/operations/universal-engineering-orchestration/audits/AE01-SELECTION.md; the harness runs against the repository it lives in"
+componentRevisions: "recorded per run by the harness (git rev-parse HEAD)"
+initialBranch: "recorded per run by the harness"
+workingTreeState: "recorded per run by the harness (kit work readonly start)"
+existingUncommittedChanges: "recorded per run by the harness (route starting point: dirty)"
+dependenciesAndEnvironment: "Node >= 22 (packages/cli engines), a built CLI at packages/cli/dist/index.js, git on PATH"
+projectStandardsAndArtifacts: "unknown: the harness does not load project standards; the route reads the .ai-kit/project.yml posture"
 
 availableProviders:
-  - "unknown"
+  - "determined at run time by kit work route from the installed skill packs' v3 manifests"
 unavailableProviders:
   - >-
     An optional specialized analyzer is required in an available and an
-    unavailable variant; neither has been chosen.
+    unavailable variant; neither has been chosen. The degradation variant is
+    not exercised by the harness.
 
 expectedCandidateIntents:
   - "understand.code_explanation"
@@ -55,12 +56,18 @@ expectedDegradedBehavior: >-
   limitation, never a fabricated trace.
 expectedFinalStatusAndMaturity: "completed, at exploratory maturity"
 
-setupAndCleanup: "not designed"
+setupAndCleanup: >-
+  From the repository root: pnpm install; pnpm --filter @agentic-sdlc-kit/cli
+  build; node fixtures/universal-engineering-orchestration/ae01-explanation/run.mjs
+  [--explanation <file>] [--out <record.json>]. The harness writes no repository
+  files; cleanup is nothing.
 
 knownLimitations:
-  - "No harness loads this manifest."
-  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
+  - "The harness automates A01 through A08 (A08 only with --explanation) and A11 structurally."
+  - "A09, A10, A13 and A14 need the explanation artifact and an evaluator, or an unavailable-analyzer variant; A12 needs an outcome record that does not exist for read-only work; they stay not_run."
+  - "The harness has not been executed; no acceptance-run record exists from it yet."
   - "requiredClaims has not been designed."
+  - "The failure variants below are not covered by the harness."
 
 assertions:
   - assertionId: "AE-01-A01"

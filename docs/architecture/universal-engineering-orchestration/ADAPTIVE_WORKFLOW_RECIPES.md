@@ -1533,3 +1533,18 @@ They allow the environment to:
 - Deliver and operate through separately governed consequential actions.
 
 A recipe is successful when it helps produce the appropriate useful outcome with the minimum sufficient process—not when it forces work through the greatest number of stages.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** Every work kind has one recipe in `WORK_RECIPES` (`packages/core/src/work/recipes.ts:19`, split into `recipes/inquiry-and-change.ts` and `recipes/maintenance-and-operations.ts`): verification profile, maturity, risk ceiling, steps and advisories. The table is reproduced in `docs/architecture/WORK_INTAKE_AND_ROUTING.md` §2. Gates already adapt: the TDD write gate advises outside a cycle (`packages/core/src/tdd/host-gate.ts:80`) and the stop gate blocks only categories that newly fail this session (ADR-0052 decision 8).
+
+**Reconciliation.** The recipes described here should be expressed as edits to `WORK_RECIPES`, not as a second table. Recipe composition across kinds exists only as "later kinds append their distinct steps" (`WorkRouteSchema.recipe`); replanning mid-task does not exist.
+
+**Canonical owner.** Kit.
+
+**Acceptance criteria.**
+
+1. Each recipe in this document names the `WORK_KINDS` entry it changes and the corpus case that exercises it.
+2. No recipe for a non-governed kind requires a feature specification, plan or TDD cycle (pinned for AE-01 by assertion A05).

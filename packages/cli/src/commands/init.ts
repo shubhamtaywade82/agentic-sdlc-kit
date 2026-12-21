@@ -165,6 +165,10 @@ export const initCommand: Command = {
       // keeps both rather than rebuilding them from the scan.
       ...(preserved?.budgets ? { budgets: preserved.budgets } : {}),
       ...(preserved?.review ? { review: preserved.review } : {}),
+      // Generator defaults for the reuse rule and the code-intelligence provider apply only where the
+      // file is silent. A value the file declares is the project's own choice, so a re-run keeps it.
+      ...(preserved?.reuseDecisions ? { reuseDecisions: preserved.reuseDecisions } : {}),
+      ...(preserved?.codeIntelligence ? { codeIntelligence: preserved.codeIntelligence } : {}),
     };
 
     const proposedText = serializeProfileToYaml(profile);

@@ -1349,3 +1349,20 @@ Its essential sequence is:
 10. **Retain safe rollback throughout, without restoring ungoverned behavior.**
 
 A migration is successful not when every repository uses the newest abstraction, but when the ecosystem provides one coherent developer experience with clear ownership, preserved compatibility, safe recovery, and outcomes supported by evidence.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** The per-repository migration matrix, built from inspected code, is [Code Baseline](CODE_BASELINE.md) §8. Duplicated or conflicting owners are §7 (D-01 to D-07); D-06 (workflow run state in Mods) is already resolved in code by Mods "CD-02 delete local engines", though `agentic-mods` `docs/architecture.md:72` still says otherwise.
+
+**Ordering constraints found in code.**
+
+1. Nexum must depend on the published contracts (D-04) before any contract change can be proven compatible for it.
+2. Mods TDD phase and strictness move only after the Kit exposes them (ADR-0052 follow-up), with one release carrying both sources.
+3. Memory recall joins routes only after the caller-supplied `accepted` blocker and MEM-019 close.
+
+**Acceptance criteria.**
+
+1. Each migration step names the old path it retires and keeps it until consumers are proven on the new one (project principle: migrate and prove compatibility before removal).
+2. No step deletes a workflow or package in the design stage.

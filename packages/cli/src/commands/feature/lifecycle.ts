@@ -7,6 +7,7 @@ import {
   getFeatureRunState,
   readCriteriaLock,
   recoverFeatureRunState,
+  staleCompletedTaskIds,
   startFeatureRun,
 } from '@agentic-sdlc-kit/core';
 import type { CommandResult } from '../types.js';
@@ -57,7 +58,9 @@ export async function runStatus(inv: Invocation): Promise<CommandResult> {
     ctx.stdout(JSON.stringify(res.value, null, 2) + '\n');
     return { exitCode: 0 };
   }
-  ctx.stdout(statusText(featureId, Object.values(res.value.tasks)));
+  const stale = await staleCompletedTaskIds(root, featureId);
+  if (!stale.ok) return fail(ctx, stale.error.message);
+  ctx.stdout(statusText(featureId, Object.values(res.value.tasks), stale.value));
   return { exitCode: 0 };
 }
 

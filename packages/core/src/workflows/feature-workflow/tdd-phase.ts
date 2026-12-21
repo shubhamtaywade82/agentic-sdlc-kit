@@ -15,6 +15,7 @@ import { loadPhaseTarget, loadPlannedTask } from './tdd-phase/target.js';
 import { loadVerifiableTask } from './tdd-phase/task-attempt.js';
 import { executePhase } from './tdd-phase/task-phase.js';
 import { isFullProfilePhase, runFullProfilePhase } from './tdd-phase/full-profile.js';
+import { reopenIfStale } from './tdd-phase/reopen.js';
 
 export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<FeatureRunState>> {
   const target = await loadPhaseTarget(opts);
@@ -26,6 +27,8 @@ export async function runTddPhase(opts: TddPhaseRequest): Promise<Result<Feature
   // the criteria locked at start and the plan, spec and profile the run pinned — baseline included.
   const refusal = await checkLockAndPins(opts.projectRoot, opts.featureId, planned.value.plan);
   if (refusal) return refusal;
+  const reopened = await reopenIfStale(opts, target.value, planned.value.plan);
+  if (!reopened.ok) return reopened;
 
   if (isFullProfilePhase(opts.phase, planned.value.plan)) {
     return runFullProfilePhase(opts, target.value, planned.value);

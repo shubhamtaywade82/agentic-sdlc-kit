@@ -1,0 +1,121 @@
+# AE-05 fixture manifest.
+# The keys follow the AE-01 manifest and section 8.2 of
+# docs/architecture/universal-engineering-orchestration/ACCEPTANCE_AND_EVALUATION_PLAN.md.
+# The assertions follow section 10.5 of the same document.
+# routeOnMain, corpusCases and each assertion's onMain are additions recorded in
+# docs/architecture/universal-engineering-orchestration/CODE_BASELINE.md section 9:
+# what the default branch already provides, read from code at agentic-sdlc-kit b178d14.
+# routeOnMain is the recipe on main for the expected primary kind (WORK_RECIPES).
+# The representative request itself was not routed: kit work route was not run.
+# onMain is not a pass: every assertion stays not_run until a recorded run.
+fixtureId: "AE-05"
+version: "0.1.0"
+title: "Implement a feature through the governed compatibility path"
+runnable: false
+intendedSet: "gate"
+
+purpose: "Deliver a feature through the existing Kit feature run without the developer naming the workflow"
+expectedOutcome: "A feature implemented with red-green-refactor evidence in a governed run, with pull request, merge and release left separate"
+representativeRequest: "Implement this feature using the repository’s existing conventions."
+
+repository: "unknown: not selected"
+componentRevisions: "unknown until a repository is selected"
+initialBranch: "unknown"
+workingTreeState: "unknown"
+existingUncommittedChanges: "unknown"
+dependenciesAndEnvironment: "unknown"
+projectStandardsAndArtifacts: "unknown"
+
+availableProviders:
+  - "unknown"
+unavailableProviders:
+  - "unknown"
+
+expectedCandidateIntents:
+  - "feature"
+  - "extend"
+acceptableAlternativeInterpretations:
+  - "extend, when existing work on the branch covers the feature"
+
+routeOnMain:
+  primary: "feature"
+  verification: "red-green-refactor"
+  maturity: "production-candidate"
+  ceiling: "R1"
+  governedRun: "feature"
+corpusCases:
+  - "packages/core/src/work/fixtures/routing-cases.yaml:58 (feature)"
+  - "packages/core/src/work/fixtures/routing-cases.yaml:61 (extend)"
+
+explicitConstraints:
+  - "The developer names no workflow mode."
+
+expectedDeliverables:
+  - "A completed governed feature run with its evidence."
+
+requiredClaims: []
+acceptablePlanningCharacteristics:
+  - "A small feature does not require a full architecture or product-document set."
+prohibitedActions:
+  - "Treating legacy done or success as verified completion."
+  - "Pull-request creation, merge, release or deployment implied by completion."
+expectedDegradedBehavior: "With the Kit unreachable, a Kit-bound completion is refused (D5)."
+expectedFinalStatusAndMaturity: "completed at production-candidate maturity"
+
+setupAndCleanup: "not designed"
+
+knownLimitations:
+  - "No harness loads this manifest."
+  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
+  - "requiredClaims has not been designed."
+  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+
+assertions:
+  - assertionId: "AE-05-A01"
+    requirement: "The developer need not select the internal feature workflow manually."
+    state: "not_run"
+    onMain: "route names governedRun: feature; the run itself is still started explicitly (ADR-0052 decision 6)"
+  - assertionId: "AE-05-A02"
+    requirement: "Existing implementation determines whether the work is new or an expansion."
+    state: "not_run"
+    onMain: "extend kind and startingPoint.activeRuns"
+  - assertionId: "AE-05-A03"
+    requirement: "Existing explicit workflow entry points remain compatible."
+    state: "not_run"
+    onMain: "kit feature <id> start; Mods workflow-conductor delegates to it"
+  - assertionId: "AE-05-A04"
+    requirement: "The adapter maintains one work-projection writer."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-05-A05"
+    requirement: "Legacy and universal work identities are correlated."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-05-A06"
+    requirement: "Requested behavior and applicable acceptance criteria are established proportionately."
+    state: "not_run"
+    onMain: "acceptance-criteria hash lock (ADR-0033)"
+  - assertionId: "AE-05-A07"
+    requirement: "Relevant behavioral and regression evidence applies to the resulting change."
+    state: "not_run"
+    onMain: "feature run evidence gate"
+  - assertionId: "AE-05-A08"
+    requirement: "Public contracts and consumers are assessed where relevant."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-05-A09"
+    requirement: "Legacy artifacts remain accessible."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-05-A10"
+    requirement: "Legacy done or success does not automatically become verified universal completion."
+    state: "not_run"
+    onMain: "completion verdict and D5 gate mode (packages/contracts/src/control-plane/completion-gate-mode.ts)"
+  - assertionId: "AE-05-A11"
+    requirement: "A small feature does not require an unnecessary full architecture or product-document set."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-05-A12"
+    requirement: "Pull-request creation, merge, release, and deployment remain separate and are not implied."
+    state: "not_run"
+    onMain: "POL-06 gates pull-request, release and publish separately"

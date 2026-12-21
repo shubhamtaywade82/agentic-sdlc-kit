@@ -12,3 +12,4 @@ export * from './control-pins.js';
 export * from './feature-acceptance.js';
 export * from './story-kind-gates.js';
 export * from './near-clone-gate.js';
+export * from './likely-file-overlap.js';

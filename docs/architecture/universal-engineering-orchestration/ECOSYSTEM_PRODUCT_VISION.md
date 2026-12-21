@@ -387,13 +387,15 @@ The aggregate outcome must reflect unresolved dependencies. For example, a compl
 
 The product should support the following action classes:
 
-| Level | Example actions | Default product behavior |
+| Band | Example actions | Default product behavior |
 |---|---|---|
-| A0 | Read, search, inspect, explain | Proceed within allowed scope |
-| A1 | Research, analysis, design, recommendations | Proceed while identifying external access or usage constraints |
-| A2 | Reversible local source or documentation changes | Proceed within approved task and repository scope |
-| A3 | Material architecture, migration, or cross-repository decisions | Inspect and plan; request a decision when policy or material trade-offs require one |
-| A4 | Deployment, publication, destructive operations, shared-history modification, credential access, or other consequential external effects | Require explicit authorization according to policy |
+| R0 | Read, search, inspect, explain, research, analysis, design, recommendations | Proceed within allowed scope, identifying external access or usage constraints |
+| R1 | Reversible local source or documentation changes | Proceed within approved task and repository scope |
+| R2 | Material architecture, migration, dependency, schema or broad refactoring changes | Inspect and plan; request a decision when policy or material trade-offs require one |
+| R3 | Commit, push, pull request, release, publication, shared-history and shared-service changes | Require current passing evidence and explicit authorization according to policy |
+| R4 | Deployment, destructive data operations, security-control bypass | Above the fixed R3 ceiling: denied in autonomous work (POL-09); needs the owner's explicit approval |
+
+The bands are the Kit's (`packages/core/src/autonomy/decide.ts:22-44`; owner decision Q1, 2026-12-21). Credential access has no Kit operation kind yet.
 
 These are action permissions, not workflow modes.
 
@@ -609,3 +611,20 @@ The central product question is:
 The answer must be demonstrated through working scenarios, including degraded and partial outcomes.
 
 A successful platform is not one that always produces code or always reports completion. It is one that reliably produces the appropriate useful engineering outcome and represents that outcome accurately.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** A developer can already send any request to `kit work route`, `kit_work_route` (MCP) or the Claude Code prompt hook, and get back the kind of work, its verification profile, maturity, risk ceiling, steps, skills and missing capabilities, without naming a workflow (ADR-0052; `packages/core/src/work/route.ts:112`). The route is advice: it starts nothing and authorizes nothing. What the vision adds beyond that is execution and evidence for the 21 kinds that have no governed run, cross-repository scope, and a recorded outcome.
+
+**Canonical owner.** `agentic-sdlc-kit` (vocabulary, routes, policy, completion). Unchanged from ADR-ECO-001 and ADR-ECO-003.
+
+**Dependencies.** ADR-0052, accepted on 2026-12-21 (Q3 in [Code Baseline](CODE_BASELINE.md) §6).
+
+**Migration strategy.** Extend the work-intake contracts in place; no second front door.
+
+**Acceptance criteria.**
+
+1. The answer to the closing question of the programme brief is demonstrated by AE-01 to AE-07 (`fixtures/universal-engineering-orchestration/`), not by this document.
+2. Every capability claimed here names the file that implements it, or is marked "designed".

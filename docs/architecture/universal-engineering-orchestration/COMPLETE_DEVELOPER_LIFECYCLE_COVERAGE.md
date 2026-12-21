@@ -1508,3 +1508,16 @@ It requires the environment to:
 - Report unsupported, partial, failed, and degraded work honestly.
 
 The coverage model succeeds when developers can bring any legitimate engineering request to the environment and receive either an appropriate verified outcome or a clear, useful account of what could safely be done and what remains unsupported.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** Coverage by the router, measured as "kind exists, has a recipe and at least one corpus case": all 23 `WORK_KINDS` (recipe completeness is checked in `packages/core/src/work/route.test.ts`). Coverage by execution and evidence: `feature` and `fix` (governed runs), `review` (`kit review`), the read-only kinds through `kit work readonly` (no-change and citation checks only). Every other kind is routed and advised but not executed or recorded by the Kit.
+
+**Gaps against this document's activity list.** Requirements discovery, security improvement as its own kind, observability and retrospectives have no `WORK_KINDS` entry ([Code Baseline](CODE_BASELINE.md) §5, UEO-T1 to UEO-T4, not approved).
+
+**Acceptance criteria.**
+
+1. Each lifecycle row states one of: routed only, routed and checked, governed. No row claims more than its evidence.
+2. Moving a row up a level needs an acceptance scenario that passes.

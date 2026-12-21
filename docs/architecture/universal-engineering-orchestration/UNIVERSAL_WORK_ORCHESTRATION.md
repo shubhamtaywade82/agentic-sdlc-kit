@@ -1226,3 +1226,21 @@ Its success depends less on the number of supported workflow labels than on four
 - Existing developer work is adopted rather than overwritten.
 - Execution and governance remain distinct.
 - Completion and partial completion are derived from evidence rather than process completion.
+
+## Inspected baseline (2026-12-21)
+
+Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
+
+**On `main` today.** The intake half exists: `classifyWork` (`packages/core/src/work/classify.ts:281`) → `WORK_RECIPES` (`packages/core/src/work/recipes.ts:19`) → starting point → stack detection → `selectSkills` (`packages/core/src/work/capabilities/select.ts:56`) → platform capabilities (`capabilities/platform.ts`) → `WorkRouteSchema` (`packages/contracts/src/work/index.ts`). For read-only kinds, `kit work readonly start` and `verify` prove the tree did not change and check `path:line` citations (UEO-001, `packages/core/src/work/tree-digest.ts`, `citations.ts`). Governed execution exists for `feature` and `fix` only. No component on `main` consumes a route to drive execution: Mods does not call it (`agentic-mods` has no `kit work route` caller) and Nexum re-classifies requests itself (`nexum` `src/orchestration/complexity.ts:37`).
+
+**Canonical owner.** Kit for routing and completion; Nexum for execution; Mods for presentation.
+
+**Dependencies.** `WorkOutcome` (missing, [Code Baseline](CODE_BASELINE.md) §4); Nexum depending on the published contracts (D-04).
+
+**Migration strategy.** Make the route the input to execution: Mods shows it at prompt submit, Nexum takes it instead of classifying, and the Kit records an outcome against it.
+
+**Acceptance criteria.**
+
+1. One route produced by `routeWork` is the only classification any governed or recorded path uses (no second classifier on a governance path; D-02).
+2. A read-only route can end with a recorded outcome "completed, exploratory" backed by `kit work readonly verify` exit 0.
+3. A route for a kind without a governed run never starts one (ADR-0052 decision 6 stays true).

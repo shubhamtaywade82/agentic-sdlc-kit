@@ -53,7 +53,7 @@ If your output contradicts an existing ADR, surface it explicitly rather than si
 ## Universal Engineering Orchestration (UEO) glossary
 
 - **Activity:** A developer-facing engineering outcome (e.g., explanation, defect repair). Defined in COMPLETE_DEVELOPER_LIFECYCLE_COVERAGE.md.
-- **Intent:** A classified statement of what the developer wants; drives recipe selection. Defined in WORK_INTENT_TAXONOMY.md.
+- **Intent:** A classified statement of what the developer wants; drives recipe selection. In code, a ranked list of `WORK_KINDS` (`packages/contracts/src/work/index.ts`), the canonical vocabulary; WORK_INTENT_TAXONOMY.md describes it.
 - **Work:** The governed unit of orchestration; carries identity, context, plan, execution, evidence, outcome. Defined in UNIVERSAL_WORK_ORCHESTRATION.md.
 - **Recipe:** A proportional workflow pattern for an activity; not a workflow engine. Defined in ADAPTIVE_WORKFLOW_RECIPES.md.
 - **Capability:** A discoverable skill/tool/provider/agent with a descriptor. Defined in CAPABILITY_DISCOVERY_AND_ROUTING.md.

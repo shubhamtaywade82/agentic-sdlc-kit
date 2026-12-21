@@ -54,17 +54,17 @@ Notes:
 
 ## 5. Active pull requests (observed)
 
-| Repository          | Open PRs (sample)                          |
-| ------------------- | ------------------------------------------ |
-| agentic-mods        | #51 (tdd-conductor write verdict)          |
-| agent-memory-kit    | #16 (durable review_decisions)             |
-| agentic-rails-pack  | #157, #155, #154                           |
-| node-agent-skills   | #62                                        |
-| react-agent-skills  | #34                                        |
-| rails-flow-explorer | #8,#7,#6,#5 (draft spikes)                 |
-| npm-release-kit     | #14,#13,#7                                 |
-| agentic-sdlc-kit    | #379 (Phase 0 ecosystem audit), #378, #377 |
-| others              | none returned / not queried in detail      |
+| Repository          | Open PRs (sample)                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| agentic-mods        | #51 (tdd-conductor write verdict)                                                                    |
+| agent-memory-kit    | #16 (durable review_decisions)                                                                       |
+| agentic-rails-pack  | #157, #155, #154                                                                                     |
+| node-agent-skills   | #62                                                                                                  |
+| react-agent-skills  | #34                                                                                                  |
+| rails-flow-explorer | #8,#7,#6,#5 (draft spikes)                                                                           |
+| npm-release-kit     | #14,#13,#7                                                                                           |
+| agentic-sdlc-kit    | #379 (Phase 0 ecosystem audit, merged), #378 (work intake router, merged), #377 (file split, merged) |
+| others              | none returned / not queried in detail                                                                |
 
 PRs were listed, not reviewed for code content. Active-PR separation requirement remains open.
 
@@ -128,4 +128,4 @@ PRs were listed, not reviewed for code content. Active-PR separation requirement
 
 - agentic-sdlc-kit: #379 (Phase 0 ecosystem audit, overlaps D0), #378 (work intake router, ADR-0052), #377 (file splits).
 - nexum: no open PRs.
-- See `CONTAINMENT-DECISIONS.md` active-PR reconciliation notes. PR #379 may supersede/duplicate this consolidated audit; reconcile before disposition. No source modified.
+- See `CONTAINMENT-DECISIONS.md` active-PR reconciliation notes. PR #379 (Phase 0 ecosystem audit) is merged and has been reconciled in `PHASE0-RECONCILIATION.md`. PRs #378 and #377 are also merged.

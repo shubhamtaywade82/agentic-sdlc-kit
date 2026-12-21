@@ -936,11 +936,12 @@ only points to it and does not declare progress of its own.
 
 The **current next action** is therefore the remainder of D0, in this order:
 
-1. Decide whether the five domain SDK repositories keep a pointer. The Phase 0 audit treats them as out of scope.
+1. Decide whether the five domain SDK repositories keep a pointer. Done: removed.
 2. Complete the D0 audit for `agentic-mods`, `agentic-runtime` and `agent-memory-kit`. Done on 2026-12-21; see their audit records and `audits/PHASE0-RECONCILIATION.md`.
 3. Select a repository for `AE-01`. Done: `agentic-sdlc-kit`, recorded in `audits/AE01-SELECTION.md`.
-4. Make the `AE-01` fixture runnable against that repository.
-5. Record an explicit D0 gate decision. Done on 2026-12-21: `audits/gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction", because the fixture is not runnable and only one repository has been traced deeply.
+4. Make the `AE-01` fixture runnable. Done: the fixture is runnable by both the Kit's internal harness and an external runner (`run.mjs`). See `AR-0003`.
+5. Review active pull requests #378 and #377 for code content. Done: both are merged.
+6. Record an explicit D0 gate decision. Done on 2026-12-21: `audits/gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction". The fixture is now runnable, so the decision should be re-evaluated.
 
 No roadmap stage is complete on the strength of the documents or the pointers.
 

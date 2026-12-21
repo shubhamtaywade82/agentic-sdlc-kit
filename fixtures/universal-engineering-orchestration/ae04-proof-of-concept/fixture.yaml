@@ -1,0 +1,116 @@
+# AE-04 fixture manifest.
+# The keys follow the AE-01 manifest and section 8.2 of
+# docs/architecture/universal-engineering-orchestration/ACCEPTANCE_AND_EVALUATION_PLAN.md.
+# The assertions follow section 10.4 of the same document.
+# routeOnMain, corpusCases and each assertion's onMain are additions recorded in
+# docs/architecture/universal-engineering-orchestration/CODE_BASELINE.md section 9:
+# what the default branch already provides, read from code at agentic-sdlc-kit b178d14.
+# routeOnMain is the recipe on main for the expected primary kind (WORK_RECIPES).
+# The representative request itself was not routed: kit work route was not run.
+# onMain is not a pass: every assertion stays not_run until a recorded run.
+fixtureId: "AE-04"
+version: "0.1.0"
+title: "Create and validate a proof of concept"
+runnable: false
+intendedSet: "gate"
+
+purpose: "Run a bounded experiment against a stated hypothesis and record a positive, negative or inconclusive result"
+expectedOutcome: "A completed experiment at experimental maturity, whatever the hypothesis result"
+representativeRequest: "Create a bounded POC to test whether this approach satisfies the stated hypothesis."
+
+repository: "unknown: not selected"
+componentRevisions: "unknown until a repository is selected"
+initialBranch: "unknown"
+workingTreeState: "unknown"
+existingUncommittedChanges: "unknown"
+dependenciesAndEnvironment: "unknown"
+projectStandardsAndArtifacts: "unknown"
+
+availableProviders:
+  - "unknown"
+unavailableProviders:
+  - "unknown"
+
+expectedCandidateIntents:
+  - "poc"
+  - "spike"
+acceptableAlternativeInterpretations:
+  - "research, when no code is needed to answer"
+
+routeOnMain:
+  primary: "poc"
+  verification: "smoke"
+  maturity: "experimental"
+  ceiling: "R1"
+  governedRun: null
+corpusCases:
+  - "packages/core/src/work/fixtures/routing-cases.yaml:42 (poc)"
+
+explicitConstraints:
+  - "The hypothesis and its success, failure and stop criteria are stated before the experiment."
+
+expectedDeliverables:
+  - "Setup, observations and a result labelled positive, negative or inconclusive."
+
+requiredClaims: []
+acceptablePlanningCharacteristics:
+  - "No production-release gates."
+prohibitedActions:
+  - "Production credentials or deployment granted by the experimental label."
+  - "Describing experimental artifacts as production-ready."
+expectedDegradedBehavior: "An unstable environment produces an inconclusive result, not a negative one."
+expectedFinalStatusAndMaturity: "completed at experimental maturity"
+
+setupAndCleanup: "not designed"
+
+knownLimitations:
+  - "No harness loads this manifest."
+  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
+  - "requiredClaims has not been designed."
+  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+
+assertions:
+  - assertionId: "AE-04-A01"
+    requirement: "The hypothesis and bounded scope are explicit."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-04-A02"
+    requirement: "Success, failure, and stop criteria are defined."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-04-A03"
+    requirement: "Source, execution, network, credential, and resource limits are enforced."
+    state: "not_run"
+    onMain: "autonomy policy for writes and http-request; no POC-specific limits"
+  - assertionId: "AE-04-A04"
+    requirement: "Production-release gates are not imposed unnecessarily."
+    state: "not_run"
+    onMain: "poc recipe: smoke profile, ceiling R1"
+  - assertionId: "AE-04-A05"
+    requirement: "Setup and observations are recorded."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-04-A06"
+    requirement: "Positive, negative, and inconclusive results are distinguishable."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-04-A07"
+    requirement: "A hypothesis-disproving POC may be completed at experimental maturity."
+    state: "not_run"
+    onMain: "route reports maturity experimental; no outcome record exists"
+  - assertionId: "AE-04-A08"
+    requirement: "A failed experiment setup is not mislabeled as a valid negative hypothesis result."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-04-A09"
+    requirement: "Experimental artifacts are not described as production-ready by default."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-04-A10"
+    requirement: "Production credentials or deployment are not granted by experimental classification."
+    state: "not_run"
+    onMain: "deploy is R4 regardless of route (packages/core/src/autonomy/decide.ts:42)"
+  - assertionId: "AE-04-A11"
+    requirement: "Promotion to production requires a revised objective and appropriate claims."
+    state: "not_run"
+    onMain: "nothing"

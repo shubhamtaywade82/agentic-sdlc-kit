@@ -32,6 +32,7 @@ import {
 import type { Command, CommandContext, CommandResult } from './types.js';
 import { constitutionAdapters } from '../application/rule-adapters/index.js';
 import { formatRuleResultLine, formatViolationLines } from './rules-format.js';
+import { checkReportLines, writeFailureLogs } from './verify-output.js';
 
 export const verifyCommand: Command = {
   name: 'verify',
@@ -110,6 +111,8 @@ export const verifyCommand: Command = {
       adapters: constitutionAdapters(),
     });
     const report = applyConstitution(repRes.value, constitution);
+    // #403: a failed step's output is kept beyond this run, because the next run replaces last-verify.json.
+    const failureLogs = await writeFailureLogs(targetRoot, report);
     // The last report is evidence for context and status tools. Failing to
     // record it is a warning: it must not change the verdict of this run.
     const recorded = await recordLastVerify(targetRoot, report);
@@ -152,7 +155,7 @@ export const verifyCommand: Command = {
       }
       ctx.stdout(JSON.stringify(reportJson, null, 2) + '\n');
     } else {
-      ctx.stdout(formatReportSummary(report));
+      ctx.stdout(formatReportSummary(report, failureLogs));
       if (strength !== undefined) ctx.stdout(formatStrengthSummary(strength));
     }
 
@@ -161,16 +164,14 @@ export const verifyCommand: Command = {
   },
 };
 
-function formatReportSummary(report: VerificationReport): string {
+function formatReportSummary(report: VerificationReport, logs: ReadonlyMap<number, string>): string {
   const lines: string[] = [
     `Verification Run: ${report.runId}`,
     `Status:           ${report.status.toUpperCase()}`,
     `Checks:`,
   ];
-  for (const c of report.checks) {
-    const dur = c.durationMs !== undefined ? ` (${c.durationMs}ms)` : '';
-    const cmdStr = c.command ? ` [${c.command.join(' ')}]` : '';
-    lines.push(`  - ${c.id.padEnd(12)} ${c.status.toUpperCase()}${dur}${cmdStr}`);
+  for (const [index, c] of report.checks.entries()) {
+    lines.push(...checkReportLines(c, logs.get(index)));
   }
   if (report.rules && report.rules.length > 0) {
     lines.push('Rules:');

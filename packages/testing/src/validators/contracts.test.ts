@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   validateImplementationPlan,
+  validateMeasuredRoutingObservation,
   validatePolicyDecision,
   validateProjectProfile,
   validateRepositoryScan,
@@ -87,6 +88,28 @@ describe('validateImplementationPlan round-trip', () => {
       verticalSlices: [['TASK-001']],
     });
     expect(p.tasks.length).toBe(1);
+  });
+});
+
+describe('validateMeasuredRoutingObservation round-trip (#48)', () => {
+  const sample = {
+    schemaVersion: 1,
+    id: 'run-001',
+    occurredAt: '2026-12-20T10:00:00.000Z',
+    taskType: 'feature',
+    model: 'sonnet',
+    effort: 'medium',
+    verdict: 'passed',
+    tokensIn: 1200,
+    tokensOut: 340,
+    costUnits: 4.5,
+    latencyMs: 8200,
+  };
+  it('round-trips a valid observation', () => {
+    expect(validateMeasuredRoutingObservation(sample).model).toBe('sonnet');
+  });
+  it('refuses free text: an extra prompt field fails the strict schema', () => {
+    expect(() => validateMeasuredRoutingObservation({ ...sample, prompt: 'secret' })).toThrow();
   });
 });
 

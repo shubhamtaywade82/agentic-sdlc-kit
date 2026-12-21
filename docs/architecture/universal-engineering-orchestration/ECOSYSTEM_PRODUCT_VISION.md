@@ -393,7 +393,7 @@ The product should support the following action classes:
 | R1 | Reversible local source or documentation changes | Proceed within approved task and repository scope |
 | R2 | Material architecture, migration, dependency, schema or broad refactoring changes | Inspect and plan; request a decision when policy or material trade-offs require one |
 | R3 | Commit, push, pull request, release, publication, shared-history and shared-service changes | Require current passing evidence and explicit authorization according to policy |
-| R4 | Deployment, destructive data operations, security-control bypass | Require explicit authorization according to policy |
+| R4 | Deployment, destructive data operations, security-control bypass | Above the fixed R3 ceiling: denied in autonomous work (POL-09); needs the owner's explicit approval |
 
 The bands are the Kit's (`packages/core/src/autonomy/decide.ts:22-44`; owner decision Q1, 2026-12-21). Credential access has no Kit operation kind yet.
 

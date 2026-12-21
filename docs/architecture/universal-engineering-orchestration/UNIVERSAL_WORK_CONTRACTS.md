@@ -377,7 +377,7 @@ interface WorkRequest {
       | "external_effect_requested"
       | "unknown";
 
-    autonomyCeiling?: "R0" | "R1" | "R2" | "R3" | "R4"; // Kit RiskBand
+    autonomyCeiling?: "R0" | "R1" | "R2" | "R3"; // Kit RiskBand; R3 ceiling is fixed, R4 is never a ceiling
     requiredStandards?: ArtifactReference[];
     budget?: ExecutionBudget;
     additionalConstraints?: string[];
@@ -731,7 +731,7 @@ interface WorkTask {
     required: boolean;
   }>;
 
-  actionCeiling: "R0" | "R1" | "R2" | "R3" | "R4"; // Kit RiskBand
+  actionCeiling: "R0" | "R1" | "R2" | "R3"; // Kit RiskBand; R3 ceiling is fixed, R4 is never a ceiling
   claimIds: string[];
 
   concurrencyGroup?: string;

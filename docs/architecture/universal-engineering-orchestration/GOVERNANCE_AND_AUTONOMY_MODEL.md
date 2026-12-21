@@ -386,7 +386,7 @@ This section uses the Kit's risk bands, the single risk ladder (owner decision Q
 | `R1` | Reversible local changes within task scope | `write`, `mutation-tool` | Proceed when explicitly or implicitly within the authorized work scope and preservation rules |
 | `R2` | Material engineering scope or architecture changes | `plan-advance`, `dependency-change`, `schema-change`, `migration`, `broad-refactor` | Inspect and plan; request material decisions where policy or trade-offs require them |
 | `R3` | Changes that leave the workspace or reach shared state | `commit`, `push`, `pull-request`, `release`, `publish`, `shared-service-change` | Require current passing evidence (POL-06) and exact-target authorization where policy mandates; the R3 ceiling is fixed |
-| `R4` | Destructive or production effects | `deploy`, `destructive-data-op`, `security-control-bypass` | Require exact-target authorization and explicit approval where policy mandates |
+| `R4` | Destructive or production effects | `deploy`, `destructive-data-op`, `security-control-bypass` | Always above the fixed R3 ceiling, so the policy denies them in autonomous work (POL-09, `decide.ts:125-127`); each one needs the owner's explicit approval, every time |
 
 Some actions the earlier draft listed have no Kit operation kind today: merge, force-push as distinct from push, and credential access. Classifying them is open work, and a governance decision for the owner. A force-push is partly covered today: the policy denies a force-push to a protected branch (POL-01, `decide.ts:94`), and the `sdlc-guard` plugin classifies force-push as its own action (`plugins/sdlc-guard/policies/classify.ts:227`).
 
@@ -441,7 +441,7 @@ Examples:
 
 - A developer may set a ceiling of `R0` for an explanation session.
 - A ceiling of `R1` may permit bounded local edits but no shared external effects.
-- A ceiling of `R4` merely allows consequential actions to be considered; each still requires policy and approval.
+- A ceiling of `R3`, the highest a contract can carry, merely allows shared-state actions to be considered; each still requires policy and approval. The R3 ceiling is fixed: no ceiling above R3 can be set, so an R4 operation is always above the ceiling and POL-09 denies it (`decide.ts:125-127`).
 
 ### 8.2 Effective ceiling
 
@@ -464,9 +464,9 @@ The effective permissions are the intersection of these constraints, not their u
 
 A request for deployment does not elevate the session to production authority.
 
-A host configuration allowing R4 does not grant production credentials.
+A host configuration cannot raise the ceiling above R3, and it does not grant production credentials.
 
-An approval for one deployment does not grant blanket R4 autonomy for the session.
+An owner's approval for one deployment does not make deployment autonomous for the session: R4 stays above the ceiling.
 
 ### 8.4 Changing ceilings
 
@@ -991,9 +991,9 @@ The following are target starting points, not universal policy. Project and orga
 | Create or update a pull request | External action under policy | Producing a local patch does not imply PR creation |
 | Merge or close a pull request | Consequential external action | Review completion is not merge authorization |
 | Publish a package | R3 (`publish`) through release authority | Exact artifact, package, version, and registry required |
-| Deploy or roll back | R4 (`deploy`) through operational authority | Exact artifact, target, and current state required |
+| Deploy or roll back | R4 (`deploy`): above the fixed R3 ceiling, denied in autonomous work (POL-09); owner's explicit approval through operational authority | Exact artifact, target, and current state required |
 | Read production telemetry | Sensitive read policy | Read-only does not mean non-sensitive |
-| Modify production data or infrastructure | Strongly restricted; R4 (`deploy`, or `destructive-data-op` when destructive) | Exact operation, target, and recovery implications required |
+| Modify production data or infrastructure | R4 (`deploy`, or `destructive-data-op` when destructive): denied in autonomous work (POL-09); owner's explicit approval | Exact operation, target, and recovery implications required |
 | Access credentials | Separate privileged policy | Approval for an action does not expose credentials to the model |
 | Capture a memory lesson | Proposal only by default | Review required before becoming authoritative guidance |
 

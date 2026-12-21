@@ -1915,7 +1915,7 @@ The initial implementation should publish only the contracts needed by working v
 
 Added after inspection of the default branches listed in [Code Baseline](CODE_BASELINE.md) §1. The text above this section was not re-read line by line; where it calls something unimplemented that this section shows on `main`, this section is the current record.
 
-**On `main` today.** Of the 18 contracts proposed here, 12 have an existing equivalent to extend or reuse; three (`CapabilityDescriptor`, `WorkProgress`, `WorkOutcome`) have none for the 21 non-governed kinds; none supports more than one repository per request. The full mapping, with file paths, is [Code Baseline](CODE_BASELINE.md) §4.
+**On `main` today.** Of the 18 contracts proposed here, 15 have an existing equivalent to extend or reuse; three (`CapabilityDescriptor`, `WorkProgress`, `WorkOutcome`) have none for the 21 non-governed kinds; none supports more than one repository per request. The full mapping, with file paths, is [Code Baseline](CODE_BASELINE.md) §4.
 
 **Canonical owner.** `@agentic-sdlc-kit/contracts`.
 

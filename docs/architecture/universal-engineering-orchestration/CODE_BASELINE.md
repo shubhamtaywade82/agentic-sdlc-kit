@@ -1,7 +1,7 @@
 # Code Baseline and Reconciliation
 
 **Status:** Inspection record. It describes code on the default branches listed in section 1. It decides nothing.  
-**Inspected:** 2026-12-21, 04:30–05:30 UTC, shallow clones of each default branch.  
+**Inspected:** 2026-12-21, 04:25–04:35 UTC, shallow clones of each default branch.  
 **Purpose:** close the gap that the pull request for this directory records against issue #367: the 13 documents did not cite inspected code and had not been compared with ADR-0052 or the Phase 0 audit.  
 **How to read it:** "Confirmed" means the cited file says so at the cited revision. "Not inspected" means no one opened the file for this record. Nothing here was executed; no test, build or route was run for this record.
 
@@ -100,7 +100,7 @@ The AE-01 fixture on `main` uses dotted intent ids (`understand.code_explanation
 | -------- | ---------------------------------- | --------------------------- | -------------------------------------------------------------- | ------------------------------------------------------ |
 | AE-01    | `understand.code_explanation`      | `explain`, `explore`        | evidence-citations, exploratory, R0, no governed run           | `routing-cases.yaml:7`, `:13`                          |
 | AE-02    | investigate and repair a defect    | `debug` then `fix`          | fix: regression-test, production-candidate, R1, governed `fix` | `routing-cases.yaml:65`, `:78`                         |
-| AE-03    | improve an existing implementation | `refactor`, `optimize`, `cleanup` | refactor: characterization, R2; optimize: benchmark-compare, R1 | `routing-cases.yaml:87`, `:93`, `:123-126`         |
+| AE-03    | improve an existing implementation | `refactor`, `optimize`, `cleanup` | refactor: characterization, R2; optimize: benchmark-compare, R1 | `routing-cases.yaml:87`, `:90`, `:91`, `:93`, `:123-126` (optimize with debug) |
 | AE-04    | proof of concept                   | `poc`, `spike`              | smoke, experimental, R1                                         | `routing-cases.yaml:42`                                |
 | AE-05    | feature through the governed path  | `feature`, `extend`         | red-green-refactor, production-candidate, R1, governed `feature` | `routing-cases.yaml:58`, `:61`                       |
 | AE-06    | review a PR, integrate CI findings | `review`, `ci-fix`          | review: evidence-citations, R0; ci-fix: ci-green, R1            | `routing-cases.yaml:107`, `:109`, `:113`                 |

@@ -100,8 +100,8 @@ function parseAnswersFile(raw: string): Array<{ id: string; value: string; sourc
   });
 }
 
-function formatQuestion(q: Question): string {
-  const opts = q.options.length > 0 ? `  [${q.options.join(' | ')}]` : '';
+function formatQuestion(q: Question, listOptions: boolean): string {
+  const opts = listOptions && q.options.length > 0 ? `  [${q.options.join(' | ')}]` : '';
   const tag = q.blocking ? 'BLOCKING' : 'optional';
   return `\n${q.id} (${tag}): ${q.prompt}${opts}\n  why: ${q.why}`;
 }
@@ -119,7 +119,8 @@ async function interactive(
   let current = record;
   try {
     for (const q of questions) {
-      ctx.stdout(formatQuestion(q) + '\n');
+      // The termina select already shows the options; only the readline fallback needs them inline.
+      ctx.stdout(formatQuestion(q, cockpit === null) + '\n');
       const answer = await ask(q);
       if (answer === '' || answer.toLowerCase() === 'skip') {
         if (q.blocking) ctx.stdout('  blocking question; it stays open until answered\n');

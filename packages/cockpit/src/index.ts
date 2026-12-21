@@ -24,3 +24,5 @@ export async function runCockpit(load: () => Promise<DashboardSnapshot>): Promis
   const app = render(createElement(Cockpit, { load }));
   await app.waitUntilExit();
 }
+
+export { askAnswer } from './prompt.js';

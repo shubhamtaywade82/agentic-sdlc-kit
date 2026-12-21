@@ -9,13 +9,16 @@ import type { Command, CommandContext, CommandResult } from './types.js';
 
 const COCKPIT_PACKAGE = '@agentic-mods/cockpit';
 
-type RunCockpit = (load: () => ReturnType<typeof buildDashboardSnapshot>) => Promise<void>;
+export interface CockpitModule {
+  runCockpit(load: () => ReturnType<typeof buildDashboardSnapshot>): Promise<void>;
+  askAnswer(options: readonly string[]): Promise<string>;
+}
 
-async function loadCockpit(): Promise<RunCockpit | null> {
+/** The optional cockpit package, or null when it is not installed. */
+export async function loadCockpit(): Promise<CockpitModule | null> {
   try {
     // Variable specifier: the package is optional, so tsc must not resolve it.
-    const mod = (await import(COCKPIT_PACKAGE)) as { runCockpit: RunCockpit };
-    return mod.runCockpit;
+    return (await import(COCKPIT_PACKAGE)) as CockpitModule;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ERR_MODULE_NOT_FOUND') return null;
     throw error;
@@ -31,12 +34,12 @@ export const cockpitCommand: Command = {
       ctx.stdout(formatHuman(await load()));
       return { exitCode: 0 };
     }
-    const runCockpit = await loadCockpit();
-    if (runCockpit === null) {
+    const cockpit = await loadCockpit();
+    if (cockpit === null) {
       ctx.stderr(`kit cockpit: ${COCKPIT_PACKAGE} is not installed (pnpm add -D ${COCKPIT_PACKAGE})\n`);
       return { exitCode: 1, message: 'cockpit package missing' };
     }
-    await runCockpit(load);
+    await cockpit.runCockpit(load);
     return { exitCode: 0 };
   },
 };

@@ -27,7 +27,7 @@ Enforced by `scripts/check-architecture.ts` (fails build on violation):
 
 1. `contracts` imports nothing from sibling packages.
 2. `core` imports only from `contracts`.
-3. `cli` imports only from `core` and `contracts`.
+3. `cli` imports only from `core` and `contracts`, plus `cockpit` as an optional lazy import.
 4. `testing` imports only from `contracts`.
 5. `claude-code-adapter` imports only from `contracts`.
 6. `mod-sdk` imports only from `contracts` and `core`.

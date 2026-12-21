@@ -6,7 +6,8 @@
 // Invariants (ARCHITECTURE.md §6):
 //   1. contracts imports nothing from sibling packages.
 //   2. core imports only from contracts.
-//   3. cli imports only from core and contracts.
+//   3. cli imports only from core and contracts, plus cockpit as an optional lazy import
+//      (`kit cockpit`; the TUI stays out of the CLI's own dependencies).
 //   4. testing imports only from contracts.
 //   5. claude-code-adapter imports only from contracts.
 //   6. No package imports from a sibling's dist/.
@@ -56,7 +57,7 @@ const PACKAGES: ReadonlyArray<Pkg> = [
   {
     name: 'cli',
     dir: path.join(ROOT, 'packages/cli'),
-    allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/core'],
+    allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/core', '@agentic-sdlc-kit/cockpit'],
   },
   {
     name: 'testing',

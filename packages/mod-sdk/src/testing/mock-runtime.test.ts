@@ -180,6 +180,24 @@ describe('MockRuntime', () => {
     expect(result.answered).toBe(false);
   });
 
+  it('records each $.ui.ask question with its options, answered or not', async () => {
+    const runtime = new MockRuntime();
+    runtime.queueAskAnswers('Yes');
+    const register: RegisterFn = (on) => {
+      on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+        await $.ui.ask('first?', ['Yes', 'No']).catch(() => 'No');
+        await $.ui.ask('second?', ['Yes', 'No']).catch(() => 'No');
+        return next(e);
+      });
+    };
+    runtime.load(register);
+    await runtime.fire('tool.call', { tool: 'Bash' });
+    expect(runtime.getAsks()).toEqual([
+      { question: 'first?', options: ['Yes', 'No'] },
+      { question: 'second?', options: ['Yes', 'No'] },
+    ]);
+  });
+
   it('mocks $.ui.ask: resolves queued answers, rejects when nobody can answer', async () => {
     const runtime = new MockRuntime();
     runtime.queueAskAnswers('Run it');

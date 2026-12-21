@@ -14,7 +14,8 @@ function uiApi(stores: MockStores): ModsApi['ui'] {
     status: (text: string) => {
       stores.statuses.push(text);
     },
-    ask: async (_question: string, _options: ReadonlyArray<string>) => {
+    ask: async (question: string, options: ReadonlyArray<string>) => {
+      stores.asks.push({ question, options });
       const answer = stores.askAnswers.shift();
       if (answer === undefined) {
         throw new Error('mock ask: nobody to ask (headless run)');

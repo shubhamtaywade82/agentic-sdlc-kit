@@ -18,9 +18,9 @@ function runtimeWith(): MockRuntime {
 }
 
 describe('sdlc-guard Bash control-plane writes', () => {
-  it('asks before a shell write into kit-owned state, and refuses on "Refuse"', async () => {
+  it('asks before a shell write into kit-owned state, and refuses on "Deny"', async () => {
     const runtime = runtimeWith();
-    runtime.queueAskAnswers('Refuse');
+    runtime.queueAskAnswers('Deny');
     const result = await runtime.fire('tool.call', {
       tool: 'Bash',
       command: "echo '{}' > .ai-kit/state/x.json",
@@ -30,9 +30,9 @@ describe('sdlc-guard Bash control-plane writes', () => {
     expect(value.deny).toMatch(/kit-owned state/);
   });
 
-  it('forwards the same write once the user answers "Run it"', async () => {
+  it('forwards the same write once the user answers "Allow once"', async () => {
     const runtime = runtimeWith();
-    runtime.queueAskAnswers('Run it');
+    runtime.queueAskAnswers('Allow once');
     const result = await runtime.fire('tool.call', {
       tool: 'Bash',
       command: "echo '{}' > .ai-kit/state/x.json",
@@ -91,7 +91,7 @@ describe('sdlc-guard Bash control-plane writes', () => {
   it('asks before a shell write to a plan once its feature is locked', async () => {
     const runtime = runtimeWith();
     runtime.queueProcessResults(LOCKED);
-    runtime.queueAskAnswers('Refuse');
+    runtime.queueAskAnswers('Deny');
     const result = await runtime.fire('tool.call', {
       tool: 'Bash',
       command: 'echo x > docs/plans/F-1/plan.json',
@@ -113,7 +113,7 @@ describe('sdlc-guard Bash control-plane writes', () => {
 
   it('a destructive command naming kit-owned state gets one refusal from both rules', async () => {
     const runtime = runtimeWith();
-    runtime.queueAskAnswers('Refuse');
+    runtime.queueAskAnswers('Deny');
     const result = await runtime.fire('tool.call', {
       tool: 'Bash',
       command: 'rm -rf .ai-kit/state',

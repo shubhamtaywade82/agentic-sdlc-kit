@@ -41,8 +41,8 @@ Notes:
 
 ## 3. Candidate audit leads
 
-1. **nexum execution adapter** — Claimed role: execution runtime/delegation/sandboxing/recovery. Evidence inspected: `src/domains/agentic-sdlc-kit/adapter.ts` is a typed, deny-by-default client to the Kit CLI, not a generic UEO execution adapter. It proves a Kit-specific bridge exists; it does not by itself prove governed execution-runtime interoperability with UEO work packages. Status: **partially evidenced; needs deeper contract/execution-path audit.**
-2. **agentic-mods host adapter** — Claimed role: host integration, controls, interaction, approval presentation. Evidence inspected: host-adapter terminology appears in `packages/core/src/trace.ts` and `verification.ts`, plus `mods/trace`. No single "host adapter" implementation was identified as a UEO host adapter. Status: **terminology present; concrete adapter boundary unverified.**
+1. **nexum execution adapter** — Confirmed as a Kit-specific, fail-closed CLI bridge (not a generic execution-runtime interop layer). The `kit-completion-gate` chokepoint is dead code. The adapter is called from `mission-cli.ts` only for `--kit`-bound missions. Status: **confirmed; needs deeper contract/execution-path audit.** Audit record: `audits/nexum.md`.
+2. **agentic-mods host adapter** — "Host adapter" is terminology only. The actual code is thin per-mod adapters to Claude Code's event API. No single host-adapter component exists. No imports from `@agentic-sdlc-kit/*` in source. Status: **terminology only; no concrete implementation.** Audit record: `audits/agentic-mods.md`.
 3. **agentic-runtime** — Migration map lists role as "Undetermined pending audit." No UEO-specific code found beyond the integration pointer. Status: **unverified; overlap with nexum/kit unassessed.**
 4. **claude-config / local-workbench** — Roles "Undetermined pending audit." Only configuration/workbench artifacts observed. Status: **unverified.**
 

@@ -24,9 +24,18 @@ A Claude Code plugin marketplace: 49 native mods plus 4 vendored Kit plugins. Ea
 - The repository ships `mods/` and `plugins/` content that duplicates names in the Kit, so ADR-ECO-003 is not complete.
 - Host CI conformance: the OpenCode runner and CI job exist on Kit `main`; `agentic-mods` has no equivalent runner of its own.
 
+## Candidate lead: host adapter (confirmed as terminology only)
+
+- **No single `HostAdapter` component exists.** "Host adapter" is terminology only. The actual code is a collection of independent, thin per-mod adapters to Claude Code's event API (`register.tsx` files that subscribe to `session.start`, `tool.call`, `agent.spawn`, etc. and call into pure core logic).
+- `packages/core/src/trace.ts:52`: "The host adapter pushes events as they arrive" — describes who feeds the `ExecutionTrace` store, not a component.
+- `packages/core/src/verification.ts:15`: "the host adapter ... only supplies the imperative 'execute' and 'verify' effects" — describes who supplies effects to the pure `VerifyEngine`.
+- The closest thing to a host adapter is `mods/trace/src/register.tsx`, which hooks session events and pushes nodes into an `InMemoryTrace` store. Its README calls it a "thin adapter wiring host events to the store."
+- There is no dedicated progress/approval-interaction module. `evidence-gate` gates git actions; `tdd-conductor` guards production `Edit`/`Write` calls by TDD phase. These are mod-level guards, not a unified host adapter.
+- No source file imports from `@agentic-sdlc-kit/*`. The Kit is treated as an external CLI invoked via `$.process.run`.
+
 ## Proposed role, confirmed or rejected
 
-- Host adapter for Claude Code: confirmed as the integration surface.
+- Host adapter for Claude Code: confirmed as the integration surface (thin per-mod adapters, not a single component).
 - Universal work lifecycle, policy approval or completion authority: rejected. The host must not own these.
 - TDD phase and completion: not yet audited. The TDD phase lives in the host store, and the Kit journal is not the state of record.
 

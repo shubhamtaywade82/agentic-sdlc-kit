@@ -71,3 +71,25 @@ Not traced in this pass; per-repo audit docs remain D0 placeholders. agentic-mod
 - No source file imports from `@agentic-sdlc-kit/*`. The Kit is treated as an external CLI.
 - TDD phase lives in the host store (`$.store`), not in the Kit journal.
 - Only two of the Kit's seven workflows are reachable from Mods.
+
+## agentic-runtime (agent runtime, TypeScript)
+
+- Entry points: library exports from `src/index.ts`. No application entry point.
+- State writes: none to disk. All state is in-memory (`ContextManager.lane`, `criticalQueue`/`normalQueue`, `manifests`/`byId` maps, `trustMap()`).
+- State readers: in-memory reads only; external consumers read via public API.
+- Consumers (verified imports): `agentic-tui` (MCP), `crypto-trading/crypto-agent` and `trading-agent-ts` (loop, hands, memory, core), `ai-agents/local-agent-stack` (node-worker), `quant-libraries/market-intelligence` (research-agent).
+- Retry/recovery: none found in source (unverified).
+- Relationship to nexum: no dependency either direction. Both are agent runtimes with overlap (ReAct loop, MCP, tools) but different scope (nexum is a full app; agentic-runtime is a library).
+- Relationship to Kit: no `@agentic-sdlc-kit/*` imports and no Kit CLI invocations. `.ai-kit/project.yml` exists (kit metadata only).
+- UEO/work-intake: none.
+
+## agent-memory-kit (memory provider)
+
+- Entry points: CLI (`src/cli.ts`), MCP server (`src/mcp/server.ts`), Claude Code hook adapter (`src/adapters/claude-code-hook.ts`), public API barrel (`src/index.ts`).
+- State writers: SQLite DB at `~/.local/share/agent-memory-kit/projects/<projectId>.db` (sessions, observations, FTS5, quarantine, session_summary_history). Identity JSON stores (`bindings.ts`, `marker.ts`, `migration-ledger.ts`, `migrate-apply.ts`). File modes (`file-modes.ts`). Integration writers (`write-plan.ts`, `install.ts`).
+- State readers: `MemoryRepository` interface (`src/storage/memory-repository.ts`), identity readers, config readers, integration readers.
+- Consumers: no external consumers found in the workspace (unverified; search returned only internal consumers and `examples/nexum-adapter.ts`).
+- Retry/recovery: compressor fallback (`RuleBasedCompressor`), embedding failure (keyword search remains), transactional migrations with rollback, identity migration apply/rollback with transactions, project lock prevents concurrent migration. No explicit retry loops found (unverified).
+- Relationship to Kit: imports `MemoryPort`/types from `@agentic-sdlc-kit/contracts` (`src/adapters/memory-port.ts:17`). Kit importing agent-memory-kit: not found in workspace (unverified).
+- Relationship to Nexum: no direct import found; only `examples/nexum-adapter.ts` (unverified whether Nexum consumes it).
+- UEO/work-intake: none. This is a memory engine, not UEO.

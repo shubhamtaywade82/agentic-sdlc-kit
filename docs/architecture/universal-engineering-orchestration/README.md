@@ -934,15 +934,12 @@ only points to it and does not declare progress of its own.
 | D1 design record                                              | ADR-0054: no new contract schema is added in D1; the work module's contracts are sufficient for AE-01. WorkId waits for KIT-023; the rest waits for D3 and D4                                                                              | `docs/adr/ADR-0054-ueo-minimum-shared-contracts.md`                                              |
 | Work packages                                                 | `WP-D1-CONTRACT-FOUNDATION` and `WP-D2-READ-ONLY-EXPLANATION` proposed                                                                                                                                                                     | `docs/operations/universal-engineering-orchestration/work-packages/`                             |
 
-The **current next action** is therefore the remainder of D0, in this order:
+The **current next action** is therefore D1 and D2, in this order:
 
-1. Decide whether the five domain SDK repositories keep a pointer. Done: removed.
-2. Complete the D0 audit for `agentic-mods`, `agentic-runtime` and `agent-memory-kit`. Done on 2026-12-21; see their audit records and `audits/PHASE0-RECONCILIATION.md`.
-3. Select a repository for `AE-01`. Done: `agentic-sdlc-kit`, recorded in `audits/AE01-SELECTION.md`.
-4. Make the `AE-01` fixture runnable. Done: the fixture is runnable by both the Kit's internal harness and an external runner (`run.mjs`). See `AR-0003`.
-5. Review active pull requests #378 and #377 for code content. Done: both are merged.
-6. Record an explicit D0 gate decision. Done on 2026-12-21: `audits/gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction". The fixture is now runnable, so the decision should be re-evaluated.
-7. Re-evaluate the D0 gate decision. Done: `audits/gate-decisions/D0-2026-12-21-revised.md` records "repeat the stage after correction" with the updated evidence. The fixture is runnable and three more repositories have been traced, but only one repository has been traced deeply and the candidate leads are not confirmed as governed interop layers.
+1. D0 is complete. The gate decision `audits/gate-decisions/D0-2026-12-22-final.md` records "Proceed to the next bounded stage." Evidence: source-linked audits for four repositories, active-pull-request separation, consumer and state inventory for four repositories, runnable fixtures (AR-0003), and containment decisions.
+2. D1 is complete at the design level. ADR-0054 records the decision: no new contract schema is added; the work module's contracts are sufficient for AE-01.
+3. D2 has a working harness, two checks and a command that ties them together. The full read-only explanation scenario has not been run end to end through the Kit's own workflow.
+4. D3 (governed defect repair) is the next stage. It requires D0 and D1 exit evidence, which now exist.
 
 No roadmap stage is complete on the strength of the documents or the pointers.
 

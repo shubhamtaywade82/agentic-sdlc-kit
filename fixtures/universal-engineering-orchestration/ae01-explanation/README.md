@@ -30,12 +30,11 @@ Options:
 | A07 | no available ecosystem tool or workflow capability is selected |
 | A08 | `kit work readonly verify --explanation` exit status (only with `--explanation`) |
 | A11 | `kit work readonly start` + `verify` exit status |
-| A12 | the route's maturity is `exploratory` |
 
 ## What the harness does not do
 
-A09, A10 and A13 are judged on the explanation artifact by an evaluator; A14 needs an unavailable-analyzer variant that a plain run does not configure. They stay `not_run`. `not_run` is not a pass: the harness does not complete the scenario by itself, and a run with only the automated assertions is a partial record.
+A09, A10 and A13 are judged on the explanation artifact by an evaluator; A12 needs an outcome record, which the Kit does not have for read-only work yet; A14 needs an unavailable-analyzer variant that a plain run does not configure. They stay `not_run`. `not_run` is not a pass: the harness does not complete the scenario by itself, and a run with only the automated assertions is a partial record.
 
 ## Recording a run
 
-Sanitize the `--out` record into `docs/operations/universal-engineering-orchestration/acceptance/runs/AR-000X.md` following section 6 of the acceptance plan. The harness writes no repository file.
+Sanitize the `--out` record into `docs/operations/universal-engineering-orchestration/acceptance/runs/AR-000X.md` following section 6 of the acceptance plan. The harness writes no repository file itself; `kit work readonly start` writes its baseline to `.ai-kit/state/work-readonly-baseline.json`, which Git ignores.

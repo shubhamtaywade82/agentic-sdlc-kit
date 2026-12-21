@@ -25,13 +25,13 @@
 ADR-0052 defines, and `main` implements:
 
 1. **23 `WORK_KINDS`** (`explore` … `chore`), `WORK_MATURITY` (exploratory → production), 10 `VERIFICATION_PROFILES`, and the `WorkRoute` contract in `packages/contracts/src/work/index.ts` (zod strictObject, `schemaVersion: 1`).
-2. **Deterministic intake** — `routeRequest` in `packages/cli/src/application/work/route-request.ts` classifies a request by rules (text, pasted stack traces, PR/CI/issue URLs; questions halve write kinds), ranks several kinds, and attaches the primary kind's recipe. No model call. No signal routes to read-only `explore` at low confidence. A golden corpus (`packages/core/src/work/route.test.ts`) pins the behaviour.
+2. **Deterministic intake** — `routeRequest` in `packages/cli/src/application/work/route-request.ts` reads the project profile and calls core's `routeWork`; the classifier, `classifyWork` (`packages/core/src/work/classify.ts:281`), classifies a request by rules (text, pasted stack traces, PR/CI/issue URLs; questions halve write kinds), ranks several kinds, and attaches the primary kind's recipe. No model call. No signal routes to read-only `explore` at low confidence. A golden corpus (`packages/core/src/work/route.test.ts`) pins the behaviour.
 3. **Starting-point adoption** — `WorkStartingPoint {isRepo, branch, dirty, activeRuns}`: the route reports the branch, uncommitted changes and unfinished Kit runs, and never resets or restarts work.
 4. **Capabilities from data** — installed skill packs are read through their v3 `skill-manifest.yml` only (`pack.stacks`, `cross_pack.seam_contracts`, per-skill `work_kinds`, `pack.yields_to`); at most five skills are selected; a component that is not linked is listed as unavailable and named as a limitation, never guessed. Capability refs are `{id, source: skill-pack|kit|ecosystem, kind: skill|command|tool|workflow, reason, available}`.
 5. **Front doors** — `kit work route <request…> [--json] [--attach <file>]`, the `kit_work_route` MCP tool, and `kit work route --hook` (Claude Code `UserPromptSubmit`, wired by the `session-brief` plugin). The hook fails open.
 6. **A route is advice** — it authorizes nothing and starts no run. Only `feature` and `fix` name the governed run they fit (`governedRun` is otherwise `null`). Hard controls stay: secret-guard, sdlc-guard approvals, control-plane write governance, POL-06 evidence for commit/push/PR/release.
 7. **Adaptive gate posture** — `tddWriteVerdict(phase, {strictness, governedRunActive})` returns allow/advise/deny; outside a cycle it advises instead of denying. The stop gate records the session's starting tree (`kit stop-gate --session-start`) and only a **newly failing** category blocks; `stopGate.preexisting: block` restores the old behaviour.
-8. **Project strictness** — `strictness: advisory|enforced|lockdown` in `.ai-kit/project.yml`; an invalid profile fails the route rather than falling back to a default.
+8. **Project strictness** — `strictness: advisory|enforced|lockdown` in `.ai-kit/project.yml`; an invalid profile fails the route, and a missing key means `advisory`. Under the owner's decision Q2 (2026-12-21, `CODE_BASELINE.md` §6) that repository source and missing-key default are a defect, UEO-G1 (proposed).
 9. **Read-only evidence** — `kit work readonly start` records a content fingerprint of the working tree; `kit work readonly verify [--explanation <file>]` names every file added, removed or changed, and with `--explanation` checks that each `path:line` citation exists (#399, commit `a0b928b`).
 
 ## 2. Mapping: UEO design concept → landed equivalent
@@ -48,7 +48,7 @@ ADR-0052 defines, and `main` implements:
 | `EvidenceEnvelope` | `kit work readonly verify` `VerifyReport`; `evidence-citations`; POL-06 evidence for commit/push/PR/release | **Partial.** One evidence producer is live; no general envelope contract |
 | `WorkOutcome` / `ClaimAssessment` | — | **Gap.** Nothing landed; completion is evaluated only inside governed runs |
 | `ExecutionRequest` / `ExecutionResult` | — | **Gap.** Nexum's route binding is an ADR-0052 follow-up (after nexum PR #130) |
-| Adaptive discipline (no indiscriminate TDD) | `tddWriteVerdict` allow/advise/deny; stop-gate session baseline | **Landed.** Exactly the behaviour the design requires outside a cycle, with `lockdown` preserved |
+| Adaptive discipline (no indiscriminate TDD) | `tddWriteVerdict` allow/advise/deny; stop-gate session baseline | **Landed** for advise-outside-a-cycle, with `lockdown` preserved. Its strictness source is defective under decision Q2: the route reads it from the repository or defaults to `advisory` (UEO-G1), and the Mods gate from `.agentic-mods/tdd.json` with the same fallback (UEO-G2) |
 | Non-downgradable governance | `posture.hardDenies`; secret-guard; sdlc-guard; POL-06 | **Landed and unchanged.** Confirms the design's single-authority requirement |
 | No-mode-selection front door | `kit work route`, `kit_work_route` (MCP), `--hook` | **Landed** in advice form; `WorkflowMode` is unchanged and explicit selection still works — the additive compatibility the design requires |
 | Work identity / projection | — | **Gap.** Governed runs exist for `feature`/`fix` only; shared work identity is register item KIT-023 |
@@ -77,7 +77,7 @@ None of the six should return unchanged. Any that return need the ADR and the se
 5. The genuinely unimplemented parts of the design are now precisely: work identity and projection, execution requests and results, evidence envelopes beyond `readonly`, capability trust/health/permission declarations, memory recall (ADR-0052 follow-up: after MEM-018/MEM-019), and cross-repository coordination.
 6. The intent taxonomy document should be read as a **mapping onto `WORK_KINDS`**, with the richer multi-intent assessment as a layered extension of `WorkRoute`.
 
-This record is the authority for these current-state statements until the architecture documents are revised in a follow-up commit.
+`docs/architecture/universal-engineering-orchestration/CODE_BASELINE.md` is the authority for current-state statements about this design set; this record reconciles ADR-0052 with it and defers to it where they differ.
 
 ## 5. Convergences
 

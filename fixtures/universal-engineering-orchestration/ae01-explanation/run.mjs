@@ -18,8 +18,8 @@
 //   4. verifies the tree with `kit work readonly verify`, and, when
 //      --explanation is given, the citations in that file;
 //   5. evaluates the assertions that follow structurally from those commands:
-//      A01 through A07, A11 and A12, and A08 when --explanation is supplied;
-//   6. records A09, A10, A13 and A14 as not_run: they need the explanation
+//      A01 through A07 and A11, and A08 when --explanation is supplied;
+//   6. records A09, A10, A12, A13 and A14 as not_run: they need the explanation
 //      artifact, an evaluator, or an unavailable-analyzer variant that this
 //      run does not configure.
 //
@@ -257,11 +257,13 @@ setResult(
   `readonly start exit ${startRun.exit} (${startReport?.files ?? '?'} files); verify exit ${verifyRun.exit}${verifyReport ? `; report: ${JSON.stringify(verifyReport).slice(0, 500)}` : ''}`,
 );
 
+// The route only predicts maturity. A12 needs a recorded outcome, and the Kit has no
+// outcome record for read-only work yet (CODE_BASELINE.md section 4, WorkOutcome).
 setResult(
   'AE-01-A12',
-  route?.maturity === 'exploratory' ? 'passed' : 'failed',
-  'The route reports exploratory maturity, which the scenario expects for a completed explanation.',
-  `maturity: ${route?.maturity ?? 'n/a'}`,
+  'not_run',
+  'No outcome record exists for read-only work; the route reports maturity but records no outcome.',
+  `route maturity: ${route?.maturity ?? 'n/a'}`,
 );
 
 setResult('AE-01-A13', 'not_run', 'Requires the final report of a full agent run; this harness records its own actions-not-performed only.');

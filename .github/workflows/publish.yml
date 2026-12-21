@@ -7,7 +7,7 @@
 #
 # Two jobs, so the OIDC token is never in a job that runs repository code:
 #   verify  - no id-token. Runs the preflight, the full verification, and the pack, then checksums
-#             and uploads the six tarballs.
+#             and uploads the seven tarballs.
 #   publish - id-token only. Downloads the tarballs, checks the checksums, and publishes those exact
 #             files with --ignore-scripts. It checks out nothing and installs nothing.
 #   release-assets - contents: write only. Attaches the same verified tarballs and SHA256SUMS to the
@@ -84,7 +84,7 @@ jobs:
         run: pnpm run verify
 
       - name: Pack the kit packages
-        # Explicit list, the same six as release-please-config.json. A wildcard would also pack the
+        # Explicit list, the same seven as release-please-config.json. A wildcard would also pack the
         # @agentic-sdlc-kit/plugin-* packages under plugins/, which ship through the plugin
         # marketplace and are not published to npm.
         run: |
@@ -95,6 +95,7 @@ jobs:
             --filter @agentic-sdlc-kit/mod-sdk \
             --filter @agentic-sdlc-kit/testing \
             --filter @agentic-sdlc-kit/claude-code-adapter \
+            --filter @agentic-mods/cockpit \
             pack --pack-destination release-tarballs
 
       - name: Checksum the tarballs

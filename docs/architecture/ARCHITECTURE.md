@@ -126,9 +126,11 @@ These directories hold Agentic Mods marketplace code that predates the standalon
 repository. ADR-ECO-003 deprecates them as an authority; MOD-001 removes or delegates them. No
 Kit runtime code loads them.
 
-- Scaffold packages under `@agentic-mods/*` names: packages/cockpit,
-  packages/external-mod-adapters, packages/preset-resolver, packages/sdlc-bridge,
-  packages/workflow-ui. Each is a typed stub.
+- `@agentic-mods/cockpit` (packages/cockpit) is the terminal UI behind `kit cockpit` and the
+  interactive `kit elicit` prompts. It is an optional peer of the CLI and ships on the kit
+  release line (same version and tag).
+- Scaffold packages under `@agentic-mods/*` names: packages/external-mod-adapters,
+  packages/preset-resolver, packages/sdlc-bridge, packages/workflow-ui. Each is a typed stub.
 - Scaffold mods, each marked "not yet enforced": mods/architecture-guard, mods/audit-visualizer,
   mods/change-contract, mods/evidence-gate, mods/pr-readiness, mods/regression-orchestrator,
   mods/release-conductor, mods/sdlc-controller, mods/tdd-conductor.

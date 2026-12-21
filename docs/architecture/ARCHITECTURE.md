@@ -75,7 +75,7 @@ that lists the default commands. `kit --version` prints the version from `packag
 | --- | --- |
 | Setup | `kit start`, `kit init`, `kit inspect`, `kit install`, `kit uninstall`, `kit attach`, `kit host`, `kit onboard`, `kit state-root`, `kit doctor`, `kit version`, `kit help` |
 | Lifecycle | `kit work`, `kit feature`, `kit fix`, `kit new`, `kit refactor`, `kit optimize`, `kit review`, `kit next`, `kit elicit`, `kit import` |
-| Validation and evidence | `kit validate-spec`, `kit validate-plan`, `kit accept-changes`, `kit verify`, `kit quick-check`, `kit stop-gate`, `kit journal`, `kit dashboard` |
+| Validation and evidence | `kit validate-spec`, `kit validate-plan`, `kit accept-changes`, `kit verify`, `kit quick-check`, `kit stop-gate`, `kit journal`, `kit dashboard`, `kit cockpit` |
 | Rules and packs | `kit rules`, `kit packs`, `kit lock`, `kit skills`, `kit codeintel`, `kit code` |
 | Learning and memory | `kit learning`, `kit lesson`, `kit knowledge`, `kit memory`, `kit tune`, `kit improve`, `kit evolve`, `kit routing`, `kit bench` |
 | Integration | `kit mcp`, `kit ecosystem`, `kit context`, `kit audit` |
@@ -126,9 +126,11 @@ These directories hold Agentic Mods marketplace code that predates the standalon
 repository. ADR-ECO-003 deprecates them as an authority; MOD-001 removes or delegates them. No
 Kit runtime code loads them.
 
-- Scaffold packages under `@agentic-mods/*` names: packages/cockpit,
-  packages/external-mod-adapters, packages/preset-resolver, packages/sdlc-bridge,
-  packages/workflow-ui. Each is a typed stub.
+- `@agentic-sdlc-kit/cockpit` (packages/cockpit) is the terminal UI behind `kit cockpit` and the
+  interactive `kit elicit` prompts. It is an optional peer of the CLI and ships on the kit
+  release line (same version and tag).
+- Scaffold packages under `@agentic-mods/*` names: packages/external-mod-adapters,
+  packages/preset-resolver, packages/sdlc-bridge, packages/workflow-ui. Each is a typed stub.
 - Scaffold mods, each marked "not yet enforced": mods/architecture-guard, mods/audit-visualizer,
   mods/change-contract, mods/evidence-gate, mods/pr-readiness, mods/regression-orchestrator,
   mods/release-conductor, mods/sdlc-controller, mods/tdd-conductor.
@@ -205,7 +207,7 @@ Enforced by `scripts/check-architecture.ts` on every pull request:
 
 1. `contracts` imports nothing from sibling packages.
 2. `core` imports only from `contracts`.
-3. `cli` imports only from `core` and `contracts`.
+3. `cli` imports only from `core` and `contracts`, plus `cockpit` as an optional lazy import.
 4. `testing` imports only from `contracts`.
 5. `claude-code-adapter` imports only from `contracts`.
 6. No package imports from a sibling's `dist/`.

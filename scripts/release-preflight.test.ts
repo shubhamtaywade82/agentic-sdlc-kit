@@ -16,7 +16,7 @@ const KIT: PublishableManifest[] = [
   { name: '@agentic-sdlc-kit/core', version: '0.9.2', private: false },
   { name: '@agentic-sdlc-kit/cli', version: '0.9.2', private: false },
 ];
-const MODS: PublishableManifest[] = [{ name: '@agentic-mods/cockpit', version: '0.1.0', private: false }];
+const MODS: PublishableManifest[] = [{ name: '@agentic-mods/preset-resolver', version: '0.1.0', private: false }];
 
 function absentAll(manifests: readonly PublishableManifest[]): Map<string, RegistryLookup> {
   return new Map(manifests.map((m) => [`${m.name}@${m.version}`, { kind: 'absent' } as const]));
@@ -31,7 +31,7 @@ describe('planReleasePreflight', () => {
       assert.deepEqual(result.plan, [
         '@agentic-sdlc-kit/core@0.9.2',
         '@agentic-sdlc-kit/cli@0.9.2',
-        '@agentic-mods/cockpit@0.1.0',
+        '@agentic-mods/preset-resolver@0.1.0',
       ]);
     }
   });

@@ -185,8 +185,8 @@ describe('kit work explain', () => {
   beforeEach(async () => {
     await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
     await fs.writeFile(path.join(root, 'auth.ts'), 'export const a = 1;\nexport const b = 2;\n');
-    await run('git', ['add', '.', '--', 'app.ts', 'auth.ts'], { cwd: root });
-    await run('git', ['commit', '-q', '-m', 'base'], { cwd: root });
+    await run('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'add', '.', '--', 'app.ts', 'auth.ts']);
+    await run('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-m', 'base']);
   });
 
   it('prints a route whose primary kind is explain and records a fingerprint', async () => {

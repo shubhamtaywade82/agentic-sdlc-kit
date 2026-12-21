@@ -65,7 +65,7 @@ export async function buildDashboardSnapshot(cwd: string, now: Date): Promise<Da
   };
 }
 
-function formatHuman(snapshot: DashboardSnapshot): string {
+export function formatHuman(snapshot: DashboardSnapshot): string {
   const repo = snapshot.repository;
   const lines = [
     `repository: ${repo.root ?? 'unavailable'} (${repo.branch ?? 'no branch'} @ ${repo.headSha ?? 'no HEAD'})`,

@@ -63,6 +63,50 @@ describe('validatePlanCommand', () => {
     }
   });
 
+  it('warns, and still passes, when a later task lists files an earlier task also lists (#402)', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-plan-overlap-'));
+    try {
+      const planFile = path.join(tmp, 'plan.json');
+      const plan = {
+        featureId: 'FEATURE-001',
+        tasks: [
+          {
+            id: 'TASK-001',
+            description: 'Add the reader',
+            acceptanceCriteria: ['Reads the file'],
+            verification: { command: ['npm', 'test'], expectedStatus: 'passed' },
+            dependencies: [],
+            likelyFiles: ['src/index.ts', 'src/reader.ts'],
+            estimatedScope: 's',
+            risk: 'low',
+          },
+          {
+            id: 'TASK-002',
+            description: 'Wire the reader into the command',
+            acceptanceCriteria: ['Command uses the reader'],
+            verification: { command: ['npm', 'test'], expectedStatus: 'passed' },
+            dependencies: ['TASK-001'],
+            likelyFiles: ['src/index.ts', 'src/command.ts'],
+            estimatedScope: 's',
+            risk: 'low',
+          },
+        ],
+        edges: [],
+        verticalSlices: [['TASK-001', 'TASK-002']],
+      };
+      await fs.writeFile(planFile, JSON.stringify(plan, null, 2), 'utf8');
+
+      const ctx = makeCtx([planFile], tmp);
+      const r = await validatePlanCommand.run(ctx);
+      expect(r.exitCode).toBe(0);
+      expect(ctx.out[0]).toContain('kit validate-plan: PASS');
+      expect(ctx.out[0]).toContain('Overlap warnings (1):');
+      expect(ctx.out[0]).toContain('TASK-002 lists src/index.ts, which TASK-001 also lists');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('fails when plan has dependency cycle', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-plan-cycle-'));
     try {

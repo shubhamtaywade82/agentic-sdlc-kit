@@ -1451,7 +1451,7 @@ Added after inspection of the default branches listed in [Code Baseline](CODE_BA
 
 **On `main` today.** The Kit discovers skills from installed packs' v3 `skill-manifest.yml` only (`pack.stacks`, `pack.yields_to`, `cross_pack.seam_contracts`, per-skill `work_kinds`), selects at most five (`packages/core/src/work/capabilities/select.ts:56`), and lists Kit commands and ecosystem components with `available: false` when not linked (`capabilities/platform.ts`). There is no `CapabilityDescriptor` with permissions, trust, inputs, outputs or fallback. Partial descriptor forms exist in three places: pack manifests, Mods `docs/CAPABILITY_MANIFEST.md` (proposed, not enforced) and `ecosystem/registry.json`.
 
-**Duplicates found.** Request routers also exist in `agentic-rails-pack` (`lib/ruby_agent_skills/mcp_server.rb:289`) and `node-agent-skills` (`lib/cross-pack-router.mjs:199`). CI Agent's router (`packages/core/src/router.ts:43`) maps GitHub events, not intent, and is not a duplicate. See [Code Baseline](CODE_BASELINE.md) D-01 and Q4.
+**Duplicates found.** Request routers also exist in `agentic-rails-pack` (`lib/ruby_agent_skills/mcp_server.rb:289`) and `node-agent-skills` (`lib/cross-pack-router.mjs:199`). CI Agent's router (`packages/core/src/router.ts:43`) maps GitHub events, not intent, and is not a duplicate. See [Code Baseline](CODE_BASELINE.md) D-01. Decided 2026-12-21 (Q4): the pack routers stay, as providers behind the Kit's router, which is the only route hosts and runtimes consume.
 
 **Canonical owner.** Kit for the descriptor contract and resolution; each component for its own descriptor data.
 

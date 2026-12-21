@@ -1919,7 +1919,7 @@ Added after inspection of the default branches listed in [Code Baseline](CODE_BA
 
 **Canonical owner.** `@agentic-sdlc-kit/contracts`.
 
-**Dependencies.** Open decision Q5 (full set or gaps only). `WP-D1-CONTRACT-FOUNDATION.md` records six schemas that were added to this branch and removed.
+**Dependencies.** Q5, decided 2026-12-21: only `CapabilityDescriptor`, `WorkProgress` and `WorkOutcome` are new contracts; the other 15 extend or reuse what section 4 of [Code Baseline](CODE_BASELINE.md) maps. `WP-D1-CONTRACT-FOUNDATION.md` records six schemas that were added to this branch and removed.
 
 **Migration strategy.** Versioned additions to existing schemas (`WORK_ROUTE_SCHEMA_VERSION` 1 → 2), old readers kept; Nexum moves from its structural mirror of `OrchestrationPort` (`nexum` `src/orchestration/kit-orchestration-port.ts`) to the published package so a contract change fails its build.
 

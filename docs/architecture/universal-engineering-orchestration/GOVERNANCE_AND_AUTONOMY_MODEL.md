@@ -1753,13 +1753,13 @@ Added after inspection of the default branches listed in [Code Baseline](CODE_BA
 
 **On `main` today.** The Kit's autonomy policy classifies 18 operation kinds into risk bands R0–R4 (`packages/core/src/autonomy/decide.ts:22-44`) and decides `ALLOW`, `ASK` or `DENY` with rule ids and an audit line (`decideOperation`, line 114). POL-06 denies commit, push, pull request, release and publish without fresh passing evidence. POL-08, POL-09 and POL-10 are never downgradable. Strictness has three modes (`advisory`, `enforced`, `lockdown`). The completion gate mode follows D5: trusted Kit config sets it, a task or repository may only tighten it, Kit unreachable refuses, warn refuses what enforce refuses (`packages/contracts/src/control-plane/completion-gate-mode.ts`).
 
-**Conflicts with this document, for the user to decide** ([Code Baseline](CODE_BASELINE.md) §6):
+**Owner decisions of 2026-12-21 that change this document** ([Code Baseline](CODE_BASELINE.md) §6):
 
-- Q1: this document's A0–A4 levels duplicate R0–R4. Proposed mapping A0 and A1 → R0, A2 → R1, A3 → R2, A4 → R3 and R4. "A0" also names the approved canonical-identity step.
-- Q2: route strictness is read from the repository's own `.ai-kit/project.yml`, `advisory` when absent (Kit #390); Mods `tdd-conductor` reads `.agentic-mods/tdd.json`, also falling back to `advisory`. D5's "repo config can't downgrade" governs the completion gate, not strictness.
-- The R3 ceiling is fixed (project decision, 2026-12-15); nothing here proposes to change it.
+- Q1, decided: drop A0–A4 and use the Kit's R0–R4 bands. Until the sections above are rewritten, read A0 and A1 as R0, A2 as R1, A3 as R2, and A4 as R3 or R4 per operation (`decide.ts:22-44`). "A0" keeps its meaning only as the canonical-identity migration step.
+- Q2, decided: D5 extends to strictness. Neither a repository's own config nor a missing setting may loosen the route's or the Mods TDD gate's strictness; trusted Kit config sets it and a task or repository may only tighten it. Today both sources fall back to `advisory`, recorded as defects UEO-G1 (Kit #390, `route-request.ts:15-34`) and UEO-G2 (Mods `tdd-conductor`), proposed IDs, not approved.
+- The R3 ceiling is fixed (project decision, 2026-12-15); nothing here changes it.
 
 **Acceptance criteria.**
 
-1. This document uses one risk ladder, the Kit's, once Q1 is answered.
+1. This document uses one risk ladder, the Kit's (Q1, decided 2026-12-21).
 2. No route, recipe or adaptive gate changes a `DENY` from a never-downgradable rule (testable today against `decide.ts`).

@@ -618,7 +618,7 @@ Added after inspection of the default branches listed in [Code Baseline](CODE_BA
 
 **Canonical owner.** `agentic-sdlc-kit` (vocabulary, routes, policy, completion). Unchanged from ADR-ECO-001 and ADR-ECO-003.
 
-**Dependencies.** ADR-0052 (status "proposed" while its code is released: open decision Q3 in [Code Baseline](CODE_BASELINE.md) §6).
+**Dependencies.** ADR-0052, accepted on 2026-12-21 (Q3 in [Code Baseline](CODE_BASELINE.md) §6).
 
 **Migration strategy.** Extend the work-intake contracts in place; no second front door.
 

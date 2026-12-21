@@ -501,3 +501,60 @@ Every contract above has a zod schema and a round-trip test in
 re-serializes it, parses again, and asserts equality. This catches
 non-determinism (e.g., key ordering, undefined vs missing) before it reaches
 a consumer.
+
+## 11. Measured routing (issue #48)
+
+Routing can be refined by the recorded outcome of earlier runs. The contract is one observed run.
+It carries no free text, so a prompt, a model reply or a source excerpt cannot be recorded. The
+policy and the privacy boundary are in ADR-0054.
+
+### 11.1 RoutingOutcome
+
+Issue #48 calls this `RoutingOutcome`. The code name is `MeasuredRoutingObservation`, exported from
+`@agentic-sdlc-kit/contracts` (`packages/contracts/src/routing/measured-routing.ts`). Both names
+refer to the same schema, `schemaVersion: 1`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | identifier, up to 96 characters | The run's id. |
+| `occurredAt` | ISO 8601 datetime | When the run ended. |
+| `taskType` | `feature`, `fix`, `refactor`, `review` or `verify` | The learning task-type vocabulary. |
+| `model` | identifier, up to 80 characters | The model the run used. |
+| `effort` | `low`, `medium` or `high` | The effort tier. |
+| `verdict` | `passed`, `failed` or `blocked` | The verify verdict. Only `passed` counts as a success. |
+| `tokensIn`, `tokensOut` | non-negative integers | Measured token usage. |
+| `costUnits` | non-negative number | Measured cost, in the bench's units. |
+| `latencyMs` | non-negative integer | Wall-clock duration of the run. |
+
+The schema is strict. Any other key, including free text, is refused.
+
+### 11.2 RoutingTelemetry
+
+A bench runner reports its own run on stdout as `kit-routing-telemetry: {json}`. The JSON carries the
+subset `model`, `effort`, `taskType`, `tokensIn`, `tokensOut` and `costUnits`. The parser reads the
+last such line. If that line does not validate, there is no observation (`parseRoutingTelemetry`,
+`packages/core/src/measured-routing/telemetry.ts`).
+
+### 11.3 Which runs are observed
+
+`observationFromRun` records a run only when its telemetry validates and its stdout is complete. An
+infrastructure error or truncated stdout is not recorded, because it says nothing about the model. An
+agent failure is recorded with verdict `failed`. A missing measure is never recorded as zero (ADR-0030).
+
+### 11.4 Storage
+
+Observations are appended, one JSON line each, to `state/routing/observations.jsonl` under the Kit
+state root (`routingObservationsFile`). The file is local state. An observation is never edited or
+deleted.
+
+### 11.5 Routing table cell
+
+`aggregateObservations` groups observations by `(taskType, model, effort)`. Each cell has `n`,
+`successes` (verdict `passed`), `successRate`, `interval95` (Wilson 95%), `medianCostUnits` and
+`medianLatencyMs`. Cells are sorted by `taskType/model/effort`, so the table is deterministic.
+
+Commands: `kit routing observe --file <obs.json>` validates and appends one observation.
+`kit routing table [--task T] [--min-samples N] [--json]` prints the cells, marks those with at least
+`minSamples` observations (default 30), and changes nothing.
+
+Round-trip and refusal tests: `packages/testing/src/validators/contracts.test.ts`.

@@ -123,6 +123,13 @@ export class MockRuntime {
   }
 
   /**
+   * Get every question $.ui.ask received, with its option labels (answered or not).
+   */
+  getAsks(): Array<{ question: string; options: ReadonlyArray<string> }> {
+    return this.stores.asks.map((a) => ({ question: a.question, options: [...a.options] }));
+  }
+
+  /**
    * Get the captured status lines (from $.ui.status calls).
    */
   getStatuses(): string[] {

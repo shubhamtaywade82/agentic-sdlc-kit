@@ -30,7 +30,7 @@ describe('sdlc-guard register', () => {
   it('asks the user for a force-push in interactive mode and forwards on approval', async () => {
     const runtime = new MockRuntime();
     load(runtime)(register);
-    runtime.queueAskAnswers('Run it');
+    runtime.queueAskAnswers('Allow once');
     const result = await runtime.fire('tool.call', {
       tool: 'Bash',
       command: 'git push origin main --force',
@@ -43,7 +43,7 @@ describe('sdlc-guard register', () => {
   it('refuses a force-push when the user refuses (or nobody answers)', async () => {
     const runtime = new MockRuntime();
     load(runtime)(register);
-    // No queued answer: $.ui.ask rejects (dismissed / headless) → Refuse.
+    // No queued answer: $.ui.ask rejects (dismissed / headless) → Deny.
     const result = await runtime.fire('tool.call', {
       tool: 'Bash',
       command: 'git push origin main --force',
@@ -125,7 +125,7 @@ describe('sdlc-guard register', () => {
       'rails db:migrate',
       'kubectl apply -f prod.yaml',
     ]) {
-      runtime.queueAskAnswers('Refuse');
+      runtime.queueAskAnswers('Deny');
       const result = await runtime.fire('tool.call', { tool: 'Bash', command });
       expect(result.answered).toBe(true);
       expect((result.value as { deny?: string }).deny).toMatch(/sdlc-guard/);

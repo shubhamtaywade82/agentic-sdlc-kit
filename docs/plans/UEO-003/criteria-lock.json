@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-003",
+  "lockedAt": "2026-12-21T09:57:32.259Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: kit work explain \"Explain how authentication works.\" prints a route whose primary kind is explain and records a fingerprint.",
+        "ACC-002: kit work explain \"Explain how authentication works.\" prints the number of files recorded and instructions for the host agent.",
+        "ACC-003: kit work explain \"Explain how authentication works.\" with --json prints the route and the fingerprint count.",
+        "ACC-004: kit work explain \"Implement a new feature.\" prints the route and states that readonly start is not run.",
+        "ACC-005: kit work explain with no request prints the usage text and exits 2.",
+        "ACC-006: kit work explain with an unreadable attachment prints the error and exits 1."
+      ],
+      "criteriaHash": "7789483e246556168ee70d625878c6027afe08a0e12c78c51e0c5d5c7ee431c3"
+    }
+  ],
+  "lockHash": "05c51a2cd741186221a2c7cb289212a3ad88eb7197c90bbbc3c3ff86ede17e57"
+}

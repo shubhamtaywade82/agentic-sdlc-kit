@@ -29,6 +29,8 @@ documentsConsulted:
     sections: ['6.4 Keep contracts minimal', '8 Roadmap execution model', '9 Required work package']
   - document: 'UNIVERSAL_WORK_CONTRACTS.md'
     sections: []
+  - document: 'ADR-0054-ueo-minimum-shared-contracts.md'
+    sections: ['Decision', 'Consequences', 'Follow-ups']
 
 scope:
   repositories: ['agentic-sdlc-kit']
@@ -82,7 +84,8 @@ supportImpact:
   declarationAfter: 'unchanged-until-evidence-is-reviewed'
 
 openQuestions:
-  - 'Whether the six schemas are needed at all. The work contracts of ADR-0052 (WorkRoute, WorkKind, WorkMaturity, VerificationProfile) landed on main on the same day, and none of the six has been compared with them. Shared work identity is also an open register item (KIT-023, proposed), and the WorkId schema has to be compared with it as well.'
+  - 'ADR-0054 records the decision: no new contract schema is added in D1. The six schemas return only through a design record and a pull request of their own.'
+  - 'Shared work identity is an open register item (KIT-023, proposed). The WorkId schema must be compared with it when that item is settled.'
   - 'Each schema must be reconciled with ADR-0052, replaced by it, or dropped.'
   - 'The design record that CONTRIBUTING.md requires for a contract change has not been written.'
   - 'The repository snapshot schema was named UeoRepositorySnapshot because a RepositorySnapshot contract already exists in the dashboard contracts. The relationship between the two was not reviewed.'
@@ -108,4 +111,4 @@ The unit tests showed only that the schemas accepted and rejected the chosen exa
 
 ## How they could return
 
-In a pull request of their own, after each schema has been compared with the `work` contracts of ADR-0052 and the comparison is recorded in a design record, and with tests written first.
+In a pull request of their own, with an ADR, after each schema has been compared with the `work` contracts of ADR-0052 and with KIT-023, and with tests written first. ADR-0054 is the design record for this decision.

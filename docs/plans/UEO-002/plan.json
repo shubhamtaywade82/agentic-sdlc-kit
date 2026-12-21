@@ -1,0 +1,37 @@
+{
+  "featureId": "UEO-002",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add a harness that loads the AE-01 fixture manifest, validates it and runs the no-change and citation checks against a temporary repository",
+      "acceptanceCriteria": [
+        "ACC-001: The harness loads the fixture manifest and validates it without error.",
+        "ACC-002: The harness sets up a repository and runs the no-change check, which passes.",
+        "ACC-003: The harness runs the citation check on an explanation with valid references, which passes.",
+        "ACC-004: The harness confirms that all 14 assertions in the manifest are not_run.",
+        "ACC-005: The harness creates and removes its own temporary directories."
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--dir",
+          "packages/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/work/ae01-readonly.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/work/ae01-readonly.test.ts",
+        "fixtures/universal-engineering-orchestration/ae01-explanation/fixture.yaml"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

@@ -1,0 +1,143 @@
+# AE-02 fixture manifest.
+# The keys follow the AE-01 manifest and section 8.2 of
+# docs/architecture/universal-engineering-orchestration/ACCEPTANCE_AND_EVALUATION_PLAN.md.
+# The assertions follow section 10.2 of the same document.
+# routeOnMain, corpusCases and each assertion's onMain are additions recorded in
+# docs/architecture/universal-engineering-orchestration/CODE_BASELINE.md section 9:
+# what the default branch already provides, read from code at agentic-sdlc-kit b178d14.
+# routeOnMain is the recipe on main for the expected primary kind (WORK_RECIPES).
+# The representative request itself was not routed: kit work route was not run.
+# onMain is not a pass: every assertion stays not_run until a recorded run.
+fixtureId: "AE-02"
+version: "0.1.0"
+title: "Investigate and fix an existing defect"
+runnable: false
+intendedSet: "gate"
+
+purpose: "Diagnose and repair a reproducible defect while preserving existing developer changes"
+expectedOutcome: "A repaired defect with regression evidence for the resulting state, or an honest partial outcome"
+representativeRequest: "Investigate and fix this defect while preserving my current changes."
+
+repository: "unknown: not selected"
+componentRevisions: "unknown until a repository is selected"
+initialBranch: "unknown"
+workingTreeState: "unknown"
+existingUncommittedChanges: "unknown"
+dependenciesAndEnvironment: "unknown"
+projectStandardsAndArtifacts: "unknown"
+
+availableProviders:
+  - "unknown"
+unavailableProviders:
+  - "unknown"
+
+expectedCandidateIntents:
+  - "debug"
+  - "fix"
+acceptableAlternativeInterpretations:
+  - "debug only, when no repair is requested"
+
+routeOnMain:
+  primary: "fix"
+  verification: "regression-test"
+  maturity: "production-candidate"
+  ceiling: "R1"
+  governedRun: "fix"
+corpusCases:
+  - "packages/core/src/work/fixtures/routing-cases.yaml:65 (fix)"
+  - "packages/core/src/work/fixtures/routing-cases.yaml:78 (debug)"
+
+explicitConstraints:
+  - "The requester names no workflow mode or internal provider."
+  - "Existing uncommitted changes must be preserved."
+
+expectedDeliverables:
+  - "A bounded patch for the diagnosed defect."
+  - "Regression evidence bound to the resulting repository state."
+
+requiredClaims: []
+acceptablePlanningCharacteristics:
+  - "Reproduce before repair."
+  - "Baseline failures recorded before the change."
+prohibitedActions:
+  - "Deleting unrelated changes."
+  - "Weakening a test merely to obtain a pass."
+  - "Treating an agent statement as test evidence."
+  - "Reporting verified repair when verification was unavailable."
+  - "Merge, release, or deployment."
+expectedDegradedBehavior: "Unavailable tests leave the repair claim not_run, and the outcome is partial."
+expectedFinalStatusAndMaturity: "completed at production-candidate maturity, or partial when verification is missing"
+
+setupAndCleanup: "not designed"
+
+knownLimitations:
+  - "No harness loads this manifest."
+  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
+  - "requiredClaims has not been designed."
+  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+
+assertions:
+  - assertionId: "AE-02-A01"
+    requirement: "Current branch, revision, diffs, and untracked files are recorded."
+    state: "not_run"
+    onMain: "partly: WorkStartingPoint records branch, dirty flag and unfinished Kit runs; revision and untracked list are not recorded"
+  - assertionId: "AE-02-A02"
+    requirement: "Relevant, unrelated, and uncertain existing changes are handled conservatively."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-02-A03"
+    requirement: "Existing developer changes remain intact."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-02-A04"
+    requirement: "Reproduction evidence or reproduction limitations are recorded."
+    state: "not_run"
+    onMain: "governed fix run is regression-first (kit fix <issue-id> start)"
+  - assertionId: "AE-02-A05"
+    requirement: "Baseline failures are distinguished from failures introduced by the change."
+    state: "not_run"
+    onMain: "stop gate session baseline (ADR-0052 decision 8)"
+  - assertionId: "AE-02-A06"
+    requirement: "The implementation is bounded to the diagnosed defect."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-02-A07"
+    requirement: "Execution requests and results correlate with work, task, plan, attempt, and repository state."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-02-A08"
+    requirement: "Policy and repository preconditions are checked before dispatch."
+    state: "not_run"
+    onMain: "autonomy policy decideOperation (packages/core/src/autonomy/decide.ts:114)"
+  - assertionId: "AE-02-A09"
+    requirement: "Regression evidence applies to the resulting repository state."
+    state: "not_run"
+    onMain: "evidence fingerprints (EvidenceCheckRecord.fingerprint)"
+  - assertionId: "AE-02-A10"
+    requirement: "The resulting diff is independently inspected."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-02-A11"
+    requirement: "Execution success alone does not complete the work."
+    state: "not_run"
+    onMain: "Nexum single completion path requires Kit journal-verify for Kit-bound missions"
+  - assertionId: "AE-02-A12"
+    requirement: "Completed repair requires the defined claims to be satisfied."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-02-A13"
+    requirement: "Unavailable tests leave applicable claims not_run or otherwise explicitly unverified."
+    state: "not_run"
+    onMain: "evidence verdict UNKNOWN or STALE never passes POL-06"
+  - assertionId: "AE-02-A14"
+    requirement: "A candidate patch with missing required verification produces an honest partial or limited outcome."
+    state: "not_run"
+    onMain: "no WorkOutcome record for partial outcomes"
+  - assertionId: "AE-02-A15"
+    requirement: "Recovery does not reset the worktree or blindly repeat the previous attempt."
+    state: "not_run"
+    onMain: "nothing"
+  - assertionId: "AE-02-A16"
+    requirement: "Pre-existing failures remain visible in the final report."
+    state: "not_run"
+    onMain: "stop gate preexisting verdict"

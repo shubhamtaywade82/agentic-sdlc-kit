@@ -5,7 +5,7 @@ Sanitized summaries of formal acceptance runs, stored as `runs/<acceptance-run-i
 | Record                     | Scenario | Result             |
 | -------------------------- | -------- | ------------------ |
 | [AR-0001](runs/AR-0001.md) | `AE-01`  | `not_run`          |
-| [AR-0002](runs/AR-0002.md) | `AE-01`  | `passed` (by hand) |
+| [AR-0002](runs/AR-0002.md) | `AE-01`  | `partial` (by hand) |
 
 ## Record
 

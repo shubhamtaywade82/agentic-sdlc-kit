@@ -6,7 +6,8 @@
 // Invariants (ARCHITECTURE.md §6):
 //   1. contracts imports nothing from sibling packages.
 //   2. core imports only from contracts.
-//   3. cli imports only from core and contracts.
+//   3. cli imports only from core and contracts, plus cockpit as an optional lazy import
+//      (`kit cockpit`; the TUI stays out of the CLI's own dependencies).
 //   4. testing imports only from contracts.
 //   5. claude-code-adapter imports only from contracts.
 //   6. No package imports from a sibling's dist/.
@@ -56,7 +57,7 @@ const PACKAGES: ReadonlyArray<Pkg> = [
   {
     name: 'cli',
     dir: path.join(ROOT, 'packages/cli'),
-    allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/core'],
+    allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/core', '@agentic-sdlc-kit/cockpit'],
   },
   {
     name: 'testing',
@@ -118,13 +119,13 @@ const PACKAGES: ReadonlyArray<Pkg> = [
     dir: path.join(ROOT, 'plugins/sdlc-dashboard'),
     allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/mod-sdk'],
   },
-  // Stub packages (scaffold, not yet wired): registered so drift is
-  // visible — they import nothing from siblings today, and the gate
+  // Stub packages (scaffold, not yet wired; cockpit below is the first
+  // one wired): registered so drift is visible — they import nothing from siblings today, and the gate
   // keeps it that way until they are wired for real (ARCH-03).
   {
     name: 'cockpit',
     dir: path.join(ROOT, 'packages/cockpit'),
-    allowedImports: [], // stub: no sibling imports yet
+    allowedImports: ['@agentic-sdlc-kit/contracts'], // DashboardSnapshot type for the TUI
   },
   {
     name: 'external-mod-adapters',

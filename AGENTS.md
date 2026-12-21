@@ -9,7 +9,7 @@
 - **Architecture:** Modular monorepo under `packages/` and `plugins/`:
   - `packages/contracts`: shared types and zod schemas (depends on nothing).
   - `packages/core`: runtime-independent workflow engine, planning DAG, TDD machine, CLSE engine.
-  - `packages/cli`: `kit` executable CLI commands (49 commands).
+  - `packages/cli`: `kit` executable CLI commands (50 commands).
   - `packages/claude-code-adapter`: adapter boundary separating host runtime from core.
   - `packages/mod-sdk`: mod development framework (MockRuntime, capabilities, middleware).
   - `packages/testing`: shared fixtures, assertions, and contract validators.
@@ -27,7 +27,7 @@ Enforced by `scripts/check-architecture.ts` (fails build on violation):
 
 1. `contracts` imports nothing from sibling packages.
 2. `core` imports only from `contracts`.
-3. `cli` imports only from `core` and `contracts`.
+3. `cli` imports only from `core` and `contracts`, plus `cockpit` as an optional lazy import.
 4. `testing` imports only from `contracts`.
 5. `claude-code-adapter` imports only from `contracts`.
 6. `mod-sdk` imports only from `contracts` and `core`.

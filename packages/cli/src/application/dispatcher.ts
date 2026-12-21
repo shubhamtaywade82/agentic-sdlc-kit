@@ -43,6 +43,7 @@ import { startCommand } from '../commands/start.js';
 import { optimizeCommand } from '../commands/optimize.js';
 import { nextCommand } from '../commands/next.js';
 import { dashboardCommand } from '../commands/dashboard.js';
+import { cockpitCommand } from '../commands/cockpit.js';
 import { mcpCommand } from '../commands/mcp.js';
 import { ecosystemCommand } from '../commands/ecosystem.js';
 import { workCommand } from '../commands/work.js';
@@ -106,6 +107,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('optimize')) registry.register(optimizeCommand);
   if (!registry.get('next')) registry.register(nextCommand);
   if (!registry.get('dashboard')) registry.register(dashboardCommand);
+  if (!registry.get('cockpit')) registry.register(cockpitCommand);
   if (!registry.get('code')) registry.register(codeCommand);
   if (!registry.get('journal')) registry.register(journalCommand);
   if (!registry.get('mcp')) registry.register(mcpCommand);

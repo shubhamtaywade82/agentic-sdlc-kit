@@ -1,6 +1,6 @@
 # ADR-0052: Work intake, work kinds and adaptive gate posture
 
-Status: accepted (2026-12-21; proposed 2026-12-20). Owner decision Q3 in `docs/architecture/universal-engineering-orchestration/CODE_BASELINE.md` §6. Decision 9's "absent means `advisory`" is superseded by owner decision Q2 of the same day: a repository's own config or a missing setting may not loosen strictness. The code still follows decision 9 until defect UEO-G1 is fixed.
+Status: accepted (2026-12-21; proposed 2026-12-20). Owner decision Q3 in `docs/architecture/universal-engineering-orchestration/CODE_BASELINE.md` §6. Decision 9's "absent means `advisory`" is superseded by owner decision Q2 of the same day: a repository's own config or a missing setting may not loosen strictness. Defect UEO-G1 fixes the route to follow Q2; see the amendment under decision 9.
 Related ADRs: ADR-0018 (TDD), ADR-0021 (host-driven protocol), ADR-0023 §4 (technology neutrality), ADR-0034 (stop-hook gate), ADR-0035 (session-start context), ADR-0051 (host TDD write gate), ADR-ECO-001/003 (ownership, Kit / Mods boundary)
 
 ## Context

@@ -29,7 +29,7 @@ documentsConsulted:
     sections: ['6.4 Keep contracts minimal', '8 Roadmap execution model', '9 Required work package']
   - document: 'UNIVERSAL_WORK_CONTRACTS.md'
     sections: []
-  - document: 'ADR-0054-ueo-minimum-shared-contracts.md'
+  - document: 'ADR-0055-ueo-minimum-shared-contracts.md'
     sections: ['Decision', 'Consequences', 'Follow-ups']
 
 scope:
@@ -84,7 +84,7 @@ supportImpact:
   declarationAfter: 'unchanged-until-evidence-is-reviewed'
 
 openQuestions:
-  - 'ADR-0054 records the decision: no new contract schema is added in D1. The six schemas return only through a design record and a pull request of their own.'
+  - 'ADR-0055 records the decision: no new contract schema is added in D1. The three new contracts that Q5 names (CapabilityDescriptor, WorkProgress, WorkOutcome) come in a pull request of their own after D1.'
   - 'Shared work identity is an open register item (KIT-023, proposed). The WorkId schema must be compared with it when that item is settled.'
   - 'Each schema must be reconciled with ADR-0052, replaced by it, or dropped.'
   - 'The design record that CONTRIBUTING.md requires for a contract change has not been written.'
@@ -111,4 +111,4 @@ The unit tests showed only that the schemas accepted and rejected the chosen exa
 
 ## How they could return
 
-In a pull request of their own, with an ADR, after each schema has been compared with the `work` contracts of ADR-0052 and with KIT-023, and with tests written first. ADR-0054 is the design record for this decision.
+In a pull request of their own, with an ADR, after each schema has been compared with the `work` contracts of ADR-0052 and with KIT-023, and with tests written first. ADR-0055 is the design record for this decision.

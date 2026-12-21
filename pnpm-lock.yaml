@@ -362,6 +362,9 @@ importers:
         specifier: 2.5.0
         version: 2.5.0
     devDependencies:
+      '@agentic-mods/cockpit':
+        specifier: workspace:*
+        version: link:../cockpit
       '@agentic-sdlc-kit/testing':
         specifier: workspace:*
         version: link:../testing

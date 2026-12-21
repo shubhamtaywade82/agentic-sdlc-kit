@@ -1,6 +1,6 @@
 // packages/cli/src/commands/cockpit.test.ts
 import { afterEach, describe, expect, it } from 'vitest';
-import { cockpitCommand } from './cockpit.js';
+import { cockpitCommand, loadCockpit } from './cockpit.js';
 import type { CommandContext } from './types.js';
 
 function ctx(cwd: string): CommandContext & { out: string[]; err: string[] } {
@@ -23,11 +23,9 @@ describe('kit cockpit', () => {
     expect(c.out.join('')).toContain('repository:');
   });
 
-  it('should exit 1 with an install hint when the cockpit package is missing', async () => {
-    setTTY(true);
-    const c = ctx(process.cwd());
-    const result = await cockpitCommand.run(c);
-    expect(result.exitCode).toBe(1);
-    expect(c.err.join('')).toContain('@agentic-mods/cockpit is not installed');
+  it('should resolve the cockpit package when it is installed', async () => {
+    const cockpit = await loadCockpit();
+    expect(typeof cockpit?.runCockpit).toBe('function');
+    expect(typeof cockpit?.askAnswer).toBe('function');
   });
 });

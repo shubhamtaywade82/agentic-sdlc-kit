@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-003",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Developers and coding agents who want a read-only explanation of a repository without naming internal providers",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:20.780Z"
+    },
+    {
+      "questionId": "done",
+      "value": "kit work explain produces a route and records a fingerprint; the host agent can then verify with kit work readonly verify",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:28.729Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:34.459Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:35.978Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:36.698Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:39.957Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:41.734Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:44.150Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:47.113Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:48.197Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "The number of files recorded and the citation check result",
+      "source": "user",
+      "answeredAt": "2026-12-21T09:56:57.679Z"
+    }
+  ]
+}

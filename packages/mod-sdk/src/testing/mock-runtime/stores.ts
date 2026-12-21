@@ -20,6 +20,8 @@ export class MockStores {
   // $.ui.ask: queued answers popped FIFO; when empty, ask REJECTS (nobody
   // to ask — the same refusal a headless claude -p run produces).
   readonly askAnswers: string[] = [];
+  // Every question $.ui.ask was called with, so a test can assert what the user would have seen.
+  readonly asks: Array<{ question: string; options: ReadonlyArray<string> }> = [];
   // $.process.run: queued results popped FIFO; when empty, run throws
   // (tests must be explicit about what git/... would return).
   readonly processResults: Array<{ stdout: string; stderr: string; exitCode: number }> = [];

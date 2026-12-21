@@ -15,7 +15,7 @@ describe('sdlc-guard single approval prompt (#406)', () => {
     const runtime = new MockRuntime();
     load(runtime)(register);
     // One queued answer. If both hooks asked, the first would consume it and the second would be refused.
-    runtime.queueAskAnswers('Run it');
+    runtime.queueAskAnswers('Allow once');
     const command = 'rm -rf /tmp/sdlc-guard-single-prompt';
 
     const check = await runtime.fire('tool.check', { tool: 'Bash', input: { command } });
@@ -34,5 +34,54 @@ describe('sdlc-guard single approval prompt (#406)', () => {
     const call = await runtime.fire('tool.call', { tool: 'Bash', command });
     const value = call.value as { deny?: string };
     expect(value.deny).toMatch(/sdlc-guard/);
+  });
+});
+
+describe('sdlc-guard approval dialog', () => {
+  const command = 'rm -rf /tmp/sdlc-guard-dialog';
+
+  it('shows labelled lines with the target, and the host-style Allow once / Deny buttons', async () => {
+    const runtime = new MockRuntime();
+    load(runtime)(register);
+    runtime.queueAskAnswers('Allow once');
+    await runtime.fire('tool.call', { tool: 'Bash', command });
+
+    const [ask] = runtime.getAsks();
+    expect(ask?.options).toEqual(['Allow once', 'Deny']);
+    expect(ask?.question.split('\n')).toEqual([
+      'Approve destructive command? (sdlc-guard)',
+      'Why: Deletes files (file.delete)',
+      'Target: /tmp/sdlc-guard-dialog',
+      'Command:',
+      `    ${command}`,
+    ]);
+  });
+
+  it('does not treat the retired "Run it" label, or free text, as approval', async () => {
+    for (const answer of ['Run it', 'yes please']) {
+      const runtime = new MockRuntime();
+      load(runtime)(register);
+      runtime.queueAskAnswers(answer);
+      const call = await runtime.fire('tool.call', { tool: 'Bash', command });
+      expect(call.forwarded).toBe(false);
+    }
+  });
+
+  it('words a protected-state write the same way', async () => {
+    const runtime = new MockRuntime();
+    runtime.setSession('session-test', '/project');
+    load(runtime)(register);
+    runtime.queueAskAnswers('Deny');
+    const result = await runtime.fire('tool.call', {
+      tool: 'Write',
+      tool_use_id: 'tool-dialog',
+      file_path: '/project/.ai-kit/journal/F-1.jsonl',
+      content: 'x\n',
+    } as never);
+
+    expect(result.forwarded).toBe(false);
+    const lines = runtime.getAsks()[0]?.question.split('\n');
+    expect(lines?.[0]).toBe('Approve write to protected state? (sdlc-guard)');
+    expect(lines).toContain('Target: /project/.ai-kit/journal/F-1.jsonl');
   });
 });

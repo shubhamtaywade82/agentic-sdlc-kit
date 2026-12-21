@@ -286,6 +286,45 @@ describe('initCommand', () => {
     }
   });
 
+  it('keeps the reuse and code-intelligence settings a Rails file declares on a --force re-run', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-rails-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'Gemfile'),
+        "source 'https://rubygems.org'\ngem 'rails', '~> 8.0'\n",
+      );
+      await fs.mkdir(path.join(tmp, '.ai-kit'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, '.ai-kit', 'project.yml'),
+        [
+          'schemaVersion: 1',
+          'name: shop',
+          'kind: application',
+          'stack:',
+          '  - ruby-rails',
+          'commands: {}',
+          'reuseDecisions:',
+          '  required: false',
+          'codeIntelligence:',
+          '  provider: none',
+          '',
+        ].join('\n'),
+      );
+
+      const r = await initCommand.run(makeCtx(['--force'], tmp));
+      expect(r.exitCode).toBe(0);
+      const updated = await fs.readFile(path.join(tmp, '.ai-kit', 'project.yml'), 'utf8');
+      const parsed = parseProfileFromYaml(updated);
+      expect(parsed.ok).toBe(true);
+      if (parsed.ok) {
+        expect(parsed.value.reuseDecisions).toEqual({ required: false });
+        expect(parsed.value.codeIntelligence?.provider).toBe('none');
+      }
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('keeps the review settings a file declares on a bare --force re-run', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-review-'));
     try {

@@ -7,6 +7,7 @@ Sanitized summaries of formal acceptance runs, stored as `runs/<acceptance-run-i
 | [AR-0001](runs/AR-0001.md) | `AE-01`  | `not_run`             |
 | [AR-0002](runs/AR-0002.md) | `AE-01`  | `partial` (by hand)    |
 | [AR-0003](runs/AR-0003.md) | `AE-01`  | `partial` (by harness) |
+| [AR-0004](runs/AR-0004.md) | `AE-01`  | `partial` (by harness) |
 
 ## Record
 

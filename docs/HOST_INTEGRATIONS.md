@@ -233,12 +233,14 @@ jobs:
 
 `kit host install <host>` writes the files below (from `planHostTargets`). "Install tested" means the
 kit's own CLI tests cover writing, idempotence and refusing to overwrite edits. "Driven by the real
-host in CI" is **not** claimed for any host: the Tier C conformance suite runs the golden trace
-through the kit's own CLI driver, so it proves the protocol, not each vendor's agent following it.
+host in CI" is claimed only with a scripted model, for OpenCode and Claude Code: those jobs start the
+vendor's CLI against the installed files and replay fixed tool calls, so they prove the host and the
+kit, not each vendor's model following the procedure. The Tier C conformance suite runs the golden
+trace through the kit's own CLI driver, so it proves the protocol.
 
 | Host | Instruction surface (default scope) | MCP config written | Runtime hooks (Tier A) | Install tested | Driven by the real host in CI |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | No (plugin manifests are validated in CI) |
+| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | Scripted model only (`claude-code conformance` job: real Claude Code and kit, replayed tool calls, `sdlc-guard` loaded with `--plugin-dir`) |
 | Codex | `~/.codex/AGENTS.md` block (user) | No | No | Yes | No |
 | Cursor | `.cursor/rules/sdlc.mdc` (project) | `.cursor/mcp.json` | No | Yes | No |
 | Antigravity (AGY) | `~/.gemini/skills/agentic-sdlc-kit/` (user) | Yes | No | Yes | No |

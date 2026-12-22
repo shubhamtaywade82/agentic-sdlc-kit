@@ -1,7 +1,7 @@
 Implement exactly one D4 scenario:
 
 Scenario: <AE-03, AE-04, AE-05, or AE-06>
-Fixture: <FIXTURE>
+Fixture: `<FIXTURE>`
 
 Read the corresponding recipe and acceptance scenario in the architecture documents. Implement only that scenario and its required adapters.
 

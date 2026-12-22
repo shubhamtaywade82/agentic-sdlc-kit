@@ -1,12 +1,12 @@
 Perform a source-grounded D0 audit of:
 
-Repository: <REPO>
-Audit purpose: <FIRST-SLICE OR AUTHORITY QUESTION>
+Repository: `<REPO>`
+Audit purpose: `<FIRST-SLICE OR AUTHORITY QUESTION>`
 
 Follow the audit requirements in:
-- <DOCS_DIR>/ECOSYSTEM_MIGRATION_MAP.md
-- <DOCS_DIR>/CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md
-- <DOCS_DIR>/IMPLEMENTATION_ROADMAP.md, stage D0
+- `<DOCS_DIR>/ECOSYSTEM_MIGRATION_MAP.md`
+- `<DOCS_DIR>/CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md`
+- `<DOCS_DIR>/IMPLEMENTATION_ROADMAP.md`, stage D0
 
 Do not modify implementation code.
 

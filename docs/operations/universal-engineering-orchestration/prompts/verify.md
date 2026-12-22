@@ -1,10 +1,10 @@
 Act as an independent acceptance verifier. Do not modify implementation code and do not trust the implementation agent's completion summary.
 
-Work package: <WP_ID>
-Claimed outcome: <IMPLEMENTATION AGENT REPORT OR PATH>
-Acceptance scenario: <SCENARIO OR GATE>
+Work package: `<WP_ID>`
+Claimed outcome: `<IMPLEMENTATION AGENT REPORT OR PATH>`
+Acceptance scenario: `<SCENARIO OR GATE>`
 
-Read the relevant requirements in <DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md and the work package.
+Read the relevant requirements in `<DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md` and the work package.
 
 Tasks:
 

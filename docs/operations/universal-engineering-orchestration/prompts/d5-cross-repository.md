@@ -1,7 +1,7 @@
 Implement the bounded D5 cross-repository coordination scenario AE-07.
 
-Fixture: <FIXTURE>
-Work package: <WP_ID>
+Fixture: `<FIXTURE>`
+Work package: `<WP_ID>`
 
 Read:
 - Developer Context and Repository Catalog

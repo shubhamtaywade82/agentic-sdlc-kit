@@ -1,8 +1,8 @@
 Implement exactly one D7 lifecycle activity:
 
-Activity: <TAXONOMY ACTIVITY>
-Requested outcome: <DEVELOPER OUTCOME>
-Fixture: <FIXTURE>
+Activity: `<TAXONOMY ACTIVITY>`
+Requested outcome: `<DEVELOPER OUTCOME>`
+Fixture: `<FIXTURE>`
 
 Do not implement an entire lifecycle family.
 

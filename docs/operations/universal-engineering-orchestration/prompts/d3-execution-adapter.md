@@ -1,12 +1,12 @@
 Implement one bounded execution-provider adapter for D3.
 
-Provider: <PROVIDER>
+Provider: `<PROVIDER>`
 
 Read:
-- <DOCS_DIR>/CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md, execution integration
-- <DOCS_DIR>/GOVERNANCE_AND_AUTONOMY_MODEL.md
-- <DOCS_DIR>/UNIVERSAL_WORK_CONTRACTS.md, execution and policy contracts
-- <DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md, AC-GOV and AC-EXE
+- `<DOCS_DIR>/CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md`, execution integration
+- `<DOCS_DIR>/GOVERNANCE_AND_AUTONOMY_MODEL.md`
+- `<DOCS_DIR>/UNIVERSAL_WORK_CONTRACTS.md`, execution and policy contracts
+- `<DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md`, AC-GOV and AC-EXE
 
 Requirements:
 

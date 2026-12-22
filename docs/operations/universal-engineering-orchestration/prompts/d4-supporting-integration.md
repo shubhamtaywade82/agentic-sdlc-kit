@@ -1,7 +1,7 @@
 Implement exactly one supporting integration required by the current D4 work package.
 
-Integration: <PROVIDER OR HOST>
-Work package: <WP_ID>
+Integration: `<PROVIDER OR HOST>`
+Work package: `<WP_ID>`
 
 Read the relevant sections of the Integration Architecture, Migration Map, Governance Model, and Acceptance Plan.
 

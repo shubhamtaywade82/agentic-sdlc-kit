@@ -1,6 +1,6 @@
 Act as an independent roadmap gate reviewer. Make no code changes.
 
-Roadmap stage: <STAGE>
+Roadmap stage: `<STAGE>`
 Proposed support change: <NONE, PREVIEW, SUPPORTED, RESTRICTED, OR REGRESSED>
 
 Review:

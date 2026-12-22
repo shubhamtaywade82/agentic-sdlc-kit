@@ -108,6 +108,30 @@ jobs:
             echo "No shell scripts to check."
           fi
 
+  docs-build:
+    # The same VitePress build that deploy-docs.yml runs on main, so a page that
+    # breaks the docs site fails the pull request instead of the deploy.
+    name: docs build (vitepress)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Setup pnpm
+        uses: pnpm/action-setup@5eea8caf49c844361c1e9ddc1324e179c54b58e9 # v6
+        with:
+          version: 12.21.0
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build documentation
+        run: pnpm run docs:build
+
   plugin-versions:
     # scripts/plugin-versions.ts: the three version fields of every plugin agree, and on a
     # pull request a plugin whose shipped files changed must raise its version above the

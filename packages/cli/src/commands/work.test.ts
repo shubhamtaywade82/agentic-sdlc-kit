@@ -415,6 +415,26 @@ describe('kit work repair', () => {
     expect(r.exitCode).toBe(1);
     expect(err.join('')).toMatch(/cannot read|unreadable/i);
   });
+
+  it('decides governance from the route posture: enforced by default', async () => {
+    const r = await createWorkCommand().run(ctx(['repair', 'Fix', 'this', 'defect.', '--json']));
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as {
+      governance: { verdict: string; auditLine: string };
+    };
+    expect(parsed.governance.auditLine).toContain('enforced decision');
+    expect(parsed.governance.verdict).toBe('ALLOW');
+  });
+
+  it('decides governance from the route posture: lockdown from trusted Kit config', async () => {
+    await writeKitConfig('strictness: lockdown\n');
+    const r = await createWorkCommand().run(ctx(['repair', 'Fix', 'this', 'defect.', '--json']));
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as {
+      governance: { verdict: string; auditLine: string };
+    };
+    expect(parsed.governance.auditLine).toContain('lockdown decision');
+  });
 });
 
 // `kit work orchestrate` (#421) routes the request too, so it must take

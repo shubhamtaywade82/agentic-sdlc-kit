@@ -205,7 +205,7 @@ async function runReport(ctx: CommandContext, argv: ReadonlyArray<string>): Prom
     route = result.route;
     context = result.context;
   } catch (err) {
-    // An unreadable profile is refused, not routed as advisory: see projectStrictness.
+    // An unreadable profile or Kit config is refused, not routed at a looser strictness: see routeRequest.
     // No `message`: the entrypoint prints it to stdout, where a --json reader would find it.
     const message = err instanceof Error ? err.message : String(err);
     ctx.stderr(`kit work route: ${message}\n`);

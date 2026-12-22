@@ -302,7 +302,12 @@ repository, under `<parent>/<repo>-<hash>/`. The parent is chosen in this order:
    unknown key or a relative path fails closed.
 3. The repository's own `.ai-kit/`.
 
-A missing config file changes nothing. A relative `KIT_STATE_DIR`, or an invalid
+The same file may set `strictness: advisory | enforced | lockdown`, the strictness
+`kit work route` reports (UEO-G1). It is the trusted setting: a repository's
+`.ai-kit/project.yml` may only tighten it, and with no setting the route reports
+`enforced`. See `docs/architecture/WORK_INTAKE_AND_ROUTING.md` §Strictness.
+
+For the state root, a missing config file changes nothing. A relative `KIT_STATE_DIR`, or an invalid
 config file, fails every state write closed; `kit doctor` reports it as `FAIL`.
 `kit doctor` prints the resolved root and its source (`env`, `global-config` or
 `default`). `kit doctor` also reports machinery that git would see (`hygiene`)

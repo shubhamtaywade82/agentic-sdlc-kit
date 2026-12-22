@@ -365,9 +365,11 @@ describe('routeWork', () => {
 describe('posture.strictness (ADR-0052)', () => {
   const env = (): NodeJS.ProcessEnv => ({ AGENT_SKILLS_PACKS: packsDir });
 
-  it('defaults to advisory when the caller names no strictness', async () => {
+  // UEO-G1 (Q2, Dec 21): a caller that names no strictness gets the fail-closed
+  // default, never advisory.
+  it('defaults to enforced when the caller names no strictness', async () => {
     const route = await routeWork({ text: 'Fix the login bug' }, { projectRoot: root, env: env() });
-    expect(route.posture.strictness).toBe('advisory');
+    expect(route.posture.strictness).toBe('enforced');
   });
 
   it('reports exactly the strictness it is given, for every mode', async () => {

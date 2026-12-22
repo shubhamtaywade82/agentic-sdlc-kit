@@ -2,22 +2,35 @@
 //
 // The one place a request is routed for the CLI (`kit work route`) and the
 // agent tool (`kit_work_route`), so a person and a host get the same answer.
-// Read-only: the profile and the ecosystem snapshot read files and PATH,
+// Read-only: the Kit config, the profile and the ecosystem snapshot read files and PATH,
 // routeWork reads git, Kit state and pack manifests. Nothing is written and no
 // process is started beyond git.
 
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseProfileFromYaml, routeWork, type WorkRequestInput } from '@agentic-sdlc-kit/core';
-import type { KitError, ProjectProfile, WorkRoute, WorkContext } from '@agentic-sdlc-kit/contracts';
+import {
+  parseProfileFromYaml,
+  readGlobalConfig,
+  routeWork,
+  type WorkRequestInput,
+} from '@agentic-sdlc-kit/core';
+import {
+  WorkRouteSchema,
+  resolveStrictness,
+  type IgnoredStrictnessRequest,
+  type KitError,
+  type ProjectProfile,
+  type StrictnessMode,
+  type WorkContext,
+  type WorkRoute,
+} from '@agentic-sdlc-kit/contracts';
 import { ecosystemSnapshot } from '../ecosystem/snapshot.js';
 
 /**
- * The strictness the project declares in `.ai-kit/project.yml` (ADR-0052). No
- * profile, or a profile without the key, leaves the route at its advisory
- * default. A profile that does not validate throws: the route must not report
- * a posture the project never declared.
+ * The strictness the project asks for in `.ai-kit/project.yml` (ADR-0052). No
+ * profile, or a profile without the key, asks for nothing. A profile that does
+ * not validate throws: the route must not report a posture nobody declared.
  */
 async function projectStrictness(projectRoot: string): Promise<ProjectProfile['strictness']> {
   const file = path.join(projectRoot, '.ai-kit', 'project.yml');
@@ -43,19 +56,39 @@ function problemOf(error: KitError): string {
     .join('; ');
 }
 
+/** One limitation line for each strictness request the route did not honour. */
+function ignoredNote(item: IgnoredStrictnessRequest, mode: StrictnessMode): string {
+  const where = item.source === 'repo' ? '.ai-kit/project.yml' : `the ${item.source} setting`;
+  return item.why === 'cannot_loosen'
+    ? `${where} asks for strictness ${item.requested}; ignored: a repository or task can only tighten the trusted Kit setting (${mode})`
+    : `${where} names an unknown strictness ${item.requested}; ignored (${mode})`;
+}
+
+/**
+ * Q2 / UEO-G1: trusted Kit config (the user's global config.yml, outside the
+ * repository) sets the strictness, the project profile may only tighten it,
+ * and with neither it is enforced. A Kit config that cannot be read or does
+ * not validate throws (readGlobalConfig): the route is refused, never reported
+ * at a looser strictness than the user chose.
+ */
 export async function routeRequest(
   request: WorkRequestInput,
   projectRoot: string,
 ): Promise<WorkRoute> {
-  const strictness = await projectStrictness(projectRoot);
+  const home = os.homedir();
+  const kit = readGlobalConfig(process.env, home).strictness;
+  const resolved = resolveStrictness({ kit, repo: await projectStrictness(projectRoot) });
   const ecosystem = await ecosystemSnapshot(projectRoot).catch(() => undefined);
-  return routeWork(request, {
+  const route = await routeWork(request, {
     projectRoot,
-    home: os.homedir(),
+    home,
     env: process.env,
     ecosystem,
-    strictness,
+    strictness: resolved.mode,
   });
+  if (resolved.ignored.length === 0) return route;
+  const notes = resolved.ignored.map((item) => ignoredNote(item, resolved.mode));
+  return WorkRouteSchema.parse({ ...route, limitations: [...route.limitations, ...notes] });
 }
 
 export async function routeAndBuildContext(

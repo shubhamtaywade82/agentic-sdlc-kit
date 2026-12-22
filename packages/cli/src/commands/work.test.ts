@@ -8,13 +8,14 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
 import { createWorkCommand } from './work.js';
 import type { CommandContext } from './types.js';
 
 const run = promisify(execFile);
 let root = '';
+let kitConfigHome = '';
 let out: string[] = [];
 let err: string[] = [];
 
@@ -41,6 +42,13 @@ function profileYaml(strictness?: string): string {
   ].join('\n');
 }
 
+/** Trusted Kit config: the user's global config.yml, outside the repository. */
+async function writeKitConfig(text: string): Promise<void> {
+  const dir = path.join(kitConfigHome, 'agentic-sdlc-kit');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, 'config.yml'), text);
+}
+
 async function writeProfile(text: string): Promise<void> {
   await fs.mkdir(path.join(root, '.ai-kit'), { recursive: true });
   await fs.writeFile(path.join(root, '.ai-kit', 'project.yml'), text);
@@ -49,12 +57,17 @@ async function writeProfile(text: string): Promise<void> {
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-work-cli-'));
   await run('git', ['init', '-q', '-b', 'main'], { cwd: root });
+  // Never read the developer's real Kit config.
+  kitConfigHome = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-work-config-'));
+  vi.stubEnv('XDG_CONFIG_HOME', kitConfigHome);
   out = [];
   err = [];
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await fs.rm(root, { recursive: true, force: true });
+  await fs.rm(kitConfigHome, { recursive: true, force: true });
 });
 
 describe('kit work route (report mode)', () => {
@@ -142,27 +155,50 @@ describe('kit work route --hook (UserPromptSubmit)', () => {
   });
 });
 
-describe('kit work route: project strictness (ADR-0052)', () => {
+describe('kit work route: strictness from trusted Kit config (ADR-0052, UEO-G1)', () => {
   const routeJson = async (...words: string[]) => {
     out = [];
     const r = await createWorkCommand().run(ctx(['route', ...words, '--json']));
     expect(r.exitCode).toBe(0);
     return WorkRouteSchema.parse(JSON.parse(out.join('')));
   };
+  const fixRoute = () => routeJson('Fix', 'the', 'login', 'bug');
 
-  it('reports the lockdown the project profile declares', async () => {
-    await writeProfile(profileYaml('lockdown'));
-    const route = await routeJson('Fix', 'the', 'login', 'bug');
-    expect(route.posture.strictness).toBe('lockdown');
+  it('reports enforced, not advisory, when neither Kit config nor the project sets strictness', async () => {
+    expect((await fixRoute()).posture.strictness).toBe('enforced');
   });
 
-  it('reports advisory when the profile is silent on strictness', async () => {
+  it('reports enforced when the profile is silent on strictness', async () => {
     await writeProfile(profileYaml());
-    expect((await routeJson('Fix', 'the', 'login', 'bug')).posture.strictness).toBe('advisory');
+    expect((await fixRoute()).posture.strictness).toBe('enforced');
   });
 
-  it('reports advisory when the project has no profile', async () => {
-    expect((await routeJson('Fix', 'the', 'login', 'bug')).posture.strictness).toBe('advisory');
+  it('takes the strictness trusted Kit config sets, advisory included', async () => {
+    await writeKitConfig('strictness: advisory\n');
+    expect((await fixRoute()).posture.strictness).toBe('advisory');
+  });
+
+  it('ignores a profile that asks to loosen the default to advisory, and says so', async () => {
+    await writeProfile(profileYaml('advisory'));
+    const route = await fixRoute();
+    expect(route.posture.strictness).toBe('enforced');
+    expect(route.limitations.join('\n')).toMatch(
+      /project\.yml asks for strictness advisory.*can only tighten.*enforced/,
+    );
+  });
+
+  it('ignores a profile that asks to loosen a Kit lockdown', async () => {
+    await writeKitConfig('strictness: lockdown\n');
+    await writeProfile(profileYaml('advisory'));
+    expect((await fixRoute()).posture.strictness).toBe('lockdown');
+  });
+
+  it('lets the profile tighten trusted Kit config', async () => {
+    await writeKitConfig('strictness: advisory\n');
+    await writeProfile(profileYaml('lockdown'));
+    const route = await fixRoute();
+    expect(route.posture.strictness).toBe('lockdown');
+    expect(route.limitations.join('\n')).not.toMatch(/asks for strictness/);
   });
 
   it('prints the strictness in the report', async () => {
@@ -178,6 +214,31 @@ describe('kit work route: project strictness (ADR-0052)', () => {
     expect(r.exitCode).toBe(1);
     expect(out.join('')).toBe('');
     expect(err.join('')).toMatch(/project\.yml is invalid: strictness/);
+  });
+
+  it('refuses the route when trusted Kit config names a strictness outside the vocabulary', async () => {
+    await writeKitConfig('strictness: relaxed\n');
+    const r = await createWorkCommand().run(ctx(['route', 'Fix', 'the', 'login', 'bug']));
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/config\.yml is invalid: strictness/);
+  });
+
+  it('refuses the route when trusted Kit config cannot be parsed, instead of reporting advisory', async () => {
+    await writeKitConfig('strictness: [advisory\n');
+    const r = await createWorkCommand().run(ctx(['route', 'Fix', 'the', 'login', 'bug']));
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/config\.yml is not valid YAML/);
+  });
+
+  it('refuses the route when trusted Kit config cannot be read', async () => {
+    // A directory where the file should be: readable by no one, root included.
+    await fs.mkdir(path.join(kitConfigHome, 'agentic-sdlc-kit', 'config.yml'), { recursive: true });
+    const r = await createWorkCommand().run(ctx(['route', 'Fix', 'the', 'login', 'bug']));
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/cannot read the global config/);
   });
 });
 
@@ -327,3 +388,28 @@ describe('kit work repair', () => {
   });
 });
 
+
+// `kit work orchestrate` (#421) routes the request too, so it must take
+// strictness the same way and refuse the same way (UEO-G1).
+describe('kit work orchestrate: trusted Kit config (UEO-G1)', () => {
+  it('runs when trusted Kit config is valid', async () => {
+    await writeKitConfig('strictness: enforced\n');
+    const r = await createWorkCommand().run(ctx(['orchestrate', 'Fix', 'the', 'login', 'bug', '--json']));
+    expect(r.exitCode).toBe(0);
+  });
+
+  it('refuses when trusted Kit config names a strictness outside the vocabulary', async () => {
+    await writeKitConfig('strictness: relaxed\n');
+    const r = await createWorkCommand().run(ctx(['orchestrate', 'Fix', 'the', 'login', 'bug', '--json']));
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/config\.yml is invalid: strictness/);
+  });
+
+  it('refuses when trusted Kit config cannot be read', async () => {
+    await fs.mkdir(path.join(kitConfigHome, 'agentic-sdlc-kit', 'config.yml'), { recursive: true });
+    const r = await createWorkCommand().run(ctx(['orchestrate', 'Fix', 'the', 'login', 'bug', '--json']));
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read the global config/);
+  });
+});

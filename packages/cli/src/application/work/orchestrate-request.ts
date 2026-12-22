@@ -3,53 +3,24 @@
 // The one place a request is orchestrated for the CLI (`kit work orchestrate`)
 // and the agent tool, so a person and a host get the same answer.
 //
-// Read-only: routes, builds context, plan, and evidence. Nothing is written.
+// Read-only: routes (through routeRequest), builds context, plan, and evidence.
+// Nothing is written.
 
-import { promises as fs } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { parseProfileFromYaml, routeWork, orchestrateWork, type WorkRequestInput } from '@agentic-sdlc-kit/core';
+import { orchestrateWork, type WorkRequestInput } from '@agentic-sdlc-kit/core';
 import type { WorkRequest, WorkRoute } from '@agentic-sdlc-kit/contracts';
 import type { OrchestrationResult } from '@agentic-sdlc-kit/core';
-import { ecosystemSnapshot } from '../ecosystem/snapshot.js';
-
-async function projectStrictness(projectRoot: string) {
-  const file = path.join(projectRoot, '.ai-kit', 'project.yml');
-  let yaml: string;
-  try {
-    yaml = await fs.readFile(file, 'utf8');
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code === 'ENOENT' || code === 'ENOTDIR') return undefined;
-    throw err;
-  }
-  const parsed = parseProfileFromYaml(yaml);
-  if (!parsed.ok) throw new Error(`.ai-kit/project.yml is invalid: ${problemOf(parsed.error)}`);
-  return parsed.value.strictness;
-}
-
-function problemOf(error: { message: string; details?: { issues?: { path: string; message: string }[] } }): string {
-  const issues = error.details?.issues;
-  if (!Array.isArray(issues) || issues.length === 0) return error.message;
-  return issues.map((issue) => `${issue.path}: ${issue.message}`).join('; ');
-}
+import { routeRequest } from './route-request.js';
 
 export async function orchestrateRequest(
   text: string,
   projectRoot: string,
   attachments: string[] = [],
 ): Promise<OrchestrationResult> {
-  const strictness = await projectStrictness(projectRoot);
-  const ecosystem = await ecosystemSnapshot(projectRoot).catch(() => undefined);
-
+  // The one route path (UEO-G1): strictness from trusted Kit config, the
+  // profile tightens only, and an unreadable Kit config or profile refuses.
   const request: WorkRequestInput = { text, attachments };
-  const route: WorkRoute = await routeWork(request, {
-    projectRoot,
-    home: os.homedir(),
-    env: process.env,
-    ecosystem,
-    strictness,
-  });
+  const route: WorkRoute = await routeRequest(request, projectRoot);
 
   // Build a WorkRequest from the input
   const workRequest: WorkRequest = {

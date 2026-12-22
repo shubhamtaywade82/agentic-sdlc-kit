@@ -7,7 +7,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
 import { callAgentTool } from './dispatch.js';
@@ -22,6 +22,7 @@ async function emptyProject(): Promise<string> {
 }
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   for (const dir of dirs.splice(0)) await fs.rm(dir, { recursive: true, force: true });
 });
 
@@ -74,6 +75,17 @@ describe('agent tool surface', () => {
     expect(route.posture.ceiling).toBe('R0');
     const bad = await callAgentTool('kit_work_route', { text: 'x', command: 'rm -rf /' }, { projectRoot: root });
     expect(bad.ok).toBe(false);
+  });
+
+  it('routes at enforced, not advisory, when neither Kit config nor the project sets strictness (UEO-G1)', async () => {
+    const root = await emptyProject();
+    const configHome = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-agent-tools-config-'));
+    dirs.push(configHome);
+    vi.stubEnv('XDG_CONFIG_HOME', configHome);
+    const res = await callAgentTool('kit_work_route', { text: 'Explain how the router works' }, { projectRoot: root });
+    expect(res.ok).toBe(true);
+    const route = (res as { ok: true; value: { posture: { strictness: string } } }).value;
+    expect(route.posture.strictness).toBe('enforced');
   });
 
   it('routes with the strictness the project profile declares (ADR-0052)', async () => {

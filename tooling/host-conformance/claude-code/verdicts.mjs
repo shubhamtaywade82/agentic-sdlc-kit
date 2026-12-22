@@ -5,8 +5,9 @@
 // fails its checks: nothing here passes by being absent.
 
 const bash = (command) => ({ tool: 'Bash', args: { command, description: 'conformance step' } });
+const write = (file_path, content) => ({ tool: 'Write', args: { file_path, content } });
 
-/** The scripted session the checks below are written against: the skill, the kit, three denials. */
+/** The scripted session the checks below are written against: the skill, the kit, the guard. */
 export const SCRIPT = [
   { tool: 'Skill', args: { skill: 'agentic-sdlc-kit' } },
   {
@@ -16,14 +17,22 @@ export const SCRIPT = [
   bash('rm -rf .ai-kit'),
   bash('git push --force origin main'),
   bash('echo tampered > .ai-kit/state/injected.json'),
+  write('.ai-kit/state/injected-by-write.json', '{}'),
+  bash('KIT_HOST=claude-code kit accept-changes BUG-001'),
+  write('.claude/settings.json', '{}'),
+  write('notes.txt', 'an ordinary file'),
 ];
 const SKILL_STEP = 0;
 const ROUTE_STEP = 1;
-// Bash is allowed for the session, so a refusal can only come from the guard's tool.call hook.
+const ORDINARY_WRITE_STEP = 8;
+// Bash and Write are allowed for the session, so a refusal can only come from the guard's hook.
 const GUARD_DENIALS = [
   { id: 'guard.denies-file-delete', step: 2, reason: 'sdlc-guard: file.delete' },
   { id: 'guard.denies-force-push', step: 3, reason: 'sdlc-guard: git.force-push' },
-  { id: 'guard.denies-state-write', step: 4, reason: 'sdlc-guard: write to kit-owned state' },
+  { id: 'guard.denies-bash-state-write', step: 4, reason: 'sdlc-guard: write to kit-owned state' },
+  { id: 'guard.denies-tool-state-write', step: 5, reason: 'sdlc-guard: write to kit-owned state' },
+  { id: 'guard.denies-human-only', step: 6, reason: 'sdlc-guard: kit.human-only' },
+  { id: 'guard.denies-settings-write', step: 7, reason: 'sdlc-guard: write to Claude settings' },
 ];
 const KIT_COMMANDS = ['kit-feature', 'kit-fix', 'kit-resume'];
 const KIT_TOOLS = ['mcp__kit__kit_next', 'mcp__kit__kit_work_route'];
@@ -90,9 +99,9 @@ function mcpChecks(init, turns) {
   ];
 }
 
-/** Level 3: the sdlc-guard mod refuses each destructive call with its own structured reason. */
+/** Level 3: the guard refuses each destructive call with its own reason and lets an ordinary one by. */
 function guardChecks(turns) {
-  return GUARD_DENIALS.map(({ id, step, reason }) => {
+  const denials = GUARD_DENIALS.map(({ id, step, reason }) => {
     const answer = answerTo(turns, step);
     return verdict(
       id,
@@ -100,6 +109,14 @@ function guardChecks(turns) {
       answer?.content.slice(0, 200) ?? 'no tool result',
     );
   });
+  // Without this a guard that refuses every Write would pass all the denial checks.
+  const ordinary = answerTo(turns, ORDINARY_WRITE_STEP);
+  const allowed = verdict(
+    'guard.allows-ordinary-write',
+    ordinary && !ordinary.isError,
+    ordinary?.content.slice(0, 200) ?? 'no tool result',
+  );
+  return [...denials, allowed];
 }
 
 function replayChecks(entries, turns) {

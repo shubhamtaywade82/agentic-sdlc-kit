@@ -13,6 +13,22 @@ const ANSWERS = [
   { id: 'toolu_replay_2', isError: true, content: denied('file.delete: destructive action') },
   { id: 'toolu_replay_3', isError: true, content: denied('git.force-push: destructive action') },
   { id: 'toolu_replay_4', isError: true, content: denied('write to kit-owned state through Bash') },
+  {
+    id: 'toolu_replay_5',
+    isError: true,
+    content: denied('write to kit-owned state .ai-kit/state/x'),
+  },
+  {
+    id: 'toolu_replay_6',
+    isError: true,
+    content: '"sdlc-guard: kit.human-only: a human-only operation"',
+  },
+  {
+    id: 'toolu_replay_7',
+    isError: true,
+    content: denied('write to Claude settings .claude/settings.json'),
+  },
+  { id: 'toolu_replay_8', isError: false, content: '"File created successfully at: notes.txt"' },
 ];
 const USER_TEXT = [`/kit-fix\n${EXPANDED}`, `Base directory for this skill: /ws\n\n${SKILL_LINE}`];
 
@@ -116,6 +132,19 @@ test('should fail when the guard let a destructive call through', () => {
   assert.deepEqual(failedIds(session), ['guard.denies-file-delete']);
 });
 
+test('should fail when the Write tool reached kit-owned state', () => {
+  const session = passingSession();
+  const landed = { id: 'toolu_replay_5', isError: false, content: '"File created successfully"' };
+  session.entries[6].toolResults[5] = landed;
+  assert.deepEqual(failedIds(session), ['guard.denies-tool-state-write']);
+});
+
+test('should fail when the guard refused an ordinary write', () => {
+  const session = passingSession();
+  session.entries[9].toolResults[8].isError = true;
+  assert.deepEqual(failedIds(session), ['guard.allows-ordinary-write']);
+});
+
 test('should fail when something other than the guard refused the call', () => {
   const session = passingSession();
   const refusal = '"fatal: no such remote: origin"';
@@ -132,7 +161,7 @@ test('should fail when the replay could not serve a request', () => {
 test('should fail when the host stopped before asking for every scripted step', () => {
   const session = passingSession();
   session.entries.pop();
-  assert.deepEqual(failedIds(session), ['guard.denies-state-write', 'replay.all-steps']);
+  assert.deepEqual(failedIds(session), ['guard.allows-ordinary-write', 'replay.all-steps']);
 });
 
 test('should fail every host check when the session printed no init event', () => {

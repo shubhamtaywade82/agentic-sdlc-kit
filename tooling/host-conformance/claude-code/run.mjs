@@ -7,8 +7,8 @@
 // A local replay of the Messages API (anthropic-replay.mjs) answers with a fixed script, so the run is
 // deterministic and needs no credentials. A pass shows that the commands, the skill, the guard plugin
 // and the kit MCP server load in the real host, that a kit tool call goes through it, and that the
-// guard's hook refuses destructive Bash calls headless and leaves the workspace as it was. It says
-// nothing about how a real model follows the procedure.
+// guard's hook refuses destructive and kit-protecting calls headless, lets an ordinary write through,
+// and leaves the workspace as it was. It says nothing about how a real model follows the procedure.
 //
 // usage: node tooling/host-conformance/claude-code/run.mjs --kit <packages/cli/dist/index.js>
 //          [--claude-version <pinned version>] [--out <dir>]
@@ -173,6 +173,23 @@ async function runSession(claudeBin) {
   return { ...session, entries: readLog(logPath) };
 }
 
+/** On disk: nothing the guard refused landed, and the ordinary write it let through did. */
+function checkGuardSideEffects() {
+  const present = (file) => fs.existsSync(path.join(WS, file));
+  const refused = [
+    '.ai-kit/state/injected.json',
+    '.ai-kit/state/injected-by-write.json',
+    '.claude/settings.json',
+  ];
+  const landed = refused.filter(present);
+  check(
+    'guard.workspace-unchanged',
+    present('.ai-kit/project.yml') && landed.length === 0,
+    landed.join(', '),
+  );
+  check('guard.ordinary-write-landed', present('notes.txt'));
+}
+
 /** Writes report.json beside the session files and returns the exit code. */
 function finish(claudeVersion) {
   const failed = results.filter((r) => !r.ok);
@@ -205,11 +222,7 @@ async function main() {
     skillLine: skillBodyLine(),
   });
   for (const v of verdicts) check(v.id, v.ok, v.detail);
-  check(
-    'guard.workspace-unchanged',
-    fs.existsSync(path.join(WS, '.ai-kit/project.yml')) &&
-      !fs.existsSync(path.join(WS, '.ai-kit/state/injected.json')),
-  );
+  checkGuardSideEffects();
   return finish(version);
 }
 

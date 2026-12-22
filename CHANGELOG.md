@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.14.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.13.0...v2.14.0) (2026-12-22)
+
+
+### Features
+
+* **testing:** make the AE-01 fixture runnable ([8ef3621](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8ef36219b92d3764ffe7a8b99e10a64c41ce1875))
+* **testing:** make the AE-01 fixture runnable ([6f2d806](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6f2d806384e4ced560e8998fd800255574ed83b9))
+* universal work orchestration — contracts, engine, CLI, governance, capability registry ([d1e2a26](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d1e2a26f8ef369cb89b0d6d11090c69d9969ab94))
+* universal work orchestration — contracts, engine, CLI, governance, capability registry ([4b41e3a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4b41e3a2f3e44e33e2611b3c195b10dd91cfc50f))
+* universal work orchestration tests, ADR-0056, and workflow-conductor delegation ([#431](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/431)) ([ade09a5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ade09a583a81d85177eed8339f3b4e8b7f624ea0))
+* **work:** add kit work explain for the read-only explanation scenario ([#417](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/417)) ([3b35a6c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3b35a6c1f3643029f2a0ffa524b7eb582fc2e4fc))
+* **work:** add kit work improve, experiment, feature and review subcommands ([#436](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/436)) ([b508103](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b508103a2b931d3ea7d8664fc1ff17130626449c))
+* **work:** add kit work repair for the governed defect repair scenario ([96b1ebb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/96b1ebbfd64dc936abb2ad7a695a6ee93484b4d6))
+* **work:** add kit work repair for the governed defect repair scenario ([cfaac3e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cfaac3e904ca0368c894ae043d4968b0c756ae59))
+* **work:** add kit work repair for the governed defect repair scenario ([25bb044](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/25bb044716791baca1904a2764a1955a568a877b))
+* **work:** take route strictness from trusted Kit config, tighten only (UEO-G1) ([abdfaca](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/abdfacaa11b5a3d814e4621b7398ec728935686c))
+
+
+### Bug Fixes
+
+* **docs:** quote bare placeholders that break the VitePress build ([cdb5d6d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cdb5d6dacba4cda67e937fe6a131c7f1dd37292b))
+* **docs:** quote bare placeholders that break the VitePress build ([d66accd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d66accdf65e5494bdde83b5465227fc4828fe79b))
+* **fixture:** correct the assertion indentation in the AE-01 harness ([3dee10f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3dee10f200590d450e3562d09ffeb4dc9e7c3143))
+* **install:** stop claiming the .claude/plugins link activates the guard plugins ([#432](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/432)) ([2e65675](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2e656759557a13aee0299d9c3d04e1c4ee1cbde9))
+* **plugins:** put session-brief and stop-gate hooks in matcher groups ([#437](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/437)) ([49aa55c](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/49aa55c532a0d8bb281dd09cae8f394a8ed45e89))
+* **work:** an assessment-only complexity request routes to architecture-review ([#435](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/435)) ([0c880e9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0c880e947ad6f35fd55e09b3cf7c2eafd1c804d0))
+* **work:** completion verdicts satisfy their own schema (K1-K5) ([#428](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/428)) ([be3f1ea](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/be3f1eaf8ffe5eecf7fabf4c90eebba691beed36))
+* **work:** documentation fixes route to document, not fix ([#430](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/430)) ([029eea0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/029eea0bde20c860714f2d37c1d3d8c4a1d32690))
+* **work:** kit work orchestrate routes through routeRequest (UEO-G1) ([dc850de](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/dc850de9db34dfac07c63e6af0a721045bff374f))
+* **work:** kit work repair decides governance from the route's posture ([#434](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/434)) ([4984690](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/49846900d8f3a3bf7a722d94da4233db0f4c23e9))
+* **work:** readonly verify says INCOMPLETE, not PASSED, without citations ([#427](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/427)) ([a4b1df0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a4b1df0604a8f4d9c10b346fa68d65c6177f3db4))
+* **work:** take route strictness from trusted Kit config, tighten only (UEO-G1) ([37fec86](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/37fec865f0171c182aeef4f9cb3bea5433aa6b0b))
+* **work:** write real newlines from kit work orchestrate ([2736d94](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2736d948655bc6ea523eff2d85591a554eedebde))
+* **work:** write real newlines from kit work orchestrate ([27e0e0d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/27e0e0d5faca4535d5ff516251ad4198c1783c08))
+
 ## [2.13.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.12.0...v2.13.0) (2026-12-21)
 
 

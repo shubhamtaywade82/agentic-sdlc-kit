@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-009",
+  "lockedAt": "2026-12-22T08:45:21.013Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001",
+        "ACC-002",
+        "ACC-003",
+        "ACC-004",
+        "ACC-005",
+        "ACC-006"
+      ],
+      "criteriaHash": "4bf7050db2786b177e938e332c56c38ecb7ec4fb3c38031e5f0d3c9b493c1df5"
+    }
+  ],
+  "lockHash": "19cde6806b658aea3c20631f365e82229e8fc21c6f15be97a7e454654351a24f"
+}

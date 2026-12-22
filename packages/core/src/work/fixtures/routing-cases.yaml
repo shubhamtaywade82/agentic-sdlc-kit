@@ -54,6 +54,17 @@ cases:
       primary: architecture-review,
     }
   - { text: 'Find technical debt in this repository', primary: architecture-review }
+  - { text: 'Assess whether this service is unnecessarily complex.', primary: architecture-review }
+  - {
+      text: 'Evaluate whether the billing module is too complex',
+      primary: architecture-review,
+      also: [refactor],
+    }
+  - { text: 'Assess the latency of the checkout endpoint', primary: optimize }
+  - {
+      text: 'Implement the CSV export and evaluate whether its complexity is acceptable',
+      primary: feature,
+    }
   # Building
   - { text: 'Add an endpoint to cancel an order', primary: feature }
   - { text: 'Implement password reset via email', primary: feature }

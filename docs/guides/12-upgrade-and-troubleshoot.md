@@ -47,6 +47,44 @@ What a host should do:
 
 Rollback: pin the previous Kit release. An older engine denies the new kinds with POL-10, which still fails closed.
 
+## Local Source Update Script
+
+For environments where the Kit is built from local source (the `agentic-sdlc-kit` workspace symlinked into global `node_modules` and Claude Code plugin cache), use the single-command update script:
+
+```
+node /home/nemesis/bin/update-agentic-sdlc.mjs
+```
+
+### What it does
+
+1. **Fetch latest versions** from the npm registry (`@agentic-sdlc-kit/cli`, `core`, `contracts`)
+2. **Bump all 8 local workspace packages** to the latest version
+3. **Rebuild** via `pnpm run build`
+4. **Sync plugins** to the Claude Code plugin cache (`~/.claude/plugins/cache/agentic-sdlc-kit/` and `agentic-mods/`)
+5. **Update `settings.json`** and **`installed_plugins.json`** with correct versions and install paths
+6. **Verify**: `kit doctor`, `kit --version`, plugin version consistency check (`scripts/plugin-versions.ts`), and typecheck all core packages
+
+### Commands
+
+| Command | Effect |
+|---|---|
+| `node bin/update-agentic-sdlc.mjs` | Full update if npm has a newer version; no-op if already current |
+| `node bin/update-agentic-sdlc.mjs --force` | Force rebuild, cache sync, and settings update even if already current |
+| `node bin/update-agentic-sdlc.mjs --dry-run` | Show what would change without writing anything |
+
+### Example output
+
+```
+kit doctor → Status: healthy
+kit --version → 2.13.0
+plugin-versions check → plugin versions OK
+typecheck → contracts/core/mod-sdk/cli/claude-code-adapter/testing/cockpit: PASS
+```
+
+### Version handling
+
+Core packages (`cli`, `core`, `contracts`, `mod-sdk`, `claude-code-adapter`, `testing`, `cockpit`) are bumped to the npm latest version. Claude Code mods (`sdlc-guard`, `secret-guard`, `model-router`, `run-observer`, `sdlc-dashboard`, `session-brief`, `stop-gate`) and agentic-mods (`evidence-gate`, `architecture-guard`, `performance-budget`, etc.) retain their own independent versions and are synced from source/cache without forced version changes.
+
 ## Rollback
 
 Revert the pin diff; remove optional integrations with their uninstall commands. Project profiles are preserved across integration add/remove — optional components never reset the profile.

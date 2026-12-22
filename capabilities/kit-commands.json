@@ -1,0 +1,669 @@
+{
+  "schemaVersion": 1,
+  "description": "Kit command capabilities \u2014 machine-readable CapabilityDescriptor entries for all built-in kit commands.",
+  "capabilities": [
+    {
+      "id": "kit/inspect",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Inspect repository: stacks, package manager, entry points, git state",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "repository"
+        ],
+        "outputs": [
+          "repository-snapshot"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/verify",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Execute deterministic verification: tests, lint, typecheck, build",
+      "intent": {
+        "workKinds": [
+          "feature",
+          "fix",
+          "refactor",
+          "upgrade",
+          "migrate",
+          "ci-fix"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "repository"
+        ],
+        "outputs": [
+          "verification-report"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": true,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "check"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/validate-spec",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Validate a feature specification against schema, quality, and risk invariants",
+      "intent": {
+        "workKinds": [
+          "feature",
+          "design"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "specification"
+        ],
+        "outputs": [
+          "validation-report"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "plan-validation"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/validate-plan",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Validate an implementation plan against schema, DAG acyclicity, task references",
+      "intent": {
+        "workKinds": [
+          "feature",
+          "design"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "plan"
+        ],
+        "outputs": [
+          "validation-report"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "plan-validation"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/feature",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Drive the TDD feature workflow: spec \u2192 plan \u2192 red/green/refactor \u2192 verify",
+      "intent": {
+        "workKinds": [
+          "feature",
+          "extend"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "specification"
+        ],
+        "outputs": [
+          "code-change",
+          "test",
+          "evidence"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "repository"
+        ],
+        "processExecution": true,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "red-green-refactor"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/fix",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Fix workflow: reproduce \u2192 diagnose \u2192 correct \u2192 regression test",
+      "intent": {
+        "workKinds": [
+          "fix",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "issue"
+        ],
+        "outputs": [
+          "code-change",
+          "test",
+          "evidence"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "repository"
+        ],
+        "processExecution": true,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "regression-test"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/review",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Evidence-gated review: collect \u2192 analyze \u2192 resolve \u2192 verify",
+      "intent": {
+        "workKinds": [
+          "review",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "diff"
+        ],
+        "outputs": [
+          "review",
+          "evidence"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": true,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "evidence-citations"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/context",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Show project context for given files or session brief",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "files"
+        ],
+        "outputs": [
+          "context-pack"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "evidence-citations"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/work/route",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Route any engineering request: work kind, recipe, verification, skills (advice)",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "research",
+          "spike",
+          "poc",
+          "design",
+          "architecture-review",
+          "feature",
+          "extend",
+          "fix",
+          "debug",
+          "refactor",
+          "cleanup",
+          "optimize",
+          "upgrade",
+          "migrate",
+          "test-improve",
+          "document",
+          "review",
+          "ci-fix",
+          "release",
+          "incident",
+          "chore"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "request"
+        ],
+        "outputs": [
+          "work-route",
+          "work-context"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "evidence-citations"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/work/orchestrate",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Full universal work pipeline: intent \u2192 context \u2192 plan \u2192 evidence",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "research",
+          "spike",
+          "poc",
+          "design",
+          "architecture-review",
+          "feature",
+          "extend",
+          "fix",
+          "debug",
+          "refactor",
+          "cleanup",
+          "optimize",
+          "upgrade",
+          "migrate",
+          "test-improve",
+          "document",
+          "review",
+          "ci-fix",
+          "release",
+          "incident",
+          "chore"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "request"
+        ],
+        "outputs": [
+          "work-intent",
+          "work-context",
+          "work-plan",
+          "evidence-envelope"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "evidence-citations"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/stop-gate",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Stop-hook quality gate: verify tree when agent stops",
+      "intent": {
+        "workKinds": [
+          "feature",
+          "fix",
+          "refactor",
+          "upgrade",
+          "migrate"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "repository"
+        ],
+        "outputs": [
+          "verification-report"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": true,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "existing-checks"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/optimize",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Optimize code: performance, security, quality analysis",
+      "intent": {
+        "workKinds": [
+          "optimize",
+          "cleanup"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "files"
+        ],
+        "outputs": [
+          "optimization-report"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "repository"
+        ],
+        "processExecution": true,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "benchmark-compare"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    },
+    {
+      "id": "kit/new",
+      "version": "2.13.0",
+      "kind": "command",
+      "description": "Scaffold a new application with baseline ADR, profile, spec",
+      "intent": {
+        "workKinds": [
+          "feature"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [],
+        "requires": []
+      },
+      "io": {
+        "inputs": [
+          "repository"
+        ],
+        "outputs": [
+          "code-change",
+          "adr",
+          "spec"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "repository"
+        ],
+        "processExecution": true,
+        "networkAccess": false
+      },
+      "trust": "trusted",
+      "evidence": {
+        "required": [
+          "plan-validation"
+        ],
+        "limitations": []
+      },
+      "available": true,
+      "provenance": {
+        "repository": "agentic-sdlc-kit"
+      }
+    }
+  ]
+}

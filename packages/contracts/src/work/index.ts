@@ -14,64 +14,57 @@
 import { z } from 'zod';
 import { STRICTNESS_MODES } from '../control-plane/autonomy-vocabulary.js';
 import { RiskBandSchema } from '../control-plane/schemas.js';
+import {
+  WorkKindSchema,
+  WorkMaturitySchema,
+  VerificationProfileSchema,
+  AUTONOMY_CEILINGS,
+} from './vocabulary.js';
+
+// Universal work model (CT-10 through CT-14) — imported from sibling modules
+// within this same package (contracts imports nothing from sibling packages).
+import {
+  WorkRequestSchema,
+  WorkIntentSchema,
+  workRequestSchema,
+  workIntentSchema,
+  type WorkRequest,
+  type WorkIntent,
+  type IntentScore,
+} from './work-intent.js';
+
+import {
+  WorkContextSchema,
+  workContextSchema,
+  type WorkContext,
+  type WorkRepositorySnapshot,
+  type ArtifactReference,
+  type StandardReference,
+  type ArchitectureReference,
+  type MemoryReference,
+  type CapabilityReference,
+  type WorkProgress,
+  type ContextLimitation,
+} from './work-context.js';
+
+import {
+  WorkPlanSchema,
+  workPlanSchema,
+  type WorkPlan,
+  type WorkTask,
+  type PlanVerificationProfile,
+  type ApprovalRequirement,
+  type ExpectedArtifact,
+} from './work-plan.js';
+
+import {
+  EvidenceEnvelopeSchema,
+  evidenceEnvelopeSchema,
+  type EvidenceEnvelope,
+  type EvidenceRecord,
+} from './evidence-envelope.js';
 
 export const WORK_ROUTE_SCHEMA_VERSION = 1 as const;
-
-/** What a developer can be doing. Not exclusive: a request can carry several. */
-export const WORK_KINDS = [
-  'explore',
-  'explain',
-  'research',
-  'spike',
-  'poc',
-  'design',
-  'architecture-review',
-  'feature',
-  'extend',
-  'fix',
-  'debug',
-  'refactor',
-  'cleanup',
-  'optimize',
-  'upgrade',
-  'migrate',
-  'test-improve',
-  'document',
-  'review',
-  'ci-fix',
-  'release',
-  'incident',
-  'chore',
-] as const;
-export const WorkKindSchema = z.enum(WORK_KINDS);
-export type WorkKind = z.infer<typeof WorkKindSchema>;
-
-/** The intended maturity of the output; independent of whether the work is done. */
-export const WORK_MATURITY = [
-  'exploratory',
-  'experimental',
-  'validated',
-  'production-candidate',
-  'production',
-] as const;
-export const WorkMaturitySchema = z.enum(WORK_MATURITY);
-export type WorkMaturity = z.infer<typeof WorkMaturitySchema>;
-
-/** The evidence that makes a completion claim for this kind of work trustworthy. */
-export const VERIFICATION_PROFILES = [
-  'evidence-citations',
-  'smoke',
-  'existing-checks',
-  'characterization',
-  'regression-test',
-  'red-green-refactor',
-  'benchmark-compare',
-  'docs-check',
-  'plan-validation',
-  'ci-green',
-] as const;
-export const VerificationProfileSchema = z.enum(VERIFICATION_PROFILES);
-export type VerificationProfile = z.infer<typeof VerificationProfileSchema>;
 
 export const GovernedRunKindSchema = z.enum(['feature', 'fix']);
 export type GovernedRunKind = z.infer<typeof GovernedRunKindSchema>;
@@ -134,3 +127,46 @@ export const WorkRouteSchema = z.strictObject({
   limitations: z.array(z.string().min(1)),
 });
 export type WorkRoute = z.infer<typeof WorkRouteSchema>;
+
+// --- Universal work model (CT-10 through CT-14) ---
+
+export {
+  WorkRequestSchema,
+  WorkIntentSchema,
+  WorkContextSchema,
+  WorkPlanSchema,
+  EvidenceEnvelopeSchema,
+  workRequestSchema,
+  workIntentSchema,
+  workContextSchema,
+  workPlanSchema,
+  evidenceEnvelopeSchema,
+  AUTONOMY_CEILINGS,
+};
+export type {
+  WorkRequest,
+  WorkIntent,
+  IntentScore,
+  WorkContext,
+  WorkRepositorySnapshot,
+  ArtifactReference,
+  StandardReference,
+  ArchitectureReference,
+  MemoryReference,
+  CapabilityReference,
+  WorkProgress,
+  ContextLimitation,
+  WorkPlan,
+  WorkTask,
+  PlanVerificationProfile,
+  ApprovalRequirement,
+  ExpectedArtifact,
+  EvidenceEnvelope,
+  EvidenceRecord,
+};
+
+
+// Re-export vocabulary (shared enums)
+export * from './vocabulary.js';
+export * from './capability-descriptor.js';
+export * from './memory-contract.js';

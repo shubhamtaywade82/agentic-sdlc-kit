@@ -651,3 +651,111 @@ describe('kit work experiment', () => {
     expect(err.join('')).toMatch(/cannot read|unreadable/i);
   });
 });
+
+describe('kit work feature', () => {
+  beforeEach(async () => {
+    await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
+    await fs.writeFile(path.join(root, 'auth.ts'), 'export const a = 1;\nexport const b = 2;\n');
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'add',
+      '.',
+      '--',
+      'app.ts',
+      'auth.ts',
+    ]);
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'commit',
+      '-q',
+      '-m',
+      'base',
+    ]);
+  });
+
+  it('prints a route whose primary kind is feature and records a fingerprint', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'feature',
+        'Implement',
+        'this',
+        'feature',
+        'using',
+        'the',
+        'repository’s',
+        'existing',
+        'conventions.',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: feature/);
+    expect(text).toMatch(/Recorded the working tree:/);
+  });
+
+  it('with --json prints the route and the fingerprint count', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'feature',
+        'Implement',
+        'this',
+        'feature',
+        'using',
+        'the',
+        'repository’s',
+        'existing',
+        'conventions.',
+        '--json',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as {
+      route: { kinds: { kind: string }[] };
+      recorded: { files: number };
+    };
+    expect(parsed.route.kinds[0]?.kind).toBe('feature');
+    expect(parsed.recorded.files).toBeGreaterThan(0);
+  });
+
+  it('prints the route and states that readonly start is not run for a non-feature request', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'feature',
+        'Refactor',
+        'this',
+        'module',
+        'without',
+        'changing',
+        'its',
+        'public',
+        'API.',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: refactor/);
+    expect(text).toMatch(/readonly start is not run/);
+  });
+
+  it('prints the usage text and exits 2 when no request is given', async () => {
+    const r = await createWorkCommand().run(ctx(['feature']));
+    expect(r.exitCode).toBe(2);
+    expect(err.join('')).toContain('Usage: kit work');
+  });
+
+  it('prints the error and exits 1 for an unreadable attachment', async () => {
+    const r = await createWorkCommand().run(ctx(['feature', 'x', '--attach', 'nope.txt']));
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read|unreadable/i);
+  });
+});

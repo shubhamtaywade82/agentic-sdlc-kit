@@ -92,6 +92,8 @@ describe('Universal work orchestration conformance', () => {
 
     const intent = inferWorkIntent(request as unknown as WorkRequest, route);
     expect(intent.primary.kind).toBe('explain');
+    // ADR-0056: the ceiling travels in riskCeiling only.
+    expect(intent).not.toHaveProperty('autonomyCeiling');
     expect(intent.riskCeiling).toBe('R0');
     expect(intent.confidence).toBeGreaterThan(0);
     expect(intent.explanation).toBeTruthy();
@@ -180,7 +182,7 @@ describe('Universal work orchestration conformance', () => {
     };
 
     const intent = inferWorkIntent(
-      { schemaVersion: 1, id: 'test', text: 'implement feature', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { autonomyCeiling: 'R2', requiredStandards: [] }, recordedAt: new Date().toISOString() } as unknown as WorkRequest,
+      { schemaVersion: 1, id: 'test', text: 'implement feature', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { autonomyCeiling: 'R1', requiredStandards: [] }, recordedAt: new Date().toISOString() } as unknown as WorkRequest,
       route,
     );
 

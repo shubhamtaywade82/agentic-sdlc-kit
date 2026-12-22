@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from 'vitest';
 import { classifyWork } from './classify.js';
-import { routeWork } from './route.js';
 import { inferWorkIntent } from './work-intent.js';
 import { buildWorkContext } from './work-context.js';
 import { buildWorkPlan } from './work-plan.js';
@@ -10,7 +9,7 @@ import { createEvidenceEnvelope } from './evidence.js';
 import { discoverCapabilities } from './capability-discovery.js';
 import { allKnownCapabilities } from './capability-registry.js';
 import { WORK_RECIPES } from './recipes.js';
-import type { WorkRoute } from '@agentic-sdlc-kit/contracts';
+import type { WorkRoute, WorkRequest, WorkIntent, WorkContext } from '@agentic-sdlc-kit/contracts';
 
 describe('Universal work orchestration conformance', () => {
   const ALL_WORK_KINDS = [
@@ -91,7 +90,7 @@ describe('Universal work orchestration conformance', () => {
       recordedAt: new Date().toISOString(),
     };
 
-    const intent = inferWorkIntent(request as any, route);
+    const intent = inferWorkIntent(request as unknown as WorkRequest, route);
     expect(intent.primary.kind).toBe('explain');
     expect(intent.autonomyCeiling).toBe('A0');
     expect(intent.riskCeiling).toBe('R0');
@@ -130,7 +129,7 @@ describe('Universal work orchestration conformance', () => {
         explanation: 'test',
         autonomyCeiling: 'A2',
         riskCeiling: 'R1',
-      } as any,
+      } as unknown as WorkIntent,
       context: {
         schemaVersion: 1,
         requestId: 'test-plan',
@@ -143,7 +142,7 @@ describe('Universal work orchestration conformance', () => {
         currentProgress: { status: 'ready', tasksCompleted: 0, tasksTotal: 0 },
         limitations: [],
         updatedAt: new Date().toISOString(),
-      } as any,
+      } as unknown as WorkContext,
       tasks: [
         { id: 'task-1', description: 'Add feature', kind: 'feature', acceptanceCriteria: ['works'], dependencies: [], likelyFiles: ['src/feature.ts'], estimatedScope: 'm', risk: 'low', verification: { command: ['npm test'], expectedStatus: 'passed' }, requiresApproval: false, status: 'pending' },
       ],
@@ -183,7 +182,7 @@ describe('Universal work orchestration conformance', () => {
     };
 
     const intent = inferWorkIntent(
-      { schemaVersion: 1, id: 'test', text: 'implement feature', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { autonomyCeiling: 'A2', requiredStandards: [] }, recordedAt: new Date().toISOString() } as any,
+      { schemaVersion: 1, id: 'test', text: 'implement feature', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { autonomyCeiling: 'A2', requiredStandards: [] }, recordedAt: new Date().toISOString() } as unknown as WorkRequest,
       route,
     );
 

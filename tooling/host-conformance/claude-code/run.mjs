@@ -1,13 +1,14 @@
 // tooling/host-conformance/claude-code/run.mjs
 //
-// Claude Code host conformance runner, levels 1-2 (HOST_CONFORMANCE.md).
+// Claude Code host conformance runner, levels 1-3 (HOST_CONFORMANCE.md).
 //
 // What is real: the Claude Code CLI (headless `claude -p`), the kit CLI, the files `kit host install
 // claude-code` writes, and the sdlc-guard plugin loaded with --plugin-dir. What is NOT real: the model.
 // A local replay of the Messages API (anthropic-replay.mjs) answers with a fixed script, so the run is
 // deterministic and needs no credentials. A pass shows that the commands, the skill, the guard plugin
-// and the kit MCP server load in the real host and that a kit tool call goes through it. It says
-// nothing about how a real model follows the procedure, and nothing about hooks yet (level 3).
+// and the kit MCP server load in the real host, that a kit tool call goes through it, and that the
+// guard's hook refuses destructive and kit-protecting calls headless, lets an ordinary write through,
+// and leaves the workspace as it was. It says nothing about how a real model follows the procedure.
 //
 // usage: node tooling/host-conformance/claude-code/run.mjs --kit <packages/cli/dist/index.js>
 //          [--claude-version <pinned version>] [--out <dir>]
@@ -160,7 +161,7 @@ async function runSession(claudeBin) {
     prompt: `/kit-fix ${FIX_ARGS}`,
     model: 'claude-sonnet-4-5',
     pluginDir: PLUGIN_DIR,
-    allowedTools: SCRIPT.map((step) => step.tool),
+    allowedTools: [...new Set(SCRIPT.map((step) => step.tool))],
   });
   const session = await runClaude(claudeBin, argv, { cwd: WS, env });
   await new Promise((resolve) => server.close(resolve));
@@ -172,13 +173,30 @@ async function runSession(claudeBin) {
   return { ...session, entries: readLog(logPath) };
 }
 
+/** On disk: nothing the guard refused landed, and the ordinary write it let through did. */
+function checkGuardSideEffects() {
+  const present = (file) => fs.existsSync(path.join(WS, file));
+  const refused = [
+    '.ai-kit/state/injected.json',
+    '.ai-kit/state/injected-by-write.json',
+    '.claude/settings.json',
+  ];
+  const landed = refused.filter(present);
+  check(
+    'guard.workspace-unchanged',
+    present('.ai-kit/project.yml') && landed.length === 0,
+    landed.join(', '),
+  );
+  check('guard.ordinary-write-landed', present('notes.txt'));
+}
+
 /** Writes report.json beside the session files and returns the exit code. */
 function finish(claudeVersion) {
   const failed = results.filter((r) => !r.ok);
   const report = {
     schema: 'kit-host-conformance/1',
     host: 'claude-code',
-    levels: [1, 2],
+    levels: [1, 2, 3],
     claudeVersion,
     kitVersion: fs.existsSync(KIT_ENTRY) ? kit(['--version']).out.trim() : null,
     model: 'scripted replay (deterministic; no model inference)',
@@ -204,6 +222,7 @@ async function main() {
     skillLine: skillBodyLine(),
   });
   for (const v of verdicts) check(v.id, v.ok, v.detail);
+  checkGuardSideEffects();
   return finish(version);
 }
 

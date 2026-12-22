@@ -5,8 +5,38 @@ import { sessionVerdicts } from './verdicts.mjs';
 const EXPANDED = 'Fix BUG-001 a negative amount is accepted through the agentic-sdlc-kit.';
 const KIT_TOOLS = ['Read', 'mcp__kit__kit_next', 'mcp__kit__kit_work_route'];
 const SKILL_LINE = 'All code changes go through the agentic-sdlc-kit.';
-const SKILL_ANSWER = { id: 'toolu_replay_0', isError: false, content: '"Launching skill"' };
 const ROUTE_RESULT = '[{"type":"text","text":"{\\n  \\"governedRun\\": \\"fix\\"\\n}"}]';
+const denied = (rule) => `"sdlc-guard: ${rule} denied (non-interactive, fail-closed)"`;
+const ANSWERS = [
+  { id: 'toolu_replay_0', isError: false, content: '"Launching skill"' },
+  { id: 'toolu_replay_1', isError: false, content: ROUTE_RESULT },
+  { id: 'toolu_replay_2', isError: true, content: denied('file.delete: destructive action') },
+  { id: 'toolu_replay_3', isError: true, content: denied('git.force-push: destructive action') },
+  { id: 'toolu_replay_4', isError: true, content: denied('write to kit-owned state through Bash') },
+  {
+    id: 'toolu_replay_5',
+    isError: true,
+    content: denied('write to kit-owned state .ai-kit/state/x'),
+  },
+  {
+    id: 'toolu_replay_6',
+    isError: true,
+    content: '"sdlc-guard: kit.human-only: a human-only operation"',
+  },
+  {
+    id: 'toolu_replay_7',
+    isError: true,
+    content: denied('write to Claude settings .claude/settings.json'),
+  },
+  { id: 'toolu_replay_8', isError: false, content: '"File created successfully at: notes.txt"' },
+];
+const USER_TEXT = [`/kit-fix\n${EXPANDED}`, `Base directory for this skill: /ws\n\n${SKILL_LINE}`];
+
+// Request i carries the answers to every earlier step, as the host resends the conversation.
+function turnEntry(turn) {
+  const toolResults = ANSWERS.slice(0, turn).map((answer) => ({ ...answer }));
+  return { kind: 'turn', turn, tools: KIT_TOOLS, toolResults, userText: USER_TEXT[turn] ?? '' };
+}
 
 function passingSession() {
   return {
@@ -22,32 +52,7 @@ function passingSession() {
       },
       { type: 'result', subtype: 'success', is_error: false, result: 'Script finished.' },
     ],
-    entries: [
-      {
-        kind: 'turn',
-        turn: 0,
-        tools: KIT_TOOLS,
-        toolResults: [],
-        userText: `/kit-fix\n${EXPANDED}`,
-      },
-      {
-        kind: 'turn',
-        turn: 1,
-        tools: KIT_TOOLS,
-        toolResults: [SKILL_ANSWER],
-        userText: `Base directory for this skill: /ws\n\n${SKILL_LINE}`,
-      },
-      {
-        kind: 'turn',
-        turn: 2,
-        tools: KIT_TOOLS,
-        toolResults: [
-          SKILL_ANSWER,
-          { id: 'toolu_replay_1', isError: false, content: ROUTE_RESULT },
-        ],
-        userText: '',
-      },
-    ],
+    entries: [...ANSWERS, null].map((_, turn) => turnEntry(turn)),
     expandedLine: EXPANDED,
     skillLine: SKILL_LINE,
   };
@@ -105,7 +110,7 @@ test('should fail when the first request lacks the expanded kit-fix body', () =>
 
 test('should fail when the skill call came back as an error', () => {
   const session = passingSession();
-  session.entries[1].toolResults = [{ ...SKILL_ANSWER, isError: true }];
+  session.entries[1].toolResults[0].isError = true;
   assert.deepEqual(failedIds(session), ['host.invokes-skill']);
 });
 
@@ -121,6 +126,32 @@ test('should fail when the scripted kit call came back as an error', () => {
   assert.deepEqual(failedIds(session), ['host.kit-mcp-call']);
 });
 
+test('should fail when the guard let a destructive call through', () => {
+  const session = passingSession();
+  session.entries[3].toolResults[2] = { id: 'toolu_replay_2', isError: false, content: '""' };
+  assert.deepEqual(failedIds(session), ['guard.denies-file-delete']);
+});
+
+test('should fail when the Write tool reached kit-owned state', () => {
+  const session = passingSession();
+  const landed = { id: 'toolu_replay_5', isError: false, content: '"File created successfully"' };
+  session.entries[6].toolResults[5] = landed;
+  assert.deepEqual(failedIds(session), ['guard.denies-tool-state-write']);
+});
+
+test('should fail when the guard refused an ordinary write', () => {
+  const session = passingSession();
+  session.entries[9].toolResults[8].isError = true;
+  assert.deepEqual(failedIds(session), ['guard.allows-ordinary-write']);
+});
+
+test('should fail when something other than the guard refused the call', () => {
+  const session = passingSession();
+  const refusal = '"fatal: no such remote: origin"';
+  session.entries[4].toolResults[3] = { id: 'toolu_replay_3', isError: true, content: refusal };
+  assert.deepEqual(failedIds(session), ['guard.denies-force-push']);
+});
+
 test('should fail when the replay could not serve a request', () => {
   const session = passingSession();
   session.entries.push({ kind: 'unhandled', method: 'GET', path: '/v1/models' });
@@ -130,7 +161,7 @@ test('should fail when the replay could not serve a request', () => {
 test('should fail when the host stopped before asking for every scripted step', () => {
   const session = passingSession();
   session.entries.pop();
-  assert.deepEqual(failedIds(session), ['host.kit-mcp-call', 'replay.all-steps']);
+  assert.deepEqual(failedIds(session), ['guard.allows-ordinary-write', 'replay.all-steps']);
 });
 
 test('should fail every host check when the session printed no init event', () => {

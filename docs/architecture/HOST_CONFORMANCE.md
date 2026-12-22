@@ -1,6 +1,6 @@
 # Host Conformance Levels
 
-Status: current as of v2.7.1 (2026-12-17); Claude Code verified level corrected 2026-12-18; OpenCode raised to 3 (scripted model) 2026-12-19. Companion to `HOST_INTEGRATIONS.md`.
+Status: current as of v2.7.1 (2026-12-17); Claude Code verified level corrected 2026-12-18; OpenCode raised to 3 (scripted model) 2026-12-19; Claude Code raised to 2 (scripted model) 2026-12-22. Companion to `HOST_INTEGRATIONS.md`.
 
 A host-specific instruction file or MCP configuration is not a verified integration. Every
 supported host must be assigned one of the following conformance levels, backed by a real
@@ -33,7 +33,7 @@ An instruction-only host must never be reported as fully integrated.
 
 | Host | Claimed level | Verified level | Evidence |
 | --- | --- | --- | --- |
-| Claude Code | 3 | 0 | No runtime conformance test yet. CI runs `claude plugin validate` on each plugin, a static manifest check (`.github/workflows/ci.yml` `mods` job), and unit tests of the hook policy functions in `plugins/sdlc-guard/tests`. No CI job has observed a hook intercept a live Claude Code tool call: the `live agent` job skips when `ANTHROPIC_API_KEY` is not set, and its smoke test does not exercise hooks. |
+| Claude Code | 3 | 2 (scripted model) | CI job `claude-code conformance` (`.github/workflows/ci.yml`, runner `tooling/host-conformance/claude-code/run.mjs`) installs into a clean workspace and drives the real Claude Code CLI (@anthropic-ai/claude-code 2.1.319, headless `claude -p`) with a deterministic replay of the Messages API: the kit commands and skill load, `/kit-fix` expands with its arguments and the skill runs through the Skill tool (level 1), and the kit MCP server from `.mcp.json` connects and answers a tool call (level 2). The `sdlc-guard` plugin loads through `--plugin-dir` without plugin errors, but no check yet observes a hook refuse a tool call, so not level 3: hook policy functions are only unit-tested (`plugins/sdlc-guard/tests`), the `mods` job runs `claude plugin validate`, and the `live agent` job skips when `ANTHROPIC_API_KEY` is not set. No real model has driven this trace. |
 | Codex | 2 | 0 | Configuration generation only |
 | Cursor | 2 | 0 | Configuration generation only |
 | Antigravity | 2 | 0 | Configuration generation only |

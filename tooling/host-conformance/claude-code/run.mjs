@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createReplayServer } from './anthropic-replay.mjs';
 import { claudeArgs, claudeEnv, runClaude } from './claude-session.mjs';
-import { sessionVerdicts } from './verdicts.mjs';
+import { SCRIPT, sessionVerdicts } from './verdicts.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -46,12 +46,6 @@ const INSTALLED = [
   '.mcp.json',
 ];
 const FIX_ARGS = 'BUG-001 a negative transfer amount is accepted';
-const SCRIPT = [
-  {
-    tool: 'mcp__kit__kit_work_route',
-    args: { text: 'Fix a negative transfer amount being accepted' },
-  },
-];
 const ENV = {
   HOME,
   PATH: [BIN, path.dirname(process.execPath), ...SYSTEM_DIRS].join(path.delimiter),
@@ -125,12 +119,22 @@ function runInstall() {
   sh('git', ['-c', 'commit.gpgsign=false', 'commit', '-qm', 'kit init + claude-code install']);
 }
 
+function readInstalled(file) {
+  const full = path.join(WS, file);
+  return fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : '';
+}
+
 /** The installed /kit-fix line that carries $ARGUMENTS, expanded as the host must send it. */
 function expandedKitFixLine() {
-  const file = path.join(WS, '.claude/commands/kit-fix.md');
-  const body = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const body = readInstalled('.claude/commands/kit-fix.md');
   const line = body.split('\n').find((text) => text.includes('$ARGUMENTS'));
   return line ? line.replace('$ARGUMENTS', FIX_ARGS) : 'kit-fix.md has no $ARGUMENTS line';
+}
+
+/** The first line after the installed skill's front matter, which the host sends once it is invoked. */
+function skillBodyLine() {
+  const body = readInstalled('.claude/skills/agentic-sdlc-kit/SKILL.md').split('\n---\n')[1] ?? '';
+  return body.split('\n').find((text) => text.trim() !== '') ?? 'SKILL.md has no body';
 }
 
 function readLog(logPath) {
@@ -197,7 +201,7 @@ async function main() {
   const verdicts = sessionVerdicts({
     ...session,
     expandedLine: expandedKitFixLine(),
-    stepCount: SCRIPT.length,
+    skillLine: skillBodyLine(),
   });
   for (const v of verdicts) check(v.id, v.ok, v.detail);
   return finish(version);

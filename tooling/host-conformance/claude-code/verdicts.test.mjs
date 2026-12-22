@@ -4,6 +4,8 @@ import { sessionVerdicts } from './verdicts.mjs';
 
 const EXPANDED = 'Fix BUG-001 a negative amount is accepted through the agentic-sdlc-kit.';
 const KIT_TOOLS = ['Read', 'mcp__kit__kit_next', 'mcp__kit__kit_work_route'];
+const SKILL_LINE = 'All code changes go through the agentic-sdlc-kit.';
+const SKILL_ANSWER = { id: 'toolu_replay_0', isError: false, content: '"Launching skill"' };
 const ROUTE_RESULT = '[{"type":"text","text":"{\\n  \\"governedRun\\": \\"fix\\"\\n}"}]';
 
 function passingSession() {
@@ -32,12 +34,22 @@ function passingSession() {
         kind: 'turn',
         turn: 1,
         tools: KIT_TOOLS,
-        toolResults: [{ id: 'toolu_replay_0', isError: false, content: ROUTE_RESULT }],
+        toolResults: [SKILL_ANSWER],
+        userText: `Base directory for this skill: /ws\n\n${SKILL_LINE}`,
+      },
+      {
+        kind: 'turn',
+        turn: 2,
+        tools: KIT_TOOLS,
+        toolResults: [
+          SKILL_ANSWER,
+          { id: 'toolu_replay_1', isError: false, content: ROUTE_RESULT },
+        ],
         userText: '',
       },
     ],
     expandedLine: EXPANDED,
-    stepCount: 1,
+    skillLine: SKILL_LINE,
   };
 }
 
@@ -91,9 +103,21 @@ test('should fail when the first request lacks the expanded kit-fix body', () =>
   assert.deepEqual(failedIds(session), ['host.expands-kit-fix']);
 });
 
+test('should fail when the skill call came back as an error', () => {
+  const session = passingSession();
+  session.entries[1].toolResults = [{ ...SKILL_ANSWER, isError: true }];
+  assert.deepEqual(failedIds(session), ['host.invokes-skill']);
+});
+
+test('should fail when the skill body did not reach the next request', () => {
+  const session = passingSession();
+  session.entries[1].userText = '';
+  assert.deepEqual(failedIds(session), ['host.invokes-skill']);
+});
+
 test('should fail when the scripted kit call came back as an error', () => {
   const session = passingSession();
-  session.entries[1].toolResults[0] = { id: 'toolu_replay_0', isError: true, content: '"denied"' };
+  session.entries[2].toolResults[1] = { id: 'toolu_replay_1', isError: true, content: '"denied"' };
   assert.deepEqual(failedIds(session), ['host.kit-mcp-call']);
 });
 

@@ -62,7 +62,7 @@ The four guard plugins (`sdlc-guard`, `secret-guard`, `model-router`, `run-obser
 
 `kit install --profile full-sdlc` (and `--profile runtime`) also links the four plugins into your project's `.claude/plugins/` directory. **That link does not activate them**: Claude Code does not scan a project's `.claude/plugins/` directory (Claude Code docs, [Plugins shared through a repository](https://code.claude.com/docs/en/plugins/loading)). The installer validates each plugin's hooks path before linking, so it never links a broken plugin (an incomplete plugin directory produces an explicit warning and links nothing).
 
-The kit's CI validates the plugin manifests. It does not load the plugins into a real Claude Code session, so neither way above is checked end to end there.
+The kit's CI validates the plugin manifests, and its `claude-code conformance` job loads `sdlc-guard` with `--plugin-dir` into a headless Claude Code session and checks that it loads without plugin errors. No CI job installs the plugins from the marketplace, and none yet checks that a hook refuses a tool call.
 
 The plugins are Claude Code Mods (Claude Code v2.1.287 or later; see https://code.claude.com/docs/en/plugins/mods). Each follows the Mods contract that `claude plugin validate` checks — and CI runs that validation on every push (`mods (claude plugin validate)` job in `.github/workflows/ci.yml`):
 

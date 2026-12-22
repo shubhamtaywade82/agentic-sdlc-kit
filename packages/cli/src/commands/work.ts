@@ -42,6 +42,7 @@ const USAGE = [
   '       kit work explain <request…> [--json]',
   '       kit work repair <request…> [--json]',
   '       kit work improve <request…> [--json]',
+  '       kit work experiment <request…> [--json]',
   '       kit work orchestrate <request…> [--json] [--attach <file>]…',
   '',
   'Classifies an engineering request and prints the route: work kinds, how to verify,',
@@ -539,6 +540,47 @@ async function runImprove(ctx: CommandContext, args: readonly string[]): Promise
   return { exitCode: 0 };
 }
 
+async function runExperiment(ctx: CommandContext, args: readonly string[]): Promise<CommandResult> {
+  const parsed = parseReportArgs(args);
+  if (typeof parsed === 'string') {
+    ctx.stderr(`kit work experiment: ${parsed}\n${USAGE}\n`);
+    return { exitCode: 2, message: parsed };
+  }
+  const attachments = await readAttachments(ctx.cwd, parsed.attachFiles);
+  if (typeof attachments === 'string') {
+    ctx.stderr(`kit work experiment: ${attachments}\n`);
+    return { exitCode: 1, message: attachments };
+  }
+  let route: WorkRoute;
+  try {
+    route = await routeRequest({ text: parsed.text, attachments }, ctx.cwd);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work experiment: ${message}\n`);
+    return { exitCode: 1 };
+  }
+  const primary = route.kinds[0]?.kind ?? 'explore';
+  if (primary === 'poc' || primary === 'spike') {
+    const outcome = await startReadonly(path.resolve(ctx.cwd));
+    if (!outcome.ok) {
+      ctx.stderr(`kit work experiment: ${outcome.message}\n`);
+      return { exitCode: 1, message: 'record failed' };
+    }
+    ctx.stdout(
+      parsed.json
+        ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
+        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the experiment, then run:\n  kit work readonly verify --explanation <file>\n`,
+    );
+    return { exitCode: 0 };
+  }
+  ctx.stdout(
+    parsed.json
+      ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
+      : `${formatRoute(route)}\nreadonly start is not run: the primary kind is ${primary}, which is not an experiment.\n`,
+  );
+  return { exitCode: 0 };
+}
+
 export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Command {
   return {
     name: 'work',
@@ -551,6 +593,7 @@ export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Co
       if (sub === 'readonly') return runReadonly(ctx, rest);
       if (sub === 'repair') return runRepair(ctx, rest);
       if (sub === 'improve') return runImprove(ctx, rest);
+      if (sub === 'experiment') return runExperiment(ctx, rest);
       if (sub === 'explain') return runExplain(ctx, rest);
       if (sub === '--help' || sub === '-h') {
         ctx.stdout(`${USAGE}\n`);

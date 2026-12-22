@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-007",
+  "lockedAt": "2026-12-22T07:58:58.982Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: kit work experiment \"Create a bounded POC to test whether this approach satisfies the stated hypothesis.\" prints a route whose primary kind is poc and records a fingerprint.",
+        "ACC-002: kit work experiment \"Create a bounded POC to test whether this approach satisfies the stated hypothesis.\" prints the number of files recorded and instructions for the host agent.",
+        "ACC-003: kit work experiment \"Create a bounded POC to test whether this approach satisfies the stated hypothesis.\" with --json prints the route and the fingerprint count.",
+        "ACC-004: kit work experiment \"Implement a new feature.\" prints the route and states that readonly start is not run.",
+        "ACC-005: kit work experiment with no request prints the usage text and exits 2.",
+        "ACC-006: kit work experiment with an unreadable attachment prints the error and exits 1."
+      ],
+      "criteriaHash": "86c80bb8b204daa00cf1e8d5db1c4eaa981345cf5f9d13a67f3c8adee19036b6"
+    }
+  ],
+  "lockHash": "d5d32b23efcd37586a31f63bf1fd7386b3b2b50a1963a7e2b631f5069536c573"
+}

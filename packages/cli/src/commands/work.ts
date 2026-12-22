@@ -35,7 +35,9 @@ const USAGE = [
   '       kit work route --hook   (UserPromptSubmit hook: prompt JSON on stdin)',
   '       kit work readonly start [--json]',
   '       kit work readonly verify [--explanation <file>] [--json]',
+  '       kit work repair <request…> [--json]',
   '       kit work explain <request…> [--json]',
+  '       kit work repair <request…> [--json]',
   '',
   'Classifies an engineering request and prints the route: work kinds, how to verify,',
   'recipe, skills and Kit tools that apply, and what is unavailable. Read-only advice.',
@@ -333,6 +335,57 @@ async function runExplain(ctx: CommandContext, args: readonly string[]): Promise
   return { exitCode: 0 };
 }
 
+const DEFECT_REPAIR_KINDS = new Set(['fix']);
+
+function formatRepair(route: WorkRoute, files: number): string {
+  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\n\nDiagnose and repair the defect, then run:\n  kit work readonly verify --explanation <file>\n`;
+}
+
+function formatRepairWrite(route: WorkRoute): string {
+  return `${formatRoute(route)}\nreadonly start is not run: the primary kind is ${route.kinds[0]?.kind ?? 'unknown'}, which is not a defect repair.\n`;
+}
+
+async function runRepair(ctx: CommandContext, args: readonly string[]): Promise<CommandResult> {
+  const parsed = parseReportArgs(args);
+  if (typeof parsed === 'string') {
+    ctx.stderr(`kit work repair: ${parsed}\n${USAGE}\n`);
+    return { exitCode: 2, message: parsed };
+  }
+  const attachments = await readAttachments(ctx.cwd, parsed.attachFiles);
+  if (typeof attachments === 'string') {
+    ctx.stderr(`kit work repair: ${attachments}\n`);
+    return { exitCode: 1, message: attachments };
+  }
+  let route: WorkRoute;
+  try {
+    route = await routeRequest({ text: parsed.text, attachments }, ctx.cwd);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work repair: ${message}\n`);
+    return { exitCode: 1 };
+  }
+  const primary = route.kinds[0]?.kind ?? 'explore';
+  if (DEFECT_REPAIR_KINDS.has(primary)) {
+    const outcome = await startReadonly(path.resolve(ctx.cwd));
+    if (!outcome.ok) {
+      ctx.stderr(`kit work repair: ${outcome.message}\n`);
+      return { exitCode: 1, message: 'record failed' };
+    }
+    ctx.stdout(
+      parsed.json
+        ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
+        : formatRepair(route, outcome.files),
+    );
+    return { exitCode: 0 };
+  }
+  ctx.stdout(
+    parsed.json
+      ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
+      : formatRepairWrite(route),
+  );
+  return { exitCode: 0 };
+}
+
 export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Command {
   return {
     name: 'work',
@@ -342,13 +395,17 @@ export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Co
       if (sub === 'route' && rest.includes('--hook')) return runHook(ctx, readStdin);
       if (sub === 'route') return runReport(ctx, rest);
       if (sub === 'readonly') return runReadonly(ctx, rest);
+      if (sub === 'repair') return runRepair(ctx, rest);
       if (sub === 'explain') return runExplain(ctx, rest);
       if (sub === '--help' || sub === '-h') {
         ctx.stdout(`${USAGE}\n`);
         return { exitCode: 0 };
       }
       ctx.stderr(`${USAGE}\n`);
-      return { exitCode: 2, message: 'kit work: expected `route` or `readonly`' };
+      return {
+        exitCode: 2,
+        message: 'kit work: expected `route`, `readonly`, `explain` or `repair`',
+      };
     },
   };
 }

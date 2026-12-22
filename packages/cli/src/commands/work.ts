@@ -41,7 +41,7 @@ const USAGE = [
   '       kit work readonly verify [--explanation <file>] [--json]',
   '       kit work repair <request…> [--json]',
   '       kit work explain <request…> [--json]',
-  '       kit work repair <request…> [--json]',
+  '       kit work orchestrate <request…> [--json] [--attach <file>]…',
   '',
   'Classifies an engineering request and prints the route: work kinds, how to verify,',
   'recipe, skills and Kit tools that apply, and what is unavailable. Read-only advice.',
@@ -222,20 +222,20 @@ async function runReport(ctx: CommandContext, argv: ReadonlyArray<string>): Prom
 async function runOrchestrate(ctx: CommandContext, argv: ReadonlyArray<string>): Promise<CommandResult> {
   const args = parseReportArgs(argv);
   if (typeof args === 'string') {
-    ctx.stderr(`kit work orchestrate: ${args}\\n${USAGE}\\n`);
+    ctx.stderr(`kit work orchestrate: ${args}\n${USAGE}\n`);
     return { exitCode: 2, message: args };
   }
   const attachments = await readAttachments(ctx.cwd, args.attachFiles);
   if (typeof attachments === 'string') {
-    ctx.stderr(`kit work orchestrate: ${attachments}\\n`);
+    ctx.stderr(`kit work orchestrate: ${attachments}\n`);
     return { exitCode: 1, message: attachments };
   }
   try {
     const result = await orchestrateRequest(args.text, ctx.cwd, attachments);
-    ctx.stdout(args.json ? `${JSON.stringify(result, null, 2)}\\n` : formatOrchestration(result));
+    ctx.stdout(args.json ? `${JSON.stringify(result, null, 2)}\n` : formatOrchestration(result));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    ctx.stderr(`kit work orchestrate: ${message}\\n`);
+    ctx.stderr(`kit work orchestrate: ${message}\n`);
     return { exitCode: 1 };
   }
   return { exitCode: 0 };

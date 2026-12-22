@@ -69,6 +69,9 @@ describe('stop-gate plugin manifest', () => {
     expect(entries[0]!.command).toBe('kit');
     expect(entries[0]!.args).toEqual(['stop-gate', '--session-start']);
     expect(entries[0]!.timeout).toBe(600);
+    // Only a new session has a starting point: resume, clear, compact and fork
+    // would record the agent's own edits as pre-existing.
+    expect((entries[0] as { matcher?: unknown }).matcher).toBe('startup');
   });
 
   it('ships plugin.json with the required fields', async () => {

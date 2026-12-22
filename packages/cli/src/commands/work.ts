@@ -39,8 +39,9 @@ const USAGE = [
   '       kit work route --hook   (UserPromptSubmit hook: prompt JSON on stdin)',
   '       kit work readonly start [--json]',
   '       kit work readonly verify [--explanation <file>] [--json]',
-  '       kit work repair <request…> [--json]',
   '       kit work explain <request…> [--json]',
+  '       kit work repair <request…> [--json]',
+  '       kit work improve <request…> [--json]',
   '       kit work orchestrate <request…> [--json] [--attach <file>]…',
   '',
   'Classifies an engineering request and prints the route: work kinds, how to verify,',
@@ -219,7 +220,10 @@ async function runReport(ctx: CommandContext, argv: ReadonlyArray<string>): Prom
   return { exitCode: 0 };
 }
 
-async function runOrchestrate(ctx: CommandContext, argv: ReadonlyArray<string>): Promise<CommandResult> {
+async function runOrchestrate(
+  ctx: CommandContext,
+  argv: ReadonlyArray<string>,
+): Promise<CommandResult> {
   const args = parseReportArgs(argv);
   if (typeof args === 'string') {
     ctx.stderr(`kit work orchestrate: ${args}\n${USAGE}\n`);
@@ -436,7 +440,11 @@ function checkGovernance(): { verdict: string; auditLine: string } {
   return decideOperation(op, ctx);
 }
 
-function formatRepair(route: WorkRoute, files: number, governance: { verdict: string; auditLine: string }): string {
+function formatRepair(
+  route: WorkRoute,
+  files: number,
+  governance: { verdict: string; auditLine: string },
+): string {
   return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\nGovernance: ${governance.verdict} (${governance.auditLine})\n\nDiagnose and repair the defect, then run:\n  kit fix <BUG-ID>\n  kit work readonly verify --explanation <file>\n`;
 }
 
@@ -490,6 +498,47 @@ async function runRepair(ctx: CommandContext, args: readonly string[]): Promise<
   return { exitCode: 0 };
 }
 
+async function runImprove(ctx: CommandContext, args: readonly string[]): Promise<CommandResult> {
+  const parsed = parseReportArgs(args);
+  if (typeof parsed === 'string') {
+    ctx.stderr(`kit work improve: ${parsed}\n${USAGE}\n`);
+    return { exitCode: 2, message: parsed };
+  }
+  const attachments = await readAttachments(ctx.cwd, parsed.attachFiles);
+  if (typeof attachments === 'string') {
+    ctx.stderr(`kit work improve: ${attachments}\n`);
+    return { exitCode: 1, message: attachments };
+  }
+  let route: WorkRoute;
+  try {
+    route = await routeRequest({ text: parsed.text, attachments }, ctx.cwd);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work improve: ${message}\n`);
+    return { exitCode: 1 };
+  }
+  const primary = route.kinds[0]?.kind ?? 'explore';
+  if (primary === 'refactor') {
+    const outcome = await startReadonly(path.resolve(ctx.cwd));
+    if (!outcome.ok) {
+      ctx.stderr(`kit work improve: ${outcome.message}\n`);
+      return { exitCode: 1, message: 'record failed' };
+    }
+    ctx.stdout(
+      parsed.json
+        ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
+        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the improvement, then run:\n  kit work readonly verify --explanation <file>\n`,
+    );
+    return { exitCode: 0 };
+  }
+  ctx.stdout(
+    parsed.json
+      ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
+      : `${formatRoute(route)}\nreadonly start is not run: the primary kind is ${primary}, which is not an improvement.\n`,
+  );
+  return { exitCode: 0 };
+}
+
 export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Command {
   return {
     name: 'work',
@@ -501,6 +550,7 @@ export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Co
       if (sub === 'orchestrate') return runOrchestrate(ctx, rest);
       if (sub === 'readonly') return runReadonly(ctx, rest);
       if (sub === 'repair') return runRepair(ctx, rest);
+      if (sub === 'improve') return runImprove(ctx, rest);
       if (sub === 'explain') return runExplain(ctx, rest);
       if (sub === '--help' || sub === '-h') {
         ctx.stdout(`${USAGE}\n`);

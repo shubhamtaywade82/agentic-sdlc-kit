@@ -31,7 +31,7 @@ describe('inferWorkIntent', () => {
       text: 'How does authentication work?',
       attachments: [],
       scope: { repositories: [], paths: [], workItemIds: [] },
-      constraints: { autonomyCeiling: 'A0', requiredStandards: [] },
+      constraints: { requiredStandards: [] },
       recordedAt: new Date().toISOString(),
     };
 
@@ -41,27 +41,60 @@ describe('inferWorkIntent', () => {
     expect(intent.primary.confidence).toBe(0.9);
     expect(intent.secondary).toHaveLength(1);
     expect(intent.secondary[0].kind).toBe('explore');
-    expect(intent.autonomyCeiling).toBe('A0');
+    expect(intent).not.toHaveProperty('autonomyCeiling');
     expect(intent.riskCeiling).toBe('R0');
     expect(intent.desiredMaturity).toBe('exploratory');
     expect(intent.explanation).toContain('explain');
   });
 
-  it('uses request constraints for autonomy ceiling', () => {
+  it('a cap lowers the route risk ceiling', () => {
     const request: WorkRequest = {
       schemaVersion: 1,
       id: 'req-002',
       text: 'Refactor the service layer',
       attachments: [],
       scope: { repositories: [], paths: [], workItemIds: [] },
-      constraints: { autonomyCeiling: 'A3', requiredStandards: [] },
+      constraints: { autonomyCeiling: 'R0', requiredStandards: [] },
       recordedAt: new Date().toISOString(),
     };
 
     const route = { ...baseRoute, kinds: [{ kind: 'refactor' as const, confidence: 0.8, signals: [] }], maturity: 'production-candidate' as const, posture: { ...baseRoute.posture, ceiling: 'R2' as const } };
     const intent = inferWorkIntent(request, route);
 
-    expect(intent.autonomyCeiling).toBe('A3');
+    expect(intent.riskCeiling).toBe('R0');
+  });
+
+  it('a cap never raises the route risk ceiling', () => {
+    const request: WorkRequest = {
+      schemaVersion: 1,
+      id: 'req-002b',
+      text: 'Refactor the service layer',
+      attachments: [],
+      scope: { repositories: [], paths: [], workItemIds: [] },
+      constraints: { autonomyCeiling: 'R3', requiredStandards: [] },
+      recordedAt: new Date().toISOString(),
+    };
+
+    const route = { ...baseRoute, kinds: [{ kind: 'refactor' as const, confidence: 0.8, signals: [] }], maturity: 'production-candidate' as const, posture: { ...baseRoute.posture, ceiling: 'R1' as const } };
+    const intent = inferWorkIntent(request, route);
+
+    expect(intent.riskCeiling).toBe('R1');
+  });
+
+  it('no cap keeps the route risk ceiling', () => {
+    const request: WorkRequest = {
+      schemaVersion: 1,
+      id: 'req-002c',
+      text: 'Refactor the service layer',
+      attachments: [],
+      scope: { repositories: [], paths: [], workItemIds: [] },
+      constraints: { requiredStandards: [] },
+      recordedAt: new Date().toISOString(),
+    };
+
+    const route = { ...baseRoute, kinds: [{ kind: 'refactor' as const, confidence: 0.8, signals: [] }], maturity: 'production-candidate' as const, posture: { ...baseRoute.posture, ceiling: 'R2' as const } };
+    const intent = inferWorkIntent(request, route);
+
     expect(intent.riskCeiling).toBe('R2');
     expect(intent.desiredMaturity).toBe('production-candidate');
   });

@@ -73,8 +73,8 @@ export const ApprovalRequirementSchema = z.strictObject({
   reason: z.string().min(1),
   /** Who can approve: human, agent, or both. */
   approver: z.enum(['human', 'agent', 'both']).default('human'),
-  /** Autonomy ceiling that triggered this requirement. */
-  autonomyCeiling: z.string().min(1),
+  /** Risk ceiling that triggered this requirement. */
+  autonomyCeiling: RiskBandSchema,
   /** Whether this is already satisfied. */
   satisfied: z.boolean().default(false),
 });

@@ -3,24 +3,29 @@
 // Universal work orchestration — intent inference.
 //
 // Converts a WorkRoute (ADR-0052) into a WorkIntent (universal work model).
-// The WorkRoute is the Kit's existing advice; WorkIntent adds autonomy
-// ceiling, risk ceiling, and desired maturity from the request constraints.
+// The WorkRoute is the Kit's existing advice; WorkIntent carries the risk
+// ceiling (lowered by the request's cap) and desired maturity.
 
+import { RiskBandSchema } from '@agentic-sdlc-kit/contracts';
 import type {
+  IntentScore,
+  RiskBand,
   WorkIntent,
   WorkRequest,
-  IntentScore,
-  AutonomyCeiling,
+  WorkRoute,
 } from '@agentic-sdlc-kit/contracts';
-import type { WorkRoute } from '@agentic-sdlc-kit/contracts';
+
+function lowerBand(a: RiskBand, b: RiskBand): RiskBand {
+  const order = RiskBandSchema.options;
+  return order.indexOf(a) <= order.indexOf(b) ? a : b;
+}
 
 /**
  * Infer a WorkIntent from a WorkRequest and its computed WorkRoute.
  *
  * The route already contains the classified work kinds (kinds array),
- * maturity, and posture. This function extracts the intent shape,
- * adds autonomy ceiling from request constraints, and computes risk
- * ceiling from the route's posture.
+ * maturity, and posture. This function extracts the intent shape and
+ * carries the risk ceiling, lowered by the request's cap.
  */
 export function inferWorkIntent(
   request: WorkRequest,
@@ -44,8 +49,10 @@ export function inferWorkIntent(
     signals: s.signals,
   }));
 
-  const autonomyCeiling = (request.constraints.autonomyCeiling ?? 'A2') as AutonomyCeiling;
-  const riskCeiling = route.posture.ceiling;
+  const cap = request.constraints.autonomyCeiling;
+  const riskCeiling = cap
+    ? lowerBand(route.posture.ceiling, cap)
+    : route.posture.ceiling;
   const desiredMaturity =
     request.constraints.maturity ?? route.maturity;
 
@@ -63,7 +70,6 @@ export function inferWorkIntent(
     confidence,
     explanation,
     desiredMaturity,
-    autonomyCeiling,
     riskCeiling,
   };
 }

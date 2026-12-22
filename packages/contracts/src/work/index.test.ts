@@ -1,7 +1,7 @@
 // packages/contracts/src/work/index.test.ts
 import { describe, expect, it } from 'vitest';
 import * as root from '../index.js';
-import { WORK_KINDS, WorkRouteSchema, type WorkRoute } from './index.js';
+import { WORK_KINDS, WorkRequestSchema, WorkRouteSchema, type WorkRoute } from './index.js';
 
 const route: WorkRoute = {
   schemaVersion: 1,
@@ -48,5 +48,42 @@ describe('WorkRoute contract (ADR-0052)', () => {
       expect(WORK_KINDS).toContain(kind);
     }
     expect(root.WorkRouteSchema).toBe(WorkRouteSchema);
+  });
+});
+
+describe('WorkRequest autonomy ceiling (Q1)', () => {
+  const minimal = {
+    schemaVersion: 1 as const,
+    id: 'req-1',
+    text: 'x',
+    recordedAt: new Date().toISOString(),
+  };
+
+  it('accepts R0-R3 as autonomyCeiling', () => {
+    for (const band of ['R0', 'R1', 'R2', 'R3'] as const) {
+      const result = WorkRequestSchema.safeParse({
+        ...minimal,
+        constraints: { autonomyCeiling: band },
+      });
+      expect(result.success).toBe(true);
+    }
+  });
+
+  it('rejects R4 and A2 as autonomyCeiling', () => {
+    for (const bad of ['R4', 'A2']) {
+      const result = WorkRequestSchema.safeParse({
+        ...minimal,
+        constraints: { autonomyCeiling: bad },
+      });
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it('defaults to no cap when constraints omitted', () => {
+    const result = WorkRequestSchema.safeParse(minimal);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.constraints.autonomyCeiling).toBeUndefined();
+    }
   });
 });

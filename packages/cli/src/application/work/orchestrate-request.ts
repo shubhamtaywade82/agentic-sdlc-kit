@@ -29,7 +29,7 @@ export async function orchestrateRequest(
     text,
     attachments,
     scope: { repositories: [], paths: [], workItemIds: [] },
-    constraints: { autonomyCeiling: 'A2', requiredStandards: [] },
+    constraints: { requiredStandards: [] },
     recordedAt: new Date().toISOString(),
   };
 

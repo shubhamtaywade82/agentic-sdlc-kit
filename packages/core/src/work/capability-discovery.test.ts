@@ -17,7 +17,6 @@ describe('discoverCapabilities', () => {
     secondary: [],
     confidence: 0.9,
     explanation: 'feature',
-    autonomyCeiling: 'A2' as const,
     riskCeiling: 'R2' as const,
   };
 

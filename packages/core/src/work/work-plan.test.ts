@@ -11,7 +11,6 @@ describe('buildWorkPlan', () => {
     secondary: [],
     confidence: 0.9,
     explanation: 'test',
-    autonomyCeiling: 'A2',
     riskCeiling: 'R1',
   };
 

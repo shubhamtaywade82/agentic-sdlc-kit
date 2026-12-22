@@ -126,6 +126,24 @@ function collectToolResults(messages) {
     }));
 }
 
+function textBlocks(message) {
+  if (typeof message.content === 'string') return [message.content];
+  const blocks = Array.isArray(message.content) ? message.content : [];
+  return blocks.filter((block) => block?.type === 'text').map((block) => block.text);
+}
+
+// Only the user messages after the last answer: on the first turn that is everything the host
+// sent, such as a slash command's expanded body, without repeating it on every later turn.
+function collectNewUserText(messages) {
+  const list = Array.isArray(messages) ? messages : [];
+  return list
+    .slice(list.findLastIndex((message) => message.role === 'assistant') + 1)
+    .filter((message) => message.role === 'user')
+    .flatMap(textBlocks)
+    .map((text) => text.slice(0, 4000))
+    .join('\n');
+}
+
 function handleMessages({ script, logPath, req, res, body, path }) {
   const { turn, step } = buildTurn(script, body);
   const stream = body.stream === true;
@@ -139,6 +157,7 @@ function handleMessages({ script, logPath, req, res, body, path }) {
     stream,
     tools: collectToolNames(body),
     toolResults: collectToolResults(body.messages),
+    userText: collectNewUserText(body.messages),
   });
   if (stream) return sendEvents(res, replayTurn(script, body).events);
   return sendJson(res, 200, replayMessage(script, body));

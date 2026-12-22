@@ -239,7 +239,7 @@ test('should answer a body that is not JSON with 400 and log it as invalid-json'
   });
 });
 
-test('should log each turn with its tool names and tool results', async (t) => {
+test('should log each turn with its tool names, tool results and new user text', async (t) => {
   const script = [{ text: 'first' }, { tool: 'Bash', args: { command: 'ls' } }];
   const { baseUrl, logPath } = await startReplay(t, script);
   const body = {
@@ -265,8 +265,10 @@ test('should log each turn with its tool names and tool results', async (t) => {
             is_error: true,
             content: [{ type: 'text', text: 'boom' }],
           },
+          { type: 'text', text: 'carry on' },
         ],
       },
+      { role: 'user', content: 'x'.repeat(4100) },
     ],
   };
   const res = await postJson(`${baseUrl}/v1/messages`, body);
@@ -284,5 +286,6 @@ test('should log each turn with its tool names and tool results', async (t) => {
       { id: 'toolu_a', isError: false, content: '"ok"' },
       { id: 'toolu_b', isError: true, content: '[{"type":"text","text":"boom"}]' },
     ],
+    userText: `carry on\n${'x'.repeat(4000)}`,
   });
 });

@@ -145,12 +145,18 @@ export const BudgetsSettingsSchema = z
 export type BudgetsSettings = z.infer<typeof BudgetsSettingsSchema>;
 
 /**
- * Project strictness (ADR-0052): the posture `kit work route` reports, in the
- * same three modes as the autonomy policy and the TDD write gate, so the value
- * can be handed to them unchanged. Absent means `advisory`, which is what the
- * route reported before this key existed.
+ * Project strictness (ADR-0052): the strictness the repository asks for, in the
+ * same three modes as the autonomy policy and the TDD write gate. Since UEO-G1
+ * (Q2) it can only tighten what trusted Kit config sets (`resolveStrictness`):
+ * a looser value is ignored and reported, and absent means the Kit setting or,
+ * with none, `STRICTNESS_DEFAULT` (`enforced`).
  */
 export const ProjectStrictnessSchema = z.enum(STRICTNESS_MODES);
+/**
+ * @deprecated UEO-G1: no longer the route's default; kept for API
+ * compatibility. Use `STRICTNESS_DEFAULT` (`enforced`) and `resolveStrictness`.
+ * Removed in the next major version.
+ */
 export const PROJECT_STRICTNESS_DEFAULT = 'advisory' as const;
 
 /** Release contract section (ADR-ECO-006). */
@@ -168,7 +174,7 @@ export const ProjectProfileSchema = z
     // Project kind, separate from stack (ADR-ECO-006). Optional and
     // additive: absent means the pre-ADR-ECO-006 behaviour.
     kind: z.enum(PROJECT_KINDS).optional(),
-    // Project strictness (ADR-0052). Optional and additive: absent means advisory.
+    // Project strictness (ADR-0052). Optional; tighten only (UEO-G1).
     strictness: ProjectStrictnessSchema.optional(),
     stack: z
       .array(

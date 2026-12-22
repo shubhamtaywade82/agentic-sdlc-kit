@@ -8,7 +8,7 @@
 // nothing and starts nothing.
 
 import {
-  PROJECT_STRICTNESS_DEFAULT,
+  STRICTNESS_DEFAULT,
   WorkRouteSchema,
   type EcosystemStatus,
   type RiskBand,
@@ -29,7 +29,7 @@ import { discoverSkillPacks, type SkillPackDiscovery } from './skill-packs.js';
 
 export interface RouteWorkOptions {
   readonly projectRoot: string;
-  /** The project's declared strictness (`.ai-kit/project.yml`); omitted, advisory. */
+  /** The resolved strictness (`resolveStrictness`); omitted, `STRICTNESS_DEFAULT` (enforced), never advisory. */
   readonly strictness?: StrictnessMode;
   /** Home directory for installed packs; omitted, only project and env roots are searched. */
   readonly home?: string;
@@ -138,7 +138,7 @@ export async function routeWork(
     stacks,
     capabilities: [...skills, ...platform.capabilities],
     posture: {
-      strictness: opts.strictness ?? PROJECT_STRICTNESS_DEFAULT,
+      strictness: opts.strictness ?? STRICTNESS_DEFAULT,
       ceiling: highest(kinds.map((k) => WORK_RECIPES[k.kind].ceiling)),
       hardDenies: [...HARD_DENIES],
       advisories: advisoriesFor(kinds, start),

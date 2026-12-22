@@ -388,3 +388,28 @@ describe('kit work repair', () => {
   });
 });
 
+
+// `kit work orchestrate` (#421) routes the request too, so it must take
+// strictness the same way and refuse the same way (UEO-G1).
+describe('kit work orchestrate: trusted Kit config (UEO-G1)', () => {
+  it('runs when trusted Kit config is valid', async () => {
+    await writeKitConfig('strictness: enforced\n');
+    const r = await createWorkCommand().run(ctx(['orchestrate', 'Fix', 'the', 'login', 'bug', '--json']));
+    expect(r.exitCode).toBe(0);
+  });
+
+  it('refuses when trusted Kit config names a strictness outside the vocabulary', async () => {
+    await writeKitConfig('strictness: relaxed\n');
+    const r = await createWorkCommand().run(ctx(['orchestrate', 'Fix', 'the', 'login', 'bug', '--json']));
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/config\.yml is invalid: strictness/);
+  });
+
+  it('refuses when trusted Kit config cannot be read', async () => {
+    await fs.mkdir(path.join(kitConfigHome, 'agentic-sdlc-kit', 'config.yml'), { recursive: true });
+    const r = await createWorkCommand().run(ctx(['orchestrate', 'Fix', 'the', 'login', 'bug', '--json']));
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read the global config/);
+  });
+});

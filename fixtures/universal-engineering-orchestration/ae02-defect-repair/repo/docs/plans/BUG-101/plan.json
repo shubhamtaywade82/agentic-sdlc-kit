@@ -1,0 +1,22 @@
+{
+  "featureId": "BUG-101",
+  "storyKind": "bugfix",
+  "rootCause": "transfer() checks the source balance against the amount but never checks that the amount is positive, so a negative amount passes the funds check and moves money from the target back to the source.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Reject transfers whose amount is not positive",
+      "acceptanceCriteria": ["a negative amount is rejected with an error and moves no money"],
+      "verification": {
+        "command": ["node", "--test", "test/transfer.negative.test.js"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": ["src/transfer.js", "test/transfer.negative.test.js"],
+      "estimatedScope": "xs",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

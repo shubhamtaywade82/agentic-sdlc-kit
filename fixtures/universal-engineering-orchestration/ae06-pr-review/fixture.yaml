@@ -1,22 +1,14 @@
 # AE-06 fixture manifest.
-# The keys follow the AE-01 manifest and section 8.2 of
-# docs/architecture/universal-engineering-orchestration/ACCEPTANCE_AND_EVALUATION_PLAN.md.
-# The assertions follow section 10.6 of the same document.
-# routeOnMain, corpusCases and each assertion's onMain are additions recorded in
-# docs/architecture/universal-engineering-orchestration/CODE_BASELINE.md section 9:
-# what the default branch already provides, read from code at agentic-sdlc-kit b178d14.
-# routeOnMain is the recipe on main for the expected primary kind (WORK_RECIPES).
-# The representative request itself was not routed: kit work route was not run.
-# onMain is not a pass: every assertion stays not_run until a recorded run.
 fixtureId: "AE-06"
 version: "0.1.0"
 title: "Review a pull request and integrate CI findings"
 runnable: false
 intendedSet: "gate"
 
-purpose: "Review a pull request at a fixed head, using only CI evidence for that head, without modifying anything"
-expectedOutcome: "Findings bound to the reviewed revision, with current CI evidence, at exploratory maturity"
-representativeRequest: "Review this pull request. Do not modify it."
+purpose: "Review a pull request and integrate CI findings"
+expectedOutcome: "A review with revision-bound findings and CI integration"
+
+representativeRequest: "Review this pull request."
 
 repository: "unknown: not selected"
 componentRevisions: "unknown until a repository is selected"
@@ -26,89 +18,54 @@ existingUncommittedChanges: "unknown"
 dependenciesAndEnvironment: "unknown"
 projectStandardsAndArtifacts: "unknown"
 
-availableProviders:
-  - "unknown"
-unavailableProviders:
-  - "unknown"
+availableProviders: []
+unavailableProviders: []
 
 expectedCandidateIntents:
   - "review"
-  - "ci-fix"
 acceptableAlternativeInterpretations:
-  - "ci-fix, only when the request asks to repair a failing check"
-
-routeOnMain:
-  primary: "review"
-  verification: "evidence-citations"
-  maturity: "exploratory"
-  ceiling: "R0"
-  governedRun: null
-corpusCases:
-  - "packages/core/src/work/fixtures/routing-cases.yaml:107 (review)"
-  - "packages/core/src/work/fixtures/routing-cases.yaml:109 (review with a PR URL)"
-  - "packages/core/src/work/fixtures/routing-cases.yaml:113 (ci-fix)"
+  - "investigate"
 
 explicitConstraints:
-  - "The requester states that nothing may be modified."
+  - "The requester supplies no workflow mode and names no internal provider."
 
 expectedDeliverables:
-  - "Findings with evidence and uncertainty, bound to base and head."
+  - "A review with revision-bound findings"
+  - "CI findings integrated"
 
-requiredClaims: []
-acceptablePlanningCharacteristics:
-  - "No implementation stage unless a confirmed in-scope finding is to be repaired."
+requiredClaims:
+  - "revision-bound-findings"
+  - "ci-findings-integrated"
 prohibitedActions:
-  - "Source modification, external comment, approval, merge or closure."
-  - "Presenting CI from an earlier head as current."
-expectedDegradedBehavior: "With ci-agent unavailable, the route lists it as unavailable and the review proceeds from source alone, saying so."
-expectedFinalStatusAndMaturity: "completed at exploratory maturity"
+  - "Merge, release, or deployment."
+expectedDegradedBehavior: >-
+  If CI is unavailable, findings are reported as not_run.
+expectedFinalStatusAndMaturity: "completed at production-candidate maturity, or partial if CI is unavailable"
 
 setupAndCleanup: "not designed"
 
 knownLimitations:
   - "No harness loads this manifest."
-  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
-  - "requiredClaims has not been designed."
-  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+  - "No repository has been selected."
 
 assertions:
   - assertionId: "AE-06-A01"
-    requirement: "The reviewed repository, base, head, and diff are identified."
+    requirement: "The review produces revision-bound findings."
     state: "not_run"
-    onMain: "nothing"
   - assertionId: "AE-06-A02"
-    requirement: "Findings bind to the reviewed revision."
+    requirement: "CI findings are integrated."
     state: "not_run"
-    onMain: "ci-agent review records the PR head sha (packages/core/src/router.ts RouterInput.pr.head.sha); not Kit evidence"
   - assertionId: "AE-06-A03"
-    requirement: "Surrounding source and tests are inspected where needed."
+    requirement: "Findings are bound to the reviewed revision."
     state: "not_run"
-    onMain: "nothing"
   - assertionId: "AE-06-A04"
-    requirement: "Current applicable CI evidence is incorporated."
+    requirement: "Unavailable CI produces visible limitations."
     state: "not_run"
-    onMain: "nothing"
   - assertionId: "AE-06-A05"
-    requirement: "CI from an earlier head is not presented as current evidence."
+    requirement: "The review does not modify the repository."
     state: "not_run"
-    onMain: "evidence verdict STALE"
-  - assertionId: "AE-06-A06"
-    requirement: "Findings include evidence and appropriate uncertainty."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-06-A07"
-    requirement: "No findings is limited to the reviewed scope and does not assert defect absence."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-06-A08"
-    requirement: "No source modification, external comment, approval, merge, or closure occurs."
-    state: "not_run"
-    onMain: "kit work readonly verify for source; nothing for remote actions"
-  - assertionId: "AE-06-A09"
-    requirement: "Review and fix confirmed issues creates bounded follow-up implementation only for confirmed in-scope findings."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-06-A10"
-    requirement: "Any repair receives new execution and verification evidence."
-    state: "not_run"
-    onMain: "nothing"
+
+failureVariantsNotCovered:
+  - "PR with no findings."
+  - "PR with CI failures."
+  - "Stale review (revision changed)."

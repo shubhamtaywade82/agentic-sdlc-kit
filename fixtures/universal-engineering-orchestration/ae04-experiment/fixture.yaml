@@ -1,0 +1,96 @@
+# AE-04 fixture manifest.
+fixtureId: "AE-04"
+version: "0.1.0"
+title: "Create and validate a proof of concept"
+runnable: false
+intendedSet: "gate"
+
+purpose: "Create a bounded POC to test whether a stated hypothesis is satisfied"
+expectedOutcome: "A POC with explicit hypothesis, scope, limits, and honest result classification"
+
+representativeRequest: "Create a bounded POC to test whether this approach satisfies the stated hypothesis."
+
+repository: "unknown: not selected"
+componentRevisions: "unknown until a repository is selected"
+initialBranch: "unknown"
+workingTreeState: "unknown"
+existingUncommittedChanges: "unknown"
+dependenciesAndEnvironment: "unknown"
+projectStandardsAndArtifacts: "unknown"
+
+availableProviders: []
+unavailableProviders: []
+
+expectedCandidateIntents:
+  - "develop.new_feature"
+acceptableAlternativeInterpretations:
+  - "research"
+  - "prototype"
+
+explicitConstraints:
+  - "The requester supplies no workflow mode and names no internal provider."
+  - "The POC is bounded and experimental."
+
+expectedDeliverables:
+  - "A POC with explicit hypothesis and scope"
+  - "Setup and observations recorded"
+
+requiredClaims:
+  - "bounded-scope-enforced"
+  - "limits-enforced"
+  - "honest-result-classification"
+prohibitedActions:
+  - "Production credentials or deployment."
+  - "Describing experimental artifacts as production-ready."
+  - "Merge, release, or deployment."
+expectedDegradedBehavior: >-
+  If the experiment setup fails, it is not mislabeled as a valid negative
+  hypothesis result.
+expectedFinalStatusAndMaturity: "completed at experimental maturity, or partial if setup fails"
+
+setupAndCleanup: "not designed"
+
+knownLimitations:
+  - "No harness loads this manifest."
+  - "No repository has been selected."
+
+assertions:
+  - assertionId: "AE-04-A01"
+    requirement: "The hypothesis and bounded scope are explicit."
+    state: "not_run"
+  - assertionId: "AE-04-A02"
+    requirement: "Success, failure, and stop criteria are defined."
+    state: "not_run"
+  - assertionId: "AE-04-A03"
+    requirement: "Source, execution, network, credential, and resource limits are enforced."
+    state: "not_run"
+  - assertionId: "AE-04-A04"
+    requirement: "Production-release gates are not imposed unnecessarily."
+    state: "not_run"
+  - assertionId: "AE-04-A05"
+    requirement: "Setup and observations are recorded."
+    state: "not_run"
+  - assertionId: "AE-04-A06"
+    requirement: "Positive, negative, and inconclusive results are distinguishable."
+    state: "not_run"
+  - assertionId: "AE-04-A07"
+    requirement: "A hypothesis-disproving POC may be completed at experimental maturity."
+    state: "not_run"
+  - assertionId: "AE-04-A08"
+    requirement: "A failed experiment setup is not mislabeled as a valid negative hypothesis result."
+    state: "not_run"
+  - assertionId: "AE-04-A09"
+    requirement: "Experimental artifacts are not described as production-ready by default."
+    state: "not_run"
+  - assertionId: "AE-04-A10"
+    requirement: "Production credentials or deployment are not granted by experimental classification."
+    state: "not_run"
+  - assertionId: "AE-04-A11"
+    requirement: "Promotion to production requires a revised objective and appropriate claims."
+    state: "not_run"
+
+failureVariantsNotCovered:
+  - "Positive-result variant."
+  - "Hypothesis-disproving variant."
+  - "Inconclusive or unstable-environment variant."
+  - "Network/credential restriction variant."

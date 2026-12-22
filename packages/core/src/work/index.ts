@@ -22,3 +22,34 @@ export type {
   InvalidReference,
   SourceReference,
 } from './citations.js';
+
+// --- Universal work orchestration (ADR-0053) ---
+export { inferWorkIntent } from './work-intent.js';
+export { buildWorkContext } from './work-context.js';
+export { buildWorkPlan } from './work-plan.js';
+export { createEvidenceEnvelope, appendEvidence, finalizeEvidence } from './evidence.js';
+export { orchestrateWork } from './orchestrate.js';
+export { discoverCapabilities } from './capability-discovery.js';
+export { allKnownCapabilities, availableCapabilities } from './capability-registry.js';
+export { discoverArtifacts } from './artifact-discovery.js';
+export { discoverExistingWork, hasAdoptableWork, summarizeExistingWork } from './existing-work.js';
+export { adoptExistingWork } from './adopt-existing-work.js';
+export { buildMultiRepoContext, summarizeMultiRepoContext } from './multi-repo.js';
+export type { AdoptedWork } from './adopt-existing-work.js';
+export { ciFindingsToEvidence, mergeCiIntoEvidence, ciFindingsToLimitations } from './ci-integration.js';
+export type { ExistingWorkDiscovery } from './existing-work.js';
+export type { MultiRepoContextInput } from './multi-repo.js';
+export type { CiFinding, CiRunResult } from './ci-integration.js';
+export { loadCapabilities, loadCapabilitiesFromFile, loadCapabilitiesFromDirectory } from './capability-loader.js';
+export { discoverMemory } from './memory-discovery.js';
+export { queryMemory } from './memory-provider.js';
+export { computeKitCompletionVerdict } from './completion-verdict.js';
+export type { CompletionVerdictInput } from './completion-verdict.js';
+export type { CapabilityLoadResult } from './capability-loader.js';
+export type { MemoryDiscoveryResult } from './memory-discovery.js';
+export type { MemoryProviderResult } from './memory-provider.js';
+export type { ContextDiscoveryInput } from './work-context.js';
+export type { PlanConstructionInput } from './work-plan.js';
+export type { EvidenceUpdateInput } from './evidence.js';
+export type { OrchestrationInput, OrchestrationResult } from './orchestrate.js';
+export type { CapabilityDiscoveryInput, CapabilityResolution } from './capability-discovery.js';

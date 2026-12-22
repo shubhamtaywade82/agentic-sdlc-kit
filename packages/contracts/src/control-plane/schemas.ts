@@ -39,7 +39,7 @@ export const ProvenanceKindSchema = z.enum([
 export const ProvenanceConfidenceSchema = z.enum(['explicit', 'inferred', 'observed']);
 
 const timestamp = z.string().min(1);
-const identifier = z.string().min(1);
+export const identifier = z.string().min(1);
 
 export const PlanCheckSchema = z.object({
   id: identifier,

@@ -56,3 +56,4 @@ export * from './dashboard/review-snapshot.js';
 
 // Work intake (ADR-0052): classify a request, choose its recipe and capabilities.
 export * from './work/index.js';
+export { allKnownCapabilities, availableCapabilities } from './work/capability-registry.js';

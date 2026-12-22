@@ -13,11 +13,14 @@ import * as root from '../index.js';
 import * as vocabulary from './autonomy-vocabulary.js';
 
 const RUNTIME_EXPORTS = [
+  'AUTONOMY_CEILINGS',
+  'AUTONOMY_CEILING_TO_RISK_BAND',
   'AUTONOMY_OPERATION_KINDS',
   'AUTONOMY_VERDICTS',
   'NEVER_DOWNGRADABLE',
   'POLICY_RULE_IDS',
   'STRICTNESS_MODES',
+  'autonomyCeilingToRiskBand',
 ] as const;
 
 describe('autonomy vocabulary subpath', () => {

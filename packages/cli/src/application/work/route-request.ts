@@ -10,7 +10,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseProfileFromYaml, routeWork, type WorkRequestInput } from '@agentic-sdlc-kit/core';
-import type { KitError, ProjectProfile, WorkRoute } from '@agentic-sdlc-kit/contracts';
+import type { KitError, ProjectProfile, WorkRoute, WorkContext } from '@agentic-sdlc-kit/contracts';
 import { ecosystemSnapshot } from '../ecosystem/snapshot.js';
 
 /**
@@ -56,4 +56,14 @@ export async function routeRequest(
     ecosystem,
     strictness,
   });
+}
+
+export async function routeAndBuildContext(
+  request: WorkRequestInput,
+  projectRoot: string,
+): Promise<{ route: WorkRoute; context: WorkContext }> {
+  const route = await routeRequest(request, projectRoot);
+  const { buildContextFromRoute } = await import('./context-discovery.js');
+  const context = await buildContextFromRoute(route, projectRoot);
+  return { route, context };
 }

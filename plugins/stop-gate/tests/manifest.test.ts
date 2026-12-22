@@ -31,18 +31,23 @@ interface CommandHook {
   timeout?: unknown;
 }
 
+interface MatcherGroup {
+  hooks?: CommandHook[];
+}
+
 describe('stop-gate plugin manifest', () => {
   it('declares a Stop command hook in exec form with a bounded timeout', async () => {
     const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
       description?: unknown;
-      hooks?: { Stop?: unknown };
+      hooks?: { Stop?: MatcherGroup[] };
     };
     expect(typeof manifest.description).toBe('string');
     expect(manifest.description).not.toBe('');
-    // Classic hooks.json grammar (what `claude plugin validate` enforces):
-    // event matchers live under the `hooks` key, per event name.
-    expect(Array.isArray(manifest.hooks?.Stop)).toBe(true);
-    const entries = manifest.hooks!.Stop as CommandHook[];
+    // Classic hooks.json grammar: an event holds matcher groups and each group's
+    // `hooks` array holds the handlers. Claude Code ignores a handler placed
+    // directly in the event array (`claude plugin validate` warns about it).
+    expect(manifest.hooks?.Stop).toHaveLength(1);
+    const entries = manifest.hooks!.Stop![0]!.hooks ?? [];
     expect(entries.length).toBe(1);
     const hook = entries[0]!;
     expect(hook.type).toBe('command');
@@ -55,9 +60,10 @@ describe('stop-gate plugin manifest', () => {
 
   it('records the session baseline at SessionStart in exec form (ADR-0052)', async () => {
     const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
-      hooks?: { SessionStart?: CommandHook[] };
+      hooks?: { SessionStart?: MatcherGroup[] };
     };
-    const entries = manifest.hooks?.SessionStart ?? [];
+    expect(manifest.hooks?.SessionStart).toHaveLength(1);
+    const entries = manifest.hooks!.SessionStart![0]!.hooks ?? [];
     expect(entries.length).toBe(1);
     expect(entries[0]!.type).toBe('command');
     expect(entries[0]!.command).toBe('kit');

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-009",
+  "reason": "Follows the same pattern as UEO-006.",
+  "exemptedBy": "human",
+  "exemptedAt": "2026-12-22T08:45:05.698Z"
+}

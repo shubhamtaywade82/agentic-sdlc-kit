@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-008",
+  "lockedAt": "2026-12-22T08:15:15.471Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: kit work feature \"Implement this feature using the repository’s existing conventions.\" prints a route whose primary kind is feature and records a fingerprint.",
+        "ACC-002: kit work feature \"Implement this feature using the repository’s existing conventions.\" prints the number of files recorded and instructions for the host agent.",
+        "ACC-003: kit work feature \"Implement this feature using the repository’s existing conventions.\" with --json prints the route and the fingerprint count.",
+        "ACC-004: kit work feature \"Refactor this module without changing its public API.\" prints the route and states that readonly start is not run.",
+        "ACC-005: kit work feature with no request prints the usage text and exits 2.",
+        "ACC-006: kit work feature with an unreadable attachment prints the error and exits 1."
+      ],
+      "criteriaHash": "16f22f57bc3fad9f6fc4cad2746da8e22b3cdce984050fe520f3515d5d056e1f"
+    }
+  ],
+  "lockHash": "e166fea0711ee840dbfd2ed4a4b8c7033c1deb9482769c85eea9e28ef2724a8f"
+}

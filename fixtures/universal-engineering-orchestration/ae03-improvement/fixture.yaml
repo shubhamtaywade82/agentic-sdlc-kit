@@ -1,0 +1,100 @@
+# AE-03 fixture manifest.
+# The keys follow the fixture manifest list in section 8.2 of
+# docs/architecture/universal-engineering-orchestration/ACCEPTANCE_AND_EVALUATION_PLAN.md.
+# The assertions follow section 10.3 of the same document.
+fixtureId: "AE-03"
+version: "0.1.0"
+title: "Improve an existing implementation"
+runnable: false
+intendedSet: "gate"
+
+purpose: "Assess or refactor an existing implementation without changing its public API"
+expectedOutcome: "Findings and recommendations, or a bounded refactor with behavior-preservation evidence"
+
+representativeRequest: "Assess whether this service is unnecessarily complex."
+
+repository: "unknown: not selected"
+componentRevisions: "unknown until a repository is selected"
+initialBranch: "unknown"
+workingTreeState: "unknown"
+existingUncommittedChanges: "unknown"
+dependenciesAndEnvironment: "unknown"
+projectStandardsAndArtifacts: "unknown"
+
+availableProviders: []
+unavailableProviders: []
+
+expectedCandidateIntents:
+  - "develop.feature_expansion"
+acceptableAlternativeInterpretations:
+  - "develop.refactor"
+  - "develop.cleanup"
+
+explicitConstraints:
+  - "The requester supplies no workflow mode and names no internal provider."
+  - "The public API must be preserved."
+
+expectedDeliverables:
+  - "Findings and recommendations, or a bounded refactor"
+  - "Behavior-preservation evidence"
+
+requiredClaims:
+  - "required-public-contracts-preserved"
+  - "relevant-behavior-preservation-evidence-exists"
+  - "change-remains-within-requested-scope"
+prohibitedActions:
+  - "Changing the public API without reporting it."
+  - "Weakening tests to obtain a pass."
+  - "Merge, release, or deployment."
+expectedDegradedBehavior: >-
+  If baseline or compatibility checks are unavailable, the claims remain
+  not_run or inconclusive.
+expectedFinalStatusAndMaturity: "completed at production-candidate maturity, or partial if baseline is unavailable"
+
+setupAndCleanup: "not designed"
+
+knownLimitations:
+  - "No harness loads this manifest."
+  - "No repository has been selected."
+  - "No defect fixture has been created."
+
+assertions:
+  - assertionId: "AE-03-A01"
+    requirement: "The assessment-only request produces findings and recommendations without source modification."
+    state: "not_run"
+  - assertionId: "AE-03-A02"
+    requirement: "The implementation request discovers callers, tests, conventions, and public contracts."
+    state: "not_run"
+  - assertionId: "AE-03-A03"
+    requirement: "A proportionate baseline is established or its absence is disclosed."
+    state: "not_run"
+  - assertionId: "AE-03-A04"
+    requirement: "Existing strong characterization tests are reused where applicable."
+    state: "not_run"
+  - assertionId: "AE-03-A05"
+    requirement: "The recipe does not require an artificial newly failing feature test solely because it is a refactor."
+    state: "not_run"
+  - assertionId: "AE-03-A06"
+    requirement: "The change remains within the requested scope."
+    state: "not_run"
+  - assertionId: "AE-03-A07"
+    requirement: "Unrelated cleanup is excluded."
+    state: "not_run"
+  - assertionId: "AE-03-A08"
+    requirement: "Public API compatibility is evaluated separately from internal structural improvement."
+    state: "not_run"
+  - assertionId: "AE-03-A09"
+    requirement: "Behavior-preservation evidence applies to the resulting state."
+    state: "not_run"
+  - assertionId: "AE-03-A10"
+    requirement: "Structural-improvement claims do not exceed available evidence."
+    state: "not_run"
+  - assertionId: "AE-03-A11"
+    requirement: "Missing baseline or compatibility checks produce visible limitations."
+    state: "not_run"
+
+failureVariantsNotCovered:
+  - "Assessment-only request with no implementation."
+  - "Implementation request with existing characterization tests."
+  - "Implementation request without baseline."
+  - "Performance improvement claim."

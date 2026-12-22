@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/plugin-stop-gate",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "private": true,
   "description": "stop-gate: the stop-hook quality gate as a classic Claude Code Stop command hook (PORT-2).",
   "license": "MIT",

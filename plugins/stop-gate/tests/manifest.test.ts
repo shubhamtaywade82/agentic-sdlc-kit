@@ -31,8 +31,18 @@ interface CommandHook {
   timeout?: unknown;
 }
 
+/** Classic grammar: each event holds matcher groups, each with its own `hooks` array. */
 interface MatcherGroup {
+  matcher?: unknown;
   hooks?: CommandHook[];
+}
+
+/** The one command of the one matcher group of an event. Claude Code ignores any other shape. */
+function onlyHook(groups: MatcherGroup[]): CommandHook {
+  expect(groups.length).toBe(1);
+  expect(Array.isArray(groups[0]!.hooks)).toBe(true);
+  expect(groups[0]!.hooks!.length).toBe(1);
+  return groups[0]!.hooks![0]!;
 }
 
 describe('stop-gate plugin manifest', () => {
@@ -43,13 +53,10 @@ describe('stop-gate plugin manifest', () => {
     };
     expect(typeof manifest.description).toBe('string');
     expect(manifest.description).not.toBe('');
-    // Classic hooks.json grammar: an event holds matcher groups and each group's
-    // `hooks` array holds the handlers. Claude Code ignores a handler placed
-    // directly in the event array (`claude plugin validate` warns about it).
-    expect(manifest.hooks?.Stop).toHaveLength(1);
-    const entries = manifest.hooks!.Stop![0]!.hooks ?? [];
-    expect(entries.length).toBe(1);
-    const hook = entries[0]!;
+    // Classic hooks.json grammar (what `claude plugin validate` enforces):
+    // event matchers live under the `hooks` key, per event name.
+    expect(Array.isArray(manifest.hooks?.Stop)).toBe(true);
+    const hook = onlyHook(manifest.hooks!.Stop as MatcherGroup[]);
     expect(hook.type).toBe('command');
     // Exec form: a binary plus an argv array, never shell text.
     expect(hook.command).toBe('kit');
@@ -62,13 +69,15 @@ describe('stop-gate plugin manifest', () => {
     const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
       hooks?: { SessionStart?: MatcherGroup[] };
     };
-    expect(manifest.hooks?.SessionStart).toHaveLength(1);
-    const entries = manifest.hooks!.SessionStart![0]!.hooks ?? [];
-    expect(entries.length).toBe(1);
-    expect(entries[0]!.type).toBe('command');
-    expect(entries[0]!.command).toBe('kit');
-    expect(entries[0]!.args).toEqual(['stop-gate', '--session-start']);
-    expect(entries[0]!.timeout).toBe(600);
+    const groups = manifest.hooks?.SessionStart ?? [];
+    const hook = onlyHook(groups);
+    expect(hook.type).toBe('command');
+    expect(hook.command).toBe('kit');
+    expect(hook.args).toEqual(['stop-gate', '--session-start']);
+    expect(hook.timeout).toBe(600);
+    // Only a new session has a starting point: resume, clear, compact and fork
+    // would record the agent's own edits as pre-existing.
+    expect(groups[0]!.matcher).toBe('startup');
   });
 
   it('ships plugin.json with the required fields', async () => {

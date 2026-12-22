@@ -1,5 +1,5 @@
 {
-  "description": "stop-gate: the classic Stop command hook (PORT-2). When Claude stops, run `kit stop-gate --stop-hook` and let its JSON decide \u2014 block with the capped failure feedback while checks fail, stay silent when they pass, are skipped, or the kit is missing (fail open: a broken gate never holds the session hostage). At SessionStart it runs `kit stop-gate --session-start` to record the starting tree, so failures already present then are reported, not blocked (ADR-0052).",
+  "description": "stop-gate: the classic Stop command hook (PORT-2). When Claude stops, run `kit stop-gate --stop-hook` and let its JSON decide \u2014 block with the capped failure feedback while checks fail, stay silent when they pass, are skipped, or the kit is missing (fail open: a broken gate never holds the session hostage). At the start of a new session (SessionStart, matcher `startup`) it runs `kit stop-gate --session-start` to record the starting tree, so failures already present then are reported, not blocked (ADR-0052).",
   "hooks": {
     "Stop": [
       {
@@ -15,6 +15,7 @@
     ],
     "SessionStart": [
       {
+        "matcher": "startup",
         "hooks": [
           {
             "type": "command",

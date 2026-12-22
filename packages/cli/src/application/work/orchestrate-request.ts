@@ -66,20 +66,26 @@ export async function orchestrateRequest(
   const { buildContextFromRoute } = await import('./context-discovery.js');
   const context = await buildContextFromRoute(route, projectRoot);
 
-  // Build plan tasks from route recipe
-  const tasks = route.recipe.map((step, i) => ({
-    id: `task-${i + 1}`,
-    description: step,
-    kind: route.kinds[0]?.kind ?? 'explore',
-    acceptanceCriteria: [],
-    dependencies: i > 0 ? [`task-${i}`] : [],
-    likelyFiles: [],
-    estimatedScope: 'm' as const,
-    risk: 'low' as const,
-    verification: { command: [], expectedStatus: 'passed' as const },
-    requiresApproval: false,
-    status: 'pending' as const,
-  }));
+  // Adopt existing work (specs, plans, ADRs, feature runs)
+  const { adoptExistingWork } = await import('@agentic-sdlc-kit/core');
+  const adopted = await adoptExistingWork(projectRoot);
+
+  // Build plan tasks from route recipe, but incorporate adopted tasks
+  const tasks = adopted.adoptedTasks.length > 0
+    ? adopted.adoptedTasks
+    : route.recipe.map((step, i) => ({
+        id: `task-${i + 1}`,
+        description: step,
+        kind: route.kinds[0]?.kind ?? 'explore',
+        acceptanceCriteria: [],
+        dependencies: i > 0 ? [`task-${i}`] : [],
+        likelyFiles: [],
+        estimatedScope: 'm' as const,
+        risk: 'low' as const,
+        verification: { command: [], expectedStatus: 'passed' as const },
+        requiresApproval: false,
+        status: 'pending' as const,
+      }));
 
   const result = orchestrateWork({
     request: workRequest,

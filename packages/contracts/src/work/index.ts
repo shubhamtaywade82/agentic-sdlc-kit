@@ -170,3 +170,6 @@ export type {
 export * from './vocabulary.js';
 export * from './capability-descriptor.js';
 export * from './memory-contract.js';
+export * from './repository-catalog.js';
+export * from './evaluation.js';
+export * from './success-metrics.js';

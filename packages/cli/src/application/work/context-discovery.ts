@@ -16,6 +16,7 @@ import {
   inferWorkIntent,
   loadCapabilities,
   discoverMemory,
+  adoptExistingWork,
 } from '@agentic-sdlc-kit/core';
 import type { WorkContext, WorkRoute } from '@agentic-sdlc-kit/contracts';
 import { buildWorkContext } from '@agentic-sdlc-kit/core';
@@ -53,6 +54,9 @@ export async function buildContextFromRoute(
 
   // Discover existing artifacts (specs, plans, ADRs, tests, feature runs)
   const existingArtifacts = await discoverArtifacts(projectRoot).catch(() => []);
+
+  // Adopt existing work (specs, plans, ADRs, feature runs)
+  const adopted = await adoptExistingWork(projectRoot).catch(() => null);
 
   // Discover capabilities from the registry + project-local capability files
   const intent = inferWorkIntent(
@@ -93,6 +97,15 @@ export async function buildContextFromRoute(
 
   // Build limitations from route + memory discovery
   const limitations = [...buildLimitations(route), ...memDiscovery.limitations];
+  if (adopted && adopted.limitations.length > 0) {
+    limitations.push(...adopted.limitations.map((l, i) => ({
+      id: `adopt-lim-${i}`,
+      type: 'incomplete-context' as const,
+      description: l,
+      impact: 'minor' as const,
+      degradable: true,
+    })));
+  }
 
   return buildWorkContext({
     requestId: `work-${Date.now()}`,

@@ -65,7 +65,7 @@ setupAndCleanup: >-
 knownLimitations:
   - "The harness automates A01 through A08 (A08 only with --explanation) and A11 structurally."
   - "A09, A10, A13 and A14 need the explanation artifact and an evaluator, or an unavailable-analyzer variant; A12 needs an outcome record that does not exist for read-only work; they stay not_run."
-  - "The harness has not been executed; no acceptance-run record exists from it yet."
+  - "AR-0004 records a harness run at 826ebe9: 8 passed, 0 failed, 6 not_run; the harness has been executed."
   - "requiredClaims has not been designed."
   - "The failure variants below are not covered by the harness."
 

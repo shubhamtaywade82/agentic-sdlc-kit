@@ -81,7 +81,12 @@ const TEXT_RULES: readonly Rule[] = [
     1.5,
   ),
   r('extend', /\bexisting (feature|implementation|endpoint|flow|work|code)\b/i),
-  r('fix', /\b(fix|bug|broken|regression|incorrect|wrong result|crash(es|ing)?)\b/i, 1.5),
+  // A typo or wording fix in the docs is documentation work, not a defect.
+  r(
+    'fix',
+    /\b(fix(?![^.,;]*\b(?:typos?|spelling|grammar|wording)\b[^.,;]*\b(?:readme|docs?|documentation|changelog)\b)|bug|broken|regression|incorrect|wrong result|crash(es|ing)?)\b/i,
+    1.5,
+  ),
   r('fix', /\b(does ?n[o']t work|not working|fails? (when|on|for)|error (when|on))\b/i),
   r(
     'debug',

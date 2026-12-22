@@ -1,0 +1,37 @@
+{
+  "featureId": "UEO-005",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add governance preconditions to kit work repair: check policy before recording the fingerprint and report the decision",
+      "acceptanceCriteria": [
+        "ACC-001: kit work repair \"Fix this defect.\" checks governance before recording the fingerprint.",
+        "ACC-002: The report includes the governance decision.",
+        "ACC-003: kit work repair \"Fix this defect.\" with --json includes the governance decision.",
+        "ACC-004: When governance denies the repair, the command exits 1 and does not record a fingerprint."
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--dir",
+          "packages/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/commands/work.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/src/commands/work.ts",
+        "packages/cli/src/commands/work.test.ts",
+        "packages/cli/src/application/work/readonly.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

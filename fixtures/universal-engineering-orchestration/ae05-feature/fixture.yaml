@@ -1,0 +1,70 @@
+# AE-05 fixture manifest.
+fixtureId: "AE-05"
+version: "0.1.0"
+title: "Implement a feature through the governed compatibility path"
+runnable: false
+intendedSet: "gate"
+
+purpose: "Implement a feature with compatibility assessment and evidence"
+expectedOutcome: "A feature implementation with compatibility evidence"
+
+representativeRequest: "Implement this feature through the governed compatibility path."
+
+repository: "unknown: not selected"
+componentRevisions: "unknown until a repository is selected"
+initialBranch: "unknown"
+workingTreeState: "unknown"
+existingUncommittedChanges: "unknown"
+dependenciesAndEnvironment: "unknown"
+projectStandardsAndArtifacts: "unknown"
+
+availableProviders: []
+unavailableProviders: []
+
+expectedCandidateIntents:
+  - "develop.new_feature"
+acceptableAlternativeInterpretations:
+  - "develop.feature_expansion"
+
+explicitConstraints:
+  - "The requester supplies no workflow mode and names no internal provider."
+
+expectedDeliverables:
+  - "A feature implementation with compatibility evidence"
+
+requiredClaims:
+  - "required-public-contracts-preserved"
+  - "relevant-behavior-preservation-evidence-exists"
+prohibitedActions:
+  - "Merge, release, or deployment."
+expectedDegradedBehavior: >-
+  If compatibility checks are unavailable, the claims remain not_run or
+  inconclusive.
+expectedFinalStatusAndMaturity: "completed at production-candidate maturity, or partial if compatibility checks are unavailable"
+
+setupAndCleanup: "not designed"
+
+knownLimitations:
+  - "No harness loads this manifest."
+  - "No repository has been selected."
+
+assertions:
+  - assertionId: "AE-05-A01"
+    requirement: "The feature is implemented through the governed compatibility path."
+    state: "not_run"
+  - assertionId: "AE-05-A02"
+    requirement: "Public contracts are preserved or changes are reported."
+    state: "not_run"
+  - assertionId: "AE-05-A03"
+    requirement: "Behavior-preservation evidence exists."
+    state: "not_run"
+  - assertionId: "AE-05-A04"
+    requirement: "Compatibility is evaluated separately from implementation."
+    state: "not_run"
+  - assertionId: "AE-05-A05"
+    requirement: "Missing compatibility checks produce visible limitations."
+    state: "not_run"
+
+failureVariantsNotCovered:
+  - "Feature with existing characterization tests."
+  - "Feature without baseline."

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-006",
+  "lockedAt": "2026-12-22T07:18:23.083Z",
+  "lockedBy": {
+    "kind": "human"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: kit work improve \"Refactor this module without changing its public API.\" prints a route whose primary kind is refactor and records a fingerprint.",
+        "ACC-002: kit work improve \"Refactor this module without changing its public API.\" prints the number of files recorded and instructions for the host agent.",
+        "ACC-003: kit work improve \"Refactor this module without changing its public API.\" with --json prints the route and the fingerprint count.",
+        "ACC-004: kit work improve \"Implement a new feature.\" prints the route and states that readonly start is not run.",
+        "ACC-005: kit work improve with no request prints the usage text and exits 2.",
+        "ACC-006: kit work improve with an unreadable attachment prints the error and exits 1."
+      ],
+      "criteriaHash": "9e4f7c2b50708b4352d07c6db1bf9b380fadc865730e632607808b92f3c35ad6"
+    }
+  ],
+  "lockHash": "5cdfe95e7c08186679e88a9ec29f05aeba6fd38180231204abf7caddd2091f9c"
+}

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { ciFindingsToEvidence, mergeCiIntoEvidence, ciFindingsToLimitations } from './ci-integration.js';
 import type { CiRunResult } from './ci-integration.js';
+import type { EvidenceEnvelope } from '@agentic-sdlc-kit/contracts';
 
 const makeRun = (overrides: Partial<CiRunResult> = {}): CiRunResult => ({
   runId: 'run-1',
@@ -46,7 +47,7 @@ describe('mergeCiIntoEvidence', () => {
       updatedAt: new Date().toISOString(),
     };
     const run = makeRun();
-    const merged = mergeCiIntoEvidence(envelope as any, run);
+    const merged = mergeCiIntoEvidence(envelope as unknown as EvidenceEnvelope, run);
     expect(merged.records.length).toBeGreaterThan(0);
   });
 });

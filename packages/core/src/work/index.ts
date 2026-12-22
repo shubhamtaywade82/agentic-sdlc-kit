@@ -34,6 +34,8 @@ export { allKnownCapabilities, availableCapabilities } from './capability-regist
 export { discoverArtifacts } from './artifact-discovery.js';
 export { discoverExistingWork, hasAdoptableWork, summarizeExistingWork } from './existing-work.js';
 export { adoptExistingWork } from './adopt-existing-work.js';
+export { discoverCatalog } from './repository-catalog.js';
+export type { CatalogDiscoveryInput } from './repository-catalog.js';
 export { buildMultiRepoContext, summarizeMultiRepoContext } from './multi-repo.js';
 export type { AdoptedWork } from './adopt-existing-work.js';
 export { ciFindingsToEvidence, mergeCiIntoEvidence, ciFindingsToLimitations } from './ci-integration.js';
@@ -53,3 +55,7 @@ export type { PlanConstructionInput } from './work-plan.js';
 export type { EvidenceUpdateInput } from './evidence.js';
 export type { OrchestrationInput, OrchestrationResult } from './orchestrate.js';
 export type { CapabilityDiscoveryInput, CapabilityResolution } from './capability-discovery.js';
+export { evaluateScenario, runEvaluation } from './evaluation.js';
+export type { EvaluationInput } from './evaluation.js';
+export { createMetricsTracker, recordObservation, computePlatformMetrics, recordWorkCompletion, recordRoutingObservation } from './success-metrics.js';
+export type { MetricsTracker } from './success-metrics.js';

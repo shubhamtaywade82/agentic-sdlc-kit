@@ -47,6 +47,7 @@ import { cockpitCommand } from '../commands/cockpit.js';
 import { mcpCommand } from '../commands/mcp.js';
 import { ecosystemCommand } from '../commands/ecosystem.js';
 import { workCommand } from '../commands/work.js';
+import { catalogCommand } from '../commands/catalog.js';
 import { packsCommand } from '../commands/packs.js';
 import { lockCommand } from '../commands/lock.js';
 import { codeIntelCommand } from '../commands/code-intelligence.js';
@@ -113,6 +114,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('mcp')) registry.register(mcpCommand);
   if (!registry.get('ecosystem')) registry.register(ecosystemCommand);
   if (!registry.get('work')) registry.register(workCommand);
+  if (!registry.get('catalog')) registry.register(catalogCommand);
   if (!registry.get('packs')) registry.register(packsCommand);
   if (!registry.get('lock')) registry.register(lockCommand);
   if (!registry.get('codeintel')) registry.register(codeIntelCommand);

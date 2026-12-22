@@ -9,44 +9,6 @@ import { z } from 'zod';
 
 const SCHEMA_VERSION = 1 as const;
 
-/** Revision evidence captured for a repository or component at a point in time. */
-export const RevisionEvidenceSchema = z.strictObject({
-  /** HEAD commit SHA (40-hex), or `UNBORN` / `NO_GIT` when unavailable. */
-  commitSha: z.string().min(1),
-  /** Content fingerprint of the working tree (see tree-digest). */
-  treeFingerprint: z.string().min(1),
-  /** When this evidence was captured (ISO 8601). */
-  capturedAt: z.string().min(1),
-  /** Branch observed, when known. */
-  branch: z.string().min(1).optional(),
-  /** Whether the working tree was dirty when captured. */
-  dirty: z.boolean().optional(),
-});
-export type RevisionEvidence = z.infer<typeof RevisionEvidenceSchema>;
-
-/** Stable identity of a repository, including revision evidence. */
-export const RepositoryIdentitySchema = z.strictObject({
-  /** Stable repository id (slug or registered name). */
-  id: z.string().min(1),
-  /** Human-readable repository name. */
-  name: z.string().min(1),
-  /** Filesystem path scanned. */
-  path: z.string().min(1),
-  /** HEAD commit SHA at capture time. */
-  headSha: z.string().min(1),
-  /** Content fingerprint of the working tree at capture time. */
-  treeFingerprint: z.string().min(1),
-  /** When this identity was captured (ISO 8601). */
-  capturedAt: z.string().min(1),
-  /** Limitations encountered while capturing identity. */
-  limitations: z.array(z.string().min(1)).default([]),
-  /** Branch observed, when known. */
-  branch: z.string().min(1).optional(),
-  /** Whether the working tree was dirty when captured. */
-  dirty: z.boolean().optional(),
-});
-export type RepositoryIdentity = z.infer<typeof RepositoryIdentitySchema>;
-
 /** A component in the catalog. */
 export const CatalogComponentSchema = z.strictObject({
   /** Unique identifier: `repo/package` or `repo`. */
@@ -55,12 +17,6 @@ export const CatalogComponentSchema = z.strictObject({
   name: z.string().min(1),
   /** Repository this component belongs to. */
   repository: z.string().min(1),
-  /** Stable repository id this component belongs to (D5-CAT-01). */
-  repositoryId: z.string().min(1).optional(),
-  /** Repository-relative path to this component. */
-  path: z.string().min(1).optional(),
-  /** Revision evidence for this component (D5-CAT-01). */
-  revision: RevisionEvidenceSchema.optional(),
   /** Technology stacks detected. */
   stacks: z.array(z.string().min(1)).default([]),
   /** Package manager. */
@@ -110,6 +66,3 @@ export type RepositoryCatalog = z.infer<typeof RepositoryCatalogSchema>;
 export const repositoryCatalogSchema = RepositoryCatalogSchema;
 export const catalogComponentSchema = CatalogComponentSchema;
 export const catalogRelationshipSchema = CatalogRelationshipSchema;
-export const revisionEvidenceSchema = RevisionEvidenceSchema;
-export const repositoryIdentitySchema = RepositoryIdentitySchema;
-export const componentIdentitySchema = CatalogComponentSchema;

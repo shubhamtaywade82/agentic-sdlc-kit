@@ -22,6 +22,7 @@ import {
   type KitError,
   type ProjectProfile,
   type StrictnessMode,
+  type WorkContext,
   type WorkRoute,
 } from '@agentic-sdlc-kit/contracts';
 import { ecosystemSnapshot } from '../ecosystem/snapshot.js';
@@ -88,4 +89,14 @@ export async function routeRequest(
   if (resolved.ignored.length === 0) return route;
   const notes = resolved.ignored.map((item) => ignoredNote(item, resolved.mode));
   return WorkRouteSchema.parse({ ...route, limitations: [...route.limitations, ...notes] });
+}
+
+export async function routeAndBuildContext(
+  request: WorkRequestInput,
+  projectRoot: string,
+): Promise<{ route: WorkRoute; context: WorkContext }> {
+  const route = await routeRequest(request, projectRoot);
+  const { buildContextFromRoute } = await import('./context-discovery.js');
+  const context = await buildContextFromRoute(route, projectRoot);
+  return { route, context };
 }

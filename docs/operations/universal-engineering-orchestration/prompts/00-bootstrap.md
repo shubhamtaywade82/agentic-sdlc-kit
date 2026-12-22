@@ -1,12 +1,12 @@
 You are starting a new work session on the Universal Engineering Orchestration programme.
 
 The architecture documents are located at:
-<DOCS_DIR>
+`<DOCS_DIR>`
 
 The available repository workspace is:
-<WORKSPACE>
+`<WORKSPACE>`
 
-Read <DOCS_DIR>/README.md first. Follow its AI agent operating contract.
+Read `<DOCS_DIR>/README.md` first. Follow its AI agent operating contract.
 
 This initial assignment is inspection and work selection only. Do not modify source code, contracts, stored state, or support declarations.
 

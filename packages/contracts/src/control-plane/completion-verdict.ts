@@ -99,3 +99,41 @@ export function completionVerdictSigningPayload(verdict: UnsignedCompletionVerdi
   const { schemaVersion, claims, journalRef } = verdict;
   return canonicalizeJson({ schemaVersion, claims, journalRef });
 }
+
+// --- ADR-0053 §3: Kit completion verdict (governance authority) ---
+//
+// The Kit owns governance authority: only the Kit can authorize
+// completion of a Kit-governed task. This contract defines what the
+// Kit returns from `kit journal <ID> --verify --json` so that hosts
+// (Nexum, mods) can evaluate the completion gate.
+//
+// The host (Nexum) calls `kit journal <ID> --verify --json` and
+// checks the returned verdict. The Kit computes:
+//   - acceptanceCriteriaHash: hash of the locked acceptance criteria
+//   - evidenceLedgerHash: hash of the last journal event
+//   - codeStateHash: hash of the current working tree
+//   - verdict: "approved" | "rejected" | "pending"
+//
+// The host MUST NOT complete a Kit-governed task unless verdict === "approved"
+// and all three hashes match the locked state.
+
+export const KitCompletionVerdictSchema = z.strictObject({
+  schemaVersion: z.literal(COMPLETION_VERDICT_SCHEMA_VERSION),
+  /** The feature/run ID the Kit owns. */
+  runId: NonBlankSchema,
+  /** Hash of the locked acceptance criteria. */
+  acceptanceCriteriaHash: CompletionDigestSchema,
+  /** Hash of the last journal event (evidence ledger). */
+  evidenceLedgerHash: CompletionDigestSchema,
+  /** Hash of the current working tree (code state). */
+  codeStateHash: CompletionDigestSchema,
+  /** The Kit's verdict on whether completion is authorized. */
+  verdict: z.enum(['approved', 'rejected', 'pending']),
+  /** Human-readable reason for the verdict. */
+  reason: z.string().min(1),
+  /** When the verdict was computed. */
+  computedAt: z.string().min(1),
+});
+export type KitCompletionVerdict = z.infer<typeof KitCompletionVerdictSchema>;
+
+export const kitCompletionVerdictSchema = KitCompletionVerdictSchema;

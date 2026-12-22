@@ -1,4 +1,4 @@
-Implement and verify the D3 defect-repair scenario AE-02 using <FIXTURE>.
+Implement and verify the D3 defect-repair scenario AE-02 using `<FIXTURE>`.
 
 Read the defect-investigation and defect-repair recipes, the orchestration existing-work rules, and AE-02 in the Acceptance and Evaluation Plan.
 

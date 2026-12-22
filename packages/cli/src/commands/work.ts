@@ -19,8 +19,10 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { formatWorkBrief } from '@agentic-sdlc-kit/core';
-import type { WorkRoute } from '@agentic-sdlc-kit/contracts';
-import { routeRequest } from '../application/work/route-request.js';
+import type { OrchestrationResult } from '@agentic-sdlc-kit/core';
+import type { WorkRoute, WorkContext } from '@agentic-sdlc-kit/contracts';
+import { routeRequest, routeAndBuildContext } from '../application/work/route-request.js';
+import { orchestrateRequest } from '../application/work/orchestrate-request.js';
 import {
   formatVerifyReport,
   readonlyPassed,
@@ -28,6 +30,8 @@ import {
   verifyReadonly,
   type VerifyReport,
 } from '../application/work/readonly.js';
+import { decideOperation } from '@agentic-sdlc-kit/core';
+import type { AutonomyContext, AutonomyOperation } from '@agentic-sdlc-kit/contracts/autonomy';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const USAGE = [
@@ -35,7 +39,9 @@ const USAGE = [
   '       kit work route --hook   (UserPromptSubmit hook: prompt JSON on stdin)',
   '       kit work readonly start [--json]',
   '       kit work readonly verify [--explanation <file>] [--json]',
+  '       kit work repair <request…> [--json]',
   '       kit work explain <request…> [--json]',
+  '       kit work repair <request…> [--json]',
   '',
   'Classifies an engineering request and prints the route: work kinds, how to verify,',
   'recipe, skills and Kit tools that apply, and what is unavailable. Read-only advice.',
@@ -150,6 +156,25 @@ function formatRoute(route: WorkRoute): string {
   return `${lines.join('\n')}\n`;
 }
 
+function formatContext(ctx: WorkContext): string {
+  const lines = [
+    `Repository: ${ctx.repositories.map((r) => r.name).join(', ')}`,
+    `Branch: ${ctx.repositories[0]?.branch ?? 'unknown'}${ctx.repositories[0]?.dirty ? ' (dirty)' : ''}`,
+    `Stacks: ${ctx.repositories[0]?.stacks.join(', ') || 'none detected'}`,
+    `Conventions: ${ctx.repositories[0]?.conventions.join(', ') || 'none'}`,
+    `Artifacts: ${ctx.existingArtifacts.length}`,
+    `Standards: ${ctx.projectStandards.length}`,
+    `Architecture: ${ctx.architectureContext.length}`,
+    `Memory: ${ctx.relevantMemory.length}`,
+    `Capabilities: ${ctx.selectedCapabilities.length}`,
+    `Progress: ${ctx.currentProgress.status} (${ctx.currentProgress.tasksCompleted}/${ctx.currentProgress.tasksTotal})`,
+    ...(ctx.limitations.length > 0
+      ? ['', 'Limitations:', ...ctx.limitations.map((l) => `  - ${l.description}`)]
+      : []),
+  ];
+  return lines.join('\n');
+}
+
 async function readAttachments(cwd: string, files: readonly string[]): Promise<string[] | string> {
   const out: string[] = [];
   for (const file of files) {
@@ -174,8 +199,11 @@ async function runReport(ctx: CommandContext, argv: ReadonlyArray<string>): Prom
     return { exitCode: 1, message: attachments };
   }
   let route: WorkRoute;
+  let context: WorkContext;
   try {
-    route = await routeRequest({ text: args.text, attachments }, ctx.cwd);
+    const result = await routeAndBuildContext({ text: args.text, attachments }, ctx.cwd);
+    route = result.route;
+    context = result.context;
   } catch (err) {
     // An unreadable profile or Kit config is refused, not routed at a looser strictness: see routeRequest.
     // No `message`: the entrypoint prints it to stdout, where a --json reader would find it.
@@ -183,10 +211,69 @@ async function runReport(ctx: CommandContext, argv: ReadonlyArray<string>): Prom
     ctx.stderr(`kit work route: ${message}\n`);
     return { exitCode: 1 };
   }
-  ctx.stdout(args.json ? `${JSON.stringify(route, null, 2)}\n` : formatRoute(route));
+  if (args.json) {
+    ctx.stdout(`${JSON.stringify(route, null, 2)}\n`);
+  } else {
+    ctx.stdout(`${formatRoute(route)}\n--- Work Context ---\n${formatContext(context)}\n`);
+  }
   return { exitCode: 0 };
 }
 
+async function runOrchestrate(ctx: CommandContext, argv: ReadonlyArray<string>): Promise<CommandResult> {
+  const args = parseReportArgs(argv);
+  if (typeof args === 'string') {
+    ctx.stderr(`kit work orchestrate: ${args}\\n${USAGE}\\n`);
+    return { exitCode: 2, message: args };
+  }
+  const attachments = await readAttachments(ctx.cwd, args.attachFiles);
+  if (typeof attachments === 'string') {
+    ctx.stderr(`kit work orchestrate: ${attachments}\\n`);
+    return { exitCode: 1, message: attachments };
+  }
+  try {
+    const result = await orchestrateRequest(args.text, ctx.cwd, attachments);
+    ctx.stdout(args.json ? `${JSON.stringify(result, null, 2)}\\n` : formatOrchestration(result));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work orchestrate: ${message}\\n`);
+    return { exitCode: 1 };
+  }
+  return { exitCode: 0 };
+}
+
+function formatOrchestration(result: OrchestrationResult): string {
+  const lines = [
+    '=== Universal Work Orchestration ===',
+    '',
+    `Intent: ${result.intent.primary.kind} (${(result.intent.primary.confidence * 100).toFixed(0)}%)`,
+    `  ${result.intent.explanation}`,
+    '',
+    'Context:',
+    `  Repositories: ${result.context.repositories.map((r) => r.name).join(', ')}`,
+    `  Stacks: ${result.context.repositories[0]?.stacks.join(', ') || 'none'}`,
+    `  Artifacts: ${result.context.existingArtifacts.length}`,
+    `  Standards: ${result.context.projectStandards.length}`,
+    `  Capabilities: ${result.context.selectedCapabilities.length}`,
+    `  Limitations: ${result.context.limitations.length}`,
+    '',
+    'Plan:',
+    `  Tasks: ${result.plan.tasks.length}`,
+    `  Vertical slices: ${result.plan.verticalSlices.length}`,
+    `  Verification: ${result.plan.verification.profile}`,
+    `  Risk ceiling: ${result.plan.riskCeiling}`,
+    `  Approvals needed: ${result.plan.approvalRequirements.length}`,
+    `  Expected artifacts: ${result.plan.expectedArtifacts.length}`,
+    '',
+    'Evidence:',
+    `  Records: ${result.evidence.records.length}`,
+    `  Verdict: ${result.evidence.verdict ?? 'pending'}`,
+    `  Limitations: ${result.evidence.limitations.length}`,
+    '',
+    'Tasks:',
+    ...result.plan.tasks.map((t, i) => `  ${i + 1}. ${t.description} (${t.kind}, ${t.status})`),
+  ];
+  return `${lines.join('\n')}\n`;
+}
 function unknownReadonlyOption(
   args: readonly string[],
   allowed: readonly string[],
@@ -333,6 +420,76 @@ async function runExplain(ctx: CommandContext, args: readonly string[]): Promise
   return { exitCode: 0 };
 }
 
+const DEFECT_REPAIR_KINDS = new Set(['fix']);
+
+function checkGovernance(): { verdict: string; auditLine: string } {
+  const op: AutonomyOperation = {
+    kind: 'write',
+    withinContractPaths: true,
+    evidenceFresh: true,
+  };
+  const ctx: AutonomyContext = {
+    ceiling: 'R1',
+    strictness: 'advisory',
+    readOnlyProfile: false,
+  };
+  return decideOperation(op, ctx);
+}
+
+function formatRepair(route: WorkRoute, files: number, governance: { verdict: string; auditLine: string }): string {
+  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\nGovernance: ${governance.verdict} (${governance.auditLine})\n\nDiagnose and repair the defect, then run:\n  kit fix <BUG-ID>\n  kit work readonly verify --explanation <file>\n`;
+}
+
+function formatRepairWrite(route: WorkRoute): string {
+  return `${formatRoute(route)}\nreadonly start is not run: the primary kind is ${route.kinds[0]?.kind ?? 'unknown'}, which is not a defect repair.\n`;
+}
+
+async function runRepair(ctx: CommandContext, args: readonly string[]): Promise<CommandResult> {
+  const parsed = parseReportArgs(args);
+  if (typeof parsed === 'string') {
+    ctx.stderr(`kit work repair: ${parsed}\n${USAGE}\n`);
+    return { exitCode: 2, message: parsed };
+  }
+  const attachments = await readAttachments(ctx.cwd, parsed.attachFiles);
+  if (typeof attachments === 'string') {
+    ctx.stderr(`kit work repair: ${attachments}\n`);
+    return { exitCode: 1, message: attachments };
+  }
+  let route: WorkRoute;
+  try {
+    route = await routeRequest({ text: parsed.text, attachments }, ctx.cwd);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work repair: ${message}\n`);
+    return { exitCode: 1 };
+  }
+  const primary = route.kinds[0]?.kind ?? 'explore';
+  if (DEFECT_REPAIR_KINDS.has(primary)) {
+    const governance = checkGovernance();
+    if (governance.verdict === 'DENY') {
+      ctx.stderr(`kit work repair: governance denied: ${governance.auditLine}\n`);
+      return { exitCode: 1, message: 'governance denied' };
+    }
+    const outcome = await startReadonly(path.resolve(ctx.cwd));
+    if (!outcome.ok) {
+      ctx.stderr(`kit work repair: ${outcome.message}\n`);
+      return { exitCode: 1, message: 'record failed' };
+    }
+    ctx.stdout(
+      parsed.json
+        ? `${JSON.stringify({ route, recorded: { files: outcome.files }, governance }, null, 2)}\n`
+        : formatRepair(route, outcome.files, governance),
+    );
+    return { exitCode: 0 };
+  }
+  ctx.stdout(
+    parsed.json
+      ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
+      : formatRepairWrite(route),
+  );
+  return { exitCode: 0 };
+}
+
 export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Command {
   return {
     name: 'work',
@@ -341,14 +498,19 @@ export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Co
       const [sub, ...rest] = ctx.argv;
       if (sub === 'route' && rest.includes('--hook')) return runHook(ctx, readStdin);
       if (sub === 'route') return runReport(ctx, rest);
+      if (sub === 'orchestrate') return runOrchestrate(ctx, rest);
       if (sub === 'readonly') return runReadonly(ctx, rest);
+      if (sub === 'repair') return runRepair(ctx, rest);
       if (sub === 'explain') return runExplain(ctx, rest);
       if (sub === '--help' || sub === '-h') {
         ctx.stdout(`${USAGE}\n`);
         return { exitCode: 0 };
       }
       ctx.stderr(`${USAGE}\n`);
-      return { exitCode: 2, message: 'kit work: expected `route` or `readonly`' };
+      return {
+        exitCode: 2,
+        message: 'kit work: expected `route`, `readonly`, `explain` or `repair`',
+      };
     },
   };
 }

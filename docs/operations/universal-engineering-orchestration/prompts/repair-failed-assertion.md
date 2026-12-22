@@ -1,8 +1,8 @@
 Repair exactly one failed acceptance assertion without expanding scope.
 
-Work package: <WP_ID>
-Failed assertion: <ASSERTION>
-Verification evidence: <RUN RECORD>
+Work package: `<WP_ID>`
+Failed assertion: `<ASSERTION>`
+Verification evidence: `<RUN RECORD>`
 
 Tasks:
 

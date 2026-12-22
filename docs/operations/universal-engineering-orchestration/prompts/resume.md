@@ -1,4 +1,4 @@
-Resume work package <WP_ID> without trusting the previous session summary as current state.
+Resume work package `<WP_ID>` without trusting the previous session summary as current state.
 
 Tasks:
 

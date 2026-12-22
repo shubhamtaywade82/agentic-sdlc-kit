@@ -1,6 +1,6 @@
 Perform one D6 shadow-routing or authority-consolidation work package.
 
-Target router or authority: <PROVIDER OR MODULE>
+Target router or authority: `<PROVIDER OR MODULE>`
 
 Requirements:
 

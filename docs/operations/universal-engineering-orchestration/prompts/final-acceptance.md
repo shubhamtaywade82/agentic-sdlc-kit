@@ -1,4 +1,4 @@
-Prepare and execute the final integrated initial acceptance demonstration defined in section 24 of <DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md.
+Prepare and execute the final integrated initial acceptance demonstration defined in section 24 of `<DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md`.
 
 This is an evidence-collection and acceptance task, not authorization to merge, publish, deploy, or operate production systems.
 

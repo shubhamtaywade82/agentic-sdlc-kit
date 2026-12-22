@@ -1,4 +1,4 @@
-# Audit: <repository>
+# Audit: `<repository>`
 
 - Repository:
 - Revision:

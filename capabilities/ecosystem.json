@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "description": "Ecosystem component capabilities — code intelligence, CI/PR tools, release tools.",
+  "capabilities": [
+    {
+      "id": "ecosystem/code-intelligence",
+      "version": "unknown",
+      "kind": "code-intelligence",
+      "description": "Code intelligence: callers, execution paths, impact analysis (rails-flow-explorer or similar)",
+      "intent": { "workKinds": ["explore", "explain", "architecture-review", "refactor", "debug"], "taskTypes": [] },
+      "stack": { "stacks": ["ruby-rails"], "requires": ["rails-flow-explorer"] },
+      "io": { "inputs": ["repository", "symbol"], "outputs": ["dependency-graph", "execution-path", "impact-report"] },
+      "permissions": { "filesystemRead": ["repository"], "filesystemWrite": ["none"], "processExecution": true, "networkAccess": false },
+      "trust": "reviewed",
+      "evidence": { "required": ["source-location", "confidence"], "limitations": ["analysis-limitations"] },
+      "available": false,
+      "fallback": "kit/inspect",
+      "provenance": { "repository": "rails-flow-explorer" }
+    },
+    {
+      "id": "ecosystem/ci-agent",
+      "version": "unknown",
+      "kind": "mcp-server",
+      "description": "CI/PR intelligence: review findings, failure diagnosis, bounded fixes",
+      "intent": { "workKinds": ["review", "ci-fix", "release"], "taskTypes": [] },
+      "stack": { "stacks": [], "requires": ["ci-agent"] },
+      "io": { "inputs": ["repository", "pull-request"], "outputs": ["review", "finding", "evidence"] },
+      "permissions": { "filesystemRead": ["repository"], "filesystemWrite": ["repository"], "processExecution": true, "networkAccess": true },
+      "trust": "reviewed",
+      "evidence": { "required": ["evidence-citations"], "limitations": [] },
+      "available": false,
+      "fallback": "kit/review",
+      "provenance": { "repository": "ci-agent" }
+    },
+    {
+      "id": "ecosystem/npm-release-kit",
+      "version": "unknown",
+      "kind": "mcp-server",
+      "description": "npm release authority: validated build, publication, provenance",
+      "intent": { "workKinds": ["release"], "taskTypes": [] },
+      "stack": { "stacks": ["node-typescript"], "requires": ["npm-release-kit"] },
+      "io": { "inputs": ["repository", "package"], "outputs": ["release", "evidence"] },
+      "permissions": { "filesystemRead": ["repository"], "filesystemWrite": ["repository"], "processExecution": true, "networkAccess": true },
+      "trust": "reviewed",
+      "evidence": { "required": ["ci-green"], "limitations": [] },
+      "available": false,
+      "fallback": "kit/verify",
+      "provenance": { "repository": "npm-release-kit" }
+    }
+  ]
+}

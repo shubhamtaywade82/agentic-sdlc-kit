@@ -1,4 +1,4 @@
-Read <DOCS_DIR>/README.md and follow its AI agent operating contract.
+Read `<DOCS_DIR>/README.md` and follow its AI agent operating contract.
 
 Select and execute exactly one ready work package that advances the earliest unmet roadmap gate.
 

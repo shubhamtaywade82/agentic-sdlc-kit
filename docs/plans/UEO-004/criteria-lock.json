@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-004",
+  "lockedAt": "2026-12-22T03:24:11.402Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: kit work repair \"Fix this defect.\" prints a route whose primary kind is develop.defect_fix and records a fingerprint.",
+        "ACC-002: kit work repair \"Fix this defect.\" prints the number of files recorded and instructions for the host agent.",
+        "ACC-003: kit work repair \"Fix this defect.\" with --json prints the route and the fingerprint count.",
+        "ACC-004: kit work repair \"Implement a new feature.\" prints the route and states that readonly start is not run.",
+        "ACC-005: kit work repair with no request prints the usage text and exits 2.",
+        "ACC-006: kit work repair with an unreadable attachment prints the error and exits 1."
+      ],
+      "criteriaHash": "82e4d5cf22ed9d0cf331d1ca5b8b36affeae90cdb733d9db7f7a3aaa233975aa"
+    }
+  ],
+  "lockHash": "f53ed53f79909d6c64a546d8c791ab22516ff961733f1b27edb9a7196d0b9045"
+}

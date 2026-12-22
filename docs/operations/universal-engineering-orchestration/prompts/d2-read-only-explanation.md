@@ -1,14 +1,14 @@
 Implement the bounded D2 read-only explanation vertical slice and acceptance scenario AE-01.
 
 Read:
-- <DOCS_DIR>/UNIVERSAL_WORK_ORCHESTRATION.md
-- <DOCS_DIR>/WORK_INTENT_TAXONOMY.md
-- <DOCS_DIR>/CAPABILITY_DISCOVERY_AND_ROUTING.md
-- <DOCS_DIR>/ADAPTIVE_WORKFLOW_RECIPES.md, explanation sections
-- <DOCS_DIR>/DEVELOPER_CONTEXT_AND_REPOSITORY_CATALOG.md, local context sections
-- <DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md, AE-01 and relevant negative cases
+- `<DOCS_DIR>/UNIVERSAL_WORK_ORCHESTRATION.md`
+- `<DOCS_DIR>/WORK_INTENT_TAXONOMY.md`
+- `<DOCS_DIR>/CAPABILITY_DISCOVERY_AND_ROUTING.md`
+- `<DOCS_DIR>/ADAPTIVE_WORKFLOW_RECIPES.md`, explanation sections
+- `<DOCS_DIR>/DEVELOPER_CONTEXT_AND_REPOSITORY_CATALOG.md`, local context sections
+- `<DOCS_DIR>/ACCEPTANCE_AND_EVALUATION_PLAN.md`, AE-01 and relevant negative cases
 
-Use fixture: <FIXTURE>
+Use fixture: `<FIXTURE>`
 
 Implement only the capabilities required for this path:
 

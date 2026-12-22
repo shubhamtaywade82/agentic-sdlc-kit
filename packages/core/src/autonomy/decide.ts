@@ -17,7 +17,10 @@ import type {
   PolicyRuleId,
   RiskBand,
 } from '@agentic-sdlc-kit/contracts/autonomy';
-import { NEVER_DOWNGRADABLE } from '@agentic-sdlc-kit/contracts/autonomy';
+import {
+  NEVER_DOWNGRADABLE,
+  autonomyCeilingToRiskBand,
+} from '@agentic-sdlc-kit/contracts/autonomy';
 
 const RISK_LADDER: Readonly<Record<AutonomyOperationKind, RiskBand>> = {
   read: 'R0',
@@ -114,6 +117,17 @@ export function evaluateRules(
 export function decideOperation(op: AutonomyOperation, ctx: AutonomyContext): AutonomyDecision {
   const risk = classifyOperation(op.kind);
 
+  // Effective ceiling: lower of the R-level ceiling and the A-level ceiling
+  // (mapped to R-level). This enforces the autonomy level (A0-A4) from the
+  // work intent alongside the risk band (R0-R4) from the task contract.
+  const aLevelCeiling = ctx.autonomyCeiling
+    ? autonomyCeilingToRiskBand(ctx.autonomyCeiling)
+    : null;
+  const effectiveCeiling: RiskBand =
+    aLevelCeiling && RISK_ORDER[aLevelCeiling] < RISK_ORDER[ctx.ceiling]
+      ? aLevelCeiling
+      : ctx.ceiling;
+
   // POL-10: a missing or invalid policy result is a DENY, never a guess.
   // The audit line names the requested action; an unknown kind is recorded as
   // "unknown" and never echoed (it is caller-supplied text).
@@ -122,9 +136,12 @@ export function decideOperation(op: AutonomyOperation, ctx: AutonomyContext): Au
     return audit('DENY', 'R0', ['POL-10'], kind, 'unknown operation kind');
   }
 
-  // POL-09: bounded autonomy — the contract ceiling is absolute.
-  if (RISK_ORDER[risk] > RISK_ORDER[ctx.ceiling]) {
-    return audit('DENY', risk, ['POL-09'], kind, `risk ${risk} above ceiling ${ctx.ceiling}`);
+  // POL-09: bounded autonomy — the effective ceiling is absolute.
+  if (RISK_ORDER[risk] > RISK_ORDER[effectiveCeiling]) {
+    const ceilingSource = aLevelCeiling && RISK_ORDER[aLevelCeiling] < RISK_ORDER[ctx.ceiling]
+      ? `autonomy ceiling ${ctx.autonomyCeiling}`
+      : `contract ceiling ${ctx.ceiling}`;
+    return audit('DENY', risk, ['POL-09'], kind, `risk ${risk} above ${ceilingSource} (${effectiveCeiling})`);
   }
 
   const { verdict, ruleIds } = evaluateRules(op, ctx);

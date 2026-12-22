@@ -12,11 +12,7 @@
 // only types and zod schemas used by the universal work model.
 
 import { z } from 'zod';
-import {
-  WorkKindSchema,
-  WorkMaturitySchema,
-  AutonomyCeilingSchema,
-} from './vocabulary.js';
+import { WorkKindSchema, WorkMaturitySchema } from './vocabulary.js';
 import { RiskBandSchema } from '../control-plane/schemas.js';
 
 const SCHEMA_VERSION = 1 as const;
@@ -33,11 +29,6 @@ export const IntentScoreSchema = z.strictObject({
 });
 export type IntentScore = z.infer<typeof IntentScoreSchema>;
 
-/** The autonomy ceiling for this work — what the environment may do
- *  without asking. Higher operations still go to the autonomy policy. */
-// AUTONOMY_CEILINGS and AutonomyCeilingSchema are imported from vocabulary.ts
-// (re-exported below). No local declaration needed.
-
 /** Inferred intent from a developer request. */
 export const WorkIntentSchema = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -51,8 +42,6 @@ export const WorkIntentSchema = z.strictObject({
   explanation: z.string().min(1),
   /** Desired maturity of the output, if the developer stated one. */
   desiredMaturity: WorkMaturitySchema.optional(),
-  /** Autonomy ceiling the developer or environment has set. */
-  autonomyCeiling: AutonomyCeilingSchema.default('A2'),
   /** Risk band ceiling this work expects to need. */
   riskCeiling: RiskBandSchema.default('R2'),
 });
@@ -81,11 +70,12 @@ export const WorkRequestSchema = z.strictObject({
   constraints: z
     .object({
       maturity: WorkMaturitySchema.optional(),
-      autonomyCeiling: AutonomyCeilingSchema.default('A2'),
+      // Can only lower the route's risk ceiling. R4 classifies operations and is never a ceiling (Q1).
+      autonomyCeiling: RiskBandSchema.exclude(['R4']).optional(),
       requiredStandards: z.array(z.string().min(1)).default([]),
       budgetMs: z.number().int().positive().optional(),
     })
-    .default(() => ({ autonomyCeiling: 'A2' as const, requiredStandards: [] as string[] })),
+    .default(() => ({ requiredStandards: [] as string[] })),
   /** When the request was made. */
   recordedAt: timestamp,
 });

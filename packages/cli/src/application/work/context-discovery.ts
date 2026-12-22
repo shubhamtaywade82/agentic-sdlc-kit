@@ -56,7 +56,7 @@ export async function buildContextFromRoute(
 
   // Discover capabilities from the registry + project-local capability files
   const intent = inferWorkIntent(
-    { schemaVersion: 1, id: `work-${Date.now()}`, text: '', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { autonomyCeiling: 'A2', requiredStandards: [] }, recordedAt: new Date().toISOString() },
+    { schemaVersion: 1, id: `work-${Date.now()}`, text: '', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { requiredStandards: [] }, recordedAt: new Date().toISOString() },
     route,
   );
 

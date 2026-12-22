@@ -18,7 +18,6 @@ import {
   WorkKindSchema,
   WorkMaturitySchema,
   VerificationProfileSchema,
-  AUTONOMY_CEILINGS,
 } from './vocabulary.js';
 
 // Universal work model (CT-10 through CT-14) — imported from sibling modules
@@ -141,7 +140,6 @@ export {
   workContextSchema,
   workPlanSchema,
   evidenceEnvelopeSchema,
-  AUTONOMY_CEILINGS,
 };
 export type {
   WorkRequest,

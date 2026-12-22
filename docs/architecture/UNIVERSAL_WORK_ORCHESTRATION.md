@@ -38,7 +38,7 @@ WorkRequest  →  WorkIntent  →  WorkContext  →  WorkPlan  →  WorkTask[]
 - `attachments`: logs, stack traces, diffs, URLs
 - `desiredOutcome`: what the developer wants to achieve
 - `scope`: repositories, paths, work item IDs
-- `constraints`: maturity, autonomy ceiling, required standards, budget
+- `constraints`: maturity, an optional risk ceiling (`autonomyCeiling`, R0 to R3, which can only lower the work's ceiling), required standards, budget
 
 ### WorkIntent (inferred classification)
 
@@ -47,8 +47,7 @@ WorkRequest  →  WorkIntent  →  WorkContext  →  WorkPlan  →  WorkTask[]
 - `confidence`: overall confidence
 - `explanation`: why this intent was inferred
 - `desiredMaturity`: desired output maturity (if stated)
-- `autonomyCeiling`: A0 (read) through A4 (consequential)
-- `riskCeiling`: R0 through R4
+- `riskCeiling`: the route's ceiling, lowered by the request's cap
 
 ### WorkContext (shared representation)
 
@@ -89,19 +88,25 @@ production-candidate, production.
 A POC can be `completed` at `experimental` maturity. A production
 implementation can be `partially-completed` when verification is incomplete.
 
-## Autonomy levels
+## Risk bands
 
-| Level | Activity | Default behavior |
-|-------|----------|-----------------|
-| A0 | Read, inspect, search, explain | Proceed |
-| A1 | Research, design, recommendations | Proceed |
-| A2 | Reversible local source/documentation changes | Proceed within task scope |
-| A3 | Broad architectural/migration/cross-repo changes | Inspect, plan, obtain approval when material |
-| A4 | External or consequential operations | Explicit authorization per policy |
+Work uses the Kit's risk bands, the single risk ladder (owner decision Q1, 2026-12-21;
+`docs/architecture/universal-engineering-orchestration/CODE_BASELINE.md` section 6, ADR-0056). The
+bands and operation kinds are defined in `packages/core/src/autonomy/decide.ts`; the policy's
+verdicts are `ALLOW`, `ASK` and `DENY`.
 
-These are action permissions, not task types. A task can progress through
-A0, A1, A2 without manual workflow changes. An individual action requiring
-higher authorization can be paused without blocking unrelated work.
+| Band | Activity | Default behavior |
+|------|----------|-----------------|
+| R0 | Read, inspect, search, explain; research, design, recommendations | Proceed |
+| R1 | Reversible local source and documentation changes | Proceed within task scope |
+| R2 | Broad architectural, migration and cross-repository changes | Inspect, plan, obtain approval when material |
+| R3 | Commit, push, pull request, release, publish, shared services | Explicit authorization per policy |
+| R4 | Deploy, destructive data operations, security-control bypass | Classifies operations only; never a ceiling |
+
+These are action permissions, not task types. A task can progress through R0 and R1 without manual
+workflow changes. An individual action requiring higher authorization can be paused without
+blocking unrelated work. An earlier draft used A0 to A4; they read as R0 (A0 and A1), R1 (A2),
+R2 (A3), and R3 or R4 (A4, per operation).
 
 ## Repository responsibility map
 

@@ -27,10 +27,13 @@ means the stop stands.
    `test`, `lint`, and `typecheck` commands (build opt-in via the
    profile's `stopGate.build`) through the same argv-array,
    `shell:false`, bounded runner as every other gate, and owns:
-   - the **tree+commands fingerprint** — git HEAD + `status --porcelain`
-     (minus the kit's own state root, which would otherwise re-arm the
-     gate with every record it writes) + the exact commands; `null`
-     outside a git repo means *never skip* (the fail-safe direction);
+   - the **tree+commands fingerprint** — git HEAD + every changed or
+     untracked path from `status --porcelain -uall` with a hash of its
+     content (minus the kit's own state root, which would otherwise
+     re-arm the gate with every record it writes) + the exact commands;
+     `null` outside a git repo or on an unreadable file means *never
+     skip* (the fail-safe direction). Git-ignored files are not part of
+     it;
    - **skip-if-unchanged**: an unchanged fingerprint with a recorded
      outcome produces no feedback — a stopping agent is not re-nagged
      about a state it already recorded;
@@ -75,3 +78,11 @@ means the stop stands.
 - The mods `turn.complete` event stays untouched for telemetry
   (run-observer); if Claude ever documents a blocking return shape
   there, the plugin can migrate to it without touching core.
+
+## Amendment (2026-12-22)
+
+The fingerprint hashed `status --porcelain` only, so a second edit to an
+already-modified file left it unchanged; with ADR-0052's session baseline
+that let a broken change pass the stop. It now follows file content. A
+failure identical to the previous one still counts as `stuck` when the tree
+changed, so the ask-a-human escalation does not reset with every edit.

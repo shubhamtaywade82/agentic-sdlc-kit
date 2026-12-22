@@ -169,29 +169,45 @@ describe('runStopGate (PORT-2 core semantics)', () => {
     const p = await setupProject();
     try {
       const env = freshEnv(p.root);
+      // The failure message comes from a git-ignored file, so it can change
+      // while the tree the fingerprint sees stays the same.
+      await fs.writeFile(path.join(p.root, '.git', 'info', 'exclude'), 'message.txt\n');
+      await fs.writeFile(
+        path.join(p.root, 'check.js'),
+        [
+          'const fs = require("node:fs");',
+          'const note = fs.existsSync("message.txt") ? fs.readFileSync("message.txt", "utf8") : "boom";',
+          'console.error(note);',
+          'process.exit(1);',
+          '',
+        ].join('\n'),
+      );
       await runStopGate(profile(), p.root, { env });
       const second = await runStopGate(profile(), p.root, { env });
       expect(second.value?.progress).toBe('stuck');
       expect(second.value?.attempts).toBe(2);
 
-      // A DIFFERENT failure against the same tree: change the failure
-      // output without touching tracked files — not possible via the
-      // profile (that re-arms), so change the untracked check.js's
-      // message (it is untracked, so the fingerprint stays the same).
-      await fs.writeFile(
-        path.join(p.root, 'check.js'),
-        [
-          'const fs = require("node:fs");',
-          'if (!fs.existsSync(".done")) {',
-          '  console.error("different failure: still not done");',
-          '  process.exit(1);',
-          '}',
-          '',
-        ].join('\n'),
-      );
+      await fs.writeFile(path.join(p.root, 'message.txt'), 'different failure: still not done');
       const third = await runStopGate(profile(), p.root, { env });
       expect(third.value?.progress).toBe('progress');
       expect(third.value?.attempts).toBe(3);
+    } finally {
+      await fs.rm(p.root, { recursive: true, force: true });
+    }
+  });
+
+  it('edits that leave the failure identical still count as stuck', async () => {
+    const p = await setupProject();
+    try {
+      const env = freshEnv(p.root);
+      let last = await runStopGate(profile(), p.root, { env });
+      for (let i = 1; i < STOP_GATE_MAX_ATTEMPTS; i++) {
+        await p.touch('c.txt');
+        last = await runStopGate(profile(), p.root, { env });
+      }
+      expect(last.value?.progress).toBe('stuck');
+      expect(last.value?.attempts).toBe(STOP_GATE_MAX_ATTEMPTS);
+      expect(last.value?.feedback).toContain('ask a human');
     } finally {
       await fs.rm(p.root, { recursive: true, force: true });
     }

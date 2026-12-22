@@ -87,7 +87,11 @@ describe('stop-gate session baseline (ADR-0052)', () => {
 
   it('stopGate.baseline checks knows the starting point before any stop', async () => {
     const p = profile({ baseline: 'checks' });
-    const start = await recordStopGateSessionStart(p, root, { env, sessionId: SID, runChecks: true });
+    const start = await recordStopGateSessionStart(p, root, {
+      env,
+      sessionId: SID,
+      runChecks: true,
+    });
     expect(start.ok && start.value?.failing).toEqual(['test']);
     await touch('src.ts');
     const res = await runStopGate(p, root, { env, sessionId: SID });

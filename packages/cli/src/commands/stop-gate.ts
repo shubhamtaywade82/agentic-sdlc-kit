@@ -23,95 +23,133 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { parseProfileYaml, recordStopGateSessionStart, runStopGate } from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
+import { readProcessStdin, type StdinReader } from './work.js';
 
-export const stopGateCommand: Command = {
-  name: 'stop-gate',
-  summary: 'Stop-hook quality gate: verify the tree when the agent stops, feed failures back.',
-  async run(ctx: CommandContext): Promise<CommandResult> {
-    if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
-      ctx.stdout(formatHelp());
-      return { exitCode: 0 };
+/** The fields of the host's hook JSON that say whose stop or start this is. */
+interface HookSession {
+  readonly sessionId?: string;
+  readonly source?: string;
+}
+
+/** Anything unreadable is an unknown session: no baseline is recorded or trusted. */
+function parseHookSession(raw: string): HookSession {
+  try {
+    const parsed = JSON.parse(raw) as { session_id?: unknown; source?: unknown } | null;
+    const id = parsed?.session_id;
+    const source = parsed?.source;
+    return {
+      ...(typeof id === 'string' && id !== '' ? { sessionId: id } : {}),
+      ...(typeof source === 'string' ? { source } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function runStopGateCommand(
+  ctx: CommandContext,
+  readStdin: StdinReader,
+): Promise<CommandResult> {
+  if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
+    ctx.stdout(formatHelp());
+    return { exitCode: 0 };
+  }
+
+  const isSessionStart = ctx.argv.includes('--session-start');
+  // --session-start is a hook too: it must never fail a session start.
+  const isHook = ctx.argv.includes('--stop-hook') || isSessionStart;
+  const isJson = ctx.argv.includes('--json');
+  const targetArg = ctx.argv.find((a) => !a.startsWith('-'));
+  const targetRoot = path.resolve(ctx.cwd, targetArg ?? '.');
+
+  const profilePath = path.join(targetRoot, '.ai-kit', 'project.yml');
+  let yamlContent: string;
+  try {
+    yamlContent = await fs.readFile(profilePath, 'utf8');
+  } catch {
+    // In hook mode a missing profile must never block the stop: the
+    // host contract says exit 0 with no decision means "let it stop".
+    if (isHook) return { exitCode: 0 };
+    const msg = `Profile not found at ${profilePath}. Run 'kit init' first.`;
+    ctx.stderr(`kit stop-gate: ${msg}\n`);
+    return { exitCode: 1, message: msg };
+  }
+
+  const profileRes = parseProfileYaml(yamlContent);
+  if (!profileRes.ok) {
+    if (isHook) return { exitCode: 0 }; // never block on unreadable config
+    const msg = profileRes.error.message;
+    ctx.stderr(`kit stop-gate: ${msg}\n`);
+    return { exitCode: 1, message: msg };
+  }
+
+  const session = isHook ? parseHookSession(await readStdin()) : {};
+  const sessionId = session.sessionId === undefined ? {} : { sessionId: session.sessionId };
+
+  if (isSessionStart) {
+    // ADR-0052: record the tree this session starts on, silently. Only a new
+    // session has one: after resume, clear or compaction the tree already
+    // holds the agent's edits. Any error leaves no baseline, which is the
+    // stricter direction for the gate.
+    if (session.source !== 'startup') return { exitCode: 0 };
+    await recordStopGateSessionStart(profileRes.value, targetRoot, {
+      ...sessionId,
+      runChecks: profileRes.value.stopGate?.baseline === 'checks',
+    }).catch(() => undefined);
+    return { exitCode: 0 };
+  }
+
+  const res = await runStopGate(profileRes.value, targetRoot, sessionId);
+  if (!res.ok) {
+    // An engine failure (unreadable record, unwritable state) is a
+    // real error in report mode; in hook mode it must fail OPEN —
+    // a broken gate never keeps the agent hostage.
+    if (isHook) return { exitCode: 0 };
+    const msg = res.error.message;
+    ctx.stderr(`kit stop-gate: ${msg}\n`);
+    return { exitCode: 1, message: msg };
+  }
+  const outcome = res.value;
+
+  if (isHook) {
+    // The Stop-hook contract (code.claude.com/docs/en/hooks): exit 0 +
+    // {"decision":"block","reason"} on stdout continues the work; no
+    // output + exit 0 lets the stop stand. Everything else (skipped,
+    // passed, nothing configured, failures already present when the
+    // session started — ADR-0052) is "let it stop".
+    if (outcome.verdict === 'failed') {
+      ctx.stdout(`${JSON.stringify({ decision: 'block', reason: outcome.feedback })}\n`);
     }
+    return { exitCode: 0 };
+  }
 
-    const isSessionStart = ctx.argv.includes('--session-start');
-    // --session-start is a hook too: it must never fail a session start.
-    const isHook = ctx.argv.includes('--stop-hook') || isSessionStart;
-    const isJson = ctx.argv.includes('--json');
-    const targetArg = ctx.argv.find((a) => !a.startsWith('-'));
-    const targetRoot = path.resolve(ctx.cwd, targetArg ?? '.');
-
-    const profilePath = path.join(targetRoot, '.ai-kit', 'project.yml');
-    let yamlContent: string;
-    try {
-      yamlContent = await fs.readFile(profilePath, 'utf8');
-    } catch {
-      // In hook mode a missing profile must never block the stop: the
-      // host contract says exit 0 with no decision means "let it stop".
-      if (isHook) return { exitCode: 0 };
-      const msg = `Profile not found at ${profilePath}. Run 'kit init' first.`;
-      ctx.stderr(`kit stop-gate: ${msg}\n`);
-      return { exitCode: 1, message: msg };
-    }
-
-    const profileRes = parseProfileYaml(yamlContent);
-    if (!profileRes.ok) {
-      if (isHook) return { exitCode: 0 }; // never block on unreadable config
-      const msg = profileRes.error.message;
-      ctx.stderr(`kit stop-gate: ${msg}\n`);
-      return { exitCode: 1, message: msg };
-    }
-
-    if (isSessionStart) {
-      // ADR-0052: record the tree this session starts on, silently. Any error
-      // leaves no baseline, which is the stricter direction for the gate.
-      await recordStopGateSessionStart(profileRes.value, targetRoot, {
-        runChecks: profileRes.value.stopGate?.baseline === 'checks',
-      }).catch(() => undefined);
-      return { exitCode: 0 };
-    }
-
-    const res = await runStopGate(profileRes.value, targetRoot);
-    if (!res.ok) {
-      // An engine failure (unreadable record, unwritable state) is a
-      // real error in report mode; in hook mode it must fail OPEN —
-      // a broken gate never keeps the agent hostage.
-      if (isHook) return { exitCode: 0 };
-      const msg = res.error.message;
-      ctx.stderr(`kit stop-gate: ${msg}\n`);
-      return { exitCode: 1, message: msg };
-    }
-    const outcome = res.value;
-
-    if (isHook) {
-      // The Stop-hook contract (code.claude.com/docs/en/hooks): exit 0 +
-      // {"decision":"block","reason"} on stdout continues the work; no
-      // output + exit 0 lets the stop stand. Everything else (skipped,
-      // passed, nothing configured, failures already present when the
-      // session started — ADR-0052) is "let it stop".
-      if (outcome.verdict === 'failed') {
-        ctx.stdout(`${JSON.stringify({ decision: 'block', reason: outcome.feedback })}\n`);
-      }
-      return { exitCode: 0 };
-    }
-
-    // Report mode: checks that fail exit 1 even when they failed before the
-    // session (preexisting); only the Stop hook treats them as non-blocking.
-    const failing = outcome.verdict === 'failed' || outcome.verdict === 'preexisting';
-    if (isJson) {
-      ctx.stdout(JSON.stringify(outcome, null, 2) + '\n');
-      return { exitCode: failing ? 1 : 0 };
-    }
-
-    if (outcome.verdict === 'skipped') {
-      ctx.stdout(
-        'kit stop-gate: skipped (no commands configured, or nothing changed since the recorded outcome)\n',
-      );
-    } else if (outcome.feedback) {
-      ctx.stdout(`${outcome.feedback}\n`);
-    }
+  // Report mode: checks that fail exit 1 even when they failed before the
+  // session (preexisting); only the Stop hook treats them as non-blocking.
+  const failing = outcome.verdict === 'failed' || outcome.verdict === 'preexisting';
+  if (isJson) {
+    ctx.stdout(JSON.stringify(outcome, null, 2) + '\n');
     return { exitCode: failing ? 1 : 0 };
-  },
-};
+  }
+
+  if (outcome.verdict === 'skipped') {
+    ctx.stdout(
+      'kit stop-gate: skipped (no commands configured, or nothing changed since the recorded outcome)\n',
+    );
+  } else if (outcome.feedback) {
+    ctx.stdout(`${outcome.feedback}\n`);
+  }
+  return { exitCode: failing ? 1 : 0 };
+}
+
+export function createStopGateCommand(readStdin: StdinReader = readProcessStdin): Command {
+  return {
+    name: 'stop-gate',
+    summary: 'Stop-hook quality gate: verify the tree when the agent stops, feed failures back.',
+    run: (ctx: CommandContext) => runStopGateCommand(ctx, readStdin),
+  };
+}
+
+export const stopGateCommand: Command = createStopGateCommand();
 
 function formatHelp(): string {
   return [
@@ -133,6 +171,10 @@ function formatHelp(): string {
     '  --session-start  SessionStart hook: record the starting tree, so failures',
     '              already present then are reported, not blocked',
     '              (stopGate.preexisting; ADR-0052). Silent; exit 0 always.',
+    '',
+    'Both hook modes read the hook JSON on stdin. A starting tree is recorded',
+    'only for source "startup", once per session_id, and trusted only by a stop',
+    'of that session.',
     '  --json      Machine-readable outcome (report mode).',
     '',
     'Exit codes (report mode): 0 passed/skipped, 1 failed, 1 profile/engine',

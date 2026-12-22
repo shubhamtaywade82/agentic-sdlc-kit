@@ -62,7 +62,7 @@ The four guard plugins (`sdlc-guard`, `secret-guard`, `model-router`, `run-obser
 
 `kit install --profile full-sdlc` (and `--profile runtime`) also links the four plugins into your project's `.claude/plugins/` directory. **That link does not activate them**: Claude Code does not scan a project's `.claude/plugins/` directory (Claude Code docs, [Plugins shared through a repository](https://code.claude.com/docs/en/plugins/loading)). The installer validates each plugin's hooks path before linking, so it never links a broken plugin (an incomplete plugin directory produces an explicit warning and links nothing).
 
-The kit's CI validates the plugin manifests. It does not load the plugins into a real Claude Code session, so neither way above is checked end to end there.
+The kit's CI validates the plugin manifests, and its `claude-code conformance` job loads `sdlc-guard` with `--plugin-dir` into a headless Claude Code session and checks that it loads without plugin errors and that its hook refuses six destructive or kit-protecting calls while an ordinary write still lands. No CI job installs the plugins from the marketplace.
 
 The plugins are Claude Code Mods (Claude Code v2.1.287 or later; see https://code.claude.com/docs/en/plugins/mods). Each follows the Mods contract that `claude plugin validate` checks — and CI runs that validation on every push (`mods (claude plugin validate)` job in `.github/workflows/ci.yml`):
 
@@ -233,12 +233,14 @@ jobs:
 
 `kit host install <host>` writes the files below (from `planHostTargets`). "Install tested" means the
 kit's own CLI tests cover writing, idempotence and refusing to overwrite edits. "Driven by the real
-host in CI" is **not** claimed for any host: the Tier C conformance suite runs the golden trace
-through the kit's own CLI driver, so it proves the protocol, not each vendor's agent following it.
+host in CI" is claimed only with a scripted model, for OpenCode and Claude Code: those jobs start the
+vendor's CLI against the installed files and replay fixed tool calls, so they prove the host and the
+kit, not each vendor's model following the procedure. The Tier C conformance suite runs the golden
+trace through the kit's own CLI driver, so it proves the protocol.
 
 | Host | Instruction surface (default scope) | MCP config written | Runtime hooks (Tier A) | Install tested | Driven by the real host in CI |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | No (plugin manifests are validated in CI) |
+| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | Scripted model only (`claude-code conformance` job: real Claude Code and kit, replayed tool calls, `sdlc-guard` loaded with `--plugin-dir`) |
 | Codex | `~/.codex/AGENTS.md` block (user) | No | No | Yes | No |
 | Cursor | `.cursor/rules/sdlc.mdc` (project) | `.cursor/mcp.json` | No | Yes | No |
 | Antigravity (AGY) | `~/.gemini/skills/agentic-sdlc-kit/` (user) | Yes | No | Yes | No |
@@ -342,10 +344,10 @@ requirement are unchanged: they stay with the human by design.
 | -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
 | Minimum for Mods                             | 2.1.287 | Mods docs; `plugins/*/.claude-plugin/plugin.json`                                               |
 | Engine declarations verified against         | 2.1.329 | `plugins/*/.claude-plugin/types/claude-code/index.d.ts`, `packages/mod-sdk/src/types/events.ts` |
-| CI validates with (`claude plugin validate`) | 2.1.319 | `.github/workflows/ci.yml` (`mods` and `live-agent` jobs)                                       |
+| CI validates with (`claude plugin validate`) | 2.1.319 | `.github/workflows/ci.yml` (`mods`, `live-agent` and `claude-code-conformance` jobs)            |
 
 CI pins the newest release that is at least two weeks old. 2.1.329 was published
 on 2026-11-19 and becomes eligible on 2026-12-03; until then CI validates on an
 older release than the declarations were verified against. That gap is known and
-intended, not an incompatibility. When bumping, change both CI pins and the
+intended, not an incompatibility. When bumping, change the three CI pins and the
 table together.

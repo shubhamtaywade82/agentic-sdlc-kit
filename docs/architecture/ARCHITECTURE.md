@@ -75,7 +75,7 @@ that lists the default commands. `kit --version` prints the version from `packag
 | --- | --- |
 | Setup | `kit start`, `kit init`, `kit inspect`, `kit install`, `kit uninstall`, `kit attach`, `kit host`, `kit onboard`, `kit state-root`, `kit doctor`, `kit version`, `kit help` |
 | Lifecycle | `kit work`, `kit feature`, `kit fix`, `kit new`, `kit refactor`, `kit optimize`, `kit review`, `kit next`, `kit elicit`, `kit import` |
-| Validation and evidence | `kit validate-spec`, `kit validate-plan`, `kit accept-changes`, `kit verify`, `kit quick-check`, `kit stop-gate`, `kit journal`, `kit dashboard`, `kit cockpit` |
+| Validation and evidence | `kit validate-spec`, `kit validate-plan`, `kit accept-changes`, `kit verify`, `kit quick-check`, `kit stop-gate`, `kit journal`, `kit dashboard`, `kit cockpit`, `kit catalog` |
 | Rules and packs | `kit rules`, `kit packs`, `kit lock`, `kit skills`, `kit codeintel`, `kit code` |
 | Learning and memory | `kit learning`, `kit lesson`, `kit knowledge`, `kit memory`, `kit tune`, `kit improve`, `kit evolve`, `kit routing`, `kit bench` |
 | Integration | `kit mcp`, `kit ecosystem`, `kit context`, `kit audit` |

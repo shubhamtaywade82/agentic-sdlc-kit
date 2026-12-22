@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { stopGateCommand } from './stop-gate.js';
+import { createStopGateCommand, stopGateCommand } from './stop-gate.js';
 import type { CommandContext } from './types.js';
 
 const execFileAsync = promisify(execFile);
@@ -122,6 +122,13 @@ describe('kit stop-gate (report mode)', () => {
   });
 });
 
+/** Run one hook mode with the JSON the host would pass on stdin. */
+async function hook(h: Harness, flag: string, payload: object): Promise<void> {
+  const command = createStopGateCommand(async () => JSON.stringify(payload));
+  const res = await command.run(h.ctx([flag]));
+  expect(res.exitCode).toBe(0);
+}
+
 describe('kit stop-gate --stop-hook (Claude Code Stop contract)', () => {
   it('emits {"decision":"block","reason"} with exit 0 while checks fail', async () => {
     const h = await setup();
@@ -165,20 +172,46 @@ describe('kit stop-gate --stop-hook (Claude Code Stop contract)', () => {
   it('ADR-0052: failures already present at session start never block the stop', async () => {
     const h = await setup();
     try {
-      const start = await stopGateCommand.run(h.ctx(['--session-start']));
-      expect(start.exitCode).toBe(0);
+      await hook(h, '--session-start', { session_id: 'a', source: 'startup' });
       expect(h.out.join('')).toBe('');
-      const r = await stopGateCommand.run(h.ctx(['--stop-hook']));
-      expect(r.exitCode).toBe(0);
+      await hook(h, '--stop-hook', { session_id: 'a' });
       expect(h.out.join('')).toBe('');
-      // Report mode still says the checks fail.
+      // Report mode has no session, so it says plainly that the checks fail.
       const report = await stopGateCommand.run(h.ctx([]));
       expect(report.exitCode).toBe(1);
-      expect(h.out.join('')).toContain('already failed');
+      expect(h.out.join('')).toContain('still failing');
     } finally {
       await fs.rm(h.root, { recursive: true, force: true });
     }
   });
+
+  it.each(['resume', 'clear', 'compact', 'fork', undefined])(
+    'records no starting point for source %s',
+    async (source) => {
+      const h = await setup();
+      try {
+        await hook(h, '--session-start', { session_id: 'a', source });
+        await hook(h, '--stop-hook', { session_id: 'a' });
+        expect(h.out.join('')).toContain('"decision":"block"');
+      } finally {
+        await fs.rm(h.root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.each(['', 'not json', '{"source":"startup"}', '{"session_id":"","source":"startup"}'])(
+    'records no starting point for the payload %j',
+    async (payload) => {
+      const h = await setup();
+      try {
+        await createStopGateCommand(async () => payload).run(h.ctx(['--session-start']));
+        await hook(h, '--stop-hook', { session_id: 'a' });
+        expect(h.out.join('')).toContain('"decision":"block"');
+      } finally {
+        await fs.rm(h.root, { recursive: true, force: true });
+      }
+    },
+  );
 
   it('--session-start FAILS OPEN without a profile', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-stop-gate-cli-noprof-'));

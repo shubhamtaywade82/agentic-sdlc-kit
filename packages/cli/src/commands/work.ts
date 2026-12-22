@@ -20,7 +20,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { formatWorkBrief } from '@agentic-sdlc-kit/core';
 import type { OrchestrationResult } from '@agentic-sdlc-kit/core';
-import type { WorkRoute, WorkContext } from '@agentic-sdlc-kit/contracts';
+import type { WorkRoute, WorkContext, WorkPosture } from '@agentic-sdlc-kit/contracts';
 import { routeRequest, routeAndBuildContext } from '../application/work/route-request.js';
 import { orchestrateRequest } from '../application/work/orchestrate-request.js';
 import {
@@ -429,16 +429,15 @@ async function runExplain(ctx: CommandContext, args: readonly string[]): Promise
 
 const DEFECT_REPAIR_KINDS = new Set(['fix']);
 
-function checkGovernance(): { verdict: string; auditLine: string } {
+function checkGovernance(posture: WorkPosture): { verdict: string; auditLine: string } {
+  // No file is written by this command, and `kit fix` checks each write against its own contract.
   const op: AutonomyOperation = {
     kind: 'write',
     withinContractPaths: true,
-    evidenceFresh: true,
   };
   const ctx: AutonomyContext = {
-    ceiling: 'R1',
-    strictness: 'advisory',
-    readOnlyProfile: false,
+    ceiling: posture.ceiling,
+    strictness: posture.strictness,
   };
   return decideOperation(op, ctx);
 }
@@ -476,7 +475,7 @@ async function runRepair(ctx: CommandContext, args: readonly string[]): Promise<
   }
   const primary = route.kinds[0]?.kind ?? 'explore';
   if (DEFECT_REPAIR_KINDS.has(primary)) {
-    const governance = checkGovernance();
+    const governance = checkGovernance(route.posture);
     if (governance.verdict === 'DENY') {
       ctx.stderr(`kit work repair: governance denied: ${governance.auditLine}\n`);
       return { exitCode: 1, message: 'governance denied' };

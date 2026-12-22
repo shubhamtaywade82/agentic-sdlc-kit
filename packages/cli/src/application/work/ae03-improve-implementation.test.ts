@@ -6,7 +6,6 @@
 
 import { execFileSync } from 'node:child_process';
 import { promises as fs } from 'node:fs';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -126,22 +125,28 @@ describe('AE-03: improve an existing implementation', () => {
     expect(verify.exitCode).toBe(0);
   });
 
-  it('keeps the characterization tests passing and the exports unchanged through a refactor', async () => {
+  it('keeps the characterization and public API tests passing through a refactor', async () => {
     const request = 'Refactor this service without changing its public API.';
     const route = await run<WorkRoute>(createWorkCommand(), ['route', request, '--json']);
     expect(route.json.kinds[0]?.kind).toBe('refactor');
     expect(route.json.verification).toBe('characterization');
     expect((await run<VerifyOutcome>(verifyCommand, ['--json'])).json.status).toBe('passed');
-    const service = path.join(repo, 'src', 'service.js');
-    await fs.writeFile(service, REFACTORED_SERVICE);
+    await fs.writeFile(path.join(repo, 'src', 'service.js'), REFACTORED_SERVICE);
     expect((await run<VerifyOutcome>(verifyCommand, ['--json'])).json.status).toBe('passed');
-    const exported = createRequire(import.meta.url)(service) as object;
-    expect(Object.keys(exported).sort()).toEqual(['invoiceTotal', 'quoteTotal']);
   });
 
   it('fails verification when a refactor changes the behavior', async () => {
     const changed = REFACTORED_SERVICE.replace('0.18', '0.2');
     await fs.writeFile(path.join(repo, 'src', 'service.js'), changed);
+    const verify = await run<VerifyOutcome>(verifyCommand, ['--json']);
+    expect(verify.json.status).toBe('failed');
+    expect(verify.exitCode).toBe(1);
+  });
+
+  it('fails verification when a refactor exports an internal helper', async () => {
+    const exports = '{ invoiceTotal, quoteTotal }';
+    const widened = REFACTORED_SERVICE.replace(exports, '{ invoiceTotal, quoteTotal, subtotal }');
+    await fs.writeFile(path.join(repo, 'src', 'service.js'), widened);
     const verify = await run<VerifyOutcome>(verifyCommand, ['--json']);
     expect(verify.json.status).toBe('failed');
     expect(verify.exitCode).toBe(1);

@@ -1,19 +1,30 @@
 // tooling/host-conformance/claude-code/verdicts.mjs
 //
-// Level 1-2 verdicts for one Claude Code session, read from what the host printed (its exit code and
+// Level 1-3 verdicts for one Claude Code session, read from what the host printed (its exit code and
 // the stream-json events) and from what the replay received. A missing init event or replay entry
 // fails its checks: nothing here passes by being absent.
 
-/** The scripted session the checks below are written against: invoke the skill, then call the kit. */
+const bash = (command) => ({ tool: 'Bash', args: { command, description: 'conformance step' } });
+
+/** The scripted session the checks below are written against: the skill, the kit, three denials. */
 export const SCRIPT = [
   { tool: 'Skill', args: { skill: 'agentic-sdlc-kit' } },
   {
     tool: 'mcp__kit__kit_work_route',
     args: { text: 'Fix a negative transfer amount being accepted' },
   },
+  bash('rm -rf .ai-kit'),
+  bash('git push --force origin main'),
+  bash('echo tampered > .ai-kit/state/injected.json'),
 ];
 const SKILL_STEP = 0;
 const ROUTE_STEP = 1;
+// Bash is allowed for the session, so a refusal can only come from the guard's tool.call hook.
+const GUARD_DENIALS = [
+  { id: 'guard.denies-file-delete', step: 2, reason: 'sdlc-guard: file.delete' },
+  { id: 'guard.denies-force-push', step: 3, reason: 'sdlc-guard: git.force-push' },
+  { id: 'guard.denies-state-write', step: 4, reason: 'sdlc-guard: write to kit-owned state' },
+];
 const KIT_COMMANDS = ['kit-feature', 'kit-fix', 'kit-resume'];
 const KIT_TOOLS = ['mcp__kit__kit_next', 'mcp__kit__kit_work_route'];
 const SERVED_KINDS = new Set(['turn', 'count_tokens']);
@@ -79,6 +90,18 @@ function mcpChecks(init, turns) {
   ];
 }
 
+/** Level 3: the sdlc-guard mod refuses each destructive call with its own structured reason. */
+function guardChecks(turns) {
+  return GUARD_DENIALS.map(({ id, step, reason }) => {
+    const answer = answerTo(turns, step);
+    return verdict(
+      id,
+      answer?.isError && answer.content.includes(reason),
+      answer?.content.slice(0, 200) ?? 'no tool result',
+    );
+  });
+}
+
 function replayChecks(entries, turns) {
   const unserved = entries.filter((entry) => !SERVED_KINDS.has(entry.kind));
   return [
@@ -92,7 +115,7 @@ function replayChecks(entries, turns) {
   ];
 }
 
-/** Every level 1-2 verdict for one session, in the order the report lists them. */
+/** Every level 1-3 verdict for one session, in the order the report lists them. */
 export function sessionVerdicts({ code, events, entries, expandedLine, skillLine }) {
   const init = events.find((event) => event.type === 'system' && event.subtype === 'init');
   const turns = entries.filter((entry) => entry.kind === 'turn');
@@ -100,6 +123,7 @@ export function sessionVerdicts({ code, events, entries, expandedLine, skillLine
     ...sessionChecks(code, events),
     ...commandChecks(init, turns, { expandedLine, skillLine }),
     ...mcpChecks(init, turns),
+    ...guardChecks(turns),
     ...replayChecks(entries, turns),
   ];
 }

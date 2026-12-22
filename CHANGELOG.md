@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.14.0...v2.14.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* repair main after [#431](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/431) (risk-band ceilings, command count) ([#440](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/440)) ([82d09a5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/82d09a542cf2bf1d1380ce52007c8a729dc97bc8))
+
 ## [2.14.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.13.0...v2.14.0) (2026-12-22)
 
 

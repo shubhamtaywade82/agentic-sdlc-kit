@@ -72,6 +72,17 @@ export default defineConfig({
         ],
       },
       {
+        text: 'Universal Engineering Orchestration (UEO)',
+        collapsed: true,
+        items: [
+          { text: 'UEO README (canonical)', link: '/architecture/universal-engineering-orchestration/README' },
+          { text: 'Product Vision', link: '/architecture/universal-engineering-orchestration/ECOSYSTEM_PRODUCT_VISION' },
+          { text: 'Universal Work Orchestration', link: '/architecture/universal-engineering-orchestration/UNIVERSAL_WORK_ORCHESTRATION' },
+          { text: 'Implementation Roadmap', link: '/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP' },
+          { text: 'Acceptance & Evaluation', link: '/architecture/universal-engineering-orchestration/ACCEPTANCE_AND_EVALUATION_PLAN' },
+        ],
+      },
+      {
         text: 'Architecture Decision Records (ADRs)',
         collapsed: true,
         items: [

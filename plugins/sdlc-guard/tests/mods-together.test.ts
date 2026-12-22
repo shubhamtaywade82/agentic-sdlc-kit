@@ -69,7 +69,7 @@ describe('four Mods in one runtime', () => {
 
     it('a destructive command runs only when the user approves', async () => {
       const runtime = load(order);
-      runtime.queueAskAnswers('Run it');
+      runtime.queueAskAnswers('Allow once');
       const result = await bash(runtime, 'rm -rf build');
       expect(deny(result)).toBeUndefined();
       expect(result.forwarded).toBe(true);

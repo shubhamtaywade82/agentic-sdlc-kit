@@ -15,6 +15,7 @@ import {
   FeatureSpecificationSchema,
   ImplementationPlanSchema,
   PolicyDecisionSchema,
+  MeasuredRoutingObservationSchema,
 } from '@agentic-sdlc-kit/contracts';
 
 export function roundTrip<T>(
@@ -58,4 +59,8 @@ export function validateImplementationPlan(sample: unknown) {
 
 export function validatePolicyDecision(sample: unknown) {
   return roundTrip(PolicyDecisionSchema, sample);
+}
+
+export function validateMeasuredRoutingObservation(sample: unknown) {
+  return roundTrip(MeasuredRoutingObservationSchema, sample);
 }

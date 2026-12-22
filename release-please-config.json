@@ -6,6 +6,7 @@
       "include-component-in-tag": false,
       "extra-files": [
         { "type": "json", "path": "packages/claude-code-adapter/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/cockpit/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/cli/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/contracts/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/core/package.json", "jsonpath": "$.version" },

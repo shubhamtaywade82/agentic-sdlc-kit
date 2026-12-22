@@ -49,3 +49,13 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+## Universal Engineering Orchestration (UEO) glossary
+
+- **Activity:** A developer-facing engineering outcome (e.g., explanation, defect repair). Defined in COMPLETE_DEVELOPER_LIFECYCLE_COVERAGE.md.
+- **Intent:** A classified statement of what the developer wants; drives recipe selection. In code, a ranked list of `WORK_KINDS` (`packages/contracts/src/work/index.ts`), the canonical vocabulary; WORK_INTENT_TAXONOMY.md describes it.
+- **Work:** The governed unit of orchestration; carries identity, context, plan, execution, evidence, outcome. Defined in UNIVERSAL_WORK_ORCHESTRATION.md.
+- **Recipe:** A proportional workflow pattern for an activity; not a workflow engine. Defined in ADAPTIVE_WORKFLOW_RECIPES.md.
+- **Capability:** A discoverable skill/tool/provider/agent with a descriptor. Defined in CAPABILITY_DISCOVERY_AND_ROUTING.md.
+- **Evidence:** Artifacts supporting claims; completion requires evidence, not process completion. Defined in UNIVERSAL_WORK_CONTRACTS.md and GOVERNANCE_AND_AUTONOMY_MODEL.md.
+- **Support:** Declared only with current acceptance, ownership, compatibility, rollback, and support evidence. Defined in README.md §6.6.

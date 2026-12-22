@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/*.tsbuildinfo',
       'fixtures/**', // reference material; plain JS, not kit code
       'packages/*/dist/**',
+      '.remember/**', // local agent-memory scratch (git-ignored by its own .gitignore), not kit code
     ],
   },
   eslint.configs.recommended,

@@ -14,7 +14,7 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
-    ".claude-plugin"
+    "!dist/**/*.test.*"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -23,7 +23,17 @@
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "devDependencies": {
+    "@types/react": "^19.3.3",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@agentic-sdlc-kit/contracts": "workspace:*",
+    "@nemesis-oss/termina-core": "0.3.0",
+    "@nemesis-oss/termina-ui": "0.3.0",
+    "react": "19.3.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

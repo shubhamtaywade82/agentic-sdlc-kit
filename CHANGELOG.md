@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.13.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.12.0...v2.13.0) (2026-12-21)
+
+
+### Features
+
+* **sdlc-guard:** clearer approval dialog with the host's button wording ([#412](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/412)) ([2af8864](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2af88647f1d993692d08d1999a5aed04b6529c90))
+
+## [2.12.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.11.0...v2.12.0) (2026-12-21)
+
+
+### Features
+
+* **cockpit:** kit cockpit TUI and termina prompts on the kit release line ([#414](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/414)) ([e5eea79](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e5eea79a44b611def42107171e3e2f494b89c5a1))
+
+
+### Bug Fixes
+
+* **init:** keep declared reuseDecisions and codeIntelligence on --force ([#409](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/409)) ([014039e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/014039eec1047b7e4b52ca6d7de665d23b0b206b))
+* **sdlc-guard:** classify destructive SQL in psql, mysql and sqlite3 heredoc bodies ([#411](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/411)) ([78756f9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/78756f9602ef46c145d4c02f81c3abbe3d52e5d9))
+
 ## [2.11.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.10.1...v2.11.0) (2026-12-21)
 
 

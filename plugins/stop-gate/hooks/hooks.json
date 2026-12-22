@@ -3,18 +3,26 @@
   "hooks": {
     "Stop": [
       {
-        "type": "command",
-        "command": "kit",
-        "args": ["stop-gate", "--stop-hook"],
-        "timeout": 600
+        "hooks": [
+          {
+            "type": "command",
+            "command": "kit",
+            "args": ["stop-gate", "--stop-hook"],
+            "timeout": 600
+          }
+        ]
       }
     ],
     "SessionStart": [
       {
-        "type": "command",
-        "command": "kit",
-        "args": ["stop-gate", "--session-start"],
-        "timeout": 600
+        "hooks": [
+          {
+            "type": "command",
+            "command": "kit",
+            "args": ["stop-gate", "--session-start"],
+            "timeout": 600
+          }
+        ]
       }
     ]
   }

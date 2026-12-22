@@ -185,8 +185,31 @@ describe('kit work explain', () => {
   beforeEach(async () => {
     await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
     await fs.writeFile(path.join(root, 'auth.ts'), 'export const a = 1;\nexport const b = 2;\n');
-    await run('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'add', '.', '--', 'app.ts', 'auth.ts']);
-    await run('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-m', 'base']);
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'add',
+      '.',
+      '--',
+      'app.ts',
+      'auth.ts',
+    ]);
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'commit',
+      '-q',
+      '-m',
+      'base',
+    ]);
   });
 
   it('prints a route whose primary kind is explain and records a fingerprint', async () => {
@@ -261,3 +284,75 @@ describe('kit work orchestrate', () => {
     expect(err.join('')).toMatch(/kit work orchestrate <request…>/);
   });
 });
+
+describe('kit work repair', () => {
+  beforeEach(async () => {
+    await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
+    await fs.writeFile(path.join(root, 'auth.ts'), 'export const a = 1;\nexport const b = 2;\n');
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'add',
+      '.',
+      '--',
+      'app.ts',
+      'auth.ts',
+    ]);
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'commit',
+      '-q',
+      '-m',
+      'base',
+    ]);
+  });
+
+  it('prints a route whose primary kind is fix and records a fingerprint', async () => {
+    const r = await createWorkCommand().run(ctx(['repair', 'Fix', 'this', 'defect.']));
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: fix/);
+    expect(text).toMatch(/Recorded the working tree:/);
+  });
+
+  it('with --json prints the route and the fingerprint count', async () => {
+    const r = await createWorkCommand().run(ctx(['repair', 'Fix', 'this', 'defect.', '--json']));
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as {
+      route: { kinds: { kind: string }[] };
+      recorded: { files: number };
+    };
+    expect(parsed.route.kinds[0]?.kind).toBe('fix');
+    expect(parsed.recorded.files).toBeGreaterThan(0);
+  });
+
+  it('prints the route and states that readonly start is not run for a non-defect request', async () => {
+    const r = await createWorkCommand().run(ctx(['repair', 'Implement', 'a', 'new', 'feature.']));
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: feature/);
+    expect(text).toMatch(/readonly start is not run/);
+  });
+
+  it('prints the usage text and exits 2 when no request is given', async () => {
+    const r = await createWorkCommand().run(ctx(['repair']));
+    expect(r.exitCode).toBe(2);
+    expect(err.join('')).toContain('Usage: kit work');
+  });
+
+  it('prints the error and exits 1 for an unreadable attachment', async () => {
+    const r = await createWorkCommand().run(ctx(['repair', 'x', '--attach', 'nope.txt']));
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read|unreadable/i);
+  });
+});
+

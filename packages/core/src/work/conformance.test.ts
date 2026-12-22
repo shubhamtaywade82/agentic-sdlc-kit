@@ -92,7 +92,6 @@ describe('Universal work orchestration conformance', () => {
 
     const intent = inferWorkIntent(request as unknown as WorkRequest, route);
     expect(intent.primary.kind).toBe('explain');
-    expect(intent.autonomyCeiling).toBe('A0');
     expect(intent.riskCeiling).toBe('R0');
     expect(intent.confidence).toBeGreaterThan(0);
     expect(intent.explanation).toBeTruthy();

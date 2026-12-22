@@ -1,0 +1,38 @@
+{
+  "featureId": "UEO-008",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Add the kit work feature subcommand: classify the request, record a fingerprint when the work is a feature, and print the route and instructions",
+      "acceptanceCriteria": [
+        "ACC-001: kit work feature \"Implement this feature using the repository’s existing conventions.\" prints a route whose primary kind is feature and records a fingerprint.",
+        "ACC-002: kit work feature \"Implement this feature using the repository’s existing conventions.\" prints the number of files recorded and instructions for the host agent.",
+        "ACC-003: kit work feature \"Implement this feature using the repository’s existing conventions.\" with --json prints the route and the fingerprint count.",
+        "ACC-004: kit work feature \"Refactor this module without changing its public API.\" prints the route and states that readonly start is not run.",
+        "ACC-005: kit work feature with no request prints the usage text and exits 2.",
+        "ACC-006: kit work feature with an unreadable attachment prints the error and exits 1."
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--dir",
+          "packages/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/commands/work.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/src/commands/work.ts",
+        "packages/cli/src/commands/work.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

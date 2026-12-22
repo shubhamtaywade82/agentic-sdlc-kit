@@ -21,6 +21,11 @@
 //      to the hooks/ directory).
 //   3. Creates idempotent symlinks in `<project>/.claude/plugins/<name>`.
 //
+// A link is not an activation: Claude Code does not scan a project's
+// .claude/plugins/ directory (https://code.claude.com/docs/en/plugins/loading).
+// The plugins run only once installed with `claude plugin install` or passed
+// with --plugin-dir (docs/HOST_INTEGRATIONS.md, Step 1).
+//
 // Per the kit's no-silent-fabrication principle: a plugin whose hooks module
 // is missing is reported as a WARNING with a fix instruction, never silently
 // skipped, and never reported as installed when it is not.
@@ -170,7 +175,7 @@ export async function linkRuntimePlugins(
       status: 'not-found' as const,
       detail:
         'kit plugins/ directory not found next to the CLI installation. ' +
-        'Link plugins manually (see docs/HOST_INTEGRATIONS.md).',
+        'See docs/HOST_INTEGRATIONS.md, Step 1, to load the plugins.',
     }));
   }
 

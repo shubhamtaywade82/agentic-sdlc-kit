@@ -11,12 +11,12 @@
 //      into the PROJECT's .claude/plugins/ (plugin-linker.ts).
 //
 // For a Mode 1 execution the agent runs inside the run's WORKTREE, so the
-// Mods must be active there too — "parity". This module links them into
-// the worktree (idempotent) and reports the result HONESTLY:
-//   - linked/already-linked → the second enforcement point is active;
-//   - not-found/incomplete  → recorded as a note; the execution continues
-//     under enforcement point 1 (which is policy-derived and always
-//     present), and the summary states the Mods were NOT active.
+// Mods would have to be active there too ("parity"). This module links them
+// into the worktree (idempotent), but a link does not load a Mod: Claude Code
+// does not scan a project's .claude/plugins/ directory
+// (https://code.claude.com/docs/en/plugins/loading) and the headless argv
+// passes no --plugin-dir. The note therefore always says that the kit-level
+// Mod guards are absent and that only enforcement point 1 applies.
 //
 // The linked .claude/plugins/ entries are runtime machinery, never project
 // content: the repository's .gitignore excludes .claude/ so the run's
@@ -32,6 +32,10 @@ export interface ModsParityResult {
   readonly note: string;
 }
 
+const NOT_LOADED =
+  'Claude Code does not load plugins from .claude/plugins/, so kit-level Mod guards are absent ' +
+  'for this execution; the policy-derived Claude Code permission configuration remains enforced';
+
 /**
  * Ensure the kit's runtime Mods are linked into the execution workspace.
  * Best-effort with honest reporting — see the module header for the
@@ -42,9 +46,7 @@ export async function ensureRuntimeModsActive(workspaceRoot: string): Promise<Mo
   const bad = results.filter((r) => r.status !== 'linked' && r.status !== 'already-linked');
   const active = bad.length === 0;
   const note = active
-    ? `runtime Mods active in workspace (${results.map((r) => r.name).join(', ')})`
-    : `runtime Mods NOT fully active: ${bad.map((r) => `${r.name} (${r.status})`).join('; ')} — ` +
-      `the policy-derived Claude Code permission configuration remains enforced; ` +
-      `kit-level Mod guards are absent for this execution`;
+    ? `runtime Mods linked in workspace (${results.map((r) => r.name).join(', ')}) but not loaded: ${NOT_LOADED}`
+    : `runtime Mods NOT fully linked: ${bad.map((r) => `${r.name} (${r.status})`).join('; ')}; ${NOT_LOADED}`;
   return { active, results, note };
 }

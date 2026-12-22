@@ -232,3 +232,32 @@ describe('kit work explain', () => {
     expect(err.join('')).toMatch(/cannot read|unreadable/i);
   });
 });
+
+describe('kit work orchestrate', () => {
+  it('prints parseable JSON with --json', async () => {
+    const r = await createWorkCommand().run(
+      ctx(['orchestrate', 'Explain', 'how', 'routing', 'works', '--json']),
+    );
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as Record<string, unknown>;
+    expect(parsed).toHaveProperty('intent');
+    expect(parsed).toHaveProperty('context');
+    expect(parsed).toHaveProperty('plan');
+    expect(parsed).toHaveProperty('evidence');
+    expect(out.join('').includes('\\n')).toBe(false);
+  });
+
+  it('reports a missing request on stderr with a real newline', async () => {
+    const r = await createWorkCommand().run(ctx(['orchestrate']));
+    expect(r.exitCode).toBe(2);
+    const text = err.join('');
+    expect(text.startsWith('kit work orchestrate: ')).toBe(true);
+    expect(text.includes('\\n')).toBe(false);
+    expect(text.endsWith('\n')).toBe(true);
+  });
+
+  it('lists orchestrate in the usage text', async () => {
+    await createWorkCommand().run(ctx(['orchestrate']));
+    expect(err.join('')).toMatch(/kit work orchestrate <request…>/);
+  });
+});

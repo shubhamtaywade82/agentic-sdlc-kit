@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-101",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Developers using the order store",
+      "source": "user",
+      "answeredAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "questionId": "done",
+      "value": "cancelOrder sets an open order status to cancelled and throws for unknown or already cancelled orders",
+      "source": "user",
+      "answeredAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "Test result records whether cancellation behaves correctly.",
+      "source": "user",
+      "answeredAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}

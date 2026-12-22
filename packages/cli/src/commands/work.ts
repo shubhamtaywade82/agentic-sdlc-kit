@@ -30,6 +30,8 @@ import {
   verifyReadonly,
   type VerifyReport,
 } from '../application/work/readonly.js';
+import { decideOperation } from '@agentic-sdlc-kit/core';
+import type { AutonomyContext, AutonomyOperation } from '@agentic-sdlc-kit/contracts/autonomy';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const USAGE = [
@@ -420,8 +422,22 @@ async function runExplain(ctx: CommandContext, args: readonly string[]): Promise
 
 const DEFECT_REPAIR_KINDS = new Set(['fix']);
 
-function formatRepair(route: WorkRoute, files: number): string {
-  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\n\nDiagnose and repair the defect, then run:\n  kit work readonly verify --explanation <file>\n`;
+function checkGovernance(): { verdict: string; auditLine: string } {
+  const op: AutonomyOperation = {
+    kind: 'write',
+    withinContractPaths: true,
+    evidenceFresh: true,
+  };
+  const ctx: AutonomyContext = {
+    ceiling: 'R1',
+    strictness: 'advisory',
+    readOnlyProfile: false,
+  };
+  return decideOperation(op, ctx);
+}
+
+function formatRepair(route: WorkRoute, files: number, governance: { verdict: string; auditLine: string }): string {
+  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\nGovernance: ${governance.verdict} (${governance.auditLine})\n\nDiagnose and repair the defect, then run:\n  kit fix <BUG-ID>\n  kit work readonly verify --explanation <file>\n`;
 }
 
 function formatRepairWrite(route: WorkRoute): string {
@@ -449,6 +465,11 @@ async function runRepair(ctx: CommandContext, args: readonly string[]): Promise<
   }
   const primary = route.kinds[0]?.kind ?? 'explore';
   if (DEFECT_REPAIR_KINDS.has(primary)) {
+    const governance = checkGovernance();
+    if (governance.verdict === 'DENY') {
+      ctx.stderr(`kit work repair: governance denied: ${governance.auditLine}\n`);
+      return { exitCode: 1, message: 'governance denied' };
+    }
     const outcome = await startReadonly(path.resolve(ctx.cwd));
     if (!outcome.ok) {
       ctx.stderr(`kit work repair: ${outcome.message}\n`);
@@ -456,8 +477,8 @@ async function runRepair(ctx: CommandContext, args: readonly string[]): Promise<
     }
     ctx.stdout(
       parsed.json
-        ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
-        : formatRepair(route, outcome.files),
+        ? `${JSON.stringify({ route, recorded: { files: outcome.files }, governance }, null, 2)}\n`
+        : formatRepair(route, outcome.files, governance),
     );
     return { exitCode: 0 };
   }

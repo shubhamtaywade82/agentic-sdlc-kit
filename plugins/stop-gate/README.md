@@ -37,6 +37,22 @@ The gate runs `test`, `lint`, and `typecheck` from
 `.ai-kit/project.yml`; `build` joins the set via `stopGate.build: true`
 in the profile.
 
+## Limits
+
+- A failure the agent cannot fix keeps blocking. Claude Code ends the
+  turn itself after 8 consecutive blocks
+  (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` changes the number).
+- Every changed or untracked file is hashed on each stop, so keep large
+  generated folders in `.gitignore`. A hook that passes its 600s timeout
+  does not block.
+- A repository with no commit yet has no fingerprint: failures present
+  at startup block.
+
+## 0.11.0
+
+The hooks now use the shape Claude Code loads. Earlier versions never
+ran, so after this update the gate starts blocking where checks fail.
+
 ## Why a classic command hook (not a mod)
 
 The official mods API's `turn.complete` is observe-only — it can show a

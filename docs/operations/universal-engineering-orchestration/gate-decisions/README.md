@@ -1,6 +1,11 @@
 # Gate decisions
 
-One record per roadmap gate decision. No decision has been recorded yet, and no roadmap stage exit gate has been met.
+One record per roadmap gate decision. No roadmap stage exit gate has been met; the decisions below advance or repeat a stage with restrictions.
+
+| Record | Stage | Decision |
+|---|---|---|
+| [D0-2026-12-21](D0-2026-12-21.md) | D0 | Repeat the stage after correction |
+| [D0-2026-12-23](D0-2026-12-23.md) | D0 | Proceed with preview restrictions |
 
 ## Record
 

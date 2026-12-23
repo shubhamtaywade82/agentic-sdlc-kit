@@ -939,6 +939,7 @@ only points to it and does not declare progress of its own.
 | Acceptance run `AR-0007`                                      | `partial`, by scenario test; 8 passed, 4 not_run                                                                                                                                                                                           | `docs/operations/universal-engineering-orchestration/acceptance/runs/AR-0007.md`                 |
 | D1 contracts                                                  | Not started. Six proposed schemas were added to the documentation branch and then removed again. They are kept in that branch's history and need a design record and a comparison with the `work` contracts of ADR-0052 before they return | `docs/operations/universal-engineering-orchestration/work-packages/WP-D1-CONTRACT-FOUNDATION.md` |
 | D1 design record                                              | ADR-0055: no new contract schema is added in D1; the work module's contracts are sufficient for AE-01. WorkId waits for KIT-023; the rest waits for D3 and D4                                                                              | `docs/adr/ADR-0055-ueo-minimum-shared-contracts.md`                                              |
+| D0 gate decision                                              | 2026-12-23: proceed with preview restrictions; nothing is declared as supported                                                                                                                                                            | `docs/operations/universal-engineering-orchestration/gate-decisions/D0-2026-12-23.md`            |
 | Work packages                                                 | `WP-D3-GOVERNED-DEFECT-REPAIR`, `WP-D4-AE03-IMPROVE-IMPLEMENTATION` and `WP-D4-AE05-GOVERNED-FEATURE` in verification; `WP-D4-BOUNDED-SCENARIOS` active                                                                                      | `docs/operations/universal-engineering-orchestration/work-packages/`                             |
 
 The **current next action** is therefore the remainder of D0, in this order:
@@ -947,8 +948,9 @@ The **current next action** is therefore the remainder of D0, in this order:
 2. Complete the D0 audit for `agentic-mods`, `agentic-runtime` and `agent-memory-kit`. Done on 2026-12-21; see their audit records and `audits/PHASE0-RECONCILIATION.md`.
 3. Select a repository for `AE-01`. Done: `agentic-sdlc-kit`, recorded in `audits/AE01-SELECTION.md`.
 4. Make the `AE-01` fixture runnable against that repository. Done: the harness ran as `AR-0004` on 2026-12-22.
-5. Record an explicit D0 gate decision. Done on 2026-12-21: `gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction" based on the blockers recorded then. `AR-0004` on 2026-12-22 resolves the fixture-runnability blocker; the consumer and state inventory and candidate leads remain open.
+5. Record an explicit D0 gate decision. Done on 2026-12-21: `gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction" based on the blockers recorded then. `AR-0004` on 2026-12-22 resolves the fixture-runnability blocker; the consumer and state inventory and candidate leads remain open. On 2026-12-23, `gate-decisions/D0-2026-12-23.md` records "proceed with preview restrictions".
 6. Record acceptance runs for `AE-02`, `AE-03` and `AE-05`. Done on 2026-12-23: `AR-0005`, `AR-0006` and `AR-0007`, all partial.
+7. Implement the `AE-04` proof-of-concept and `AE-06` PR-review fixtures and scenario tests. Next.
 
 No roadmap stage is complete on the strength of the documents or the pointers.
 

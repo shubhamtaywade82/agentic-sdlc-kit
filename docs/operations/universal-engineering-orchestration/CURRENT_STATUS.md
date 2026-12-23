@@ -43,6 +43,8 @@ No stage exit gate has been met. Nothing in this programme is beyond **Designed*
 | `AR-0018` | `AE-02`, by scenario test         | `partial` |
 | `AR-0019` | `AE-02`, by scenario test         | `partial` |
 | `AR-0020` | `AE-02`, by scenario test         | `passed`  |
+| `AR-0021` | `AE-03`, by scenario test         | `partial` |
+| `AR-0022` | `AE-05`, by scenario test         | `partial` |
 
 `AR-0002` was performed by hand, `AR-0003` and `AR-0004` by harness, and `AR-0005` to `AR-0012` by scenario tests. `AR-0004` automated 8 of the 14 assertions (A01–A07 and A11) and recorded the other 6 as `not_run`. `AR-0005` records 4 passed, 1 inconclusive and 11 not_run; `AR-0006` records 7 passed and 4 not_run; `AR-0007` records 8 passed and 4 not_run; `AR-0008` records 10 passed and 1 inconclusive; `AR-0009` records 9 passed and 1 not_run; `AR-0010` records 10 passed and 0 not_run; `AR-0011` records 5 passed and 11 not_run; `AR-0012` records 7 passed and 9 not_run; `AR-0020` records 16 passed and 0 not_run.
 

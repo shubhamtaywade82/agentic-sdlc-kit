@@ -26,6 +26,14 @@ export type {
 } from './tree-digest.js';
 export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
 export {
+  canonicalizeWithinRoot,
+  checkPathScope,
+  normalizeScopedPath,
+  DEFAULT_PROTECTED_PATHS,
+  type PathScopeDenial,
+  type PathScopeReport,
+} from './path-scope.js';
+export {
   actionDigest,
   authorizeAction,
   type ActionAuthorizationAccess,

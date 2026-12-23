@@ -20,6 +20,7 @@ import {
   resolveStrictness,
   type IgnoredStrictnessRequest,
   type KitError,
+  type MemoryPort,
   type ProjectProfile,
   type StrictnessMode,
   type WorkContext,
@@ -96,9 +97,10 @@ export async function routeRequest(
 export async function routeAndBuildContext(
   request: WorkRequestInput,
   projectRoot: string,
+  memoryPort: MemoryPort | null = null,
 ): Promise<{ route: WorkRoute; context: WorkContext }> {
   const route = await routeRequest(request, projectRoot);
   const { buildContextFromRoute } = await import('./context-discovery.js');
-  const context = await buildContextFromRoute(route, projectRoot);
+  const context = await buildContextFromRoute(route, projectRoot, memoryPort);
   return { route, context };
 }

@@ -125,3 +125,11 @@ export { evaluateScenario, runEvaluation } from './evaluation.js';
 export type { EvaluationInput } from './evaluation.js';
 export { createMetricsTracker, recordObservation, computePlatformMetrics, recordWorkCompletion, recordRoutingObservation } from './success-metrics.js';
 export type { MetricsTracker } from './success-metrics.js';
+
+export {
+  executionRequestDigest,
+  executionResultMatches,
+  repositoryScopeStale,
+  type ExecutionRequestInput,
+  type ExecutionResultInput,
+} from './execution-request.js';

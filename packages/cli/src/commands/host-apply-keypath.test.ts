@@ -86,4 +86,50 @@ describe('applyTarget: mcp-server key paths', () => {
       mcpServers: { kit: { command: 'kit' } },
     });
   });
+
+  it('should update without --force when only the env of the kit entry differs', async () => {
+    const claudeKit: HostTarget = {
+      path: '.mcp.json',
+      mode: 'mcp-server',
+      serverId: 'kit',
+      content: JSON.stringify({ command: 'kit', args: ['mcp'], env: { PATH: '/new/bin' } }),
+    };
+    await fs.writeFile(
+      path.join(root, '.mcp.json'),
+      JSON.stringify({ mcpServers: { kit: { command: 'kit', args: ['mcp'], env: { PATH: '/old/bin' } } } }),
+    );
+    const res = await applyTarget(root, claudeKit, { force: false, dryRun: false });
+    expect(res.action).toBe('updated');
+    expect(JSON.parse(await fs.readFile(path.join(root, '.mcp.json'), 'utf8'))).toEqual({
+      mcpServers: { kit: { command: 'kit', args: ['mcp'], env: { PATH: '/new/bin' } } },
+    });
+  });
+
+  it('should still refuse without --force when the command of the kit entry differs', async () => {
+    const claudeKit: HostTarget = {
+      path: '.mcp.json',
+      mode: 'mcp-server',
+      serverId: 'kit',
+      content: JSON.stringify({ command: 'kit', args: ['mcp'], env: { PATH: '/new/bin' } }),
+    };
+    await fs.writeFile(
+      path.join(root, '.mcp.json'),
+      JSON.stringify({ mcpServers: { kit: { command: '/opt/mine/kit', args: ['mcp'], env: { PATH: '/new/bin' } } } }),
+    );
+    const res = await applyTarget(root, claudeKit, { force: false, dryRun: false });
+    expect(res.action).toBe('refused');
+  });
+
+  it('should report unchanged when the entry and its env are identical', async () => {
+    const entry = { command: 'kit', args: ['mcp'], env: { PATH: '/same/bin' } };
+    const claudeKit: HostTarget = {
+      path: '.mcp.json',
+      mode: 'mcp-server',
+      serverId: 'kit',
+      content: JSON.stringify(entry),
+    };
+    await fs.writeFile(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers: { kit: entry } }));
+    const res = await applyTarget(root, claudeKit, { force: false, dryRun: false });
+    expect(res.action).toBe('unchanged');
+  });
 });

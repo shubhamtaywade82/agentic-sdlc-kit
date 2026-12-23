@@ -25,6 +25,17 @@ export type {
   WorkingTreeState,
 } from './tree-digest.js';
 export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
+export {
+  actionDigest,
+  authorizeAction,
+  type ActionAuthorizationAccess,
+  type ActionAuthorizationApproval,
+  type ActionAuthorizationDecision,
+  type ActionAuthorizationEffects,
+  type ActionAuthorizationRequest,
+  type ActionAuthorizationReversibility,
+  type ActionAuthorizationVerdict,
+} from './action-authorization.js';
 export type {
   BaselineChecks,
   BaselineComparison,

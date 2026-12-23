@@ -92,6 +92,17 @@ describe('fixCommand', () => {
     expect(ctx.err[0]).toContain('missing required issue identifier');
   });
 
+  it('refuses outside a git repository', async () => {
+    const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-fix-norepo-'));
+    try {
+      const ctx = makeCtx(['BUG-101', 'start'], outside);
+      expect((await fixCommand.run(ctx)).exitCode).toBe(1);
+      expect(ctx.err[0]).toContain('not a git repository');
+    } finally {
+      await fs.rm(outside, { recursive: true, force: true });
+    }
+  });
+
   it('no longer reports success without a failing test: green before red is rejected', async () => {
     expect((await fixCommand.run(makeCtx(['BUG-101', 'start'], root))).exitCode).toBe(0);
     await fs.writeFile(marker, 'fixed'); // the defect is "fixed" but Red was never observed

@@ -1,13 +1,23 @@
 // packages/cli/src/commands/host-claude-guard.ts
 //
-// Activates the kit's Claude Code guard plugin through the Claude Code CLI.
+// Activates the kit's Claude Code plugins through the Claude Code CLI.
 // A link in `.claude/plugins/` is not activation: headless and interactive sessions load a plugin
 // only after `claude plugin marketplace add` and `claude plugin install`.
 
 import { spawnSync } from 'node:child_process';
 import type { HostScope } from '@agentic-sdlc-kit/core';
 
-const PLUGIN_ID = 'sdlc-guard@agentic-sdlc-kit';
+const MARKETPLACE = 'agentic-sdlc-kit';
+
+/** The plugins `kit host install claude-code` activates (docs/HOST_INTEGRATIONS.md, section 6). */
+export const KIT_CLAUDE_PLUGINS = [
+  'sdlc-guard',
+  'secret-guard',
+  'model-router',
+  'run-observer',
+  'stop-gate',
+  'session-brief',
+] as const;
 const TIMEOUT_MS = 120_000;
 
 export interface GuardRunResult {
@@ -18,9 +28,9 @@ export interface GuardRunResult {
 
 export type GuardRun = (argv: string[], cwd: string) => GuardRunResult;
 
+/** `plugins` lists the kit plugins that are installed; active only when all of them are. */
 export type ClaudeGuardActivation =
-  | { active: true; detail: string }
-  | { active: false; reason: string };
+  { active: true; plugins: string[] } | { active: false; reason: string; plugins: string[] };
 
 export interface ActivateClaudeGuardOptions {
   scope: HostScope;
@@ -75,36 +85,64 @@ function parseLastLine(stdout: string): CliJson | null {
   }
 }
 
-function failureReason(result: GuardRunResult, parsed: CliJson | null, step: number): string {
+function failureReason(result: GuardRunResult, parsed: CliJson | null, label: string): string {
   const message = typeof parsed?.message === 'string' ? parsed.message.trim() : '';
   if (message) return message;
   const stderr = result.stderr.trim();
   if (stderr) return stderr.split('\n').slice(-1)[0] ?? stderr;
-  const label = step === 0 ? 'marketplace add' : 'install';
   const outcome = typeof parsed?.outcome === 'string' ? ` (outcome: ${parsed.outcome})` : '';
   return `claude plugin ${label} failed with exit code ${String(result.code)}${outcome}`;
 }
 
-/** Runs the two Claude Code marketplace commands; active only when both exit 0 with outcome "ok". */
+type StepResult = { ok: true } | { ok: false; reason: string; missingCli: boolean };
+
+/** One `claude plugin …` command; it succeeded only when it exited 0 and printed outcome "ok". */
+function cliStep(run: GuardRun, argv: string[], cwd: string, label: string): StepResult {
+  const result = runStep(run, argv, cwd);
+  if (result.code === 'ENOENT') {
+    return { ok: false, reason: 'claude CLI not found on PATH', missingCli: true };
+  }
+  const parsed = parseLastLine(result.stdout);
+  if (result.code === 0 && parsed?.outcome === 'ok') return { ok: true };
+  return { ok: false, reason: failureReason(result, parsed, label), missingCli: false };
+}
+
+/**
+ * Adds the kit marketplace, then installs each kit plugin. A failed plugin does not stop the
+ * others: they are independent, and the result names what is active and what failed.
+ */
 export function activateClaudeGuard(options: ActivateClaudeGuardOptions): ClaudeGuardActivation {
   if (!options.marketplaceDir) {
-    return { active: false, reason: 'this kit install carries no Claude Code marketplace' };
+    return {
+      active: false,
+      reason: 'this kit install carries no Claude Code marketplace',
+      plugins: [],
+    };
   }
   const run = options.run ?? defaultRun;
-  const { scope, cwd, marketplaceDir } = options;
-  const steps = [
-    ['plugin', 'marketplace', 'add', marketplaceDir, '--scope', scope, '--json'],
-    ['plugin', 'install', PLUGIN_ID, '--scope', scope, '--json'],
-  ];
-  let detail = `${PLUGIN_ID} active (scope ${scope})`;
-  for (const [index, argv] of steps.entries()) {
-    const result = runStep(run, argv, cwd);
-    if (result.code === 'ENOENT') return { active: false, reason: 'claude CLI not found on PATH' };
-    const parsed = parseLastLine(result.stdout);
-    if (result.code !== 0 || parsed?.outcome !== 'ok') {
-      return { active: false, reason: failureReason(result, parsed, index) };
-    }
-    if (typeof parsed.message === 'string' && parsed.message.trim()) detail = parsed.message.trim();
+  const { scope, cwd } = options;
+  const scoped = ['--scope', scope, '--json'];
+  const added = cliStep(
+    run,
+    ['plugin', 'marketplace', 'add', options.marketplaceDir, ...scoped],
+    cwd,
+    'marketplace add',
+  );
+  if (!added.ok) return { active: false, reason: added.reason, plugins: [] };
+  const plugins: string[] = [];
+  const failures: string[] = [];
+  for (const name of KIT_CLAUDE_PLUGINS) {
+    const step = cliStep(
+      run,
+      ['plugin', 'install', `${name}@${MARKETPLACE}`, ...scoped],
+      cwd,
+      'install',
+    );
+    if (step.ok) plugins.push(name);
+    else if (step.missingCli) return { active: false, reason: step.reason, plugins };
+    else failures.push(`${name}: ${step.reason}`);
   }
-  return { active: true, detail };
+  return failures.length === 0
+    ? { active: true, plugins }
+    : { active: false, reason: failures.join('; '), plugins };
 }

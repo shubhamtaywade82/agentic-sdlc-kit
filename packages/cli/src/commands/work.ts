@@ -27,9 +27,9 @@ import {
   formatVerifyReport,
   readonlyPassed,
   startReadonly,
-  verifyReadonly,
   type VerifyReport,
 } from '../application/work/readonly.js';
+import { routeForOutcome, verifyAndRecord } from '../application/work/outcome.js';
 import { decideOperation } from '@agentic-sdlc-kit/core';
 import type { AutonomyContext, AutonomyOperation } from '@agentic-sdlc-kit/contracts/autonomy';
 import type { Command, CommandContext, CommandResult } from './types.js';
@@ -363,7 +363,7 @@ async function verifyReadonlyCommand(
   }
   let report: VerifyReport;
   try {
-    report = await verifyReadonly(
+    report = await verifyAndRecord(
       path.resolve(ctx.cwd),
       explanation.kind === 'text' ? explanation.text : undefined,
     );
@@ -422,7 +422,9 @@ async function runExplain(ctx: CommandContext, args: readonly string[]): Promise
   }
   const primary = route.kinds[0]?.kind ?? 'explore';
   if (READ_ONLY_KINDS.has(primary)) {
-    const outcome = await startReadonly(path.resolve(ctx.cwd));
+    const outcome = await startReadonly(path.resolve(ctx.cwd), process.env, {
+      route: routeForOutcome(route),
+    });
     if (!outcome.ok) {
       ctx.stderr(`kit work explain: ${outcome.message}\n`);
       return { exitCode: 1, message: 'record failed' };

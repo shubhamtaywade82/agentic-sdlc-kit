@@ -9,7 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
+import { WorkOutcomeSchema, WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
+import { readonlyBaselinePath } from '../application/work/readonly.js';
 import { createWorkCommand } from './work.js';
 import type { CommandContext } from './types.js';
 
@@ -314,6 +315,61 @@ describe('kit work explain', () => {
     const r = await createWorkCommand().run(ctx(['explain', 'x', '--attach', 'nope.txt']));
     expect(r.exitCode).toBe(1);
     expect(err.join('')).toMatch(/cannot read|unreadable/i);
+  });
+
+  describe('outcome record', () => {
+    const storedRoute = async (): Promise<{ requestId: string }> =>
+      (JSON.parse(await fs.readFile(readonlyBaselinePath(root), 'utf8')) as {
+        route: { requestId: string };
+      }).route;
+
+    const recordedOutcome = async (): Promise<unknown> => {
+      const { requestId } = await storedRoute();
+      const dir = path.join(path.dirname(readonlyBaselinePath(root)), 'work-outcomes');
+      return JSON.parse(await fs.readFile(path.join(dir, `${requestId}.json`), 'utf8'));
+    };
+
+    beforeEach(async () => {
+      await createWorkCommand().run(ctx(['explain', 'Explain how authentication works.']));
+      out = [];
+    });
+
+    it('kit work explain stores the route in the baseline', async () => {
+      expect(await storedRoute()).toEqual({
+        requestId: expect.stringMatching(/^work-\d+$/),
+        kind: 'explain',
+        maturity: 'exploratory',
+        verification: 'evidence-citations',
+      });
+    });
+
+    it('kit work readonly verify --explanation writes state/work-outcomes/<requestId>.json', async () => {
+      const explanation = path.join(kitConfigHome, 'explanation.md');
+      await fs.writeFile(explanation, 'Authentication is in auth.ts:2.');
+      const r = await createWorkCommand().run(
+        ctx(['readonly', 'verify', '--explanation', explanation, '--json']),
+      );
+      expect(r.exitCode).toBe(0);
+      const outcome = WorkOutcomeSchema.parse(await recordedOutcome());
+      expect(outcome).toMatchObject({ status: 'completed', kind: 'explain', maturity: 'exploratory' });
+      expect((JSON.parse(out.join('')) as { outcome: unknown }).outcome).toEqual(outcome);
+    });
+
+    it('verify without --explanation still exits 0 and records partially-completed', async () => {
+      const r = await createWorkCommand().run(ctx(['readonly', 'verify']));
+      expect(r.exitCode).toBe(0);
+      expect(out.join('')).toContain('Outcome: partially-completed');
+      expect(await recordedOutcome()).toMatchObject({ status: 'partially-completed' });
+    });
+
+    it('a governed repair leaves no route, so verify records no outcome', async () => {
+      await createWorkCommand().run(ctx(['repair', 'Fix the bug in the login form.']));
+      out = [];
+      const r = await createWorkCommand().run(ctx(['readonly', 'verify', '--json']));
+      expect(r.exitCode).toBe(0);
+      expect((JSON.parse(out.join('')) as { outcome: unknown }).outcome).toBeNull();
+      expect(await storedRoute()).toBeUndefined();
+    });
   });
 });
 

@@ -9,7 +9,7 @@ import path from 'node:path';
 const SESSION_TIMEOUT_MS = 300_000;
 
 /** The argv for one print-mode session that streams its events as JSON lines. */
-export function claudeArgs({ prompt, model, pluginDir, allowedTools }) {
+export function claudeArgs({ prompt, model, allowedTools }) {
   return [
     '-p',
     prompt,
@@ -18,8 +18,6 @@ export function claudeArgs({ prompt, model, pluginDir, allowedTools }) {
     '--verbose',
     '--model',
     model,
-    '--plugin-dir',
-    pluginDir,
     '--allowedTools',
     allowedTools.join(','),
   ];

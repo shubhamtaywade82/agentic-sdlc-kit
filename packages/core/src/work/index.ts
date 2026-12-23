@@ -30,6 +30,7 @@ export type {
   BaselineFailure,
   BaselineFailureOrigin,
 } from './baseline-checks.js';
+export { changedWorkingTreePaths } from './tree-digest.js';
 export { checkSourceReferences, findSourceReferences } from './citations.js';
 export type {
   CitationReport,

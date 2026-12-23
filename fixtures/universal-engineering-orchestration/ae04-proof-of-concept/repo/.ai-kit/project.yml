@@ -1,0 +1,7 @@
+schemaVersion: 1
+name: ae04-proof-of-concept
+stack: [node-javascript]
+strictness: enforced
+commands:
+  test:
+    - [node, --test]

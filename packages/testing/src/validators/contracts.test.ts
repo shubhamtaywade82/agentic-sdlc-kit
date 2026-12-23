@@ -8,6 +8,7 @@ import {
   validateRepositoryScan,
   validateVerificationReport,
   validateWorkflowState,
+  validateWorkOutcome,
 } from './contracts.js';
 import {
   invalidEmptyStack,
@@ -121,5 +122,34 @@ describe('validatePolicyDecision round-trip', () => {
       reason: 'ok',
     });
     expect(d.verdict).toBe('allow');
+  });
+});
+
+describe('validateWorkOutcome round-trip', () => {
+  const sample = {
+    schemaVersion: 1,
+    requestId: 'req-1',
+    kind: 'explore',
+    status: 'completed',
+    maturity: 'exploratory',
+    verification: 'evidence-citations',
+    evidence: [
+      {
+        id: 'ev-1',
+        type: 'citation',
+        subject: 'packages/contracts/src/work/work-context.ts',
+        result: 'read-only explanation',
+        supportsCompletion: true,
+        recordedAt: '2026-12-23T10:00:00.000Z',
+      },
+    ],
+    limitations: [],
+    recordedAt: '2026-12-23T10:00:00.000Z',
+  };
+  it('round-trips a valid outcome', () => {
+    expect(validateWorkOutcome(sample).status).toBe('completed');
+  });
+  it('rejects an invalid status', () => {
+    expect(() => validateWorkOutcome({ ...sample, status: 'partially_completed' })).toThrow();
   });
 });

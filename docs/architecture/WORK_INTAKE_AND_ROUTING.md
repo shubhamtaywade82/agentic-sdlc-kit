@@ -90,7 +90,7 @@ One `routeRequest` serves `kit work route`, `kit work route --json`, the `--hook
 - A profile that does not validate fails the route with the schema issue (for example `.ai-kit/project.yml is invalid: strictness: …`): exit 1 in report mode, silence in hook mode. A route never reports a posture the project did not declare.
 - A Kit config that cannot be read, is not YAML, or does not validate (for example `strictness: relaxed`) fails the route the same way: the route is refused rather than reported at a looser strictness than the user chose.
 - Migration for projects that relied on the old `advisory` default: `docs/migration/UEO-G1-route-strictness.md`.
-- The TDD write gate takes its strictness from its host. The agentic-mods `tdd-conductor` reads `.agentic-mods/tdd.json`, not the profile (ADR-0052; that host lives outside this repository). Until the follow-up in ADR-0052 moves that value into the profile, a route and a host gate can disagree. The table above describes the gate as the host configures it.
+- Hosts read strictness from `kit tdd-gate status`, sourced from trusted Kit config; the project profile and host config may only tighten it. The command also reports whether a Kit-governed run is active, failing closed on unreadable run state. Until the agentic-mods `tdd-conductor` reads it (MODS-B1), that host still takes `.agentic-mods/tdd.json`, so a route and a host gate can disagree.
 
 ## 6. Verification
 

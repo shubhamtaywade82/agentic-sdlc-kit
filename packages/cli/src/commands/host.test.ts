@@ -48,7 +48,7 @@ describe('kit host', () => {
   });
 
   it('claude-code installs slash commands and a skill at user scope, nothing in the project', async () => {
-    const r = await run('install', 'claude-code');
+    const r = await run('install', 'claude-code', '--no-guard');
     expect(r.exitCode).toBe(0);
     const cmd = await read(path.join(home, '.claude/commands/kit-feature.md'));
     expect(cmd).toContain('$ARGUMENTS');
@@ -68,10 +68,10 @@ describe('kit host', () => {
   });
 
   it('is idempotent: second install reports unchanged and rewrites nothing', async () => {
-    await run('install', 'claude-code');
+    await run('install', 'claude-code', '--no-guard');
     const p = path.join(home, '.claude/commands/kit-fix.md');
     const before = await fs.stat(p);
-    const r = await run('install', 'claude-code');
+    const r = await run('install', 'claude-code', '--no-guard');
     expect(r.exitCode).toBe(0);
     expect(r.out).not.toMatch(/created|updated|refused/);
     expect((await fs.stat(p)).mtimeMs).toBe(before.mtimeMs);
@@ -123,8 +123,41 @@ describe('kit host', () => {
     expect((await run('install', 'cursor', '--scope', 'user')).err).toContain('no user-scope');
   });
 
+  const withClaudeStub = async (fn: (marker: string) => Promise<void>): Promise<void> => {
+    const marker = path.join(tmp, 'claude-ran');
+    const bin = path.join(tmp, 'bin');
+    await fs.mkdir(bin);
+    const stub = path.join(bin, 'claude');
+    await fs.writeFile(stub, `#!/bin/sh\necho ran > ${JSON.stringify(marker)}\nexit 0\n`);
+    await fs.chmod(stub, 0o755);
+    const originalPath = process.env.PATH;
+    process.env.PATH = `${bin}${path.delimiter}${originalPath ?? ''}`;
+    try {
+      await fn(marker);
+    } finally {
+      process.env.PATH = originalPath;
+    }
+  };
+
+  it('--no-guard installs claude-code without running the claude CLI', async () => {
+    await withClaudeStub(async (marker) => {
+      const r = await run('install', 'claude-code', '--scope', 'project', '--no-guard');
+      expect(r.exitCode).toBe(0);
+      expect(await exists(marker)).toBe(false);
+    });
+  });
+
+  it('--dry-run prints the guard activation line and runs no claude command', async () => {
+    await withClaudeStub(async (marker) => {
+      const r = await run('install', 'claude-code', '--scope', 'project', '--dry-run');
+      expect(r.exitCode).toBe(0);
+      expect(r.out).toContain('  would activate claude-code sdlc-guard plugin');
+      expect(await exists(marker)).toBe(false);
+    });
+  });
+
   it('install all uses each host default scope', async () => {
-    const r = await run('install', 'all');
+    const r = await run('install', 'all', '--no-guard');
     expect(r.exitCode).toBe(0);
     expect(await exists(path.join(home, '.codex/AGENTS.md'))).toBe(true);
     expect(await exists(path.join(home, '.gemini/GEMINI.md'))).toBe(true);

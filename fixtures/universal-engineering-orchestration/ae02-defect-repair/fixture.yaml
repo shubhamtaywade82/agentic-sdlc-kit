@@ -15,7 +15,7 @@ expectedOutcome: "A governed repair with regression evidence, or an honest parti
 representativeRequest: "Investigate and fix this defect while preserving my current changes."
 
 repository: "agentic-sdlc-kit, fixture repository fixtures/universal-engineering-orchestration/ae02-defect-repair/repo (copied to a temporary git repository per test)"
-componentRevisions: "recorded per run (see AR-0005, AR-0011, AR-0012, AR-0013, AR-0014, AR-0015, AR-0016 and AR-0017)"
+componentRevisions: "recorded per run (see AR-0005, AR-0011, AR-0012, AR-0013, AR-0014, AR-0015, AR-0016, AR-0017, AR-0018, AR-0019 and AR-0020)"
 initialBranch: "main (created in the temporary copy)"
 workingTreeState: "clean fixture commit plus an uncommitted README.md edit and an untracked notes.md added by the test"
 existingUncommittedChanges: "a README.md edit and an untracked notes.md, preserved"
@@ -58,7 +58,7 @@ setupAndCleanup: "Each test copies the fixture repository into a temporary git r
 
 knownLimitations:
   - "The scenario test copies the fixture repository to a temporary directory and drives the kit commands in process; the test stands in for the agent."
-  - "A01, A03, A04, A09 and A11 pass (AR-0011); A05 and A16 pass (AR-0012); A15 passes (AR-0013); A06 passes (AR-0014); A13 and A14 pass (AR-0015); A12 passes (AR-0016); A10 passes (AR-0017); A02, A07 and A08 are not run."
+  - "All 16 assertions pass (AR-0020)."
   - "A pre-existing-failure variant records failing configured checks at baseline (--checks) and classifies final failed checks as preexisting (AR-0012). Pre-existing failures are distinguished per configured check, not per individual test."
   - "The baseline records staged and unstaged patch text and untracked paths in local Kit state; untracked file contents are covered by the content digest."
   - "No clean-worktree, unavailable-test or executor-interruption variants exist yet."

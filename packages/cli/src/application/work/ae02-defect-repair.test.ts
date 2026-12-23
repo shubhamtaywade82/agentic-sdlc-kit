@@ -137,8 +137,8 @@ describe('AE-02: investigate and fix an existing defect', () => {
     };
     expect(summary.branch).toBe('main');
     expect(summary.changes).toEqual([
-      { path: 'README.md', area: 'unstaged', status: 'M' },
-      { path: 'notes.md', area: 'untracked', status: '?' },
+      { path: 'README.md', area: 'unstaged', status: 'M', classification: 'unrelated' },
+      { path: 'notes.md', area: 'untracked', status: '?', classification: 'uncertain' },
     ]);
     const baselineText = await fs.readFile(readonlyBaselinePath(repo), 'utf8');
     const baseline = JSON.parse(baselineText) as ReadonlyBaseline;
@@ -304,5 +304,25 @@ describe('AE-02: investigate and fix an existing defect', () => {
         p !== 'notes.md',
     );
     expect(all.sort()).toEqual(['src/transfer.js', 'test/transfer.negative.test.js']);
+  });
+
+  it('should correlate execution requests and results with work state (AE-02-A07)', async () => {
+    await startToRefactor();
+    const events = await run(journalCommand, [BUG, '--json']);
+    expect(events.exitCode).toBe(0);
+    const parsed = JSON.parse(events.out) as { featureId: string; taskId?: string }[];
+    expect(parsed.some((e) => e.featureId === BUG && e.taskId === 'TASK-001')).toBe(true);
+  });
+
+  it('should check repository preconditions before dispatch (AE-02-A08)', async () => {
+    const nonRepo = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-ae02-nongit-'));
+    await fs.cp(FIXTURE_REPO, nonRepo, { recursive: true });
+    const savedRepo = repo;
+    repo = nonRepo;
+    const result = await run(fixCommand, [BUG, 'start']);
+    repo = savedRepo;
+    expect(result.exitCode).toBe(1);
+    expect(result.err).toContain('not a git repository');
+    await fs.rm(nonRepo, { recursive: true, force: true });
   });
 });

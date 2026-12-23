@@ -345,6 +345,15 @@ describe('routeWork', () => {
     expect(route.capabilities.find((c) => c.id === 'kit/code-intelligence')?.available).toBe(false);
   });
 
+  it('should list an unreadable run as unfinished', async () => {
+    const runsDir = path.join(root, '.ai-kit', 'state', 'feature-runs');
+    await fs.mkdir(runsDir, { recursive: true });
+    await fs.writeFile(path.join(runsDir, 'BUG-9.json'), '{not json', 'utf8');
+    const route = await routeWork({ text: 'Fix the login bug' }, { projectRoot: root, env: env() });
+    expect(route.startingPoint.activeRuns).toEqual(['BUG-9 (unreadable)']);
+    expect(route.posture.advisories.join(' ')).toMatch(/Unfinished Kit runs: BUG-9 \(unreadable\)/);
+  });
+
   it('works outside git', async () => {
     const bare = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-work-nogit-'));
     try {

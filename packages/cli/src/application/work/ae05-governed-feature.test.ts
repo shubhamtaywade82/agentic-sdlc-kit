@@ -177,6 +177,26 @@ describe('AE-05: implement a feature through the governed path', () => {
     expect(verify.err).toContain('verification evidence is stale for tasks [TASK-001]');
   });
 
+  it('should distinguish a new feature from an existing-feature expansion (AE-05-A02)', async () => {
+    const newFeature = await run(createWorkCommand(), ['route', 'Implement a new export feature for orders.', '--json']);
+    expect(newFeature.exitCode).toBe(0);
+    const newRoute = WorkRouteSchema.parse(JSON.parse(newFeature.out));
+    expect(newRoute.kinds[0]?.kind).toBe('feature');
+
+    const expand = await run(createWorkCommand(), ['route', 'Extend the existing order cancellation feature with bulk cancel.', '--json']);
+    expect(expand.exitCode).toBe(0);
+    const expandRoute = WorkRouteSchema.parse(JSON.parse(expand.out));
+    expect(expandRoute.kinds[0]?.kind).toBe('extend');
+  });
+
+  it('should correlate legacy and universal work identities (AE-05-A05)', async () => {
+    await implementCancelOrder();
+    const journal = await run(journalCommand, [FEATURE, '--json']);
+    expect(journal.exitCode).toBe(0);
+    const events = JSON.parse(journal.out) as { featureId: string; taskId?: string }[];
+    expect(events.some((e) => e.featureId === FEATURE && e.taskId === 'TASK-001')).toBe(true);
+  });
+
   it('should keep a legacy run readable without treating its done task as verified (AE-05-A09, A10)', async () => {
     await writeLegacyRun();
     const status = await run(featureCommand, [FEATURE, 'status']);

@@ -488,3 +488,19 @@ describe('acceptCriteriaChanges (the human decision)', () => {
     expect(missingPlan.ok).toBe(false);
   });
 });
+
+describe('criteriaLockPath safety', () => {
+  it('should refuse a feature id that escapes the state directory', () => {
+    for (const id of ['../x', 'a/b', 'a\\b', '..', '.', 'x\0y']) {
+      expect(() => criteriaLockPath('/repo', id)).toThrow(/Invalid feature id/);
+    }
+  });
+
+  it('should accept the feature ids that work today', () => {
+    for (const id of ['FEAT-1', 'BUG-001', 'feat.2', 'my feature']) {
+      expect(criteriaLockPath('/repo', id)).toBe(
+        path.join('/repo', 'docs', 'plans', id, 'criteria-lock.json'),
+      );
+    }
+  });
+});

@@ -4,10 +4,12 @@
 // or beside an arbitrary plan directory for `kit validate-plan`.
 
 import path from 'node:path';
+import { assertSafeIdSegment } from '../../workflows/tdd-run-store.js';
 
 export const LOCK_FILENAME = 'criteria-lock.json';
 
 export function criteriaLockPath(projectRoot: string, featureId: string): string {
+  assertSafeIdSegment(featureId);
   return path.join(projectRoot, 'docs', 'plans', featureId, LOCK_FILENAME);
 }
 

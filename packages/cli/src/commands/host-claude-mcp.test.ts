@@ -59,7 +59,7 @@ describe('kit host install claude-code: project .mcp.json', () => {
       mcpPath(),
       JSON.stringify({ mcpServers: { github: { command: 'gh-mcp' } } }),
     );
-    const r = await run('install', 'claude-code', '--scope', 'project');
+    const r = await run('install', 'claude-code', '--scope', 'project', '--no-guard');
     expect(r.exitCode).toBe(0);
     const doc = await readMcp();
     expect(doc.mcpServers.github).toEqual({ command: 'gh-mcp' });
@@ -67,14 +67,14 @@ describe('kit host install claude-code: project .mcp.json', () => {
   });
 
   it('at user scope leaves the project .mcp.json alone', async () => {
-    const r = await run('install', 'claude-code');
+    const r = await run('install', 'claude-code', '--no-guard');
     expect(r.exitCode).toBe(0);
     expect(await exists(mcpPath())).toBe(false);
   });
 
   it('is idempotent at project scope', async () => {
-    await run('install', 'claude-code', '--scope', 'project');
-    const second = await run('install', 'claude-code', '--scope', 'project');
+    await run('install', 'claude-code', '--scope', 'project', '--no-guard');
+    const second = await run('install', 'claude-code', '--scope', 'project', '--no-guard');
     expect(second.out).toMatch(/unchanged\s+claude-code\s+\S*\.mcp\.json/);
   });
 });

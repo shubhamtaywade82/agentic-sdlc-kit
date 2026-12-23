@@ -4,8 +4,9 @@
 // verification, then report the code-intelligence snapshot when one exists.
 
 import path from 'node:path';
-import { finalizeFeatureRun } from '@agentic-sdlc-kit/core';
+import { compareVerificationToBaseline, finalizeFeatureRun } from '@agentic-sdlc-kit/core';
 import { collectFeatureImpactForRun } from '../../application/code-intelligence/index.js';
+import { readBaselineChecks } from '../../application/work/readonly.js';
 import type { CommandResult } from '../types.js';
 import { formatSummary } from './formats.js';
 import { fail } from './output.js';
@@ -24,10 +25,15 @@ export async function runVerify(inv: Invocation, dryRun: boolean): Promise<Comma
   const { ctx, root, featureId, isJson, actor } = inv;
   const res = await finalizeFeatureRun({ featureId, projectRoot: root, dryRun, actor });
   if (!res.ok) return fail(ctx, res.error.message);
+  const baselineComparison = compareVerificationToBaseline(
+    res.value.verification,
+    await readBaselineChecks(root),
+  );
+  const report = { ...res.value, baselineComparison };
   if (isJson) {
-    ctx.stdout(JSON.stringify(res.value, null, 2) + '\n');
+    ctx.stdout(JSON.stringify(report, null, 2) + '\n');
   } else {
-    ctx.stdout(formatSummary(res.value));
+    ctx.stdout(formatSummary(report));
   }
   let impact: string | null;
   try {

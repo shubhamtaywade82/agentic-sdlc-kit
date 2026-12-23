@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { JournalEvent } from '@agentic-sdlc-kit/contracts';
-import { appendJournalEvent, journalPath, readJournal, verifyJournal } from './journal.js';
+import { appendJournalEvent, journalAnchorPath, journalPath, readJournal, verifyJournal } from './journal.js';
 
 async function tempRoot(): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), 'kit-journal-'));
@@ -427,5 +427,27 @@ describe('appendJournalEvent reads only the tail (#57)', () => {
     if (res.ok) return;
     expect(res.error.message).toContain('not valid JSON');
     expect(await fs.readFile(file, 'utf8')).toBe(before);
+  });
+});
+
+describe('journal path safety', () => {
+  const escapingIds = ['../x', 'a/b', 'a\\b', '..', '.', 'x\0y'];
+
+  it('should refuse a feature id that escapes the state directory', () => {
+    for (const id of escapingIds) {
+      expect(() => journalPath('/repo', id)).toThrow(/Invalid feature id/);
+      expect(() => journalAnchorPath('/repo', id)).toThrow(/Invalid feature id/);
+    }
+  });
+
+  it('should accept the feature ids that work today', () => {
+    for (const id of ['FEAT-1', 'BUG-001', 'feat.2', 'my feature']) {
+      expect(journalPath('/repo', id)).toBe(
+        path.join('/repo', '.ai-kit', 'journal', 'feature-runs', `${id}.jsonl`),
+      );
+      expect(journalAnchorPath('/repo', id)).toBe(
+        path.join('/repo', '.ai-kit', 'journal', 'feature-runs', `${id}.anchor.json`),
+      );
+    }
   });
 });

@@ -5,7 +5,7 @@
 
 import path from 'node:path';
 import type { ImplementationPlan, Result } from '@agentic-sdlc-kit/contracts';
-import { loadPlan, loadSpecification } from '@agentic-sdlc-kit/core';
+import { assertSafeIdSegment, loadPlan, loadSpecification } from '@agentic-sdlc-kit/core';
 
 export interface TaskDefinition {
   readonly description: string;
@@ -40,6 +40,7 @@ export async function loadWorktreeContext(
   worktreeRoot: string,
   featureId: string,
 ): Promise<Result<WorktreeContext>> {
+  assertSafeIdSegment(featureId);
   const specDir = path.join(worktreeRoot, 'docs', 'specifications', 'features', featureId);
   const specRes = await loadSpecification(specDir);
   if (!specRes.ok) return specRes;

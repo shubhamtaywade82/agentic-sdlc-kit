@@ -21,7 +21,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { loadPlan } from '../planning/parser.js';
 import { computeNextAction } from '../workflows/next-action.js';
-import { featureRunsDir, loadFeatureRunState, type FeatureRunState } from '../workflows/tdd-run-store.js';
+import { assertSafeIdSegment, featureRunsDir, loadFeatureRunState, type FeatureRunState } from '../workflows/tdd-run-store.js';
 import { buildCheckpointSnapshot } from './checkpoint-snapshot.js';
 import { buildJournalSections } from './journal-snapshot.js';
 import { buildTaskItems, type PlannedTask } from './task-snapshot.js';
@@ -124,6 +124,7 @@ async function buildTasksSection(
   stateError: string | null,
   activeTaskId: string | undefined,
 ): Promise<RunTasksSnapshot> {
+  assertSafeIdSegment(featureId);
   if (state === null) {
     return { status: 'unavailable', reason: stateError ?? 'no run state', counts: null, items: [] };
   }

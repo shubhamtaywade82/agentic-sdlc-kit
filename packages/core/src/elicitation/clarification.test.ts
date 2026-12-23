@@ -249,3 +249,19 @@ describe('KIT-029 loadElicitationRecord', () => {
     expect((await loadElicitationRecord(root, FEATURE)).ok).toBe(false);
   });
 });
+
+describe('elicitationRecordPath safety', () => {
+  it('should refuse a feature id that escapes the state directory', () => {
+    for (const id of ['../x', 'a/b', 'a\\b', '..', '.', 'x\0y']) {
+      expect(() => elicitationRecordPath('/repo', id)).toThrow(/Invalid feature id/);
+    }
+  });
+
+  it('should accept the feature ids that work today', () => {
+    for (const id of ['FEAT-1', 'BUG-001', 'feat.2', 'my feature']) {
+      expect(elicitationRecordPath('/repo', id)).toBe(
+        path.join('/repo', 'docs', 'specifications', 'features', id, 'ELICITATION.json'),
+      );
+    }
+  });
+});

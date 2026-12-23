@@ -1,0 +1,21 @@
+{
+  "id": "monorepo",
+  "description": "monorepo profile",
+  "mods": [
+    "evidence-gate",
+    "change-contract",
+    "session-meter",
+    "task-orientation",
+    "engineering-cockpit",
+    "test-impact",
+    "architecture-guard",
+    "worktree-orchestrator",
+    "switchboard",
+    "sdlc-guard",
+    "secret-guard",
+    "review-tracker",
+    "migration-sentinel",
+    "dependency-radar",
+    "performance-budget"
+  ]
+}

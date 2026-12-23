@@ -117,8 +117,5 @@ export function platformCapabilities(
   addCodeIntelligence(c, kinds, ecosystem);
   addReviewTools(c, kinds, ecosystem);
   addRelease(c, kinds, ecosystem);
-  c.limitations.push(
-    'Shared memory (agent-memory-kit) is not integrated yet (MEM-018, MEM-019 open): nothing is recalled across sessions.',
-  );
   return { capabilities: c.capabilities, limitations: c.limitations };
 }

@@ -1,7 +1,8 @@
 // plugins/sdlc-guard/policies/approval-prompt.ts
 //
 // The text of the approval dialog. Pure: no host calls, so the wording is unit-tested. The host
-// renders the question as plain text, so the layout is labelled lines, not markdown.
+// renders the question as plain text, so the layout is labelled lines with blank lines between
+// sections and the command indented, never markdown.
 
 import type { ActionCategory } from './types';
 
@@ -46,17 +47,27 @@ function withoutPrefix(reason: string): string {
   return reason.replace(/^sdlc-guard: /, '');
 }
 
-function whyLine(reason: string, detail?: ApprovalDetail): string {
-  if (detail === undefined || detail.categories.length === 0) return `Why: ${withoutPrefix(reason)}`;
-  const reasons = detail.categories.map((category) => `${CATEGORY_WORDING[category]} (${category})`);
-  return `Why: ${reasons.join('; ')}`;
+/** The "why" block: one line for one category, a short list for several. */
+function whyLines(reason: string, detail?: ApprovalDetail): string[] {
+  if (detail === undefined || detail.categories.length === 0) {
+    return [`Why: ${withoutPrefix(reason)}`];
+  }
+  const reasons = detail.categories.map(
+    (category) => `${CATEGORY_WORDING[category]} (${category})`,
+  );
+  if (reasons.length === 1) return [`Why: ${reasons[0]}`];
+  return ['Why:', ...reasons.map((item) => `${INDENT}- ${item}`)];
 }
 
-function targetLine(paths: string[]): string | undefined {
-  if (paths.length === 0) return undefined;
-  const shown = paths.slice(0, MAX_TARGETS_SHOWN).join(', ');
+/** The target block: one line for one path, a short list for several. */
+function targetLines(paths: string[]): string[] {
+  if (paths.length === 0) return [];
+  if (paths.length === 1) return [`Target: ${paths[0]}`];
+  const shown = paths.slice(0, MAX_TARGETS_SHOWN);
   const rest = paths.length - MAX_TARGETS_SHOWN;
-  return rest > 0 ? `Target: ${shown} (+${rest} more)` : `Target: ${shown}`;
+  const lines = ['Targets:', ...shown.map((path) => `${INDENT}- ${path}`)];
+  if (rest > 0) lines.push(`${INDENT}… ${rest} more`);
+  return lines;
 }
 
 function shortenCommand(command: string): string {
@@ -64,7 +75,7 @@ function shortenCommand(command: string): string {
   const hidden = command.length - MAX_COMMAND_HEAD - MAX_COMMAND_TAIL;
   const head = command.slice(0, MAX_COMMAND_HEAD);
   const tail = command.slice(command.length - MAX_COMMAND_TAIL);
-  return `${head}\n… ${hidden} characters hidden (the full command is in the transcript) …\n${tail}`;
+  return `${head}\n${INDENT}… ${hidden} characters hidden (the full command is in the transcript) …\n${tail}`;
 }
 
 function indent(text: string): string {
@@ -75,15 +86,37 @@ function indent(text: string): string {
 }
 
 /** The question for a Bash command the policy marks for approval. */
-export function formatCommandApproval(command: string, reason: string, detail?: ApprovalDetail): string {
-  const lines = [`Approve destructive command? ${SOURCE_TAG}`, whyLine(reason, detail)];
-  const target = targetLine(detail?.paths ?? []);
-  if (target !== undefined) lines.push(target);
-  lines.push('Command:', indent(shortenCommand(command)));
-  return lines.join('\n');
+export function formatCommandApproval(
+  command: string,
+  reason: string,
+  detail?: ApprovalDetail,
+): string {
+  const lines = [
+    `Allow this destructive command? ${SOURCE_TAG}`,
+    '',
+    ...whyLines(reason, detail),
+    ...targetLines(detail?.paths ?? []),
+    '',
+    'Command:',
+    indent(shortenCommand(command)),
+  ];
+  // Drop consecutive blank lines left when a section is absent (no target, for example).
+  const out: string[] = [];
+  for (const line of lines) {
+    if (line === '' && out[out.length - 1] === '') continue;
+    out.push(line);
+  }
+  // Never leave a trailing blank line: it adds noise to the dialog.
+  while (out[out.length - 1] === '') out.pop();
+  return out.join('\n');
 }
 
 /** The question for an agent write to kit-owned control-plane state. */
 export function formatWriteApproval(target: string, reason: string): string {
-  return [`Approve write to protected state? ${SOURCE_TAG}`, `Why: ${withoutPrefix(reason)}`, `Target: ${target}`].join('\n');
+  return [
+    `Allow this write to protected state? ${SOURCE_TAG}`,
+    '',
+    `Why: ${withoutPrefix(reason)}`,
+    `Target: ${target}`,
+  ].join('\n');
 }

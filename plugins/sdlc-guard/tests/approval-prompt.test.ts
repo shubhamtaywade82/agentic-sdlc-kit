@@ -29,9 +29,11 @@ describe('formatCommandApproval', () => {
     });
     expect(text).toBe(
       [
-        'Approve destructive command? (sdlc-guard)',
+        'Allow this destructive command? (sdlc-guard)',
+        '',
         'Why: Deletes files (file.delete)',
         'Target: /tmp/x',
+        '',
         'Command:',
         '    rm -rf /tmp/x && echo cleaned',
       ].join('\n'),
@@ -43,7 +45,7 @@ describe('formatCommandApproval', () => {
       categories: ['file.delete'],
       paths: ['a', 'b', 'c', 'd', 'e'],
     });
-    expect(text).toContain('Target: a, b, c (+2 more)');
+    expect(text).toContain(['Targets:', '    - a', '    - b', '    - c', '    … 2 more'].join('\n'));
   });
 
   it('omits the target line when the classifier found no path', () => {
@@ -86,7 +88,8 @@ describe('formatWriteApproval', () => {
     const text = formatWriteApproval('/repo/.ai-kit/state.json', 'sdlc-guard: write to kit-owned state');
     expect(text).toBe(
       [
-        'Approve write to protected state? (sdlc-guard)',
+        'Allow this write to protected state? (sdlc-guard)',
+        '',
         'Why: write to kit-owned state',
         'Target: /repo/.ai-kit/state.json',
       ].join('\n'),

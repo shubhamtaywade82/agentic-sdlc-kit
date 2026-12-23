@@ -8,7 +8,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { TddStepRecord } from '../tdd/cycle.js';
 import { chainRecords, verifyRecordChain, RECORD_CHAIN_GENESIS, recordDigest } from '../tdd/record-chain.js';
-import { featureRunPath, loadFeatureRunState, saveFeatureRunState } from './tdd-run-store.js';
+import { assertSafeIdSegment, featureRunPath, loadFeatureRunState, saveFeatureRunState } from './tdd-run-store.js';
 
 async function tempRoot(): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), 'kit-run-store-'));
@@ -137,5 +137,26 @@ describe('record chain (WF-01a)', () => {
     } finally {
       await fs.rm(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('featureRunPath safety', () => {
+  it('should refuse a feature id that escapes the state directory', () => {
+    for (const id of ['../x', 'a/b', 'a\\b', '..', '.', 'x\0y']) {
+      expect(() => featureRunPath('/repo', id)).toThrow(/Invalid feature id/);
+    }
+  });
+
+  it('should accept the feature ids that work today', () => {
+    for (const id of ['FEAT-1', 'BUG-001', 'feat.2', 'my feature']) {
+      expect(featureRunPath('/repo', id)).toBe(
+        path.join('/repo', '.ai-kit', 'state', 'feature-runs', `${id}.json`),
+      );
+    }
+  });
+
+  it('assertSafeIdSegment names the label and JSON-quotes the offending id', () => {
+    expect(() => assertSafeIdSegment('../x')).toThrow(/feature id "\.\.\/x"/);
+    expect(() => assertSafeIdSegment('a/b', 'run id')).toThrow(/run id "a\/b"/);
   });
 });

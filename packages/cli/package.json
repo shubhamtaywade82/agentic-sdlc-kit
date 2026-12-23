@@ -40,7 +40,8 @@
     "@agentic-sdlc-kit/contracts": "workspace:*",
     "@agentic-sdlc-kit/core": "workspace:*",
     "@modelcontextprotocol/client": "2.5.0",
-    "@modelcontextprotocol/server": "2.5.0"
+    "@modelcontextprotocol/server": "2.5.0",
+    "@shubhamtaywade82/agent-memory-kit": "file:/home/nemesis/projects/nemesis-workspace/developer-integrations/agent-memory-kit/shubhamtaywade82-agent-memory-kit-0.1.0.tgz"
   },
   "devDependencies": {
     "@agentic-sdlc-kit/cockpit": "workspace:*",

@@ -1,0 +1,19 @@
+{
+  "id": "essential",
+  "description": "essential profile",
+  "mods": [
+    "evidence-gate",
+    "change-contract",
+    "session-meter",
+    "task-orientation",
+    "engineering-cockpit",
+    "sdlc-guard",
+    "secret-guard",
+    "test-impact",
+    "review-tracker",
+    "architecture-guard",
+    "migration-sentinel",
+    "dependency-radar",
+    "performance-budget"
+  ]
+}

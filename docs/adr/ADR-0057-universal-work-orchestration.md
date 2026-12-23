@@ -62,7 +62,7 @@ The core problem: most engineering work is not feature development or bug fixing
 - packages/contracts/src/work/: 9 contract files
 - packages/core/src/work/: 20+ engine modules
 - packages/cli/src/: kit work route, kit work orchestrate, kit catalog, kit journal --verify --json
-- capabilities/: 3 JSON descriptor files
+- capabilities/: descriptor JSON files — kit-commands, ecosystem (including the agent-memory-kit provider), and granular skill-pack descriptors for agentic-rails-pack (99), node-agent-skills (225) and react-agent-skills (129)
 - docs/architecture/: 3 architecture docs
 - tooling/host-conformance/opencode/: OpenCode conformance runner
 - 500+ tests across work modules

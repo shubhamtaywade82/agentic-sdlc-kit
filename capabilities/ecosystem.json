@@ -46,6 +46,21 @@
       "available": false,
       "fallback": "kit/verify",
       "provenance": { "repository": "npm-release-kit" }
+    },
+    {
+      "id": "ecosystem/agent-memory-kit",
+      "version": "0.1.0",
+      "kind": "mcp-server",
+      "description": "Shared durable memory provider: bounded recall of reviewed observations and decisions, and commit of Kit-verified memory records (MemoryPort)",
+      "intent": { "workKinds": ["explore", "explain", "debug", "feature", "fix", "refactor", "review", "incident"], "taskTypes": [] },
+      "stack": { "stacks": [], "requires": ["agent-memory"] },
+      "io": { "inputs": ["work-context", "query"], "outputs": ["memory-records", "provenance", "review-status"] },
+      "permissions": { "filesystemRead": ["repository"], "filesystemWrite": ["none"], "processExecution": false, "networkAccess": false },
+      "trust": "reviewed",
+      "evidence": { "required": ["provenance", "review-status"], "limitations": ["Recalled memory is context, not current verification or policy", "Pending records are unreviewed"] },
+      "available": false,
+      "fallback": "kit/context",
+      "provenance": { "repository": "agent-memory-kit" }
     }
   ]
 }

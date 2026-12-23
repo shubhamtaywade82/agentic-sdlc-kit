@@ -26,6 +26,13 @@ export type {
 } from './tree-digest.js';
 export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
 export {
+  assessRetry,
+  classifyRetryFailure,
+  type FailureKind,
+  type RetryAssessment,
+  type SideEffectCertainty as RetrySideEffectCertainty,
+} from './retry-identity.js';
+export {
   reconcileCheckpoint,
   type CheckpointReconciliationAction,
   type CheckpointReconciliationInput,

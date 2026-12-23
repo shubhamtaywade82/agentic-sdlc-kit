@@ -26,6 +26,12 @@ export type {
 } from './tree-digest.js';
 export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
 export {
+  reconcileCheckpoint,
+  type CheckpointReconciliationAction,
+  type CheckpointReconciliationInput,
+  type CheckpointReconciliationResult,
+} from './checkpoint-reconciliation.js';
+export {
   classifyTimeout,
   mayCancel,
   newAttemptId,

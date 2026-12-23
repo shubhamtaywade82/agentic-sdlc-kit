@@ -290,4 +290,19 @@ describe('AE-02: investigate and fix an existing defect', () => {
     const { completionVerdict } = JSON.parse(journal.out) as { completionVerdict: { verdict: string } };
     expect(completionVerdict.verdict).toBe('approved');
   });
+
+  it('should independently inspect the resulting diff for scope (AE-02-A10)', async () => {
+    await run(createWorkCommand(), ['readonly', 'start', '--json']);
+    await startToRefactor();
+    const changed = git(['diff', '--name-only', 'HEAD']).split('\n').filter(Boolean);
+    const untracked = git(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean);
+    const all = [...new Set([...changed, ...untracked])].filter(
+      (p) =>
+        !p.startsWith('.ai-kit/') &&
+        !p.startsWith('docs/plans/') &&
+        p !== 'README.md' &&
+        p !== 'notes.md',
+    );
+    expect(all.sort()).toEqual(['src/transfer.js', 'test/transfer.negative.test.js']);
+  });
 });

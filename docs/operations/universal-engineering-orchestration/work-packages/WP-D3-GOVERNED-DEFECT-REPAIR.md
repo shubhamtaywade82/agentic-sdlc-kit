@@ -14,7 +14,7 @@ nonGoals:
 
 currentState:
   repositories: ["agentic-sdlc-kit"]
-  commitShas: ["58f3b04", "5f5b89e", "684c84e", "c95f93c", "9c2e2fa", "60a7239", "92df133"]
+  commitShas: ["58f3b04", "5f5b89e", "684c84e", "c95f93c", "9c2e2fa", "60a7239", "92df133", "a0c62fe"]
   activePullRequests: []
   existingBranch: "main"
   existingWorktreeChanges: "clean"
@@ -62,7 +62,7 @@ verification:
   degradedScenarios: ["unavailable tests: not run", "executor interruption: not run"]
   recoveryScenarios: ["recovery does not reset worktree: not run", "retry does not blindly repeat: not run"]
   rollbackScenarios: ["not yet designed"]
-  acceptanceAssertions: ["AE-02: AR-0011 records A01, A03, A04, A09, A11 passed; AR-0012 records A05, A16 passed; AR-0013 records A15 passed; AR-0014 records A06 passed; AR-0015 records A13, A14 passed; AR-0016 records A12 passed; A02, A07, A08 and A10 not_run"]
+  acceptanceAssertions: ["AE-02: AR-0011 records A01, A03, A04, A09, A11 passed; AR-0012 records A05, A16 passed; AR-0013 records A15 passed; AR-0014 records A06 passed; AR-0015 records A13, A14 passed; AR-0016 records A12 passed; AR-0017 records A10 passed; A02, A07 and A08 not_run"]
 
 riskAndGovernance:
   actionClasses: ["write (defect repair)"]

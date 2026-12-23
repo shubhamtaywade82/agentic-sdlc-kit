@@ -119,10 +119,24 @@ describe('AE-02: investigate and fix an existing defect', () => {
     expect(route.posture.advisories).toContain(
       'The working tree has uncommitted changes: treat them as existing work to keep.',
     );
-    expect((await run(createWorkCommand(), ['readonly', 'start'])).exitCode).toBe(0);
+    const started = await run(createWorkCommand(), ['readonly', 'start', '--json']);
+    expect(started.exitCode).toBe(0);
+    const summary = JSON.parse(started.out) as {
+      branch: string;
+      changes: { path: string; area: string; status: string }[];
+    };
+    expect(summary.branch).toBe('main');
+    expect(summary.changes).toEqual([
+      { path: 'README.md', area: 'unstaged', status: 'M' },
+      { path: 'notes.md', area: 'untracked', status: '?' },
+    ]);
     const baselineText = await fs.readFile(readonlyBaselinePath(repo), 'utf8');
     const baseline = JSON.parse(baselineText) as ReadonlyBaseline;
     expect(baseline.digest.head).toBe(git(['rev-parse', 'HEAD']));
+    expect(baseline.workingTree?.branch).toBe('main');
+    expect(baseline.workingTree?.changes).toEqual(summary.changes);
+    expect(baseline.workingTree?.diffs.unstaged).toContain('+Draft: document the transfer limits.');
+    expect(baseline.workingTree?.diffs.staged).toBe('');
     expect(Object.keys(baseline.digest.files)).toContain('README.md');
     expect(Object.keys(baseline.digest.files)).toContain('notes.md');
   });

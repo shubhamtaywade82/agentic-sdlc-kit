@@ -13,8 +13,16 @@ export {
 export { MAX_SKILLS, packServes, platformCapabilities, selectSkills } from './capabilities.js';
 export { HARD_DENIES, routeWork, type RouteWorkOptions } from './route.js';
 export { WORK_BRIEF_CAP, formatWorkBrief } from './brief.js';
-export { diffTreeDigests, recordTreeDigest } from './tree-digest.js';
-export type { TreeChange, TreeChangeKind, TreeDiff, TreeDigest } from './tree-digest.js';
+export { diffTreeDigests, recordTreeDigest, recordWorkingTreeState } from './tree-digest.js';
+export type {
+  TreeChange,
+  TreeChangeKind,
+  TreeDiff,
+  TreeDigest,
+  WorkingTreeArea,
+  WorkingTreeChange,
+  WorkingTreeState,
+} from './tree-digest.js';
 export { checkSourceReferences, findSourceReferences } from './citations.js';
 export type {
   CitationReport,

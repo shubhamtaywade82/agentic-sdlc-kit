@@ -14,9 +14,11 @@ import {
   findSourceReferences,
   kitStateRoot,
   recordTreeDigest,
+  recordWorkingTreeState,
   type CitationReport,
   type TreeChange,
   type TreeDigest,
+  type WorkingTreeState,
 } from '@agentic-sdlc-kit/core';
 
 const RECORD_NAME = 'work-readonly-baseline.json';
@@ -29,6 +31,8 @@ export interface ReadonlyBaseline {
   readonly projectRoot: string;
   readonly recordedAt: string;
   readonly digest: TreeDigest;
+  /** Absent only in a baseline written before existing changes were recorded. */
+  readonly workingTree?: WorkingTreeState;
 }
 
 export interface VerifyReport {
@@ -42,7 +46,8 @@ export interface VerifyReport {
 }
 
 export type StartOutcome =
-  { readonly ok: true; readonly files: number } | { readonly ok: false; readonly message: string };
+  | { readonly ok: true; readonly files: number; readonly workingTree: WorkingTreeState }
+  | { readonly ok: false; readonly message: string };
 
 export function readonlyBaselinePath(
   projectRoot: string,
@@ -55,18 +60,27 @@ export async function startReadonly(
   projectRoot: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<StartOutcome> {
-  const recorded = await recordTreeDigest(projectRoot);
+  const [recorded, workingTree] = await Promise.all([
+    recordTreeDigest(projectRoot),
+    recordWorkingTreeState(projectRoot),
+  ]);
   if (!recorded.ok) return { ok: false, message: recorded.error.message };
+  if (!workingTree.ok) return { ok: false, message: workingTree.error.message };
   const baseline: ReadonlyBaseline = {
     schemaVersion: 1,
     projectRoot,
     recordedAt: new Date().toISOString(),
     digest: recorded.value,
+    workingTree: workingTree.value,
   };
   const target = readonlyBaselinePath(projectRoot, env);
   await fs.mkdir(path.dirname(target), { recursive: true });
   await fs.writeFile(target, `${JSON.stringify(baseline, null, 2)}\n`);
-  return { ok: true, files: Object.keys(recorded.value.files).length };
+  return {
+    ok: true,
+    files: Object.keys(recorded.value.files).length,
+    workingTree: workingTree.value,
+  };
 }
 
 async function loadBaseline(

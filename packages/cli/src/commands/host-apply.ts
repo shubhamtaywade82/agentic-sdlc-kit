@@ -85,10 +85,16 @@ function setAt(doc: JsonObject, keys: readonly string[], value: unknown): JsonOb
   return { ...doc, [head]: setAt(childObj, rest, value) };
 }
 
+function withoutEnv(entry: unknown): unknown {
+  if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return entry;
+  const { env: _env, ...rest } = entry as JsonObject;
+  return rest;
+}
+
 /**
  * Merges one server entry into a JSON config that may hold other servers, under the target's key path (default
  * `mcpServers`). Other entries and keys are kept. An entry the user changed is refused unless --force, the same rule
- * as an edited whole file.
+ * as an edited whole file. Env-only differences are refreshed without --force because env holds installing-shell paths.
  */
 function decideMcpServer(existing: string | null, target: HostTarget, force: boolean): Decision {
   const doc = parseJsonObject(existing);
@@ -103,7 +109,8 @@ function decideMcpServer(existing: string | null, target: HostTarget, force: boo
   const entry: unknown = JSON.parse(target.content);
   const current = servers[id];
   if (current !== undefined && isDeepStrictEqual(current, entry)) return { action: 'unchanged' };
-  if (current !== undefined && !force) {
+  const envOnlyDiffers = current !== undefined && isDeepStrictEqual(withoutEnv(current), withoutEnv(entry));
+  if (current !== undefined && !force && !envOnlyDiffers) {
     return {
       action: 'refused',
       reason: `${keys.join('.')}.${id} differs from the kit entry; re-run with --force to replace`,

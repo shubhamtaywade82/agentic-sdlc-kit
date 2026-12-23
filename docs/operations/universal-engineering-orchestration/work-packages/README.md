@@ -14,6 +14,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D3-POL-03-EFFECT-EVALUATION](WP-D3-POL-03-EFFECT-EVALUATION.md) | D3 | Implemented. Subprocess, network and credential effect evaluation; 4 unit tests pass. |
 | [WP-D3-REC-02-CANCELLATION-TIMEOUT](WP-D3-REC-02-CANCELLATION-TIMEOUT.md) | D3 | Implemented. Cancellation and timeout classification helpers; 6 unit tests pass. |
 | [WP-D3-REC-03-CHECKPOINT-RECONCILIATION](WP-D3-REC-03-CHECKPOINT-RECONCILIATION.md) | D3 | Implemented. Checkpoint reconciliation helpers; 4 unit tests pass. |
+| [WP-D3-REC-04-RETRY-IDENTITY](WP-D3-REC-04-RETRY-IDENTITY.md) | D3 | Implemented. Retry identity and side-effect certainty helpers; 4 unit tests pass. |
 | [WP-D3-WRK-01-EXISTING-WORK-RECORD](WP-D3-WRK-01-EXISTING-WORK-RECORD.md) | D3 | Verified. The read-only baseline records branch, staged and unstaged diffs and untracked paths; `AR-0011` records `AE-02-A01` passed. |
 | [WP-D3-WRK-02-BASELINE-FAILURES](WP-D3-WRK-02-BASELINE-FAILURES.md) | D3 | Verified. `kit work readonly start --checks` records failing configured checks and `kit fix verify` classifies final failures as preexisting, introduced or unknown; `AR-0012` records `AE-02-A05` and `AE-02-A16` passed. |
 | [WP-D4-AE03-IMPROVE-IMPLEMENTATION](WP-D4-AE03-IMPROVE-IMPLEMENTATION.md) | D4 | Verification. The AE-03 scenario test runs against a fixture repository; `AR-0006` records 7 passed, 4 not_run. |

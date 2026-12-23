@@ -205,4 +205,25 @@ describe('outcome records', () => {
     } as unknown as WorkRoute;
     expect(routeForOutcome(route)).toBeUndefined();
   });
+
+  it('stores no route when any kind is not read-only, since its evidence is never checked', async () => {
+    const route = await routeRequest(
+      { text: 'Explain the auth module and refactor it to simplify it' },
+      root,
+    );
+    expect(route.kinds.map((entry) => entry.kind)).toContain('refactor');
+    expect(routeForOutcome(route)).toBeUndefined();
+  });
+
+  it('is partially-completed when a recorded path could not be read', async () => {
+    const nested = path.join(root, 'vendor');
+    await fs.mkdir(nested);
+    execFileSync('git', ['-C', nested, 'init', '-q']);
+    await fs.writeFile(path.join(nested, 'lib.ts'), 'export const y = 1;\n');
+    await startReadonly(root, env, { route: ROUTE });
+    const report = await verifyAndRecord(root, 'See app.ts:1.', env);
+    expect(report.outcome?.status).toBe('partially-completed');
+    expect(report.outcome?.limitations.join(' ')).toContain('vendor');
+    expect(report.outcome?.evidence[0]?.supportsCompletion).toBe(false);
+  });
 });

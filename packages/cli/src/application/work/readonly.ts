@@ -68,6 +68,7 @@ export interface Verification {
   readonly report: VerifyReport;
   /** The baseline's route, read together with the digest it belongs to. */
   readonly route?: ReadonlyRoute;
+  readonly digests?: { readonly before: TreeDigest; readonly after: TreeDigest };
 }
 
 export type StartOutcome =
@@ -217,7 +218,8 @@ export async function verifyReadonly(
   if (baseline === 'missing' || baseline === 'unreadable') {
     return { report: missingReport(baseline) };
   }
-  const diff = diffTreeDigests(baseline.digest, await digestNow(projectRoot));
+  const now = await digestNow(projectRoot);
+  const diff = diffTreeDigests(baseline.digest, now);
   const report: VerifyReport = {
     schemaVersion: 1,
     baseline: 'recorded',
@@ -227,7 +229,7 @@ export async function verifyReadonly(
     limitations: LIMITATIONS,
     outcome: null,
   };
-  return { report, route: baseline.route };
+  return { report, route: baseline.route, digests: { before: baseline.digest, after: now } };
 }
 
 async function citationReport(

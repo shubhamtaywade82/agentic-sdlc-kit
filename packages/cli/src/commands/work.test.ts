@@ -370,6 +370,21 @@ describe('kit work explain', () => {
       expect((JSON.parse(out.join('')) as { outcome: unknown }).outcome).toBeNull();
       expect(await storedRoute()).toBeUndefined();
     });
+
+    it.each([
+      ['explain', 'Fix the bug in the login form.'],
+      ['improve', 'Fix the bug in the login form.'],
+    ])(
+      'a later %s request that is not read-only clears the stored route',
+      async (subcommand, text) => {
+        await createWorkCommand().run(ctx([subcommand, text]));
+        out = [];
+        const r = await createWorkCommand().run(ctx(['readonly', 'verify', '--json']));
+        expect(r.exitCode).toBe(0);
+        expect((JSON.parse(out.join('')) as { outcome: unknown }).outcome).toBeNull();
+        expect(await storedRoute()).toBeUndefined();
+      },
+    );
   });
 });
 

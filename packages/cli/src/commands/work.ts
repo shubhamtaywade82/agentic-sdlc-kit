@@ -29,7 +29,12 @@ import {
   startReadonly,
   type VerifyReport,
 } from '../application/work/readonly.js';
-import { routeForOutcome, verifyAndRecord } from '../application/work/outcome.js';
+import {
+  READ_ONLY_KINDS,
+  forgetOutcomeRoute,
+  routeForOutcome,
+  verifyAndRecord,
+} from '../application/work/outcome.js';
 import { decideOperation } from '@agentic-sdlc-kit/core';
 import type { AutonomyContext, AutonomyOperation } from '@agentic-sdlc-kit/contracts/autonomy';
 import type { Command, CommandContext, CommandResult } from './types.js';
@@ -384,15 +389,6 @@ async function runReadonly(ctx: CommandContext, args: readonly string[]): Promis
   return readonlyUsageError(ctx, 'expected `start` or `verify`');
 }
 
-const READ_ONLY_KINDS = new Set([
-  'explore',
-  'explain',
-  'research',
-  'architecture-review',
-  'review',
-  'incident',
-]);
-
 function formatExplain(route: WorkRoute, files: number): string {
   return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\n\nProduce the explanation, then run:\n  kit work readonly verify --explanation <file>\n`;
 }
@@ -436,6 +432,7 @@ async function runExplain(ctx: CommandContext, args: readonly string[]): Promise
     );
     return { exitCode: 0 };
   }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
   ctx.stdout(
     parsed.json
       ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
@@ -509,6 +506,7 @@ async function runRepair(ctx: CommandContext, args: readonly string[]): Promise<
     );
     return { exitCode: 0 };
   }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
   ctx.stdout(
     parsed.json
       ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
@@ -550,6 +548,7 @@ async function runImprove(ctx: CommandContext, args: readonly string[]): Promise
     );
     return { exitCode: 0 };
   }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
   ctx.stdout(
     parsed.json
       ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
@@ -591,6 +590,7 @@ async function runExperiment(ctx: CommandContext, args: readonly string[]): Prom
     );
     return { exitCode: 0 };
   }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
   ctx.stdout(
     parsed.json
       ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
@@ -632,6 +632,7 @@ async function runFeature(ctx: CommandContext, args: readonly string[]): Promise
     );
     return { exitCode: 0 };
   }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
   ctx.stdout(
     parsed.json
       ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
@@ -669,6 +670,7 @@ async function runReview(ctx: CommandContext, args: readonly string[]): Promise<
     ctx.stdout(parsed.json ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n` : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the review, then run:\n  kit work readonly verify --explanation <file>\n`);
     return { exitCode: 0 };
   }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
   ctx.stdout(parsed.json ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n` : `${formatRoute(route)}\nreadonly start is not run: the primary kind is ${primary}, which is not a review.\n`);
   return { exitCode: 0 };
 }

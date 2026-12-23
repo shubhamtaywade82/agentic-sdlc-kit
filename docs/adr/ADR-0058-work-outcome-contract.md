@@ -10,9 +10,9 @@ ADR-0055 deferred `WorkOutcome` until a code consumer exists. Acceptance scenari
 ## Decision
 
 1. **What it is.** `WorkOutcome` is the recorded result of one non-governed work request. Storage is Kit state written by the CLI. KIT-C2 is the only planned writer (`kit work readonly verify`); the path is `<state root>/state/work-outcomes/<requestId>.json`.
-2. **Governed refusal.** A route with a governed run (`feature`, `fix`) records no `WorkOutcome`; `KitCompletionVerdict` governs (D11).
+2. **Governed refusal.** A route with a governed run (`feature`, `fix`) records no `WorkOutcome`; `KitCompletionVerdict` governs (D11). A route with any kind that is not read-only records none either: its evidence is never checked, so its outcome could not honestly be `completed`.
 3. **Status vocabulary.** `completed | partially-completed | failed | abandoned`, a strict subset of the existing `WorkProgress` statuses, in kebab-case as `WorkProgressSchema` already publishes. No underscore spelling. The subset is enforced at compile time.
-4. **Completion rule.** Missing or unverifiable evidence is never `completed`; it is `partially-completed` with a limitation recording what could not be verified.
+4. **Completion rule.** Missing or unverifiable evidence is never `completed`; it is `partially-completed` with a limitation recording what could not be verified. A path the Kit could not read (a submodule, a nested repository, a permission error) is unverifiable evidence.
 5. **Fields.** Minimal, each with a KIT-C2 consumer: `schemaVersion` (1), `requestId`, `kind`, `status`, `maturity`, `verification`, `evidence[]`, `limitations[]`, `recordedAt`. Explicitly dropped from the design's section 15.2: `revision`, `componentOutcomes`, `claimAssessments`, `blockers`, `continuation` (YAGNI; additive later). The schema is strict and rejects unknown keys.
 6. **Trust model.** Same as UEO-001 and `readonly.ts`: Kit state written by the CLI. An agent that can edit Kit state defeats it. The `sdlc-guard` refuses agent writes to Kit state.
 

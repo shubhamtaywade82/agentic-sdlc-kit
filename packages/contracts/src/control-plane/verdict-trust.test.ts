@@ -17,7 +17,7 @@ import {
 import { execFileSync } from 'node:child_process';
 import type * as NodeFs from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   COMPLETION_VERDICT_TRUST_FILE,
@@ -99,6 +99,12 @@ describe('readTrustedVerdictKeys: a safe trust file', () => {
 describe('readTrustedVerdictKeys: an unsafe trust file trusts nothing', () => {
   it('returns {} when the file is missing', () => {
     expect(readTrustedVerdictKeys(configDir)).toEqual({});
+  });
+
+  // On Windows the temporary directory can be on another drive, which has no relative path.
+  onPosix('returns {} for a relative directory, which would trust whatever project the command runs in', () => {
+    writeTrust({ [KEY_ID]: PEM });
+    expect(readTrustedVerdictKeys(relative(process.cwd(), configDir))).toEqual({});
   });
 
   it('returns {} when the path is a directory', () => {

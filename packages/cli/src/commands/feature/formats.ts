@@ -5,6 +5,7 @@
 
 import { checkKey, type BaselineComparison, type FeatureRunReport } from '@agentic-sdlc-kit/core';
 import type { OrchestrationReport } from '../../application/agent/index.js';
+import { escapeControls } from '../../output/index.js';
 import type { Phase, StrengthReport } from './types.js';
 
 export function formatPhaseMessage(featureId: string, taskId: string, phase: Phase): string {
@@ -115,6 +116,14 @@ function failureLines(
   return lines;
 }
 
+/** Absent on a dry run, which never issues a verdict. */
+function signedVerdictLine({ completionVerdict }: FeatureRunReport): string[] {
+  if (completionVerdict === undefined) return [];
+  return [
+    `Signed Verdict:    ${completionVerdict.status} (${escapeControls(completionVerdict.reason)})`,
+  ];
+}
+
 export function formatSummary(
   report: FeatureRunReport & { baselineComparison?: BaselineComparison },
 ): string {
@@ -128,6 +137,7 @@ export function formatSummary(
     `TDD Evidence:      ${evidence}`,
     `Verification:      ${report.verification.status.toUpperCase()} (${report.verification.checks.length} checks)`,
     ...failureLines(report, report.baselineComparison),
+    ...signedVerdictLine(report),
     `Total Duration:    ${report.durationMs}ms`,
   ];
   return lines.join('\n') + '\n';

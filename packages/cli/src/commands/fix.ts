@@ -67,6 +67,7 @@ export function createFixCommand(engine: Command = featureCommand): Command {
 
       const actor = resolveActor(ctx.argv);
       const digests = await currentControlDigests(root, issueId);
+      const allowedPaths = await allowedPathsFor(root, issueId);
       const approval = await parseApproval(ctx.argv);
       if (approval === 'invalid') {
         ctx.stderr('kit fix: error: invalid approval payload\n');
@@ -88,6 +89,8 @@ export function createFixCommand(engine: Command = featureCommand): Command {
         specDigest: digests.ok ? digests.value.spec : undefined,
         profileDigest: digests.ok ? digests.value.profile : undefined,
         targetPaths: controlPaths(issueId),
+        allowedPaths,
+        protectedPaths: ['.git', '.ai-kit/state', '.ai-kit/journal', '.ai-kit/reports', '.ai-kit/worktrees'],
         effects: {
           localWrites: true,
           sharedStateChanges: false,
@@ -220,6 +223,20 @@ async function recordSpentApproval(root: string, digest: string): Promise<void> 
   const existing = await readSpentApprovals(root);
   if (existing.includes(digest)) return;
   await fs.writeFile(target, `${JSON.stringify([...existing, digest], null, 2)}\n`, 'utf8');
+}
+
+async function allowedPathsFor(root: string, issueId: string): Promise<string[]> {
+  const allowed = new Set<string>(controlPaths(issueId));
+  try {
+    const raw = await fs.readFile(path.join(root, 'docs', 'plans', issueId, 'plan.json'), 'utf8');
+    const plan = JSON.parse(raw) as { tasks?: { likelyFiles?: string[] }[] };
+    for (const task of plan.tasks ?? []) {
+      for (const file of task.likelyFiles ?? []) allowed.add(file);
+    }
+  } catch {
+    // Missing or unreadable plan: keep the control paths as the scope.
+  }
+  return [...allowed];
 }
 
 function formatHelp(): string {

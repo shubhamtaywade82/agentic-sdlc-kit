@@ -313,4 +313,16 @@ describe('AE-02: investigate and fix an existing defect', () => {
     const parsed = JSON.parse(events.out) as { featureId: string; taskId?: string }[];
     expect(parsed.some((e) => e.featureId === BUG && e.taskId === 'TASK-001')).toBe(true);
   });
+
+  it('should check repository preconditions before dispatch (AE-02-A08)', async () => {
+    const nonRepo = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-ae02-nongit-'));
+    await fs.cp(FIXTURE_REPO, nonRepo, { recursive: true });
+    const savedRepo = repo;
+    repo = nonRepo;
+    const result = await run(fixCommand, [BUG, 'start']);
+    repo = savedRepo;
+    expect(result.exitCode).toBe(1);
+    expect(result.err).toContain('not a git repository');
+    await fs.rm(nonRepo, { recursive: true, force: true });
+  });
 });

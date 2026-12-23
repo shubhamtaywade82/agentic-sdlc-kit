@@ -250,7 +250,7 @@ trace through the kit's own CLI driver, so it proves the protocol.
 | Host | Instruction surface (default scope) | MCP config written | Runtime hooks (Tier A) | Install tested | Driven by the real host in CI |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | Scripted model only (`claude-code conformance` job: real Claude Code and kit, replayed tool calls, `sdlc-guard` activated by `kit host install claude-code`) |
-| Codex | `~/.codex/AGENTS.md` block (user) | No | No | Yes | No |
+| Codex | `~/.codex/AGENTS.md` block (user) | No | No | Yes | Scripted model only (`codex conformance` job: real Codex and kit, replayed Responses API tool calls, installs the managed block and confirms it reaches the model) |
 | Cursor | `.cursor/rules/sdlc.mdc` (project) | `.cursor/mcp.json` | No | Yes | No |
 | Antigravity (AGY) | `~/.gemini/skills/agentic-sdlc-kit/` (user) | Yes | No | Yes | No |
 | Gemini CLI | `~/.gemini/GEMINI.md` block (user) | `.gemini/settings.json` | No | Yes | No |

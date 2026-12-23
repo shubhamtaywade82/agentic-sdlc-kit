@@ -326,11 +326,17 @@ async function startReadonlyCommand(
     ctx.stderr(`kit work readonly: ${outcome.message}\n`);
     return { exitCode: 1, message: 'record failed' };
   }
-  const summary = { recorded: true, files: outcome.files };
+  const summary = {
+    recorded: true,
+    files: outcome.files,
+    branch: outcome.workingTree.branch,
+    changes: outcome.workingTree.changes,
+  };
+  const count = outcome.workingTree.changes.length;
   ctx.stdout(
     args.includes('--json')
       ? `${JSON.stringify(summary, null, 2)}\n`
-      : `Recorded the working tree: ${outcome.files} files.\n`,
+      : `Recorded the working tree: ${outcome.files} files on ${outcome.workingTree.branch}; ${count} existing change(s).\n`,
   );
   return { exitCode: 0 };
 }

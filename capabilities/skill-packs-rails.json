@@ -1,0 +1,5663 @@
+{
+  "schemaVersion": 1,
+  "description": "Ruby/Rails skill pack capabilities \u2014 one descriptor per skill from agentic-rails-pack.",
+  "source": {
+    "manifest": "agentic-rails-pack/skill-manifest.yml",
+    "manifestSha256": "504b1b17a9e40a9745c0472a53e70e60c6d12af18c4696de45e9f2b018d2858b"
+  },
+  "capabilities": [
+    {
+      "id": "agentic-rails-pack/rails-react-integration",
+      "version": "1.0.0",
+      "kind": "skill",
+      "description": "Rails react integration: Rails React integration, Inertia, Rails JSON API client, CSRF token in fetch, Rails validation errors in React forms, Rails pagination in React",
+      "intent": {
+        "workKinds": [
+          "feature",
+          "extend"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-test-engineering",
+      "version": "1.0.0",
+      "kind": "skill",
+      "description": "Rails test engineering: test engineering, Rails test suite, flaky test, flaky tests, parallel tests, parallelize",
+      "intent": {
+        "workKinds": [
+          "test-improve"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-production-runtime",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails production runtime: production runtime, Puma, puma.rb, WEB_CONCURRENCY, RAILS_MAX_THREADS, workers",
+      "intent": {
+        "workKinds": [
+          "release"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-data-modeling",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails data modeling: data modeling, schema design, normalization, normal form, functional dependency, denormalization",
+      "intent": {
+        "workKinds": [
+          "migrate",
+          "feature",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-database-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails database engineering: database migration, Active Record migration, schema change, index, unique constraint, foreign key",
+      "intent": {
+        "workKinds": [
+          "migrate"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-observability",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails observability: observability, Rails.error, error reporting, ActiveSupport::Notifications, instrumentation, request ID",
+      "intent": {
+        "workKinds": [
+          "incident"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-active-job",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails active job: Active Job, ApplicationJob, background job, perform_later, perform_now, perform_all_later",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-zeitwerk",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails zeitwerk: Zeitwerk, autoloading, eager loading, reloading, autoload paths, constant loading",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-performance",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby performance: performance, profiling, benchmark, benchmarking, latency, throughput",
+      "intent": {
+        "workKinds": [
+          "optimize"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-api-integration",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails api integration: API contract, API versioning, API compatibility, JSON API, content negotiation, serialization contract",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-reliability-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails reliability engineering: reliability engineering, resilience, SRE, SLI, SLO, error budget",
+      "intent": {
+        "workKinds": [
+          "incident",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-incident-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails incident engineering: incident engineering, incident response, production incident, incident triage, operational runbook, runbook",
+      "intent": {
+        "workKinds": [
+          "incident"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-release-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails release engineering: release engineering, release management, release readiness, CI/CD release, artifact promotion, artifact provenance",
+      "intent": {
+        "workKinds": [
+          "release"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-external-stream-ingestion",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails external stream ingestion: external stream, external WebSocket, WebSocket client, stream ingestion, consuming realtime data, market data feed",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-state-machine-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails state machine engineering: state machine, state machines, domain state, durable state, state transition, state transitions",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/trading-execution-safety",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Trading execution safety: order execution, execution safety, place order, order placement, order submission, submit order",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/trading-market-data-and-backtesting",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Trading market data and backtesting: market data integrity, OHLCV, candle data, candle gaps, bar data, timeframe alignment",
+      "intent": {
+        "workKinds": [
+          "test-improve",
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-llm-integration",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby llm integration: LLM integration, large language model, RubyLLM, Ollama integration, Ollama client, chat completion",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-financial-data-integrity",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby financial data integrity: financial data integrity, money representation, monetary arithmetic, BigDecimal, decimal precision, decimal scale",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-event-driven-messaging",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails event driven messaging: event-driven architecture, event-driven messaging, events, domain events, integration events, commands",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-distributed-systems",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails distributed systems: distributed systems, distributed architecture, service boundary, service ownership, service decomposition, event-driven architecture",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-performance",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails performance: Rails performance, Rails performance regression, N+1, query plan, EXPLAIN, slow Rails endpoint",
+      "intent": {
+        "workKinds": [
+          "optimize"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-caching",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails caching: Rails caching, cache engineering, cache key, cache key isolation, cache invalidation, cache freshness",
+      "intent": {
+        "workKinds": [
+          "optimize",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-active-support",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails active support: Active Support, ActiveSupport, ActiveSupport::Concern, ActiveSupport::CurrentAttributes, ActiveSupport::Notifications, ActiveSupport::Callbacks",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-active-model",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails active model: Active Model, ActiveModel, ActiveModel::Model, ActiveModel::API, ActiveModel::Attributes, ActiveModel::Validations",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-action-view",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails action view: Action View, ActionView, view rendering, Action View rendering, partial contract, partials",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-action-mailbox",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails action mailbox: Action Mailbox, ActionMailbox, inbound email, inbound emails, InboundEmail, ApplicationMailbox",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-action-mailer",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails action mailer: Action Mailer, Rails mailer, ApplicationMailer, mailer, email delivery, deliver_later",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-action-cable",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails action cable: Action Cable, ActionCable, WebSocket, WebSockets, realtime Rails, realtime",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-i18n",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails i18n: I18n, i18n, internationalization, localization, locale, locales",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-action-text",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails action text: Action Text, ActionText, has_rich_text, RichText, rich text, rich-text content",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-active-storage",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails active storage: Active Storage, ActiveStorage, has_one_attached, has_many_attached, file upload, file uploads",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-security",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails security: security, Rails security, Brakeman, bundler-audit, authentication security, authorization security",
+      "intent": {
+        "workKinds": [
+          "review",
+          "fix",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-concurrency",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby concurrency: concurrency, threads, Thread, Mutex, Monitor, Queue",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-runtime-compatibility",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby runtime compatibility: Ruby version, Rails version, Bundler version, runtime compatibility, version compatibility, Ruby upgrade",
+      "intent": {
+        "workKinds": [
+          "upgrade"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-toolchain",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby toolchain: Ruby installation, Ruby toolchain, ruby --version, RubyGems, gem install, gem env",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-application-bootstrap",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails application bootstrap: rails new, create Rails app, new Rails application, Rails application bootstrap, Rails monolith, Rails API-only",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-gem-development",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby gem development: Ruby gem development, bundle gem, gemspec, gem build, gem specification, gem contents",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rubocop",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rubocop: RuboCop, RuboCop plugin, linting, Ruby lint, static analysis, rubocop.yml",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-quality-gate",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails quality gate: quality gate, lint gate, CI gate, verification entrypoint, RuboCop baseline, ratchet",
+      "intent": {
+        "workKinds": [
+          "ci-fix"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-agent-config-security",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails agent config security: agent config security, rules poisoning, hidden unicode, CODEOWNERS, agent settings, supply chain",
+      "intent": {
+        "workKinds": [
+          "review",
+          "fix",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-executable-architecture",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails executable architecture: ArchSpec, Packwerk, architecture specification, layer boundaries, domain boundaries, architecture drift",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-structural-analysis",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails structural analysis: Flay, Reek, Flog, RubyCritic, structural analysis, AST duplication",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-design-decision",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails design decision: scope tier, design decision, IDD report, Implementation Design Decision, rejected alternatives, S0 S1 S2 S3",
+      "intent": {
+        "workKinds": [
+          "design",
+          "research"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-host-adapters",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails host adapters: host adapters, agent hooks, Claude Code hooks, Cursor hooks, OpenCode plugins, Codex hooks",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-gradual-typing",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails gradual typing: Sorbet, RBS, Steep, gradual typing, type signatures, sig blocks",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-git-hooks",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails git hooks: git hooks, lefthook, pre-commit, pre-push, strong_migrations, Bullet",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/agent-workflow",
+      "version": "1.0.0",
+      "kind": "skill",
+      "description": "Agent workflow: agent workflow, skill selection, repository agent process, context management, implementation workflow",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-agents-md",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails agents md: AGENTS.md, agent entry file, normative agent entry, CLAUDE.md pointer, per-tool agent files, agent conventions",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/cross-session-memory",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Cross session memory: cross-session memory, session state, multi-session state, memory index, resume effort, session boundary",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/change-review",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Change review: change review, review diff, review branch, branch against, scope creep, conventions",
+      "intent": {
+        "workKinds": [
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ai-code-review",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ai code review: AI code review, automated code review, adversarial code review, single-file review, snippet review, repository audit",
+      "intent": {
+        "workKinds": [
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/planning-tracker",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Planning tracker: planning tracker, tracker backend, local planning items, planning frontier, blocking edges, GitHub issues backend",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/planning-interview",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Planning interview: grill me, grill this plan, stress-test a plan, design interview, design tree, interview me",
+      "intent": {
+        "workKinds": [
+          "design"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/planning-spec",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Planning spec: write a spec, feature spec, PRD, specification, spec from conversation, test seams",
+      "intent": {
+        "workKinds": [
+          "design",
+          "feature"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/acceptance-contracts",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Acceptance contracts: acceptance contract, acceptance criteria, test-first acceptance, contract change log, done criteria, green criteria",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/planning-tickets",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Planning tickets: break into tickets, tracer bullet tickets, vertical slices, work breakdown, ticket breakdown, expand-contract refactor",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/planning-wayfinder",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Planning wayfinder: wayfinder, decision map, multi-session plan, too big for one session, chart the work, decision tickets",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/stack-minimality",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Stack minimality: minimal solution, simplest solution, less code, minimality, YAGNI, over-engineering",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/stack-minimality-review",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Stack minimality review: minimality review, over-engineering review, simplify diff, delete list, unnecessary complexity, repo bloat audit",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-core",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby core: Ruby syntax, Ruby semantics, object model, truthiness, method dispatch",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-data-types",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby data types: strings, symbols, numbers, nil, ranges, hashes",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-control-flow",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby control flow: if, unless, case, loops, boolean logic, branching",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-collections",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby collections: arrays, hashes, Enumerable, map, select, grouping",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-blocks-procs-lambdas",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby blocks procs lambdas: blocks, yield, Proc, lambda, callbacks, ampersand operator",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-enumerables",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby enumerables: Enumerable pipeline, each_with_object, reduce, group_by, tally, lazy",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-api-design",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby api design: public API, return contract, keyword arguments, compatibility, library boundary",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-poro",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby poro: PORO, plain Ruby object, domain object, object extraction, framework-independent behavior",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-service-objects",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby service objects: service object, application service, application workflow, action object, command service",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-domain-modeling",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby domain modeling: domain modeling, business rule, invariant ownership, domain concept, rich domain object",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-dependency-injection",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby dependency injection: dependency injection, injected collaborator, dependency boundary, test double, replaceable collaborator",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-object-composition",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby object composition: composition, composition over inheritance, collaborator, replace inheritance, delegation",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-boolean-logic",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby boolean logic: boolean expression, predicate, guard clause, truthiness, conditional refactor",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-method-design",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby method design: new method, method refactor, parameters, return contract, guard clause",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-oop",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby oop: class design, encapsulation, inheritance, polymorphism, composition",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-modules-mixins",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby modules mixins: module, mixin, include, extend, prepend, namespace",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-metaprogramming",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby metaprogramming: reflection, define_method, method_missing, runtime method creation",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-gems-io-services",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby gems io services: gem, dependency, file I/O, CSV, HTTP client, service object",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-debugging",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby debugging: bug, exception, stack trace, logging, debugging, production issue",
+      "intent": {
+        "workKinds": [
+          "debug",
+          "fix"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-clean-code",
+      "version": "1.0.0",
+      "kind": "skill",
+      "description": "Ruby clean code: code review, refactor, readability, naming, simplicity, maintainability",
+      "intent": {
+        "workKinds": [
+          "cleanup",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/ruby-tdd-refactoring",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Ruby tdd refactoring: test, TDD, regression, refactor, behavior change",
+      "intent": {
+        "workKinds": [
+          "refactor",
+          "test-improve"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-architecture",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails architecture: Rails feature, MVC, resource, REST, application structure, Rails best practices",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-routing",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails routing: routes, route, resources, HTTP verb, URL helper, dispatch",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-action-controller",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails action controller: Action Controller, ActionController, ActionController::Base, strong parameters, params.expect, params.permit",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-active-record",
+      "version": "1.0.0",
+      "kind": "skill",
+      "description": "Rails active record: Active Record, ActiveRecord, ActiveRecord::Base, ApplicationRecord, ActiveRecord::Relation, relation",
+      "intent": {
+        "workKinds": [
+          "feature",
+          "migrate",
+          "upgrade",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-associations",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails associations: belongs_to, has_one, has_many, through, has_many :through, HABTM",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-validations",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails validations: validation, validations, errors, validation context, validation contexts, validation lifecycle",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-authentication",
+      "version": "1.0.0",
+      "kind": "skill",
+      "description": "Rails authentication: authentication, session, sign in, sign out, protected route, password reset",
+      "intent": {
+        "workKinds": [
+          "review",
+          "architecture-review",
+          "fix"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-authorization",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails authorization: authorization, policy, Pundit, CanCanCan, authorization policy, authorized scope",
+      "intent": {
+        "workKinds": [
+          "review",
+          "fix",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-asset-build-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails asset build engineering: asset, assets, build, asset pipeline, Importmap, importmap-rails",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-rack-middleware-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails rack middleware engineering: Rack, rack, middleware, request, ID, trusted",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-encryption-credentials-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails encryption credentials engineering: credentials, config/credentials.yml.enc, config/credentials, master.key, RAILS_MASTER_KEY, credentials:edit",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-serialization-globalid-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails serialization globalid engineering: serialization, serializable_hash, as_json, to_json, ActiveModel::Serialization, ActiveModel::Serializers::JSON",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-operational-tasks-maintenance",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails operational tasks maintenance: Rake, task, lib/tasks, bin/rails runner, runner, maintenance",
+      "intent": {
+        "workKinds": [
+          "chore"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-initialization-configuration-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails initialization configuration engineering: initializer, config.initializers, config/application.rb, config/environment.rb, config/boot.rb, config.ru",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-engines-railties-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails engines railties engineering: Rails::Engine, Rails::Railtie, Engine, Railtie, plugin, mountable",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-hotwire",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails hotwire: Hotwire, Turbo, turbo-rails, Turbo Drive, Turbo Frames, Turbo Streams",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-generators",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rails generators: generator, scaffold, rails generate, CRUD scaffold",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    },
+    {
+      "id": "agentic-rails-pack/rails-node-integration",
+      "version": "1.0.0",
+      "kind": "skill",
+      "description": "Rails node integration: Rails to Node, Rails Node, Node service consuming Rails, Rails API consumed by Node, Node BFF, Node backend calling Rails",
+      "intent": {
+        "workKinds": [
+          "feature",
+          "extend"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "ruby",
+          "ruby-rails"
+        ],
+        "requires": [
+          "agentic-rails-pack"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "agentic-rails-pack",
+        "commitSha": "4f428b4dc710ad129f8c292e2bf1b022075000be"
+      }
+    }
+  ]
+}

@@ -86,6 +86,45 @@ async function contentDigest(projectRoot: string, relPath: string): Promise<stri
   }
 }
 
+/** Paths changed in the working tree relative to HEAD, excluding Kit runtime state. */
+export async function changedWorkingTreePaths(projectRoot: string): Promise<Result<readonly string[]>> {
+  const tracked = await runToSettlement(
+    'git',
+    ['-C', projectRoot, 'diff', '--name-only', 'HEAD'],
+    projectRoot,
+    GIT_TIMEOUT_MS,
+    GIT_MAX_BYTES,
+  );
+  if (tracked.spawnError !== undefined || tracked.exitCode !== 0 || tracked.timedOut || tracked.truncated) {
+    const reason =
+      tracked.spawnError ??
+      (tracked.timedOut ? 'timed out' : tracked.truncated ? 'output truncated' : tracked.stderr.trim());
+    return { ok: false, error: Errors.contractInvalid(`git diff failed: ${reason}`) };
+  }
+  const untracked = await runToSettlement(
+    'git',
+    ['-C', projectRoot, 'ls-files', '-z', '--others', '--exclude-standard'],
+    projectRoot,
+    GIT_TIMEOUT_MS,
+    GIT_MAX_BYTES,
+  );
+  if (untracked.spawnError !== undefined || untracked.exitCode !== 0 || untracked.timedOut || untracked.truncated) {
+    const reason =
+      untracked.spawnError ??
+      (untracked.timedOut ? 'timed out' : untracked.truncated ? 'output truncated' : untracked.stderr.trim());
+    return { ok: false, error: Errors.contractInvalid(`git ls-files failed: ${reason}`) };
+  }
+  const paths = new Set<string>();
+  for (const line of tracked.stdout.split('\n')) {
+    const rel = line.trim();
+    if (rel.length > 0 && !RUNTIME_PREFIXES.some((prefix) => rel.startsWith(prefix))) paths.add(rel);
+  }
+  for (const rel of untracked.stdout.split('\0')) {
+    if (rel.length > 0 && !RUNTIME_PREFIXES.some((prefix) => rel.startsWith(prefix))) paths.add(rel);
+  }
+  return { ok: true, value: [...paths].sort() };
+}
+
 /** Fails closed: when Git cannot list the files, there is no digest and the caller must refuse. */
 export async function recordTreeDigest(projectRoot: string): Promise<Result<TreeDigest>> {
   const listed = await listFiles(projectRoot);

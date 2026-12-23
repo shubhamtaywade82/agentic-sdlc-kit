@@ -245,15 +245,38 @@ describe('AE-02: investigate and fix an existing defect', () => {
     expect(verify.out).toContain('red:failed green:passed refactor:passed');
   });
 
-  it('should refuse recovery when no verified checkpoint exists and change nothing (AE-02-A15)', async () => {
+  it('should refuse completion when a change falls outside the planned likelyFiles (AE-02-A06)', async () => {
+    await run(createWorkCommand(), ['readonly', 'start', '--json']);
     await startToRefactor();
-    const statePath = featureRunPath(repo, BUG);
-    await fs.rm(`${statePath}.checkpoint`, { force: true });
-    const transfer = await fs.readFile(path.join(repo, 'src', 'transfer.js'));
-    await fs.writeFile(statePath, '{ "schemaVersion": 1, "corrupt": true }\n');
-    const recover = await run(fixCommand, [BUG, 'recover']);
-    expect(recover.exitCode).toBe(1);
-    expect(recover.err).toContain('Controlled recovery refused');
-    expect(await fs.readFile(path.join(repo, 'src', 'transfer.js'))).toEqual(transfer);
+    await fs.writeFile(path.join(repo, 'out-of-scope.txt'), 'unrelated work\n');
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(1);
+    expect(verify.err).toContain('Scope boundary refused');
+    expect(verify.err).toContain('out-of-scope.txt');
+    await fs.rm(path.join(repo, 'out-of-scope.txt'));
+    const retry = await run(fixCommand, [BUG, 'verify']);
+    expect(retry.exitCode).toBe(0);
+  });
+
+  it('should leave claims unverified when tests are unavailable (AE-02-A13)', async () => {
+    await fs.writeFile(
+      path.join(repo, '.ai-kit', 'project.yml'),
+      'schemaVersion: 1\nname: ae02-defect-repair\nstack: [node-javascript]\nstrictness: enforced\ncommands:\n  test:\n    - [false]\n',
+    );
+    const started = await run(createWorkCommand(), ['readonly', 'start', '--checks', '--json']);
+    expect(started.exitCode).toBe(0);
+    await startToRefactor();
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(1);
+    expect(verify.out).toContain('Verification:');
+    expect(verify.out).toContain('FAILED');
+  });
+
+  it('should produce an honest partial outcome when required verification is missing (AE-02-A14)', async () => {
+    expect((await run(fixCommand, [BUG, 'start'])).exitCode).toBe(0);
+    await fs.writeFile(path.join(repo, 'src', 'transfer.js'), REPAIRED_TRANSFER);
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(1);
+    expect(verify.err).toContain('TDD evidence missing');
   });
 });

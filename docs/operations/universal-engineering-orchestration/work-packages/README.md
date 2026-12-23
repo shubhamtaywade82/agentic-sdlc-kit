@@ -8,8 +8,9 @@ One record per bounded work package. A work package targets **one** of: a confir
 |---|---|---|
 | [WP-D1-CONTRACT-FOUNDATION](WP-D1-CONTRACT-FOUNDATION.md) | D1 | Proposed. Six proposed schemas were added to the branch and then removed again. The D1 exit evidence does not exist. |
 | [WP-D2-READ-ONLY-EXPLANATION](WP-D2-READ-ONLY-EXPLANATION.md) | D2 | Proposed. Nothing implemented. |
-| [WP-D3-GOVERNED-DEFECT-REPAIR](WP-D3-GOVERNED-DEFECT-REPAIR.md) | D3 | Verification. The AE-02 scenario test runs against a fixture repository; `AR-0011` records A01, A03, A04, A09 and A11 passed, 11 not_run. |
+| [WP-D3-GOVERNED-DEFECT-REPAIR](WP-D3-GOVERNED-DEFECT-REPAIR.md) | D3 | Verification. The AE-02 scenario test runs against a fixture repository; `AR-0011` and `AR-0012` record A01, A03, A04, A05, A09, A11 and A16 passed, 9 not_run. |
 | [WP-D3-WRK-01-EXISTING-WORK-RECORD](WP-D3-WRK-01-EXISTING-WORK-RECORD.md) | D3 | Verified. The read-only baseline records branch, staged and unstaged diffs and untracked paths; `AR-0011` records `AE-02-A01` passed. |
+| [WP-D3-WRK-02-BASELINE-FAILURES](WP-D3-WRK-02-BASELINE-FAILURES.md) | D3 | Verified. `kit work readonly start --checks` records failing configured checks and `kit fix verify` classifies final failures as preexisting, introduced or unknown; `AR-0012` records `AE-02-A05` and `AE-02-A16` passed. |
 | [WP-D4-AE03-IMPROVE-IMPLEMENTATION](WP-D4-AE03-IMPROVE-IMPLEMENTATION.md) | D4 | Verification. The AE-03 scenario test runs against a fixture repository; `AR-0006` records 7 passed, 4 not_run. |
 | [WP-D4-AE04-PROOF-OF-CONCEPT](WP-D4-AE04-PROOF-OF-CONCEPT.md) | D4 | Verification. The AE-04 scenario test runs against a fixture repository; `AR-0008` records 10 passed, 1 inconclusive. |
 | [WP-D4-AE05-GOVERNED-FEATURE](WP-D4-AE05-GOVERNED-FEATURE.md) | D4 | Verification. The AE-05 scenario test runs against a fixture repository; `AR-0007` records 8 passed, 4 not_run. |

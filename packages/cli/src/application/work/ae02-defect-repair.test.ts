@@ -245,6 +245,19 @@ describe('AE-02: investigate and fix an existing defect', () => {
     expect(verify.out).toContain('red:failed green:passed refactor:passed');
   });
 
+  it('should refuse completion when a change falls outside the planned likelyFiles (AE-02-A06)', async () => {
+    await run(createWorkCommand(), ['readonly', 'start', '--json']);
+    await startToRefactor();
+    await fs.writeFile(path.join(repo, 'out-of-scope.txt'), 'unrelated work\n');
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(1);
+    expect(verify.err).toContain('Scope boundary refused');
+    expect(verify.err).toContain('out-of-scope.txt');
+    await fs.rm(path.join(repo, 'out-of-scope.txt'));
+    const retry = await run(fixCommand, [BUG, 'verify']);
+    expect(retry.exitCode).toBe(0);
+  });
+
   it('should refuse recovery when no verified checkpoint exists and change nothing (AE-02-A15)', async () => {
     await startToRefactor();
     const statePath = featureRunPath(repo, BUG);

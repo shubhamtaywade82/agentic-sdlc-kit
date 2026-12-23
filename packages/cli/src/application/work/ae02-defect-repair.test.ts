@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
 import { featureRunPath } from '@agentic-sdlc-kit/core';
 import { fixCommand } from '../../commands/fix.js';
+import { journalCommand } from '../../commands/journal.js';
 import type { Command } from '../../commands/types.js';
 import { createWorkCommand } from '../../commands/work.js';
 import { readonlyBaselinePath, type ReadonlyBaseline } from './readonly.js';
@@ -278,5 +279,15 @@ describe('AE-02: investigate and fix an existing defect', () => {
     const verify = await run(fixCommand, [BUG, 'verify']);
     expect(verify.exitCode).toBe(1);
     expect(verify.err).toContain('TDD evidence missing');
+  });
+
+  it('should require defined claims to be satisfied before completion (AE-02-A12)', async () => {
+    await startToRefactor();
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(0);
+    const journal = await run(journalCommand, [BUG, '--verify', '--json']);
+    expect(journal.exitCode).toBe(0);
+    const { completionVerdict } = JSON.parse(journal.out) as { completionVerdict: { verdict: string } };
+    expect(completionVerdict.verdict).toBe('approved');
   });
 });

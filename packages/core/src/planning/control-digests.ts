@@ -15,7 +15,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 import { digestPackFiles, readPackTree } from '../packs/tree-digest.js';
-import { validateFeatureId } from '../workflows/tdd-run-store.js';
+import { validateFeatureId, assertSafeIdSegment } from '../workflows/tdd-run-store.js';
 
 export const CONTROL_ARTIFACTS = ['plan', 'spec', 'profile'] as const;
 export type ControlArtifact = (typeof CONTROL_ARTIFACTS)[number];
@@ -37,10 +37,12 @@ function refusal(message: string): Result<never> {
 }
 
 function planDirOf(projectRoot: string, featureId: string): string {
+  assertSafeIdSegment(featureId);
   return path.join(projectRoot, 'docs', 'plans', featureId);
 }
 
 function specDirOf(projectRoot: string, featureId: string): string {
+  assertSafeIdSegment(featureId);
   return path.join(projectRoot, 'docs', 'specifications', 'features', featureId);
 }
 

@@ -45,12 +45,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ["AE-03: partial (AR-0006)", "AE-04: partial (AR-0008)", "AE-05: partial (AR-0007)", "AE-06: not run"]
-  negativeScenarios: ["AE-03 stale or broken refactor refused: passed (AR-0006)", "AE-04 hypothesis-disproving variant: passed (AR-0008)", "AE-05 stale evidence refused: passed (AR-0007)"]
-  degradedScenarios: ["AE-04 inconclusive and failed-setup variants: passed (AR-0008)"]
+  positiveScenarios: ["AE-03: partial (AR-0006)", "AE-04: partial (AR-0008)", "AE-05: partial (AR-0007)", "AE-06: passed (AR-0010)"]
+  negativeScenarios: ["AE-03 stale or broken refactor refused: passed (AR-0006)", "AE-04 hypothesis-disproving variant: passed (AR-0008)", "AE-05 stale evidence refused: passed (AR-0007)", "AE-06 stale review evidence refused: passed (AR-0010)"]
+  degradedScenarios: ["AE-04 inconclusive and failed-setup variants: passed (AR-0008)", "AE-06 ci-agent unavailable listed in the route: passed (AR-0010)"]
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ["AE-03: AR-0006 records 7 passed, 4 not_run", "AE-04: AR-0008 records 10 passed, 1 inconclusive", "AE-05: AR-0007 records 8 passed, 4 not_run"]
+  acceptanceAssertions: ["AE-03: AR-0006 records 7 passed, 4 not_run", "AE-04: AR-0008 records 10 passed, 1 inconclusive", "AE-05: AR-0007 records 8 passed, 4 not_run", "AE-06: AR-0010 records 10 passed, 0 not_run"]
 
 riskAndGovernance:
   actionClasses: ["read-only (assessment)", "write (improvement)"]
@@ -67,10 +67,11 @@ supportImpact:
   declarationAfter: "unchanged-until-evidence-is-reviewed"
 
 openQuestions:
-  - "AE-03, AE-04 and AE-05 have runnable scenario tests and partial acceptance runs (AR-0006, AR-0008, AR-0007). AE-06 has no fixture repository or scenario test yet."
-  - "The host, memory and CI adapters have not been audited."
+  - "AE-06 passed in its fixture scope (AR-0010). AE-03, AE-04 and AE-05 have partial acceptance runs (AR-0006, AR-0008, AR-0007)."
+  - "The host and memory adapters have not been audited."
   - "The optional performance variant of AE-03 is not exercised."
   - "AE-04-A11 is inconclusive: no outcome or claim record enforces a revised objective for promotion."
+  - "CI evidence is supplied from a local JSON file via kit review collect --ci; no live CI provider adapter is selected."
 ```
 
 ## Prerequisite

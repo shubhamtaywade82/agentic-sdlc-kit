@@ -42,6 +42,24 @@ export interface TreeDiff {
   readonly changes: readonly TreeChange[];
 }
 
+export type WorkingTreeArea = 'staged' | 'unstaged' | 'untracked';
+
+/** One existing developer change: where it is (index, working tree or untracked) and Git's status letter. */
+export interface WorkingTreeChange {
+  readonly path: string;
+  readonly area: WorkingTreeArea;
+  /** Git's status letter (M, A, D, T, ...); `?` for an untracked file. */
+  readonly status: string;
+}
+
+export interface WorkingTreeState {
+  /** The current branch, or `HEAD` when detached. */
+  readonly branch: string;
+  readonly changes: readonly WorkingTreeChange[];
+  /** The staged and unstaged patch text, so existing developer diffs are recorded, not just listed. */
+  readonly diffs: { readonly staged: string; readonly unstaged: string };
+}
+
 async function listFiles(projectRoot: string): Promise<Result<string[]>> {
   const args = ['-C', projectRoot, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'];
   const run = await runToSettlement('git', args, projectRoot, GIT_TIMEOUT_MS, GIT_MAX_BYTES);
@@ -66,6 +84,45 @@ async function contentDigest(projectRoot: string, relPath: string): Promise<stri
     const code = (err as NodeJS.ErrnoException).code;
     return code === 'ENOENT' ? 'deleted' : `unreadable:${code ?? 'error'}`;
   }
+}
+
+/** Paths changed in the working tree relative to HEAD, excluding Kit runtime state. */
+export async function changedWorkingTreePaths(projectRoot: string): Promise<Result<readonly string[]>> {
+  const tracked = await runToSettlement(
+    'git',
+    ['-C', projectRoot, 'diff', '--name-only', 'HEAD'],
+    projectRoot,
+    GIT_TIMEOUT_MS,
+    GIT_MAX_BYTES,
+  );
+  if (tracked.spawnError !== undefined || tracked.exitCode !== 0 || tracked.timedOut || tracked.truncated) {
+    const reason =
+      tracked.spawnError ??
+      (tracked.timedOut ? 'timed out' : tracked.truncated ? 'output truncated' : tracked.stderr.trim());
+    return { ok: false, error: Errors.contractInvalid(`git diff failed: ${reason}`) };
+  }
+  const untracked = await runToSettlement(
+    'git',
+    ['-C', projectRoot, 'ls-files', '-z', '--others', '--exclude-standard'],
+    projectRoot,
+    GIT_TIMEOUT_MS,
+    GIT_MAX_BYTES,
+  );
+  if (untracked.spawnError !== undefined || untracked.exitCode !== 0 || untracked.timedOut || untracked.truncated) {
+    const reason =
+      untracked.spawnError ??
+      (untracked.timedOut ? 'timed out' : untracked.truncated ? 'output truncated' : untracked.stderr.trim());
+    return { ok: false, error: Errors.contractInvalid(`git ls-files failed: ${reason}`) };
+  }
+  const paths = new Set<string>();
+  for (const line of tracked.stdout.split('\n')) {
+    const rel = line.trim();
+    if (rel.length > 0 && !RUNTIME_PREFIXES.some((prefix) => rel.startsWith(prefix))) paths.add(rel);
+  }
+  for (const rel of untracked.stdout.split('\0')) {
+    if (rel.length > 0 && !RUNTIME_PREFIXES.some((prefix) => rel.startsWith(prefix))) paths.add(rel);
+  }
+  return { ok: true, value: [...paths].sort() };
 }
 
 /** Fails closed: when Git cannot list the files, there is no digest and the caller must refuse. */
@@ -97,4 +154,79 @@ function changesBetween(before: TreeDigest, after: TreeDigest): TreeChange[] {
 
 export function diffTreeDigests(before: TreeDigest, after: TreeDigest): TreeDiff {
   return { headChanged: before.head !== after.head, changes: changesBetween(before, after) };
+}
+
+async function gitOutput(projectRoot: string, args: readonly string[]): Promise<Result<string>> {
+  const run = await runToSettlement(
+    'git',
+    ['-C', projectRoot, ...args],
+    projectRoot,
+    GIT_TIMEOUT_MS,
+    GIT_MAX_BYTES,
+  );
+  if (run.spawnError === undefined && run.exitCode === 0 && !run.timedOut && !run.truncated) {
+    return { ok: true, value: run.stdout };
+  }
+  const reason =
+    run.spawnError ??
+    (run.timedOut ? 'timed out' : run.truncated ? 'output truncated' : run.stderr.trim());
+  return { ok: false, error: Errors.contractInvalid(`git ${args[0]} failed: ${reason}`) };
+}
+
+async function gitTokens(projectRoot: string, args: readonly string[]): Promise<Result<string[]>> {
+  const out = await gitOutput(projectRoot, args);
+  return out.ok
+    ? { ok: true, value: out.value.split('\0').filter((token) => token.length > 0) }
+    : out;
+}
+
+/** `git diff --name-status -z` prints a status letter and a path as alternating NUL-separated tokens. */
+function namedChanges(tokens: readonly string[], area: 'staged' | 'unstaged'): WorkingTreeChange[] {
+  const changes: WorkingTreeChange[] = [];
+  for (let i = 0; i + 1 < tokens.length; i += 2) {
+    if (isWorkFile(tokens[i + 1]!)) {
+      changes.push({ path: tokens[i + 1]!, area, status: tokens[i]! });
+    }
+  }
+  return changes;
+}
+
+function sortedChanges(
+  staged: readonly string[],
+  unstaged: readonly string[],
+  untracked: readonly string[],
+): WorkingTreeChange[] {
+  return [
+    ...namedChanges(staged, 'staged'),
+    ...namedChanges(unstaged, 'unstaged'),
+    ...untracked.filter(isWorkFile).map((path) => ({ path, area: 'untracked' as const, status: '?' })),
+  ].sort((a, b) => (a.path === b.path ? a.area.localeCompare(b.area) : a.path < b.path ? -1 : 1));
+}
+
+/**
+ * The existing changes a read-only baseline must preserve: the branch, the staged and
+ * unstaged diffs (patch text and changed paths) and the untracked files.
+ * Fails closed: when Git cannot answer, there is no record and the caller must refuse.
+ */
+export async function recordWorkingTreeState(projectRoot: string): Promise<Result<WorkingTreeState>> {
+  const branch = await gitTokens(projectRoot, ['rev-parse', '--abbrev-ref', 'HEAD']);
+  if (!branch.ok) return branch;
+  const staged = await gitTokens(projectRoot, ['diff', '--name-status', '-z', '--no-renames', '--cached']);
+  if (!staged.ok) return staged;
+  const unstaged = await gitTokens(projectRoot, ['diff', '--name-status', '-z', '--no-renames']);
+  if (!unstaged.ok) return unstaged;
+  const untracked = await gitTokens(projectRoot, ['ls-files', '-z', '--others', '--exclude-standard']);
+  if (!untracked.ok) return untracked;
+  const stagedDiff = await gitOutput(projectRoot, ['diff', '--no-ext-diff', '--no-color', '--no-renames', '--cached']);
+  if (!stagedDiff.ok) return stagedDiff;
+  const unstagedDiff = await gitOutput(projectRoot, ['diff', '--no-ext-diff', '--no-color', '--no-renames']);
+  if (!unstagedDiff.ok) return unstagedDiff;
+  return {
+    ok: true,
+    value: {
+      branch: branch.value[0]?.trim() || 'HEAD',
+      changes: sortedChanges(staged.value, unstaged.value, untracked.value),
+      diffs: { staged: stagedDiff.value, unstaged: unstagedDiff.value },
+    },
+  };
 }

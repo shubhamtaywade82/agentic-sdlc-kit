@@ -1,4 +1,4 @@
-# ADR-0056: Universal Work Orchestration
+# ADR-0057: Universal Work Orchestration
 
 Status: proposed (2026-12-22)
 Related ADRs: ADR-0021 (host-driven protocol), ADR-0023 §4 (technology neutrality), ADR-0033 (acceptance criteria hash lock), ADR-0052 (work intake, work kinds and adaptive gate posture), ADR-0055 (minimum shared contracts), ADR-ECO-001 (canonical repository ownership), ADR-ECO-003 (Kit / Mods boundary)
@@ -62,7 +62,7 @@ The core problem: most engineering work is not feature development or bug fixing
 - packages/contracts/src/work/: 9 contract files
 - packages/core/src/work/: 20+ engine modules
 - packages/cli/src/: kit work route, kit work orchestrate, kit catalog, kit journal --verify --json
-- capabilities/: 3 JSON descriptor files
+- capabilities/: descriptor JSON files — kit-commands, ecosystem (including the agent-memory-kit provider), and granular skill-pack descriptors for agentic-rails-pack (99), node-agent-skills (225) and react-agent-skills (129)
 - docs/architecture/: 3 architecture docs
 - tooling/host-conformance/opencode/: OpenCode conformance runner
 - 500+ tests across work modules

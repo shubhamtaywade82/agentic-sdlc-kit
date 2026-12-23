@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
+import { featureRunPath } from '@agentic-sdlc-kit/core';
 import { fixCommand } from '../../commands/fix.js';
 import type { Command } from '../../commands/types.js';
 import { createWorkCommand } from '../../commands/work.js';
@@ -27,6 +28,14 @@ test('a negative amount is rejected and moves no money', () => {
   const accounts = { a: { balance: 10 }, b: { balance: 0 } };
   assert.throws(() => transfer(accounts, { from: 'a', to: 'b', amount: -5 }), /amount must be positive: -5/);
   assert.deepEqual(accounts, { a: { balance: 10 }, b: { balance: 0 } });
+});
+`;
+
+const PREEXISTING_FAILING_TEST = `const test = require('node:test');
+const assert = require('node:assert/strict');
+
+test('fee rounding is not implemented yet', () => {
+  assert.equal(1 + 1, 3);
 });
 `;
 
@@ -119,12 +128,57 @@ describe('AE-02: investigate and fix an existing defect', () => {
     expect(route.posture.advisories).toContain(
       'The working tree has uncommitted changes: treat them as existing work to keep.',
     );
-    expect((await run(createWorkCommand(), ['readonly', 'start'])).exitCode).toBe(0);
+    const started = await run(createWorkCommand(), ['readonly', 'start', '--json']);
+    expect(started.exitCode).toBe(0);
+    const summary = JSON.parse(started.out) as {
+      branch: string;
+      changes: { path: string; area: string; status: string }[];
+    };
+    expect(summary.branch).toBe('main');
+    expect(summary.changes).toEqual([
+      { path: 'README.md', area: 'unstaged', status: 'M' },
+      { path: 'notes.md', area: 'untracked', status: '?' },
+    ]);
     const baselineText = await fs.readFile(readonlyBaselinePath(repo), 'utf8');
     const baseline = JSON.parse(baselineText) as ReadonlyBaseline;
     expect(baseline.digest.head).toBe(git(['rev-parse', 'HEAD']));
+    expect(baseline.workingTree?.branch).toBe('main');
+    expect(baseline.workingTree?.changes).toEqual(summary.changes);
+    expect(baseline.workingTree?.diffs.unstaged).toContain('+Draft: document the transfer limits.');
+    expect(baseline.workingTree?.diffs.staged).toBe('');
     expect(Object.keys(baseline.digest.files)).toContain('README.md');
     expect(Object.keys(baseline.digest.files)).toContain('notes.md');
+  });
+
+  it('should record pre-existing failures and keep them visible in the final report (AE-02-A05, A16)', async () => {
+    await fs.writeFile(path.join(repo, 'test', 'fees.test.js'), PREEXISTING_FAILING_TEST);
+    const started = await run(createWorkCommand(), ['readonly', 'start', '--checks', '--json']);
+    expect(started.exitCode).toBe(0);
+    const summary = JSON.parse(started.out) as { checks?: { failed: string[] | null } };
+    expect(summary.checks?.failed).toEqual(['test|node --test']);
+    const baseline = JSON.parse(
+      await fs.readFile(readonlyBaselinePath(repo), 'utf8'),
+    ) as ReadonlyBaseline;
+    expect(baseline.checks?.failed).toEqual(['test|node --test']);
+    await startToRefactor();
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(1);
+    expect(verify.out).toContain('FAILED (preexisting)');
+    expect(verify.out).toContain('Pre-existing failures: 1; introduced failures: 0');
+    const jsonVerify = await run(fixCommand, [BUG, 'verify', '--json']);
+    expect(jsonVerify.exitCode).toBe(1);
+    const report = JSON.parse(jsonVerify.out) as {
+      status: string;
+      baselineComparison?: {
+        baseline: string;
+        failures: { id: string; command: string[]; origin: string }[];
+      };
+    };
+    expect(report.status).toBe('failed');
+    expect(report.baselineComparison).toEqual({
+      baseline: 'recorded',
+      failures: [{ id: 'test', command: ['node', '--test'], origin: 'preexisting' }],
+    });
   });
 
   it('should keep the developer work through the governed repair (AE-02-A03, A04, A09)', async () => {
@@ -154,5 +208,75 @@ describe('AE-02: investigate and fix an existing defect', () => {
     const verify = await run(fixCommand, [BUG, 'verify']);
     expect(verify.exitCode).toBe(1);
     expect(verify.err).toContain('verification evidence is stale for tasks [TASK-001]');
+  });
+
+  it('should recover a corrupt run state without resetting the worktree or repeating the attempt (AE-02-A15)', async () => {
+    const readme = await fs.readFile(path.join(repo, 'README.md'));
+    const notes = await fs.readFile(path.join(repo, 'notes.md'));
+    await startToRefactor();
+    const transfer = await fs.readFile(path.join(repo, 'src', 'transfer.js'));
+    const statePath = featureRunPath(repo, BUG);
+    const checkpointPath = `${statePath}.checkpoint`;
+    await expect(fs.access(checkpointPath)).resolves.toBeUndefined();
+    const beforeRecords = JSON.parse(await fs.readFile(statePath, 'utf8')) as {
+      tasks: Record<string, { records: unknown[] }>;
+    };
+    const recordCount = beforeRecords.tasks['TASK-001']?.records.length ?? 0;
+
+    // Corrupt the authoritative state; the checkpoint remains the verified copy.
+    await fs.writeFile(statePath, '{ "schemaVersion": 1, "corrupt": true }\n');
+
+    const recover = await run(fixCommand, [BUG, 'recover']);
+    expect(recover.exitCode).toBe(0);
+    expect(recover.out).toContain('Recovered');
+    expect(await fs.readFile(path.join(repo, 'README.md'))).toEqual(readme);
+    expect(await fs.readFile(path.join(repo, 'notes.md'))).toEqual(notes);
+    expect(await fs.readFile(path.join(repo, 'src', 'transfer.js'))).toEqual(transfer);
+    expect(git(['rev-list', '--count', 'HEAD'])).toBe('1');
+
+    const recovered = JSON.parse(await fs.readFile(statePath, 'utf8')) as {
+      tasks: Record<string, { records: unknown[] }>;
+    };
+    expect(recovered.tasks['TASK-001']?.records.length).toBe(recordCount);
+
+    // Recovery restored evidence; it did not re-run red or green.
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(0);
+    expect(verify.out).toContain('red:failed green:passed refactor:passed');
+  });
+
+  it('should refuse completion when a change falls outside the planned likelyFiles (AE-02-A06)', async () => {
+    await run(createWorkCommand(), ['readonly', 'start', '--json']);
+    await startToRefactor();
+    await fs.writeFile(path.join(repo, 'out-of-scope.txt'), 'unrelated work\n');
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(1);
+    expect(verify.err).toContain('Scope boundary refused');
+    expect(verify.err).toContain('out-of-scope.txt');
+    await fs.rm(path.join(repo, 'out-of-scope.txt'));
+    const retry = await run(fixCommand, [BUG, 'verify']);
+    expect(retry.exitCode).toBe(0);
+  });
+
+  it('should leave claims unverified when tests are unavailable (AE-02-A13)', async () => {
+    await fs.writeFile(
+      path.join(repo, '.ai-kit', 'project.yml'),
+      'schemaVersion: 1\nname: ae02-defect-repair\nstack: [node-javascript]\nstrictness: enforced\ncommands:\n  test:\n    - [false]\n',
+    );
+    const started = await run(createWorkCommand(), ['readonly', 'start', '--checks', '--json']);
+    expect(started.exitCode).toBe(0);
+    await startToRefactor();
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(1);
+    expect(verify.out).toContain('Verification:');
+    expect(verify.out).toContain('FAILED');
+  });
+
+  it('should produce an honest partial outcome when required verification is missing (AE-02-A14)', async () => {
+    expect((await run(fixCommand, [BUG, 'start'])).exitCode).toBe(0);
+    await fs.writeFile(path.join(repo, 'src', 'transfer.js'), REPAIRED_TRANSFER);
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(1);
+    expect(verify.err).toContain('TDD evidence missing');
   });
 });

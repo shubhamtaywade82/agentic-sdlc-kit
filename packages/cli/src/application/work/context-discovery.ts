@@ -18,7 +18,7 @@ import {
   discoverMemory,
   adoptExistingWork,
 } from '@agentic-sdlc-kit/core';
-import type { WorkContext, WorkRoute } from '@agentic-sdlc-kit/contracts';
+import type { MemoryPort, WorkContext, WorkRoute } from '@agentic-sdlc-kit/contracts';
 import { buildWorkContext } from '@agentic-sdlc-kit/core';
 
 function buildLimitations(route: WorkRoute): { id: string; type: 'incomplete-context'; description: string; impact: 'minor'; degradable: true }[] {
@@ -34,6 +34,7 @@ function buildLimitations(route: WorkRoute): { id: string; type: 'incomplete-con
 export async function buildContextFromRoute(
   route: WorkRoute,
   projectRoot: string,
+  memoryPort: MemoryPort | null = null,
 ): Promise<WorkContext> {
   const git = await detectGitState(projectRoot);
   const stacks = await detectStacks(projectRoot).catch(() => ({
@@ -92,8 +93,8 @@ export async function buildContextFromRoute(
   const selectedCapabilities = [...routeCaps, ...capDiscovery.selected]
     .filter((c, i, arr) => arr.findIndex((x) => x.id === c.id) === i); // dedup
 
-  // Discover memory (graceful degradation when port unavailable)
-  const memDiscovery = await discoverMemory(null, route.kinds.map((k) => k.kind).join(' '));
+  // Discover memory when a host supplies a port; otherwise degrade with a limitation
+  const memDiscovery = await discoverMemory(memoryPort, route.kinds.map((k) => k.kind).join(' '));
 
   // Build limitations from route + memory discovery
   const limitations = [...buildLimitations(route), ...memDiscovery.limitations];

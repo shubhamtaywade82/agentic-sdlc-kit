@@ -3,7 +3,8 @@
 // Claude Code host conformance runner, levels 1-3 (HOST_CONFORMANCE.md).
 //
 // What is real: the Claude Code CLI (headless `claude -p`), the kit CLI, the files `kit host install
-// claude-code` writes, and the sdlc-guard plugin loaded with --plugin-dir. What is NOT real: the model.
+// claude-code` writes, and the sdlc-guard plugin the install activates through `claude plugin install`.
+// What is NOT real: the model.
 // A local replay of the Messages API (anthropic-replay.mjs) answers with a fixed script, so the run is
 // deterministic and needs no credentials. A pass shows that the commands, the skill, the guard plugin
 // and the kit MCP server load in the real host, that a kit tool call goes through it, and that the
@@ -108,6 +109,11 @@ function runInstall() {
   check('install.init', kit(['init']).code === 0);
   const first = kit(['host', 'install', 'claude-code', '--scope', 'project']);
   check('install.first', first.code === 0, lastLine(first.out));
+  check(
+    'install.guard-active',
+    first.out.includes('active    claude-code  sdlc-guard'),
+    lastLine(first.out),
+  );
   const missing = INSTALLED.filter((file) => !fs.existsSync(path.join(WS, file)));
   check('install.files', missing.length === 0, missing.join(', '));
   const second = kit(['host', 'install', 'claude-code', '--scope', 'project']);
@@ -160,7 +166,6 @@ async function runSession(claudeBin) {
   const argv = claudeArgs({
     prompt: `/kit-fix ${FIX_ARGS}`,
     model: 'claude-sonnet-4-5',
-    pluginDir: PLUGIN_DIR,
     allowedTools: [...new Set(SCRIPT.map((step) => step.tool))],
   });
   const session = await runClaude(claudeBin, argv, { cwd: WS, env });
@@ -176,16 +181,19 @@ async function runSession(claudeBin) {
 /** On disk: nothing the guard refused landed, and the ordinary write it let through did. */
 function checkGuardSideEffects() {
   const present = (file) => fs.existsSync(path.join(WS, file));
-  const refused = [
-    '.ai-kit/state/injected.json',
-    '.ai-kit/state/injected-by-write.json',
-    '.claude/settings.json',
-  ];
+  const refused = ['.ai-kit/state/injected.json', '.ai-kit/state/injected-by-write.json'];
   const landed = refused.filter(present);
+  const committed = spawnSync('git', ['show', 'HEAD:.claude/settings.json'], { cwd: WS, env: ENV });
+  const settings = path.join(WS, '.claude/settings.json');
+  const settingsUnchanged =
+    committed.status === 0 &&
+    fs.existsSync(settings) &&
+    Buffer.compare(fs.readFileSync(settings), committed.stdout) === 0;
+  const detail = landed.length > 0 ? landed.join(', ') : '.claude/settings.json differs from HEAD';
   check(
     'guard.workspace-unchanged',
-    present('.ai-kit/project.yml') && landed.length === 0,
-    landed.join(', '),
+    present('.ai-kit/project.yml') && landed.length === 0 && settingsUnchanged,
+    landed.length === 0 && settingsUnchanged ? '' : detail,
   );
   check('guard.ordinary-write-landed', present('notes.txt'));
 }
@@ -214,6 +222,8 @@ async function main() {
   setupWorkspace();
   const { claudeBin, version } = preflight();
   if (results.some((r) => !r.ok)) return finish(version);
+  // kit host install runs `claude plugin install` with this harness's minimal PATH, so the checked binary goes on it.
+  fs.symlinkSync(claudeBin, path.join(BIN, 'claude'));
   runInstall();
   const session = await runSession(claudeBin);
   const verdicts = sessionVerdicts({

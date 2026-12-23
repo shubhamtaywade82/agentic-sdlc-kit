@@ -49,6 +49,13 @@ describe('WorkOutcome contract (ADR-0058)', () => {
     ).toBe(true);
   });
 
+  it('rejects a requestId that is not a single path segment', () => {
+    for (const requestId of ['', '.', '..', '../x', 'a/b', 'a\\b', 'x\0y']) {
+      expect(WorkOutcomeSchema.safeParse({ ...outcome, requestId }).success).toBe(false);
+    }
+    expect(WorkOutcomeSchema.safeParse({ ...outcome, requestId: 'work-20261223T0800' }).success).toBe(true);
+  });
+
   it('rejects unknown keys such as revision or componentOutcomes', () => {
     expect(WorkOutcomeSchema.safeParse({ ...outcome, revision: 'abc' }).success).toBe(false);
     expect(WorkOutcomeSchema.safeParse({ ...outcome, componentOutcomes: [] }).success).toBe(false);

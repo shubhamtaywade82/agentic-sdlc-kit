@@ -6,7 +6,6 @@
 // kinds (feature, fix) never record one: KitCompletionVerdict governs them.
 
 import { z } from 'zod';
-import { identifier } from '../control-plane/schemas.js';
 import { EvidenceRecordSchema } from './evidence-envelope.js';
 import { WorkKindSchema, WorkMaturitySchema, VerificationProfileSchema } from './vocabulary.js';
 import type { WORK_PROGRESS_STATUSES } from './work-context.js';
@@ -23,10 +22,16 @@ export const WORK_OUTCOME_STATUSES = [
 export const WorkOutcomeStatusSchema = z.enum(WORK_OUTCOME_STATUSES);
 export type WorkOutcomeStatus = z.infer<typeof WorkOutcomeStatusSchema>;
 
+// requestId names the outcome file (state/work-outcomes/<requestId>.json), so it must be one path segment.
+const RequestIdSchema = z
+  .string()
+  .regex(/^[^/\\\0]+$/)
+  .refine((id) => id !== '.' && id !== '..', 'requestId must be a single path segment');
+
 /** Recorded result of one non-governed work request. */
 export const WorkOutcomeSchema = z.strictObject({
   schemaVersion: z.literal(1),
-  requestId: identifier,
+  requestId: RequestIdSchema,
   kind: WorkKindSchema,
   status: WorkOutcomeStatusSchema,
   maturity: WorkMaturitySchema,

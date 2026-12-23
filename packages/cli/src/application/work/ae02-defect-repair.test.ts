@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
+import { featureRunPath } from '@agentic-sdlc-kit/core';
 import { fixCommand } from '../../commands/fix.js';
 import type { Command } from '../../commands/types.js';
 import { createWorkCommand } from '../../commands/work.js';
@@ -207,5 +208,52 @@ describe('AE-02: investigate and fix an existing defect', () => {
     const verify = await run(fixCommand, [BUG, 'verify']);
     expect(verify.exitCode).toBe(1);
     expect(verify.err).toContain('verification evidence is stale for tasks [TASK-001]');
+  });
+
+  it('should recover a corrupt run state without resetting the worktree or repeating the attempt (AE-02-A15)', async () => {
+    const readme = await fs.readFile(path.join(repo, 'README.md'));
+    const notes = await fs.readFile(path.join(repo, 'notes.md'));
+    await startToRefactor();
+    const transfer = await fs.readFile(path.join(repo, 'src', 'transfer.js'));
+    const statePath = featureRunPath(repo, BUG);
+    const checkpointPath = `${statePath}.checkpoint`;
+    await expect(fs.access(checkpointPath)).resolves.toBeUndefined();
+    const beforeRecords = JSON.parse(await fs.readFile(statePath, 'utf8')) as {
+      tasks: Record<string, { records: unknown[] }>;
+    };
+    const recordCount = beforeRecords.tasks['TASK-001']?.records.length ?? 0;
+
+    // Corrupt the authoritative state; the checkpoint remains the verified copy.
+    await fs.writeFile(statePath, '{ "schemaVersion": 1, "corrupt": true }\n');
+
+    const recover = await run(fixCommand, [BUG, 'recover']);
+    expect(recover.exitCode).toBe(0);
+    expect(recover.out).toContain('Recovered');
+    expect(await fs.readFile(path.join(repo, 'README.md'))).toEqual(readme);
+    expect(await fs.readFile(path.join(repo, 'notes.md'))).toEqual(notes);
+    expect(await fs.readFile(path.join(repo, 'src', 'transfer.js'))).toEqual(transfer);
+    expect(git(['rev-list', '--count', 'HEAD'])).toBe('1');
+
+    const recovered = JSON.parse(await fs.readFile(statePath, 'utf8')) as {
+      tasks: Record<string, { records: unknown[] }>;
+    };
+    expect(recovered.tasks['TASK-001']?.records.length).toBe(recordCount);
+
+    // Recovery restored evidence; it did not re-run red or green.
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(0);
+    expect(verify.out).toContain('red:failed green:passed refactor:passed');
+  });
+
+  it('should refuse recovery when no verified checkpoint exists and change nothing (AE-02-A15)', async () => {
+    await startToRefactor();
+    const statePath = featureRunPath(repo, BUG);
+    await fs.rm(`${statePath}.checkpoint`, { force: true });
+    const transfer = await fs.readFile(path.join(repo, 'src', 'transfer.js'));
+    await fs.writeFile(statePath, '{ "schemaVersion": 1, "corrupt": true }\n');
+    const recover = await run(fixCommand, [BUG, 'recover']);
+    expect(recover.exitCode).toBe(1);
+    expect(recover.err).toContain('Controlled recovery refused');
+    expect(await fs.readFile(path.join(repo, 'src', 'transfer.js'))).toEqual(transfer);
   });
 });

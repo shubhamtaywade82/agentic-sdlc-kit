@@ -83,7 +83,7 @@ export interface VerifyCompletionVerdictInput {
   readonly verdict: unknown;
   readonly expected: CompletionVerdictExpectation;
   readonly journal: KitJournalRead;
-  /** keyId → Ed25519 public key (SPKI PEM), from trusted Kit config only. */
+  /** keyId → Ed25519 public key (SPKI PEM), from trusted Kit config only: see readTrustedVerdictKeys. */
   readonly trustedKeys: Readonly<Record<string, string>>;
 }
 
@@ -199,7 +199,7 @@ function checkJournal(verdict: CompletionVerdict, events: readonly unknown[], an
   if (!entryRecords(entry, verdict.claims) || entry.hash !== eventHash) {
     return refuse('journal_entry_mismatch', `journal event ${seq} does not record this verdict`);
   }
-  const later = chain.slice(seq + 1).find((e) => supersedes(e, verdict.claims.taskId));
+  const later = chain.slice(seq + 1).find((e) => supersedes(e, verdict.claims));
   return later ? refuse('verdict_superseded', `journal event ${later.seq} (${later.kind}) came after the verdict`) : undefined;
 }
 
@@ -211,9 +211,11 @@ function entryRecords(entry: JournalEvent, claims: CompletionVerdictClaims): boo
   );
 }
 
-function supersedes(event: JournalEvent, taskId: string): boolean {
+function supersedes(event: JournalEvent, { runId, taskId }: CompletionVerdictClaims): boolean {
   if (RUN_RESET_KINDS.has(event.kind)) return true;
-  return event.taskId === taskId && !TRACE_ONLY_KINDS.has(event.kind);
+  if (TRACE_ONLY_KINDS.has(event.kind)) return false;
+  // A run-scoped verdict (taskId === runId) speaks for every task, so any later work outdates it.
+  return taskId === runId || event.taskId === taskId;
 }
 
 function checkOutcome(claims: CompletionVerdictClaims): CompletionVerdictCheck {

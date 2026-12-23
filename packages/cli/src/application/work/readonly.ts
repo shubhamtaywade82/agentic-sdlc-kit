@@ -15,6 +15,8 @@ import {
   kitStateRoot,
   recordTreeDigest,
   recordWorkingTreeState,
+  runBaselineChecks,
+  type BaselineChecks,
   type CitationReport,
   type TreeChange,
   type TreeDigest,
@@ -33,6 +35,8 @@ export interface ReadonlyBaseline {
   readonly digest: TreeDigest;
   /** Absent only in a baseline written before existing changes were recorded. */
   readonly workingTree?: WorkingTreeState;
+  /** Absent unless `--checks` recorded the starting tree's failing checks. */
+  readonly checks?: BaselineChecks;
 }
 
 export interface VerifyReport {
@@ -46,8 +50,18 @@ export interface VerifyReport {
 }
 
 export type StartOutcome =
-  | { readonly ok: true; readonly files: number; readonly workingTree: WorkingTreeState }
+  | {
+      readonly ok: true;
+      readonly files: number;
+      readonly workingTree: WorkingTreeState;
+      readonly checks?: BaselineChecks;
+    }
   | { readonly ok: false; readonly message: string };
+
+export interface StartOptions {
+  /** Run the configured profile checks on the starting tree and record failures. */
+  readonly checks?: boolean;
+}
 
 export function readonlyBaselinePath(
   projectRoot: string,
@@ -59,6 +73,7 @@ export function readonlyBaselinePath(
 export async function startReadonly(
   projectRoot: string,
   env: NodeJS.ProcessEnv = process.env,
+  options: StartOptions = {},
 ): Promise<StartOutcome> {
   const [recorded, workingTree] = await Promise.all([
     recordTreeDigest(projectRoot),
@@ -66,12 +81,14 @@ export async function startReadonly(
   ]);
   if (!recorded.ok) return { ok: false, message: recorded.error.message };
   if (!workingTree.ok) return { ok: false, message: workingTree.error.message };
+  const checks = options.checks === true ? await runBaselineChecks(projectRoot) : undefined;
   const baseline: ReadonlyBaseline = {
     schemaVersion: 1,
     projectRoot,
     recordedAt: new Date().toISOString(),
     digest: recorded.value,
     workingTree: workingTree.value,
+    ...(checks !== undefined ? { checks } : {}),
   };
   const target = readonlyBaselinePath(projectRoot, env);
   await fs.mkdir(path.dirname(target), { recursive: true });
@@ -80,7 +97,18 @@ export async function startReadonly(
     ok: true,
     files: Object.keys(recorded.value.files).length,
     workingTree: workingTree.value,
+    ...(checks !== undefined ? { checks } : {}),
   };
+}
+
+/** The baseline's recorded failing checks, or null when no check record exists. */
+export async function readBaselineChecks(
+  projectRoot: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<BaselineChecks | null> {
+  const baseline = await loadBaseline(projectRoot, env);
+  if (baseline === 'missing' || baseline === 'unreadable') return null;
+  return baseline.checks ?? null;
 }
 
 async function loadBaseline(
@@ -109,7 +137,19 @@ function isBaseline(value: unknown, projectRoot: string): value is ReadonlyBasel
     b['schemaVersion'] === 1 &&
     b['projectRoot'] === projectRoot &&
     typeof b['recordedAt'] === 'string' &&
-    isDigest(b['digest'])
+    isDigest(b['digest']) &&
+    (b['checks'] === undefined || isBaselineChecks(b['checks']))
+  );
+}
+
+function isBaselineChecks(value: unknown): value is BaselineChecks {
+  if (typeof value !== 'object' || value === null) return false;
+  const checks = value as Record<string, unknown>;
+  const failed = checks['failed'];
+  const failedOk =
+    failed === null || (Array.isArray(failed) && failed.every((key) => typeof key === 'string'));
+  return (
+    failedOk && (checks['limitation'] === undefined || typeof checks['limitation'] === 'string')
   );
 }
 

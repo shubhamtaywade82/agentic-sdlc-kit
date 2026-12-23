@@ -23,6 +23,13 @@ export type {
   WorkingTreeChange,
   WorkingTreeState,
 } from './tree-digest.js';
+export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
+export type {
+  BaselineChecks,
+  BaselineComparison,
+  BaselineFailure,
+  BaselineFailureOrigin,
+} from './baseline-checks.js';
 export { checkSourceReferences, findSourceReferences } from './citations.js';
 export type {
   CitationReport,

@@ -30,6 +30,14 @@ test('a negative amount is rejected and moves no money', () => {
 });
 `;
 
+const PREEXISTING_FAILING_TEST = `const test = require('node:test');
+const assert = require('node:assert/strict');
+
+test('fee rounding is not implemented yet', () => {
+  assert.equal(1 + 1, 3);
+});
+`;
+
 const REPAIRED_TRANSFER = `function transfer(accounts, { from, to, amount }) {
   if (!(amount > 0)) throw new Error(\`amount must be positive: \${amount}\`);
   const source = accounts[from];
@@ -139,6 +147,37 @@ describe('AE-02: investigate and fix an existing defect', () => {
     expect(baseline.workingTree?.diffs.staged).toBe('');
     expect(Object.keys(baseline.digest.files)).toContain('README.md');
     expect(Object.keys(baseline.digest.files)).toContain('notes.md');
+  });
+
+  it('should record pre-existing failures and keep them visible in the final report (AE-02-A05, A16)', async () => {
+    await fs.writeFile(path.join(repo, 'test', 'fees.test.js'), PREEXISTING_FAILING_TEST);
+    const started = await run(createWorkCommand(), ['readonly', 'start', '--checks', '--json']);
+    expect(started.exitCode).toBe(0);
+    const summary = JSON.parse(started.out) as { checks?: { failed: string[] | null } };
+    expect(summary.checks?.failed).toEqual(['test|node --test']);
+    const baseline = JSON.parse(
+      await fs.readFile(readonlyBaselinePath(repo), 'utf8'),
+    ) as ReadonlyBaseline;
+    expect(baseline.checks?.failed).toEqual(['test|node --test']);
+    await startToRefactor();
+    const verify = await run(fixCommand, [BUG, 'verify']);
+    expect(verify.exitCode).toBe(1);
+    expect(verify.out).toContain('FAILED (preexisting)');
+    expect(verify.out).toContain('Pre-existing failures: 1; introduced failures: 0');
+    const jsonVerify = await run(fixCommand, [BUG, 'verify', '--json']);
+    expect(jsonVerify.exitCode).toBe(1);
+    const report = JSON.parse(jsonVerify.out) as {
+      status: string;
+      baselineComparison?: {
+        baseline: string;
+        failures: { id: string; command: string[]; origin: string }[];
+      };
+    };
+    expect(report.status).toBe('failed');
+    expect(report.baselineComparison).toEqual({
+      baseline: 'recorded',
+      failures: [{ id: 'test', command: ['node', '--test'], origin: 'preexisting' }],
+    });
   });
 
   it('should keep the developer work through the governed repair (AE-02-A03, A04, A09)', async () => {

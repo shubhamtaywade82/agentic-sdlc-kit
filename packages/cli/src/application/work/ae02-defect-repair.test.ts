@@ -305,4 +305,12 @@ describe('AE-02: investigate and fix an existing defect', () => {
     );
     expect(all.sort()).toEqual(['src/transfer.js', 'test/transfer.negative.test.js']);
   });
+
+  it('should correlate execution requests and results with work state (AE-02-A07)', async () => {
+    await startToRefactor();
+    const events = await run(journalCommand, [BUG, '--json']);
+    expect(events.exitCode).toBe(0);
+    const parsed = JSON.parse(events.out) as { featureId: string; taskId?: string }[];
+    expect(parsed.some((e) => e.featureId === BUG && e.taskId === 'TASK-001')).toBe(true);
+  });
 });

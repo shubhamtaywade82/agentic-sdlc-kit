@@ -14,7 +14,7 @@
 //      consumer compiles with the function from core and the types from contracts
 //   1c. the lightweight policy entry: @agentic-sdlc-kit/core/autonomy decides like the
 //      core root, and its runtime import graph stays within the engine and the vocabulary
-//   1d. the host TDD write gate entry: @agentic-sdlc-kit/core/tdd-gate (ADR-0051); four gate functions, tddWriteVerdict since ADR-0052, advises and never denies a write with no cycle open
+//   1d. the host TDD write gate entry: @agentic-sdlc-kit/core/tdd-gate (ADR-0051); four gate functions, tddWriteVerdict since ADR-0052, advises with no cycle open only at advisory strictness
 //   1e. the evidence verdict entry: @agentic-sdlc-kit/core/evidence (CD-02, ENF-05)
 //   4. the MCP server shipped in the cli tarball starts and returns the documented
 //      tool schemas, with the tool count matching AGENT_TOOL_NAMES from the installed

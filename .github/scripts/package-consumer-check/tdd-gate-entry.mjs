@@ -1,7 +1,7 @@
 // .github/scripts/package-consumer-check/tdd-gate-entry.mjs
 //
 // 1d. The host TDD write gate entry, as agentic-mods tdd-conductor bundles it (ADR-0051): the subpath
-// exports exactly the four gate functions (tddWriteVerdict since ADR-0052), is the same code as the core root, keeps the shipped table, advises and never denies a write with no cycle open
+// exports exactly the four gate functions (tddWriteVerdict since ADR-0052), is the same code as the core root, keeps the shipped table, with no cycle open advises only at advisory strictness,
 // and fails closed, and its runtime import graph reaches only the gate and the contracts vocabulary.
 
 import { spawnSync } from "node:child_process";
@@ -45,6 +45,7 @@ if (typeof gate.tddWriteVerdict === "function") {
     gate.tddWriteVerdict("red", ctx("lockdown", true)).verdict,
     gate.tddWriteVerdict("green", ctx("advisory", false)).verdict,
     gate.tddWriteVerdict("teleport", ctx("advisory", false)).verdict,
+    gate.tddWriteVerdict("idle", ctx("enforced", false)).verdict,
   ];
 }
 if (typeof gate.isTestPath === "function") {
@@ -89,7 +90,7 @@ function tddResultProblems(r) {
   if (!same(r.unknownPhase, { ok: false, reason: "unknown TDD gate phase: teleport" })) problems.push(`unknown phase: ${JSON.stringify(r.unknownPhase)}`);
   if (!same(r.unknownEvent, { ok: false, reason: "unknown TDD gate event: teleport" })) problems.push(`unknown event: ${JSON.stringify(r.unknownEvent)}`);
   if (!same(r.writes, [false, true, false, true, false])) problems.push(`productionWriteAllowed by phase: ${JSON.stringify(r.writes)}`);
-  if (!same(r.verdicts, ["advise", "deny", "deny", "allow", "deny", "deny"])) problems.push(`tddWriteVerdict cases: ${JSON.stringify(r.verdicts)}`);
+  if (!same(r.verdicts, ["advise", "deny", "deny", "allow", "deny", "deny", "deny"])) problems.push(`tddWriteVerdict cases: ${JSON.stringify(r.verdicts)}`);
   if (!same(r.paths, [true, true, true, true, false, true])) problems.push(`isTestPath corpus: ${JSON.stringify(r.paths)}`);
   return problems;
 }

@@ -176,13 +176,20 @@ describe('tddWriteVerdict (ADR-0052)', () => {
     }
   });
 
-  it('advises, never refuses, when no cycle is in progress and no governed run is active', () => {
+  it('advises only at advisory strictness when no cycle is in progress and no run is active', () => {
     for (const phase of ['idle', 'complete'] as const) {
-      for (const strictness of ['advisory', 'enforced'] as const) {
-        const result = tddWriteVerdict(phase, { strictness, governedRunActive: false });
-        expect(result.verdict).toBe('advise');
-        expect(result.reason).toMatch(/proceeds/);
-      }
+      const result = tddWriteVerdict(phase, { strictness: 'advisory', governedRunActive: false });
+      expect(result.verdict).toBe('advise');
+      expect(result.reason).toMatch(/proceeds/);
+    }
+  });
+
+  it('denies with no cycle at enforced strictness, the default when no setting exists', () => {
+    for (const phase of ['idle', 'complete'] as const) {
+      expect(tddWriteVerdict(phase, { strictness: 'enforced', governedRunActive: false })).toEqual({
+        verdict: 'deny',
+        reason: 'enforced strictness: write a failing test first',
+      });
     }
   });
 

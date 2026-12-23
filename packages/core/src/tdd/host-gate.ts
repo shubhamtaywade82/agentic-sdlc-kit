@@ -72,10 +72,9 @@ const ADVISE_REASON =
 /**
  * The verdict for a production-code write (ADR-0052). Inside a cycle the
  * write follows `productionWriteAllowed`. With no cycle in progress the write
- * is advised, not refused, unless a Kit-governed run is active or the
- * project chose `lockdown`: refactors, docs, config, spikes and existing-work
- * changes are legitimate work that never started a TDD cycle. Unknown phase
- * or strictness fails closed.
+ * is advised only at `advisory` strictness with no Kit-governed run active;
+ * `enforced` (the default) and `lockdown` refuse it. Unknown phase or
+ * strictness fails closed.
  */
 export function tddWriteVerdict(phase: TddGatePhase, context: TddWriteContext): TddWriteVerdict {
   if (!PHASES.has(phase))
@@ -90,8 +89,11 @@ export function tddWriteVerdict(phase: TddGatePhase, context: TddWriteContext): 
     };
   if (context.governedRunActive)
     return { verdict: 'deny', reason: 'a Kit-governed run is active: write a failing test first' };
-  if (context.strictness === 'lockdown')
-    return { verdict: 'deny', reason: 'lockdown strictness: write a failing test first' };
+  if (context.strictness !== 'advisory')
+    return {
+      verdict: 'deny',
+      reason: `${context.strictness} strictness: write a failing test first`,
+    };
   return { verdict: 'advise', reason: ADVISE_REASON };
 }
 

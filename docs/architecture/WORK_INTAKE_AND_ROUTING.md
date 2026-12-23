@@ -71,11 +71,11 @@ A browser-UI repository (react or next) is labelled with its UI stacks only (ADR
 
 ## 5. Gates that advise
 
-| Gate                               | Blocks                                                                     | Advises                                   |
-| ---------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------- |
-| TDD write gate (`tddWriteVerdict`) | inside a cycle at GREEN; no cycle but a governed run is active; `lockdown` | no cycle in progress                      |
-| Stop hook (`kit stop-gate`)        | a check category that newly fails this session                             | failures already present at session start |
-| Everything in `posture.hardDenies` | always                                                                     | —                                         |
+| Gate                               | Blocks                                                                         | Advises                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------- |
+| TDD write gate (`tddWriteVerdict`) | inside a cycle at GREEN; no cycle and a governed run, `enforced` or `lockdown` | no cycle, `advisory`, no governed run     |
+| Stop hook (`kit stop-gate`)        | a check category that newly fails this session                                 | failures already present at session start |
+| Everything in `posture.hardDenies` | always                                                                         | —                                         |
 
 ### Strictness
 

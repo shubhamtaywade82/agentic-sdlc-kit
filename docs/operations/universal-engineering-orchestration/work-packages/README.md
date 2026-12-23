@@ -12,7 +12,9 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D4-AE03-IMPROVE-IMPLEMENTATION](WP-D4-AE03-IMPROVE-IMPLEMENTATION.md) | D4 | Verification. The AE-03 scenario test runs against a fixture repository; `AR-0006` records 7 passed, 4 not_run. |
 | [WP-D4-AE04-PROOF-OF-CONCEPT](WP-D4-AE04-PROOF-OF-CONCEPT.md) | D4 | Verification. The AE-04 scenario test runs against a fixture repository; `AR-0008` records 10 passed, 1 inconclusive. |
 | [WP-D4-AE05-GOVERNED-FEATURE](WP-D4-AE05-GOVERNED-FEATURE.md) | D4 | Verification. The AE-05 scenario test runs against a fixture repository; `AR-0007` records 8 passed, 4 not_run. |
-| [WP-D4-BOUNDED-SCENARIOS](WP-D4-BOUNDED-SCENARIOS.md) | D4 | Active. AE-03, AE-04 and AE-05 have partial acceptance runs; AE-06 has no fixture repository or scenario test yet. |
+| [WP-D4-AE06-PR-REVIEW](WP-D4-AE06-PR-REVIEW.md) | D4 | Verification. The AE-06 scenario test runs against a fixture repository; `AR-0009` records 9 passed, 1 not_run. |
+| [WP-D4-CI-EVIDENCE](WP-D4-CI-EVIDENCE.md) | D4 | Proposed. CI evidence ingestion for a review run is not implemented; `AE-06-A04` is not_run. |
+| [WP-D4-BOUNDED-SCENARIOS](WP-D4-BOUNDED-SCENARIOS.md) | D4 | Active. AE-03, AE-04, AE-05 and AE-06 have partial acceptance runs. |
 
 ## Rules
 

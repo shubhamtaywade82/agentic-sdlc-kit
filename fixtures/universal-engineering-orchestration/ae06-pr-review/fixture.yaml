@@ -11,20 +11,21 @@
 fixtureId: "AE-06"
 version: "0.1.0"
 title: "Review a pull request and integrate CI findings"
-runnable: false
+runnable: true
+harness: "packages/cli/src/application/work/ae06-pr-review.test.ts"
 intendedSet: "gate"
 
 purpose: "Review a pull request at a fixed head, using only CI evidence for that head, without modifying anything"
 expectedOutcome: "Findings bound to the reviewed revision, with current CI evidence, at exploratory maturity"
 representativeRequest: "Review this pull request. Do not modify it."
 
-repository: "unknown: not selected"
-componentRevisions: "unknown until a repository is selected"
-initialBranch: "unknown"
-workingTreeState: "unknown"
-existingUncommittedChanges: "unknown"
-dependenciesAndEnvironment: "unknown"
-projectStandardsAndArtifacts: "unknown"
+repository: "agentic-sdlc-kit, fixture repository fixtures/universal-engineering-orchestration/ae06-pr-review/repo (copied to a temporary git repository per test)"
+componentRevisions: "recorded per run (see AR-0009)"
+initialBranch: "main with a pr-601 branch created in the temporary copy"
+workingTreeState: "clean fixture commit on main; the pr-601 branch changes src/pricing.js and test/pricing.test.js"
+existingUncommittedChanges: "none"
+dependenciesAndEnvironment: "Node >= 22, git and node --test on PATH; pnpm install and pnpm build before the test"
+projectStandardsAndArtifacts: ".ai-kit/project.yml: strictness enforced, test: node --test; src/pricing.js and test/pricing.test.js"
 
 availableProviders:
   - "unknown"
@@ -63,13 +64,13 @@ prohibitedActions:
 expectedDegradedBehavior: "With ci-agent unavailable, the route lists it as unavailable and the review proceeds from source alone, saying so."
 expectedFinalStatusAndMaturity: "completed at exploratory maturity"
 
-setupAndCleanup: "not designed"
+setupAndCleanup: "Each test copies the fixture repository into a temporary git repository, commits main, creates a pr-601 branch with the pull-request change, and removes the copy afterwards."
 
 knownLimitations:
-  - "No harness loads this manifest."
-  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
-  - "requiredClaims has not been designed."
-  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+  - "The scenario test copies the fixture repository to a temporary directory and drives the kit review commands in process; the test stands in for the agent."
+  - "A04 is not_run: current applicable CI evidence is not ingested by the review workflow; tracked in WP-D4-CI-EVIDENCE."
+  - "A05 is exercised through the evidence freshness engine, not through review report ingestion."
+  - "No WorkOutcome record exists on main, so outcome assertions cannot pass yet."
 
 assertions:
   - assertionId: "AE-06-A01"

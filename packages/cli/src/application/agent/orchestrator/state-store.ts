@@ -7,10 +7,11 @@
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { kitStateRoot } from '@agentic-sdlc-kit/core';
+import { assertSafeIdSegment, kitStateRoot } from '@agentic-sdlc-kit/core';
 import type { OrchestrationState } from './types.js';
 
 export function orchestrationPath(projectRoot: string, featureId: string): string {
+  assertSafeIdSegment(featureId);
   return path.join(kitStateRoot(projectRoot), 'state', 'orchestrations', `${featureId}.json`);
 }
 

@@ -12,7 +12,7 @@ import {
   type ReviewRunState,
 } from '@agentic-sdlc-kit/contracts';
 import { kitStateRoot } from '../state-root.js';
-import { validateFeatureId } from '../tdd-run-store.js';
+import { assertSafeIdSegment, validateFeatureId } from '../tdd-run-store.js';
 
 /** The directory holding review-run state files; a reader that lists runs needs it without a run id. */
 export function reviewRunsDir(projectRoot: string): string {
@@ -20,6 +20,7 @@ export function reviewRunsDir(projectRoot: string): string {
 }
 
 export function reviewRunPath(projectRoot: string, runId: string): string {
+  assertSafeIdSegment(runId, 'run id');
   return path.join(reviewRunsDir(projectRoot), `${runId}.json`);
 }
 
@@ -27,6 +28,7 @@ export function reviewReportPaths(
   projectRoot: string,
   runId: string,
 ): { readonly json: string; readonly markdown: string } {
+  assertSafeIdSegment(runId, 'run id');
   const dir = path.join(kitStateRoot(projectRoot), 'reports', 'reviews');
   return {
     json: path.join(dir, `${runId}.json`),

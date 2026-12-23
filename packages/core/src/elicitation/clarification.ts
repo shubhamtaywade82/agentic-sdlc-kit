@@ -25,6 +25,7 @@ import {
   type Result,
 } from '@agentic-sdlc-kit/contracts';
 import { parseProfileYaml } from '../project-profile/index.js';
+import { assertSafeIdSegment } from '../workflows/tdd-run-store.js';
 import { applicableQuestions, emptyRecord, gateStatus, type ElicitationRecord } from './engine.js';
 import { QUESTION_BANK, type Question, type QuestionStack } from './question-bank.js';
 
@@ -49,6 +50,7 @@ export interface ClarificationStatus {
 const NOT_GATED: ClarificationStatus = { enforced: false, blocked: false, missing: [] };
 
 export function elicitationRecordPath(projectRoot: string, featureId: string): string {
+  assertSafeIdSegment(featureId);
   return path.join(projectRoot, 'docs', 'specifications', 'features', featureId, 'ELICITATION.json');
 }
 
@@ -189,6 +191,7 @@ function statusFor(applicable: readonly Question[], record: ElicitationRecord): 
 
 /** Where a human's exemption for a feature that predates the gate is recorded. */
 export function exemptionPath(projectRoot: string, featureId: string): string {
+  assertSafeIdSegment(featureId);
   return path.join(projectRoot, 'docs', 'specifications', 'features', featureId, 'CLARIFICATION-EXEMPT.json');
 }
 

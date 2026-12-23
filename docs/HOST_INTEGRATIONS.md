@@ -42,22 +42,25 @@ Claude Code is the primary supported host runtime with native runtime plugin (Mo
 
 ### Step 1: Install Runtime Guard Plugins
 
-The four guard plugins (`sdlc-guard`, `secret-guard`, `model-router`, `run-observer`) are Claude Code plugins in the kit repository's `plugins/` directory. Claude Code runs their hooks only after it loads them.
+The kit ships six Claude Code plugins in the kit repository's `plugins/` directory: four Mods (`sdlc-guard`, `secret-guard`, `model-router`, `run-observer`) and two classic command-hook plugins (`stop-gate`, `session-brief`). Claude Code runs their hooks only after it loads them.
 
-- **Let the kit activate the guard (default).** `kit host install claude-code` now runs the two Claude Code marketplace commands for you at the chosen `--scope` (`project` or `user`), right after writing the instruction files:
+- **Let the kit activate them (default).** `kit host install claude-code` runs the Claude Code marketplace commands for you at the chosen `--scope` (`project` or `user`), right after writing the instruction files: it adds the marketplace once, then installs each of the six plugins:
 
   ```bash
   claude plugin marketplace add <kit marketplace dir> --scope <scope> --json
   claude plugin install sdlc-guard@agentic-sdlc-kit --scope <scope> --json
+  # likewise secret-guard, model-router, run-observer, stop-gate, session-brief
   ```
 
-  `<kit marketplace dir>` is the kit repository root (or the CLI package's `dist/` directory when installed from npm), which contains `.claude-plugin/marketplace.json` with relative plugin sources. The install reports `active` or `inactive` (with a stderr warning when inactive); pass `--no-guard` to skip activation when your host manages plugins itself. With `--scope project`, Claude Code writes the workspace's `.claude/settings.json` (`extraKnownMarketplaces` holds the ABSOLUTE marketplace directory path, plus `enabledPlugins`), while the install itself is recorded per user under `~/.claude`; each teammate who clones the repository must run `kit host install claude-code` once. Interactive Claude Code sessions were not separately tested; the conformance job drives headless `claude -p`.
+  A plugin that fails to install does not stop the others; the install names the plugins that are active and why the rest failed. Tool calls are policy-checked only while `sdlc-guard` is active.
+
+  `<kit marketplace dir>` is the kit repository root (or the CLI package's `dist/` directory when installed from npm), which contains `.claude-plugin/marketplace.json` with relative plugin sources. The install reports `active` when all six are installed, or `inactive` with the failures (and a stderr warning); pass `--no-guard` to skip activation when your host manages plugins itself. With `--scope project`, Claude Code writes the workspace's `.claude/settings.json` (`extraKnownMarketplaces` holds the ABSOLUTE marketplace directory path, plus `enabledPlugins`), while the install itself is recorded per user under `~/.claude`; each teammate who clones the repository must run `kit host install claude-code` once. Interactive Claude Code sessions were not separately tested; the conformance job drives headless `claude -p`.
 
 - **Install them from the kit's marketplace by hand.** The kit repository is a Claude Code marketplace (`.claude-plugin/marketplace.json`):
 
   ```bash
   claude plugin marketplace add /path/to/agentic-sdlc-kit
-  claude plugin install sdlc-guard@agentic-sdlc-kit --scope project   # likewise secret-guard, model-router, run-observer
+  claude plugin install sdlc-guard@agentic-sdlc-kit --scope project   # likewise secret-guard, model-router, run-observer, stop-gate, session-brief
   ```
 
   `--scope project` turns the plugin on for the repository, and each collaborator still runs the install once per clone. `--scope user` turns it on for all your projects (see [Zero-footprint setup](#zero-footprint-setup)).
@@ -71,7 +74,7 @@ The four guard plugins (`sdlc-guard`, `secret-guard`, `model-router`, `run-obser
 
 `kit install --profile full-sdlc` (and `--profile runtime`) also links the four plugins into your project's `.claude/plugins/` directory. **That link does not activate them**: Claude Code does not scan a project's `.claude/plugins/` directory (Claude Code docs, [Plugins shared through a repository](https://code.claude.com/docs/en/plugins/loading)). The installer validates each plugin's hooks path before linking, so it never links a broken plugin (an incomplete plugin directory produces an explicit warning and links nothing).
 
-The kit's CI validates the plugin manifests, and its `claude-code conformance` job runs the default `kit host install claude-code` (which activates `sdlc-guard` via `claude plugin install`) into a headless Claude Code session and checks that it loads without plugin errors and that its hook refuses six destructive or kit-protecting calls while an ordinary write still lands.
+The kit's CI validates the plugin manifests, and its `claude-code conformance` job runs the default `kit host install claude-code` (which activates the six plugins via `claude plugin install`) into a headless Claude Code session and checks that all six load without plugin errors, that the `session-brief` context reaches the model with the first prompt, and that the `sdlc-guard` hook refuses six destructive or kit-protecting calls while an ordinary write still lands.
 
 The plugins are Claude Code Mods (Claude Code v2.1.287 or later; see https://code.claude.com/docs/en/plugins/mods). Each follows the Mods contract that `claude plugin validate` checks — and CI runs that validation on every push (`mods (claude plugin validate)` job in `.github/workflows/ci.yml`):
 
@@ -249,7 +252,7 @@ trace through the kit's own CLI driver, so it proves the protocol.
 
 | Host | Instruction surface (default scope) | MCP config written | Runtime hooks (Tier A) | Install tested | Driven by the real host in CI |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | Scripted model only (`claude-code conformance` job: real Claude Code and kit, replayed tool calls, `sdlc-guard` activated by `kit host install claude-code`) |
+| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | Scripted model only (`claude-code conformance` job: real Claude Code and kit, replayed tool calls, all six plugins activated by `kit host install claude-code`) |
 | Codex | `~/.codex/AGENTS.md` block (user) | No | No | Yes | Scripted model only (`codex conformance` job: real Codex and kit, replayed Responses API tool calls, installs the managed block and confirms it reaches the model) |
 | Cursor | `.cursor/rules/sdlc.mdc` (project) | `.cursor/mcp.json` | No | Yes | No |
 | Antigravity (AGY) | `~/.gemini/skills/agentic-sdlc-kit/` (user) | Yes | No | Yes | No |
@@ -283,7 +286,7 @@ defines the golden trace every host must reproduce.
 
 ```bash
 claude plugin marketplace add <path-to-kit-clone>
-claude plugin install sdlc-guard@agentic-sdlc-kit --scope user   # likewise secret-guard, model-router, run-observer
+claude plugin install sdlc-guard@agentic-sdlc-kit --scope user   # likewise secret-guard, model-router, run-observer, stop-gate, session-brief
 ```
 
 **Generated machinery without tracking.** `kit attach local|global|status|detach`

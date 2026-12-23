@@ -1,6 +1,10 @@
 // packages/cli/src/commands/host-claude-guard.test.ts
 import { describe, expect, it } from 'vitest';
-import { activateClaudeGuard, type GuardRunResult } from './host-claude-guard.js';
+import {
+  activateClaudeGuard,
+  KIT_CLAUDE_PLUGINS,
+  type GuardRunResult,
+} from './host-claude-guard.js';
 
 const ok = (message = 'installed'): GuardRunResult => ({
   code: 0,
@@ -9,7 +13,7 @@ const ok = (message = 'installed'): GuardRunResult => ({
 });
 
 describe('activateClaudeGuard', () => {
-  it('should report active when both plugin commands exit 0 with outcome ok', () => {
+  it('should add the marketplace once and install every kit plugin when each command succeeds', () => {
     const calls: Array<{ argv: string[]; cwd: string }> = [];
     const result = activateClaudeGuard({
       scope: 'project',
@@ -20,18 +24,43 @@ describe('activateClaudeGuard', () => {
         return ok();
       },
     });
-    expect(result.active).toBe(true);
-    if (result.active) expect(result.detail).toBeTruthy();
+    expect(result).toEqual({ active: true, plugins: [...KIT_CLAUDE_PLUGINS] });
     expect(calls).toEqual([
       {
         argv: ['plugin', 'marketplace', 'add', '/kit', '--scope', 'project', '--json'],
         cwd: '/project',
       },
-      {
-        argv: ['plugin', 'install', 'sdlc-guard@agentic-sdlc-kit', '--scope', 'project', '--json'],
+      ...KIT_CLAUDE_PLUGINS.map((name) => ({
+        argv: ['plugin', 'install', `${name}@agentic-sdlc-kit`, '--scope', 'project', '--json'],
         cwd: '/project',
-      },
+      })),
     ]);
+  });
+
+  it('should list the six plugins docs/HOST_INTEGRATIONS.md names for Claude Code', () => {
+    expect([...KIT_CLAUDE_PLUGINS]).toEqual([
+      'sdlc-guard',
+      'secret-guard',
+      'model-router',
+      'run-observer',
+      'stop-gate',
+      'session-brief',
+    ]);
+  });
+
+  it('should keep installing after one plugin fails and report which ones are active', () => {
+    const result = activateClaudeGuard({
+      scope: 'project',
+      cwd: '/project',
+      marketplaceDir: '/kit',
+      run: (argv) =>
+        argv[2] === 'stop-gate@agentic-sdlc-kit'
+          ? { code: 1, stdout: '{"outcome":"error","message":"plugin not found"}\n', stderr: '' }
+          : ok(),
+    });
+    expect(result.active).toBe(false);
+    expect(result.plugins).toEqual(KIT_CLAUDE_PLUGINS.filter((name) => name !== 'stop-gate'));
+    if (!result.active) expect(result.reason).toBe('stop-gate: plugin not found');
   });
 
   it('should report inactive with "claude CLI not found on PATH" when run reports ENOENT', () => {
@@ -45,7 +74,7 @@ describe('activateClaudeGuard', () => {
         return { code: 'ENOENT', stdout: '', stderr: 'spawnSync claude ENOENT' };
       },
     });
-    expect(result).toEqual({ active: false, reason: 'claude CLI not found on PATH' });
+    expect(result).toEqual({ active: false, reason: 'claude CLI not found on PATH', plugins: [] });
     expect(calls).toBe(1);
   });
 
@@ -68,6 +97,7 @@ describe('activateClaudeGuard', () => {
     });
     expect(result.active).toBe(false);
     if (!result.active) expect(result.reason).toContain('plugin not found');
+    expect(result.plugins).toEqual([]);
   });
 
   it('should report inactive when a command prints an outcome other than ok', () => {
@@ -81,7 +111,7 @@ describe('activateClaudeGuard', () => {
         stderr: '',
       }),
     });
-    expect(result).toEqual({ active: false, reason: 'marketplace rejected' });
+    expect(result).toEqual({ active: false, reason: 'marketplace rejected', plugins: [] });
   });
 
   it('should report inactive with the no-marketplace reason when marketplaceDir is null, and run nothing', () => {
@@ -98,6 +128,7 @@ describe('activateClaudeGuard', () => {
     expect(result).toEqual({
       active: false,
       reason: 'this kit install carries no Claude Code marketplace',
+      plugins: [],
     });
     expect(calls).toBe(0);
   });

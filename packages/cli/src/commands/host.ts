@@ -20,7 +20,7 @@ import {
   type HostScope,
   type McpServerEntry,
 } from '@agentic-sdlc-kit/core';
-import { activateClaudeGuard } from './host-claude-guard.js';
+import { activateClaudeGuard, KIT_CLAUDE_PLUGINS } from './host-claude-guard.js';
 import { applyTarget, type ApplyResult } from './host-apply.js';
 import { resolveKitMcp, type KitMcpResolution } from './host-mcp.js';
 import { resolveKitMarketplaceDir } from './plugin-linker.js';
@@ -115,10 +115,11 @@ async function runInstall(ctx: CommandContext, which: string): Promise<CommandRe
   const kit = resolveKitMcp(process.env);
   const mcpPaths = plannedMcpPaths(plans, maintainer);
   if (mcpPaths.length > 0) warnKitMcp(ctx, kit, mcpPaths);
-  const opencodeGuard = resolveOpenCodeGuard(path.dirname(fileURLToPath(import.meta.url))) ?? undefined;
+  const opencodeGuard =
+    resolveOpenCodeGuard(path.dirname(fileURLToPath(import.meta.url))) ?? undefined;
   if (plans.some((p) => p.host === 'opencode') && opencodeGuard === undefined) {
     ctx.stderr(
-      "kit host: this kit install carries no OpenCode guard (plugins/sdlc-guard/opencode/guard.ts), so OpenCode tool calls are not policy-checked; rebuild or reinstall the kit",
+      'kit host: this kit install carries no OpenCode guard (plugins/sdlc-guard/opencode/guard.ts), so OpenCode tool calls are not policy-checked; rebuild or reinstall the kit',
     );
   }
   const results = await applyPlans(plans, opts, maintainer, kit, opencodeGuard);
@@ -167,6 +168,7 @@ function warnKitMcp(ctx: CommandContext, kit: KitMcpResolution, paths: readonly 
 interface ClaudeGuardState {
   active: boolean;
   scope: HostScope;
+  plugins: string[];
   reason?: string;
 }
 
@@ -176,25 +178,31 @@ interface GuardOutcome {
   readonly warning?: string;
 }
 
-function activeGuardOutcome(scope: HostScope): GuardOutcome {
+function activeGuardOutcome(scope: HostScope, plugins: string[]): GuardOutcome {
   return {
-    json: { active: true, scope },
-    line: `  active    claude-code  sdlc-guard plugin (claude plugin install, scope ${scope})`,
+    json: { active: true, scope, plugins },
+    line: `  active    claude-code  kit plugins ${plugins.join(', ')} (claude plugin install, scope ${scope})`,
   };
 }
 
-function inactiveGuardOutcome(scope: HostScope, reason: string): GuardOutcome {
+function inactiveGuardOutcome(scope: HostScope, reason: string, plugins: string[]): GuardOutcome {
+  // Only a missing sdlc-guard leaves tool calls unchecked; the other plugins add context and gates.
+  const effect = plugins.includes('sdlc-guard')
+    ? `active: ${plugins.join(', ')}`
+    : 'tool calls are not policy-checked';
   return {
-    json: { active: false, scope, reason },
-    line: `  inactive  claude-code  sdlc-guard plugin — ${reason}; tool calls are not policy-checked`,
-    warning: `kit host: claude-code sdlc-guard plugin is inactive: ${reason}; tool calls are not policy-checked`,
+    json: { active: false, scope, plugins, reason },
+    line: `  inactive  claude-code  kit plugins — ${reason}; ${effect}`,
+    warning: `kit host: claude-code kit plugins are not all active: ${reason}; ${effect}`,
   };
 }
 
 function guardOutcome(ctx: CommandContext, plans: readonly Plan[], dryRun: boolean): GuardOutcome {
   const plan = plans.find((p) => p.host === 'claude-code');
   if (!plan || ctx.argv.includes('--no-guard')) return {};
-  if (dryRun) return { line: '  would activate claude-code sdlc-guard plugin' };
+  if (dryRun) {
+    return { line: `  would activate claude-code kit plugins ${KIT_CLAUDE_PLUGINS.join(', ')}` };
+  }
   const projectRoot = path.resolve(ctx.cwd, opt(ctx.argv, '--dir') ?? '.');
   const result = activateClaudeGuard({
     scope: plan.scope,
@@ -202,8 +210,8 @@ function guardOutcome(ctx: CommandContext, plans: readonly Plan[], dryRun: boole
     marketplaceDir: resolveKitMarketplaceDir(),
   });
   return result.active
-    ? activeGuardOutcome(plan.scope)
-    : inactiveGuardOutcome(plan.scope, result.reason);
+    ? activeGuardOutcome(plan.scope, result.plugins)
+    : inactiveGuardOutcome(plan.scope, result.reason, result.plugins);
 }
 
 function formatResults(

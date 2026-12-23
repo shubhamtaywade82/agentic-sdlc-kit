@@ -127,6 +127,31 @@ describe('decideOpenCodeTool: bash', () => {
   it('refuses a bash call without a command string (fail closed)', () => {
     expect(decideOpenCodeTool(root, 'bash', {}).kind).toBe('deny');
   });
+
+  it('judges a command as if it ran after cd into its workdir', () => {
+    const inKitState = {
+      command: 'echo x > run.json',
+      workdir: path.join(root, '.ai-kit', 'state'),
+    };
+    expect(decideOpenCodeTool(root, 'bash', inKitState).kind).toBe('deny');
+    const inGuardConfig = { command: 'rm plugin/kit-guard.ts', workdir: '.opencode' };
+    expect(decideOpenCodeTool(root, 'bash', inGuardConfig).kind).toBe('deny');
+  });
+
+  it('allows ordinary commands in a workdir, and refuses a workdir it cannot read', () => {
+    const workdir = path.join(root, "it's a dir");
+    for (const command of ['npx vitest run', 'cat opencode.json', 'echo x > out.txt']) {
+      expect(decideOpenCodeTool(root, 'bash', { command, workdir }).kind, command).toBe('allow');
+    }
+    expect(decideOpenCodeTool(root, 'bash', { command: 'ls', workdir: 7 }).kind).toBe('deny');
+  });
+
+  it('judges a tool named shell like bash', () => {
+    expect(decideOpenCodeTool(root, 'shell', { command: 'kit accept-changes X-001' }).kind).toBe(
+      'deny',
+    );
+    expect(decideOpenCodeTool(root, 'shell', { command: 'npx vitest run' }).kind).toBe('allow');
+  });
 });
 
 describe('decideOpenCodeTool: other tools', () => {

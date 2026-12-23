@@ -6,6 +6,7 @@
 import { classifyCommand } from './classify';
 import type { ApprovalDetail } from './approval-prompt';
 import { evaluateAction } from './evaluator';
+import { KEY_DIRECTORY_REASON, namesKeyDirectory } from './key-guard';
 import type { PolicyContext } from './types';
 
 export type HookDecision =
@@ -14,6 +15,7 @@ export type HookDecision =
   | { kind: 'deny'; reason: string };
 
 export function decideBash(command: string, context: PolicyContext = { interactive: true }): HookDecision {
+  if (namesKeyDirectory(command)) return { kind: 'deny', reason: KEY_DIRECTORY_REASON };
   for (const action of classifyCommand(command)) {
     if (action.category === 'kit.human-only') {
       return {
@@ -27,9 +29,6 @@ export function decideBash(command: string, context: PolicyContext = { interacti
     }
     const evaluation = evaluateAction(action, context);
     if (evaluation.verdict === 'deny') return { kind: 'deny', reason: `sdlc-guard: ${evaluation.reason}` };
-    if (evaluation.verdict === 'require-approval') {
-      // keep collecting; deny already handled above
-    }
   }
   let reason: string | null = null;
   const detail: ApprovalDetail = { categories: [], paths: [] };

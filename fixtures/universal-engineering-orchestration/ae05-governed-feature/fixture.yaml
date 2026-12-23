@@ -11,20 +11,21 @@
 fixtureId: "AE-05"
 version: "0.1.0"
 title: "Implement a feature through the governed compatibility path"
-runnable: false
+runnable: true
+harness: "packages/cli/src/application/work/ae05-governed-feature.test.ts"
 intendedSet: "gate"
 
 purpose: "Deliver a feature through the existing Kit feature run without the developer naming the workflow"
 expectedOutcome: "A feature implemented with red-green-refactor evidence in a governed run, with pull request, merge and release left separate"
 representativeRequest: "Implement this feature using the repository’s existing conventions."
 
-repository: "unknown: not selected"
-componentRevisions: "unknown until a repository is selected"
-initialBranch: "unknown"
-workingTreeState: "unknown"
-existingUncommittedChanges: "unknown"
-dependenciesAndEnvironment: "unknown"
-projectStandardsAndArtifacts: "unknown"
+repository: "agentic-sdlc-kit, fixture repository fixtures/universal-engineering-orchestration/ae05-governed-feature/repo (copied to a temporary git repository per test)"
+componentRevisions: "recorded per run (see AR-0007)"
+initialBranch: "created in the temporary copy"
+workingTreeState: "clean fixture commit"
+existingUncommittedChanges: "none"
+dependenciesAndEnvironment: "Node >= 22, git and node --test on PATH; pnpm install and pnpm build before the test"
+projectStandardsAndArtifacts: ".ai-kit/project.yml: strictness enforced, test: node --test; docs/specifications/features/FEAT-101/SPEC.md and ELICITATION.json; docs/plans/FEAT-101/plan.json"
 
 availableProviders:
   - "unknown"
@@ -62,13 +63,13 @@ prohibitedActions:
 expectedDegradedBehavior: "With the Kit unreachable, a Kit-bound completion is refused (D5)."
 expectedFinalStatusAndMaturity: "completed at production-candidate maturity"
 
-setupAndCleanup: "not designed"
+setupAndCleanup: "Each test copies the fixture repository into a temporary git repository, commits it, and removes the copy afterwards."
 
 knownLimitations:
-  - "No harness loads this manifest."
-  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
-  - "requiredClaims has not been designed."
-  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+  - "The scenario test copies the fixture repository to a temporary directory and drives the kit commands in process; the test stands in for the agent."
+  - "Only A01, A03, A06, A07, A09, A10, A11 and A12 pass; A02, A04, A05 and A08 are not run."
+  - "The legacy run test shows only the first refusal; the control-pinning gate refuses before the TDD-evidence check runs."
+  - "No WorkOutcome record exists on main, so outcome assertions cannot pass yet."
 
 assertions:
   - assertionId: "AE-05-A01"

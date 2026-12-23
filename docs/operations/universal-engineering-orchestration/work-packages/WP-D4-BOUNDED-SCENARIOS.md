@@ -4,7 +4,7 @@
 workPackageId: "WP-D4-BOUNDED-SCENARIOS"
 roadmapStage: "D4"
 targetGate: "D4 exit: AE-03 through AE-06, host/memory/CI/legacy compatibility, and relevant negative variants"
-status: "proposed"
+status: "active"
 
 objective: "Complete bounded core scenarios and adapters for improvement, experimentation, feature implementation and PR review"
 nonGoals:
@@ -45,12 +45,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ["AE-03: not run", "AE-04: not run", "AE-05: not run", "AE-06: not run"]
-  negativeScenarios: []
+  positiveScenarios: ["AE-03: partial (AR-0006)", "AE-04: not run", "AE-05: partial (AR-0007)", "AE-06: not run"]
+  negativeScenarios: ["AE-03 stale or broken refactor refused: passed (AR-0006)", "AE-05 stale evidence refused: passed (AR-0007)"]
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ["AE-03: 11 assertions, all not_run"]
+  acceptanceAssertions: ["AE-03: AR-0006 records 7 passed, 4 not_run", "AE-05: AR-0007 records 8 passed, 4 not_run"]
 
 riskAndGovernance:
   actionClasses: ["read-only (assessment)", "write (improvement)"]
@@ -67,10 +67,9 @@ supportImpact:
   declarationAfter: "unchanged-until-evidence-is-reviewed"
 
 openQuestions:
-  - "Which repository D4 runs against has not been selected."
-  - "The AE-03 fixture manifest is not runnable; no harness loads it."
-  - "The improvement recipe has not been designed against ADAPTIVE_WORKFLOW_RECIPES.md."
+  - "AE-03 and AE-05 have runnable scenario tests and partial acceptance runs (AR-0006, AR-0007). AE-04 and AE-06 have no fixture repository or scenario test yet."
   - "The host, memory and CI adapters have not been audited."
+  - "The optional performance variant of AE-03 is not exercised."
 ```
 
 ## Prerequisite

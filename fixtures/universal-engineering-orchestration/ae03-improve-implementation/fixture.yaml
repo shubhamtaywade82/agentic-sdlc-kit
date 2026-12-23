@@ -11,20 +11,21 @@
 fixtureId: "AE-03"
 version: "0.1.0"
 title: "Improve an existing implementation"
-runnable: false
+runnable: true
+harness: "packages/cli/src/application/work/ae03-improve-implementation.test.ts"
 intendedSet: "gate"
 
 purpose: "Assess and, when asked, restructure an existing implementation without changing its public API"
 expectedOutcome: "Findings without modification for the assessment request; a behaviour-preserving change for the refactor request"
 representativeRequest: "Refactor this service without changing its public API."
 
-repository: "unknown: not selected"
-componentRevisions: "unknown until a repository is selected"
-initialBranch: "unknown"
-workingTreeState: "unknown"
-existingUncommittedChanges: "unknown"
-dependenciesAndEnvironment: "unknown"
-projectStandardsAndArtifacts: "unknown"
+repository: "agentic-sdlc-kit, fixture repository fixtures/universal-engineering-orchestration/ae03-improve-implementation/repo (copied to a temporary git repository per test)"
+componentRevisions: "recorded per run (see AR-0006)"
+initialBranch: "created in the temporary copy"
+workingTreeState: "clean fixture commit"
+existingUncommittedChanges: "none"
+dependenciesAndEnvironment: "Node >= 22, git and node --test on PATH; pnpm install and pnpm build before the test"
+projectStandardsAndArtifacts: ".ai-kit/project.yml: strictness enforced, test: node --test; src/service.js with invoiceTotal and quoteTotal; characterization and public API tests"
 
 availableProviders:
   - "unknown"
@@ -67,13 +68,13 @@ prohibitedActions:
 expectedDegradedBehavior: "Missing baseline or compatibility checks produce visible limitations."
 expectedFinalStatusAndMaturity: "completed at production-candidate maturity for the refactor; completed at exploratory maturity for the assessment"
 
-setupAndCleanup: "not designed"
+setupAndCleanup: "Each test copies the fixture repository into a temporary git repository, commits it, and removes the copy afterwards."
 
 knownLimitations:
-  - "No harness loads this manifest."
-  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
-  - "requiredClaims has not been designed."
-  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+  - "The scenario test copies the fixture repository to a temporary directory and drives the kit commands in process; the test stands in for the agent."
+  - "Only A01, A03, A04, A05, A08, A09 and A11 pass; A02, A06, A07 and A10 are not run."
+  - "The optional performance variant is not exercised."
+  - "No WorkOutcome record exists on main, so outcome assertions cannot pass yet."
 
 assertions:
   - assertionId: "AE-03-A01"

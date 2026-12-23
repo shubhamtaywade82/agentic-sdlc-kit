@@ -4,7 +4,7 @@
 workPackageId: 'WP-D4-AE06-PR-REVIEW'
 roadmapStage: 'D4'
 targetGate: 'D4 exit, AE-06 part: a review at a fixed head with revision-bound findings, current CI evidence, no mutation, and a separate bounded follow-up'
-status: 'verification'
+status: 'verified'
 
 objective: 'Review a pull request at a fixed head without modifying anything, bind findings to the reviewed revision, and keep any follow-up repair separate'
 nonGoals:
@@ -55,12 +55,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ['AE-06 review at a fixed head: partial (AR-0009)']
-  negativeScenarios: ['stale review evidence refused: passed (AR-0009)', 'repair without new verification refused: passed (AR-0009)']
-  degradedScenarios: ['ci-agent unavailable: partial; the route lists it as unavailable (AR-0009)']
+  positiveScenarios: ['AE-06 review at a fixed head: passed (AR-0010)']
+  negativeScenarios: ['stale review evidence refused: passed (AR-0010)', 'repair without new verification refused: passed (AR-0010)']
+  degradedScenarios: ['ci-agent unavailable: passed; the route lists it as unavailable and the report discloses missing CI evidence (AR-0010)']
   recoveryScenarios: ['not yet designed']
   rollbackScenarios: ['not yet designed']
-  acceptanceAssertions: ['AE-06: AR-0009 records A01, A02, A03, A05, A06, A07, A08, A09, A10 passed; A04 not_run']
+  acceptanceAssertions: ['AE-06: AR-0010 records A01 to A10 passed']
 
 riskAndGovernance:
   actionClasses: ['read (review)']
@@ -78,7 +78,7 @@ supportImpact:
 
 openQuestions:
   - 'AE-06 runs against the fixture repository fixtures/universal-engineering-orchestration/ae06-pr-review/repo; the scenario test is packages/cli/src/application/work/ae06-pr-review.test.ts.'
-  - 'Current applicable CI evidence is not ingested by the review workflow yet; tracked in WP-D4-CI-EVIDENCE (AE-06-A04 not_run).'
+  - 'CI evidence ingestion is delivered by WP-D4-CI-EVIDENCE; CI evidence is supplied from a local JSON file rather than a live provider.'
   - 'requiredClaims has not been designed.'
   - 'No WorkOutcome record exists on main, so outcome assertions cannot pass yet.'
 ```

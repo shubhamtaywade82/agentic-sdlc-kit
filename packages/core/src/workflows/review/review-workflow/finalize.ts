@@ -34,6 +34,7 @@ function buildReviewReport(
     specificationAssessment: state.specificationAssessment ?? 'No specification provided.',
     scannerRuns: state.scannerRuns,
     ...(state.codeIntelProvenance ? { codeIntelProvenance: state.codeIntelProvenance } : {}),
+    ...(state.ciEvidence ? { ciEvidence: state.ciEvidence } : {}),
     findings,
     summary: summarizeReviewFindings(findings, blockOn),
     status: 'passed',

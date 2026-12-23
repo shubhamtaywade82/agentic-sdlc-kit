@@ -10,6 +10,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D2-READ-ONLY-EXPLANATION](WP-D2-READ-ONLY-EXPLANATION.md) | D2 | Proposed. Nothing implemented. |
 | [WP-D3-GOVERNED-DEFECT-REPAIR](WP-D3-GOVERNED-DEFECT-REPAIR.md) | D3 | Verification. The AE-02 scenario test runs against a fixture repository; `AR-0011` and `AR-0012` record A01, A03, A04, A05, A09, A11 and A16 passed, 9 not_run. |
 | [WP-D3-POL-01-DISPATCH-AUTHORIZATION](WP-D3-POL-01-DISPATCH-AUTHORIZATION.md) | D3 | Implemented. Pure action-authorization boundary and exact-action approval binding added to `kit fix` dispatch; 8 unit tests pass; `AE-02` remains 16/16 passed. |
+| [WP-D3-POL-02-PATH-SCOPE](WP-D3-POL-02-PATH-SCOPE.md) | D3 | Implemented. Repository/path scope checks with traversal and protected-path refusal; 5 unit tests pass. |
 | [WP-D3-WRK-01-EXISTING-WORK-RECORD](WP-D3-WRK-01-EXISTING-WORK-RECORD.md) | D3 | Verified. The read-only baseline records branch, staged and unstaged diffs and untracked paths; `AR-0011` records `AE-02-A01` passed. |
 | [WP-D3-WRK-02-BASELINE-FAILURES](WP-D3-WRK-02-BASELINE-FAILURES.md) | D3 | Verified. `kit work readonly start --checks` records failing configured checks and `kit fix verify` classifies final failures as preexisting, introduced or unknown; `AR-0012` records `AE-02-A05` and `AE-02-A16` passed. |
 | [WP-D4-AE03-IMPROVE-IMPLEMENTATION](WP-D4-AE03-IMPROVE-IMPLEMENTATION.md) | D4 | Verification. The AE-03 scenario test runs against a fixture repository; `AR-0006` records 7 passed, 4 not_run. |

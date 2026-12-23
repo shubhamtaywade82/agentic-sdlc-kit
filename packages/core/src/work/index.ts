@@ -26,6 +26,12 @@ export type {
 } from './tree-digest.js';
 export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
 export {
+  evaluateExecutionEffects,
+  type EffectVerdict,
+  type ExecutionEffectEvaluation,
+  type ExecutionEffectInput,
+} from './effect-evaluation.js';
+export {
   canonicalizeWithinRoot,
   checkPathScope,
   normalizeScopedPath,

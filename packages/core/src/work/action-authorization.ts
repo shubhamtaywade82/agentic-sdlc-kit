@@ -21,6 +21,7 @@ import type {
 import { decideOperation } from '../autonomy/decide.js';
 import { canonicalize } from '../workflows/journal.js';
 import { checkPathScope } from './path-scope.js';
+import { evaluateExecutionEffects, type ExecutionEffectEvaluation } from './effect-evaluation.js';
 
 export type ActionAuthorizationVerdict = 'ALLOW' | 'ASK' | 'DENY';
 
@@ -42,6 +43,8 @@ export interface ActionAuthorizationAccess {
   readonly networkDestinations?: readonly string[];
   readonly credentialClasses?: readonly string[];
   readonly subprocess?: boolean;
+  readonly allowedNetworkDestinations?: readonly string[];
+  readonly allowedCredentialClasses?: readonly string[];
 }
 
 export interface ActionAuthorizationApproval {
@@ -94,6 +97,11 @@ export interface ActionAuthorizationRequest {
   readonly readOnlyProfile?: boolean;
   readonly allowedPaths?: readonly string[];
   readonly protectedPaths?: readonly string[];
+  readonly execution?: {
+    readonly command?: readonly string[];
+    readonly env?: readonly string[];
+    readonly workingDirectory?: string;
+  };
   readonly withinContractPaths?: boolean;
   readonly privileged?: boolean;
   readonly guardFailed?: boolean;
@@ -240,7 +248,19 @@ export function authorizeAction(request: ActionAuthorizationRequest): ActionAuth
     };
   }
   const scopedRequest = { ...request, withinContractPaths: true };
-  const op = autonomyOperation(scopedRequest);
+  const effectEvaluation: ExecutionEffectEvaluation = evaluateExecutionEffects(scopedRequest);
+  if (effectEvaluation.verdict === 'DENY') {
+    return {
+      verdict: 'DENY',
+      risk: request.riskBand ?? 'R1',
+      ruleIds: ['POL-02'],
+      auditLine: `verdict=DENY risk=${request.riskBand ?? 'R1'} rules=POL-02 kind=${request.actionType} — execution effect denied: ${effectEvaluation.reasons.join('; ')}`,
+      actionDigest: digest,
+    };
+  }
+  const privileged = request.privileged === true || effectEvaluation.verdict === 'ASK';
+  const effectiveRequest = { ...scopedRequest, privileged };
+  const op = autonomyOperation(effectiveRequest);
   const ctx = decisionContext(request);
   const policy: AutonomyDecision = decideOperation(op, ctx);
   const now = request.now ?? new Date().toISOString();

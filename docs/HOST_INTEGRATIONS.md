@@ -321,6 +321,32 @@ source }` for hosts and the Mods pane to read instead of re-deriving the locatio
 project-rooted evidence). Mode 1 (`kit feature <id> run`) still requires committed
 spec, plan and profile.
 
+### `kit tdd-gate status`
+
+`kit tdd-gate status [--host-strictness <advisory|enforced|lockdown>] [--json]` is a
+read-only, host-facing status: it writes nothing anywhere and always prints exactly
+one JSON object on stdout. `schemaVersion` is `1` and is a frozen contract (Mods
+parse it). Success (exit 0):
+
+```json
+{
+  "schemaVersion": 1,
+  "projectRoot": "/abs/project",
+  "strictness": { "mode": "enforced", "source": "default", "ignored": [] },
+  "governedRunActive": false,
+  "activeRuns": [],
+  "unreadableRuns": []
+}
+```
+
+The strictness comes from trusted Kit config (the user's global `config.yml`);
+`--host-strictness` and `.ai-kit/project.yml` may only tighten it, and any ignored
+loosening appears in `strictness.ignored`. `governedRunActive` is true when any
+run (feature or fix) has a non-completed task or any run file is unreadable — the
+governed-run predicate fails closed. Errors (invalid Kit config or profile, bad
+`--host-strictness`, unknown subcommand) print
+`{"schemaVersion":1,"error":{"message":"..."}}` on stdout and exit 1.
+
 ---
 
 ## One-time host setup (`kit host`)

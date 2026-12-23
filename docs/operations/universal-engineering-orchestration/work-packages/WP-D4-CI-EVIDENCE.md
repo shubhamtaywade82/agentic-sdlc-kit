@@ -4,7 +4,7 @@
 workPackageId: 'WP-D4-CI-EVIDENCE'
 roadmapStage: 'D4'
 targetGate: 'D4 exit, Track D: current applicable CI evidence is incorporated into a review and earlier-head CI is not presented as current'
-status: 'proposed'
+status: 'verified'
 
 objective: 'Ingest applicable CI evidence for the reviewed revision into a review run, and reject CI evidence from an earlier head as current'
 nonGoals:
@@ -14,7 +14,7 @@ nonGoals:
 
 currentState:
   repositories: ['agentic-sdlc-kit']
-  commitShas: ['788bf70']
+  commitShas: ['67ee81a']
   activePullRequests: []
   existingBranch: 'main'
   existingWorktreeChanges: 'clean'
@@ -46,19 +46,19 @@ scope:
     - 'merge, release, or deployment'
 
 implementation:
-  contracts: []
+  contracts: ['ReviewCiEvidenceSchema with per-check revision binding']
   recipes: []
   capabilities: []
-  compatibilityRequirements: []
+  compatibilityRequirements: ['the new ciEvidence fields on review run state and report are optional']
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ['current CI evidence for the reviewed head is incorporated: not run']
-  negativeScenarios: ['CI evidence from an earlier head is rejected as stale: not run']
-  degradedScenarios: ['CI unavailable: review proceeds from source alone and says so: not run']
+  positiveScenarios: ['current CI evidence for the reviewed head is incorporated: passed (AR-0010)']
+  negativeScenarios: ['CI evidence from an earlier head is rejected as stale: passed (AR-0010)']
+  degradedScenarios: ['CI unavailable: review proceeds from source alone and the report says "No CI evidence recorded.": passed (AR-0010)']
   recoveryScenarios: ['not yet designed']
   rollbackScenarios: ['not yet designed']
-  acceptanceAssertions: ['AE-06-A04: not_run', 'AE-06-A05: partially exercised through the evidence freshness engine']
+  acceptanceAssertions: ['AE-06-A04: passed (AR-0010)', 'AE-06-A05: passed (AR-0010)']
 
 riskAndGovernance:
   actionClasses: ['read (CI evidence)']
@@ -75,8 +75,7 @@ supportImpact:
   declarationAfter: 'unchanged-until-evidence-is-reviewed'
 
 openQuestions:
-  - 'AE-06-A04 is not_run: the review workflow records scanner runs but does not ingest CI evidence for the reviewed revision.'
-  - 'No CI provider adapter is selected.'
+  - 'CI evidence is supplied from a local JSON file via kit review collect --ci; no live CI provider adapter is selected.'
   - 'requiredClaims has not been designed.'
 ```
 

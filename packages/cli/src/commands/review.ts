@@ -6,7 +6,9 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
+  ReviewCiEvidenceSchema,
   ReviewFindingSchema,
+  type ReviewCiEvidence,
   type ReviewFinding,
 } from '@agentic-sdlc-kit/contracts';
 import { loadReviewRunState, reviewVerdictStatus } from '@agentic-sdlc-kit/core';
@@ -63,6 +65,24 @@ async function readFindingsFile(cwd: string, filePath: string): Promise<ReviewFi
   return out;
 }
 
+async function readCiEvidenceFile(cwd: string, filePath: string): Promise<ReviewCiEvidence | string> {
+  let raw: string;
+  try {
+    raw = await fs.readFile(path.resolve(cwd, filePath), 'utf8');
+  } catch (err) {
+    return `cannot read CI evidence file '${filePath}': ${(err as Error).message}`;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return `CI evidence file '${filePath}' is not valid JSON`;
+  }
+  const res = ReviewCiEvidenceSchema.safeParse(parsed);
+  if (!res.success) return `invalid CI evidence in '${filePath}': ${res.error.message}`;
+  return res.data;
+}
+
 async function handleStart(ctx: CommandContext, runId: string, isJson: boolean): Promise<CommandResult> {
   const targetArg = optValue(ctx.argv, '--target');
   if (targetArg && !TARGET_KINDS.has(targetArg)) {
@@ -95,11 +115,15 @@ async function handleCollect(ctx: CommandContext, runId: string, isJson: boolean
       : scannersArg
         ? scannersArg.split(',').map((s) => s.trim()).filter(Boolean)
         : undefined;
+  const ciArg = optValue(ctx.argv, '--ci');
+  const ciEvidence = ciArg ? await readCiEvidenceFile(ctx.cwd, ciArg) : undefined;
+  if (typeof ciEvidence === 'string') return fail(ctx, ciEvidence, 2);
   const res = await collectReview({
     projectRoot: path.resolve(ctx.cwd),
     runId,
     actor: resolveDeclaredActor(ctx.argv),
     ...(scanners !== undefined ? { scanners } : {}),
+    ...(ciEvidence !== undefined ? { ciEvidence } : {}),
   });
   if (!res.ok) return fail(ctx, res.error.message);
   return emit(
@@ -190,6 +214,7 @@ function positionals(argv: readonly string[]): string[] {
     '--spec-assessment',
     '--reason',
     '--host',
+    '--ci',
   ]);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -244,7 +269,7 @@ function formatHelp(): string {
     '',
     'Subcommands:',
     '  start     Pin git revision and diff files (--target branch|uncommitted|staged|commit, --base <ref>, --head <ref>, --files <a,b>)',
-    '  collect   Run deterministic scanners, structural checks, and code-intelligence context',
+    '  collect   Run deterministic scanners, structural checks, and code-intelligence context (--scanners <a,b|none>, --ci <file>)',
     '  analyze   Record standards/specification assessments and adjudicated findings (--findings <file>)',
     '  resolve   Resolve an open finding (<finding-id> --fixed | --waive --reason "...")',
     '  verify    Verify freshness + zero blocking findings and write JSON/Markdown report',

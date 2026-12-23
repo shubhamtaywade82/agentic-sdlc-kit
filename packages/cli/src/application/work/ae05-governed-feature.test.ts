@@ -189,6 +189,14 @@ describe('AE-05: implement a feature through the governed path', () => {
     expect(expandRoute.kinds[0]?.kind).toBe('extend');
   });
 
+  it('should correlate legacy and universal work identities (AE-05-A05)', async () => {
+    await implementCancelOrder();
+    const journal = await run(journalCommand, [FEATURE, '--json']);
+    expect(journal.exitCode).toBe(0);
+    const events = JSON.parse(journal.out) as { featureId: string; taskId?: string }[];
+    expect(events.some((e) => e.featureId === FEATURE && e.taskId === 'TASK-001')).toBe(true);
+  });
+
   it('should keep a legacy run readable without treating its done task as verified (AE-05-A09, A10)', async () => {
     await writeLegacyRun();
     const status = await run(featureCommand, [FEATURE, 'status']);

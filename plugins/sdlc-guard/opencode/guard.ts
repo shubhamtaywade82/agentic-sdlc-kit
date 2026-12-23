@@ -21,6 +21,11 @@ import path from 'node:path';
 import { decideBashWrites, scanBashWrites } from '../policies/bash-control-plane';
 import { decideBash, strictestDecision, type HookDecision } from '../policies/decision';
 import {
+  KEY_DIRECTORY_REASON,
+  namesKeyDirectory,
+  searchesKeyDirectory,
+} from '../policies/key-guard';
+import {
   decideControlPlaneWrite,
   featureOfPath,
   isGlobalKitConfig,
@@ -34,6 +39,8 @@ export type OpenCodeDecision = { kind: 'allow' } | { kind: 'deny'; reason: strin
 // reason then names what would have needed approval.
 const CONTEXT: PolicyContext = { interactive: true };
 const FEATURE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+// OpenCode 2.x names its shell tool `shell`.
+const SHELL_TOOLS = new Set(['bash', 'shell']);
 const FILE_TOOLS = new Set(['write', 'edit', 'multiedit']);
 const PATCH_TOOLS = new Set(['patch', 'apply_patch']);
 const READ_ONLY_TOOLS = new Set([
@@ -49,6 +56,7 @@ const READ_ONLY_TOOLS = new Set([
   'lsp',
 ]);
 const READ_ONLY_PROGRAMS = new Set([
+  'cd',
   'cat',
   'head',
   'tail',
@@ -106,6 +114,7 @@ function decideFileTarget(root: string, target: unknown): OpenCodeDecision {
   if (typeof target !== 'string' || target === '') {
     return { kind: 'deny', reason: 'sdlc-guard: write target unknown — refusing (fail closed)' };
   }
+  if (namesKeyDirectory(target)) return { kind: 'deny', reason: KEY_DIRECTORY_REASON };
   const rel = repoRelative(root, target);
   const config = openCodeConfigReason(rel, target);
   if (config !== undefined) return { kind: 'deny', reason: `sdlc-guard: ${config}` };
@@ -125,9 +134,22 @@ function patchTargets(patchText: string): string[] {
   return out;
 }
 
-function decideBashCommand(root: string, command: unknown): OpenCodeDecision {
-  if (typeof command !== 'string') {
-    return { kind: 'deny', reason: 'sdlc-guard: bash command unknown — refusing (fail closed)' };
+/** The command as the shell sees it: OpenCode runs it in `workdir`, which it offers in place of `cd`. */
+function commandInWorkdir(args: Record<string, unknown>): string | undefined {
+  const { command, workdir } = args;
+  if (typeof command !== 'string') return undefined;
+  if (workdir === undefined || workdir === null || workdir === '') return command;
+  if (typeof workdir !== 'string') return undefined;
+  return `cd '${workdir.replaceAll("'", "'\\''")}' && ${command}`;
+}
+
+function decideBashCommand(root: string, args: Record<string, unknown>): OpenCodeDecision {
+  const command = commandInWorkdir(args);
+  if (command === undefined) {
+    return {
+      kind: 'deny',
+      reason: 'sdlc-guard: bash command or workdir unknown — refusing (fail closed)',
+    };
   }
   if (OPENCODE_CONFIG_IN_TEXT.test(command)) {
     const programs = command.split(/[;&|\n]+/).map((part) => part.trim().split(/\s+/)[0] ?? '');
@@ -145,10 +167,30 @@ function decideBashCommand(root: string, command: unknown): OpenCodeDecision {
   return refuseAsk(strictestDecision(decideBash(command, CONTEXT), writes));
 }
 
+/**
+ * The refusal for a read, list or search of the key directory, if any. grep's `pattern` is file content, not
+ * a path. An unknown tool may use `path` for something else, so only a known one must send text.
+ */
+function readRefusal(tool: string, args: Record<string, unknown>): string | undefined {
+  const glob = (tool === 'glob' ? args.pattern : args.include) ?? '';
+  const bases = [args.filePath, args.file_path, args.path, args.paths].filter(
+    (base) => base != null,
+  );
+  if (READ_ONLY_TOOLS.has(tool) && [glob, ...bases].some((value) => typeof value !== 'string')) {
+    return 'sdlc-guard: read target unknown — refusing (fail closed)';
+  }
+  const isText = (value: unknown): value is string => typeof value === 'string';
+  const globText = isText(glob) ? glob : '';
+  const reachesKeys = ['', ...bases.flat().filter(isText)].some((base) =>
+    searchesKeyDirectory(base, globText),
+  );
+  return reachesKeys ? KEY_DIRECTORY_REASON : undefined;
+}
+
 /** The guard's verdict for one OpenCode tool call. Pure apart from reading whether criteria locks exist. */
 export function decideOpenCodeTool(root: string, tool: string, args: unknown): OpenCodeDecision {
   const a = (args ?? {}) as Record<string, unknown>;
-  if (tool === 'bash') return decideBashCommand(root, a.command);
+  if (SHELL_TOOLS.has(tool)) return decideBashCommand(root, a);
   if (FILE_TOOLS.has(tool)) return decideFileTarget(root, a.filePath);
   if (PATCH_TOOLS.has(tool)) {
     const text = a.patchText ?? a.patch ?? a.input;
@@ -165,6 +207,8 @@ export function decideOpenCodeTool(root: string, tool: string, args: unknown): O
     }
     return { kind: 'allow' };
   }
+  const refusal = readRefusal(tool, a);
+  if (refusal !== undefined) return { kind: 'deny', reason: refusal };
   if (READ_ONLY_TOOLS.has(tool)) return { kind: 'allow' };
   // An unknown tool (an MCP tool, or a host tool added later) is governed only when it names a file.
   if (typeof a.filePath === 'string') return decideFileTarget(root, a.filePath);

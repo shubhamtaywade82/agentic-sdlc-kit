@@ -14,11 +14,16 @@ nonGoals:
 
 currentState:
   repositories: ["agentic-sdlc-kit"]
-  commitShas: ["58f3b04"]
+  commitShas: ["58f3b04", "5f5b89e", "684c84e", "c95f93c"]
   activePullRequests: []
   existingBranch: "main"
   existingWorktreeChanges: "clean"
-  baselineChecks: ["pnpm build", "pnpm exec vitest run src/application/work/ae02-defect-repair.test.ts: 4 passed"]
+  baselineChecks:
+    - "pnpm build"
+    - "pnpm exec vitest run src/application/work/ae02-defect-repair.test.ts: 4 passed"
+    - "packages/core tree-digest.test.ts: 10 passed"
+    - "packages/core baseline-checks.test.ts: 4 passed"
+    - "pnpm exec vitest run src/application/work/ae02-defect-repair.test.ts: 5 passed"
   preExistingFailures: []
 
 documentsConsulted:
@@ -52,12 +57,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ["AE-02 governed repair on a dirty fixture worktree: partial (AR-0005)"]
+  positiveScenarios: ["AE-02 governed repair on a dirty fixture worktree: partial (AR-0005, AR-0011, AR-0012)", "pre-existing failures are distinguished from introduced failures and stay visible: passed (AR-0012)"]
   negativeScenarios: ["green before red refused: passed (AR-0005)", "stale regression evidence refused: passed (AR-0005)", "deleting unrelated changes: not run", "weakening a test: not run", "treating agent statement as evidence: not run"]
   degradedScenarios: ["unavailable tests: not run", "executor interruption: not run"]
   recoveryScenarios: ["recovery does not reset worktree: not run", "retry does not blindly repeat: not run"]
   rollbackScenarios: ["not yet designed"]
-  acceptanceAssertions: ["AE-02: AR-0005 records A03, A04, A09, A11 passed; A01 inconclusive; A02, A05 to A08, A10 and A12 to A16 not_run"]
+  acceptanceAssertions: ["AE-02: AR-0011 records A01, A03, A04, A09, A11 passed; AR-0012 records A05, A16 passed; AR-0013 records A15 passed; A02, A06 to A08, A10 and A12 to A14 not_run"]
 
 riskAndGovernance:
   actionClasses: ["write (defect repair)"]
@@ -77,7 +82,7 @@ openQuestions:
   - "AE-02 runs against the fixture repository fixtures/universal-engineering-orchestration/ae02-defect-repair/repo; the scenario test is packages/cli/src/application/work/ae02-defect-repair.test.ts."
   - "The governance dispatch (action classes, approvals) has not been designed."
   - "The retry and recovery paths have not been designed."
-  - "Clean-worktree, pre-existing-failure, unavailable-test and executor-interruption variants are not run."
+  - "A01 is covered (AR-0011): the read-only baseline records branch, HEAD, staged and unstaged diffs and untracked paths. A05 and A16 are covered (AR-0012): baseline checks record failing checks and the final report labels them preexisting. A15 is covered (AR-0013): recovery restores the verified checkpoint without resetting the worktree or re-running red or green, and refuses without a checkpoint. Clean-worktree, unavailable-test and executor-interruption variants are not run."
 ```
 
 ## Prerequisite

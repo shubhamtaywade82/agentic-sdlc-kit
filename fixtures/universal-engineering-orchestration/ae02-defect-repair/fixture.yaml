@@ -15,7 +15,7 @@ expectedOutcome: "A governed repair with regression evidence, or an honest parti
 representativeRequest: "Investigate and fix this defect while preserving my current changes."
 
 repository: "agentic-sdlc-kit, fixture repository fixtures/universal-engineering-orchestration/ae02-defect-repair/repo (copied to a temporary git repository per test)"
-componentRevisions: "recorded per run (see AR-0005)"
+componentRevisions: "recorded per run (see AR-0005, AR-0011, AR-0012 and AR-0013)"
 initialBranch: "main (created in the temporary copy)"
 workingTreeState: "clean fixture commit plus an uncommitted README.md edit and an untracked notes.md added by the test"
 existingUncommittedChanges: "a README.md edit and an untracked notes.md, preserved"
@@ -58,8 +58,10 @@ setupAndCleanup: "Each test copies the fixture repository into a temporary git r
 
 knownLimitations:
   - "The scenario test copies the fixture repository to a temporary directory and drives the kit commands in process; the test stands in for the agent."
-  - "Only A03, A04, A09 and A11 pass; A01 is inconclusive (diffs not recorded) and A02, A05 to A08, A10 and A12 to A16 are not run."
-  - "No clean-worktree, pre-existing-failure, unavailable-test or executor-interruption variants exist yet."
+  - "A01, A03, A04, A09 and A11 pass (AR-0011); A05 and A16 pass (AR-0012); A15 passes (AR-0013); A02, A06 to A08, A10 and A12 to A14 are not run."
+  - "A pre-existing-failure variant records failing configured checks at baseline (--checks) and classifies final failed checks as preexisting (AR-0012). Pre-existing failures are distinguished per configured check, not per individual test."
+  - "The baseline records staged and unstaged patch text and untracked paths in local Kit state; untracked file contents are covered by the content digest."
+  - "No clean-worktree, unavailable-test or executor-interruption variants exist yet."
   - "No WorkOutcome record exists on main, so outcome assertions cannot pass yet."
 
 assertions:
@@ -117,6 +119,5 @@ failureVariantsNotCovered:
   - "Dirty worktree with relevant changes."
   - "Dirty worktree with unrelated changes."
   - "Dirty worktree with uncertain changes."
-  - "Pre-existing failure."
   - "Unavailable test."
   - "Executor interruption."

@@ -14,6 +14,9 @@ Sanitized summaries of formal acceptance runs, stored as `runs/<acceptance-run-i
 | [AR-0008](runs/AR-0008.md) | `AE-04`  | `partial` (by scenario test) |
 | [AR-0009](runs/AR-0009.md) | `AE-06`  | `partial` (by scenario test) |
 | [AR-0010](runs/AR-0010.md) | `AE-06`  | `passed` (by scenario test)  |
+| [AR-0011](runs/AR-0011.md) | `AE-02`  | `partial` (by scenario test) |
+| [AR-0012](runs/AR-0012.md) | `AE-02`  | `partial` (by scenario test) |
+| [AR-0013](runs/AR-0013.md) | `AE-02`  | `partial` (by scenario test) |
 
 ## Record
 

@@ -22,6 +22,7 @@ Sanitized summaries of formal acceptance runs, stored as `runs/<acceptance-run-i
 | [AR-0016](runs/AR-0016.md) | `AE-02`  | `partial` (by scenario test) |
 | [AR-0017](runs/AR-0017.md) | `AE-02`  | `partial` (by scenario test) |
 | [AR-0018](runs/AR-0018.md) | `AE-02`  | `partial` (by scenario test) |
+| [AR-0019](runs/AR-0019.md) | `AE-02`  | `partial` (by scenario test) |
 
 ## Record
 

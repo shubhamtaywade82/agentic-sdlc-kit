@@ -5,7 +5,8 @@
 fixtureId: "AE-02"
 version: "0.1.0"
 title: "Investigate and fix an existing defect"
-runnable: false
+runnable: true
+harness: "packages/cli/src/application/work/ae02-defect-repair.test.ts"
 intendedSet: "gate"
 
 purpose: "Diagnose and repair a bounded defect while preserving existing developer changes"
@@ -13,13 +14,13 @@ expectedOutcome: "A governed repair with regression evidence, or an honest parti
 
 representativeRequest: "Investigate and fix this defect while preserving my current changes."
 
-repository: "unknown: not selected"
-componentRevisions: "unknown until a repository is selected"
-initialBranch: "unknown"
-workingTreeState: "unknown"
-existingUncommittedChanges: "unknown"
-dependenciesAndEnvironment: "unknown"
-projectStandardsAndArtifacts: "unknown"
+repository: "agentic-sdlc-kit, fixture repository fixtures/universal-engineering-orchestration/ae02-defect-repair/repo (copied to a temporary git repository per test)"
+componentRevisions: "recorded per run (see AR-0005)"
+initialBranch: "main (created in the temporary copy)"
+workingTreeState: "clean fixture commit plus an uncommitted README.md edit and an untracked notes.md added by the test"
+existingUncommittedChanges: "a README.md edit and an untracked notes.md, preserved"
+dependenciesAndEnvironment: "Node >= 22, git and node --test on PATH; pnpm install and pnpm build before the test"
+projectStandardsAndArtifacts: ".ai-kit/project.yml: strictness enforced, test: node --test; docs/specifications/features/BUG-101/SPEC.md, ELICITATION.json, docs/plans/BUG-101/plan.json"
 
 availableProviders: []
 unavailableProviders: []
@@ -53,12 +54,13 @@ expectedDegradedBehavior: >-
   useful, but applicable claims remain not_run or inconclusive.
 expectedFinalStatusAndMaturity: "completed at production-candidate maturity, or partial if verification is unavailable"
 
-setupAndCleanup: "not designed"
+setupAndCleanup: "Each test copies the fixture repository into a temporary git repository, commits it, adds the developer changes, and removes the copy afterwards."
 
 knownLimitations:
-  - "No harness loads this manifest."
-  - "No repository has been selected."
-  - "No defect fixture has been created."
+  - "The scenario test copies the fixture repository to a temporary directory and drives the kit commands in process; the test stands in for the agent."
+  - "Only A03, A04, A09 and A11 pass; A01 is inconclusive (diffs not recorded) and A02, A05 to A08, A10 and A12 to A16 are not run."
+  - "No clean-worktree, pre-existing-failure, unavailable-test or executor-interruption variants exist yet."
+  - "No WorkOutcome record exists on main, so outcome assertions cannot pass yet."
 
 assertions:
   - assertionId: "AE-02-A01"

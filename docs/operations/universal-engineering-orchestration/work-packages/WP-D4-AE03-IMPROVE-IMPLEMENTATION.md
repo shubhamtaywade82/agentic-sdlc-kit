@@ -4,7 +4,7 @@
 workPackageId: 'WP-D4-AE03-IMPROVE-IMPLEMENTATION'
 roadmapStage: 'D4'
 targetGate: 'D4 exit, AE-03 part: an assessment that modifies nothing, a behaviour-preserving refactor with a proportionate baseline, and visible limitations'
-status: 'proposed'
+status: 'verification'
 
 objective: 'Assess an existing implementation without modifying it, and on request restructure it without changing its public API, with evidence that applies to the resulting state'
 nonGoals:
@@ -15,10 +15,10 @@ nonGoals:
 
 currentState:
   repositories: ['agentic-sdlc-kit']
-  commitShas: ['82cfda7']
+  commitShas: ['58f3b04']
   activePullRequests: []
   existingBranch: 'main'
-  existingWorktreeChanges: 'recorded separately for the selected repository'
+  existingWorktreeChanges: 'clean'
   baselineChecks: []
   preExistingFailures: []
 
@@ -58,21 +58,21 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ['AE-03 assessment-only request: not run', 'AE-03 refactor request: not run']
+  positiveScenarios: ['AE-03 assessment-only request: passed (AR-0006)', 'AE-03 refactor request: partial (AR-0006)']
   negativeScenarios:
     [
       'unrelated cleanup in the same change: not run',
       'performance claim from inspection alone: not run',
-      'artificial failing feature test demanded: not run',
+      'artificial failing feature test demanded: passed (AR-0006)',
     ]
   degradedScenarios:
     [
-      'missing baseline shown as a limitation: not run',
+      'missing baseline shown as a limitation: passed (AR-0006)',
       'missing compatibility check shown as a limitation: not run',
     ]
   recoveryScenarios: ['not yet designed']
   rollbackScenarios: ['not yet designed']
-  acceptanceAssertions: ['AE-03: 11 assertions (AE-03-A01 to AE-03-A11), all not_run']
+  acceptanceAssertions: ['AE-03: AR-0006 records A01, A03, A04, A05, A08, A09, A11 passed; A02, A06, A07, A10 not_run']
 
 riskAndGovernance:
   actionClasses: ['read (assessment)', 'write (refactor)']
@@ -89,10 +89,10 @@ supportImpact:
   declarationAfter: 'unchanged-until-evidence-is-reviewed'
 
 openQuestions:
-  - 'Which repository AE-03 runs against has not been selected (the fixture says repository unknown).'
-  - "The assessment request 'Assess whether this service is unnecessarily complex.' matches no routing rule on main: classifyWork returns explore at confidence 0.2 with the default signal. The refactor request routes to refactor (0.5)."
+  - 'AE-03 runs against the fixture repository fixtures/universal-engineering-orchestration/ae03-improve-implementation/repo; the scenario test is packages/cli/src/application/work/ae03-improve-implementation.test.ts.'
+  - 'A02, A06, A07 and A10 were not run; the optional performance variant is not exercised.'
   - 'requiredClaims has not been designed.'
-  - 'No harness loads the AE-03 manifest, and no WorkOutcome record exists on main, so no outcome assertion can pass yet.'
+  - 'No WorkOutcome record exists on main, so outcome assertions cannot pass yet.'
 ```
 
 ## Prerequisite

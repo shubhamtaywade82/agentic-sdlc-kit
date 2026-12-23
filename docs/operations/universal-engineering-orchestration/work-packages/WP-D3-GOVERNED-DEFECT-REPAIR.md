@@ -4,7 +4,7 @@
 workPackageId: "WP-D3-GOVERNED-DEFECT-REPAIR"
 roadmapStage: "D3"
 targetGate: "D3 exit: AE-02, dirty-worktree preservation, dispatch governance, regression evidence, unavailable-test behavior, cancellation, retry, and recovery"
-status: "proposed"
+status: "verification"
 
 objective: "Prove governed defect repair with work preservation, dispatch governance, regression evidence, and recovery"
 nonGoals:
@@ -13,12 +13,12 @@ nonGoals:
   - "Support declarations beyond Designed"
 
 currentState:
-  repositories: []
-  commitShas: []
+  repositories: ["agentic-sdlc-kit"]
+  commitShas: ["58f3b04"]
   activePullRequests: []
-  existingBranch: "unknown"
-  existingWorktreeChanges: "unknown"
-  baselineChecks: []
+  existingBranch: "main"
+  existingWorktreeChanges: "clean"
+  baselineChecks: ["pnpm build", "pnpm exec vitest run src/application/work/ae02-defect-repair.test.ts: 4 passed"]
   preExistingFailures: []
 
 documentsConsulted:
@@ -46,18 +46,18 @@ scope:
 
 implementation:
   contracts: []
-  recipes: []
+  recipes: ["fix (verification: regression-test; governed run: fix)"]
   capabilities: []
   compatibilityRequirements: []
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ["AE-02: not run"]
-  negativeScenarios: ["deleting unrelated changes: not run", "weakening a test: not run", "treating agent statement as evidence: not run"]
+  positiveScenarios: ["AE-02 governed repair on a dirty fixture worktree: partial (AR-0005)"]
+  negativeScenarios: ["green before red refused: passed (AR-0005)", "stale regression evidence refused: passed (AR-0005)", "deleting unrelated changes: not run", "weakening a test: not run", "treating agent statement as evidence: not run"]
   degradedScenarios: ["unavailable tests: not run", "executor interruption: not run"]
   recoveryScenarios: ["recovery does not reset worktree: not run", "retry does not blindly repeat: not run"]
   rollbackScenarios: ["not yet designed"]
-  acceptanceAssertions: ["AE-02: 16 assertions, all not_run"]
+  acceptanceAssertions: ["AE-02: AR-0005 records A03, A04, A09, A11 passed; A01 inconclusive; A02, A05 to A08, A10 and A12 to A16 not_run"]
 
 riskAndGovernance:
   actionClasses: ["write (defect repair)"]
@@ -74,11 +74,10 @@ supportImpact:
   declarationAfter: "unchanged-until-evidence-is-reviewed"
 
 openQuestions:
-  - "Which repository AE-02 runs against has not been selected."
-  - "The defect fixture has not been created."
+  - "AE-02 runs against the fixture repository fixtures/universal-engineering-orchestration/ae02-defect-repair/repo; the scenario test is packages/cli/src/application/work/ae02-defect-repair.test.ts."
   - "The governance dispatch (action classes, approvals) has not been designed."
   - "The retry and recovery paths have not been designed."
-  - "The AE-02 fixture manifest is not runnable; no harness loads it."
+  - "Clean-worktree, pre-existing-failure, unavailable-test and executor-interruption variants are not run."
 ```
 
 ## Prerequisite

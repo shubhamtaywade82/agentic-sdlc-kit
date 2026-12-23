@@ -8,9 +8,10 @@ One record per bounded work package. A work package targets **one** of: a confir
 |---|---|---|
 | [WP-D1-CONTRACT-FOUNDATION](WP-D1-CONTRACT-FOUNDATION.md) | D1 | Proposed. Six proposed schemas were added to the branch and then removed again. The D1 exit evidence does not exist. |
 | [WP-D2-READ-ONLY-EXPLANATION](WP-D2-READ-ONLY-EXPLANATION.md) | D2 | Proposed. Nothing implemented. |
-| [WP-D3-GOVERNED-DEFECT-REPAIR](WP-D3-GOVERNED-DEFECT-REPAIR.md) | D3 | Proposed. The record lists every AE-02 assertion as not run. |
-| [WP-D4-AE03-IMPROVE-IMPLEMENTATION](WP-D4-AE03-IMPROVE-IMPLEMENTATION.md) | D4 | Proposed. Nothing implemented. The first slice is routing the assessment-only request. |
-| [WP-D4-AE05-GOVERNED-FEATURE](WP-D4-AE05-GOVERNED-FEATURE.md) | D4 | Proposed. Nothing implemented. |
+| [WP-D3-GOVERNED-DEFECT-REPAIR](WP-D3-GOVERNED-DEFECT-REPAIR.md) | D3 | Verification. The AE-02 scenario test runs against a fixture repository; `AR-0005` records A03, A04, A09 and A11 passed, A01 inconclusive, 11 not_run. |
+| [WP-D4-AE03-IMPROVE-IMPLEMENTATION](WP-D4-AE03-IMPROVE-IMPLEMENTATION.md) | D4 | Verification. The AE-03 scenario test runs against a fixture repository; `AR-0006` records 7 passed, 4 not_run. |
+| [WP-D4-AE05-GOVERNED-FEATURE](WP-D4-AE05-GOVERNED-FEATURE.md) | D4 | Verification. The AE-05 scenario test runs against a fixture repository; `AR-0007` records 8 passed, 4 not_run. |
+| [WP-D4-BOUNDED-SCENARIOS](WP-D4-BOUNDED-SCENARIOS.md) | D4 | Active. AE-03 and AE-05 have partial acceptance runs; AE-04 and AE-06 have no fixture repository or scenario test yet. |
 
 ## Rules
 

@@ -8,6 +8,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { WorkOutcomeSchema, type WorkOutcome } from '@agentic-sdlc-kit/contracts';
 import {
   checkSourceReferences,
   diffTreeDigests,
@@ -28,6 +29,16 @@ const RECORD_NAME = 'work-readonly-baseline.json';
 /** Files Git ignores are outside the record, so every report says so. */
 const LIMITATIONS = ['Files that Git ignores are not covered.'];
 
+/** The request a baseline belongs to: what an outcome record needs from its route. */
+export type ReadonlyRoute = Pick<WorkOutcome, 'requestId' | 'kind' | 'maturity' | 'verification'>;
+
+const ReadonlyRouteSchema = WorkOutcomeSchema.pick({
+  requestId: true,
+  kind: true,
+  maturity: true,
+  verification: true,
+});
+
 export interface ReadonlyBaseline {
   readonly schemaVersion: 1;
   readonly projectRoot: string;
@@ -37,6 +48,8 @@ export interface ReadonlyBaseline {
   readonly workingTree?: WorkingTreeState;
   /** Absent unless `--checks` recorded the starting tree's failing checks. */
   readonly checks?: BaselineChecks;
+  /** Absent unless the command that recorded the baseline expects an outcome record. */
+  readonly route?: ReadonlyRoute;
 }
 
 export interface VerifyReport {
@@ -47,6 +60,15 @@ export interface VerifyReport {
   /** Null when no explanation was given: citations were not checked. */
   readonly citations: CitationReport | null;
   readonly limitations: readonly string[];
+  /** Null when no outcome was recorded: the baseline has no route, or a governed one. */
+  readonly outcome: WorkOutcome | null;
+}
+
+export interface Verification {
+  readonly report: VerifyReport;
+  /** The baseline's route, read together with the digest it belongs to. */
+  readonly route?: ReadonlyRoute;
+  readonly digests?: { readonly before: TreeDigest; readonly after: TreeDigest };
 }
 
 export type StartOutcome =
@@ -61,6 +83,8 @@ export type StartOutcome =
 export interface StartOptions {
   /** Run the configured profile checks on the starting tree and record failures. */
   readonly checks?: boolean;
+  /** Stored with the baseline, so `verify` can record the outcome of this request. */
+  readonly route?: ReadonlyRoute;
 }
 
 export function readonlyBaselinePath(
@@ -89,6 +113,7 @@ export async function startReadonly(
     digest: recorded.value,
     workingTree: workingTree.value,
     ...(checks !== undefined ? { checks } : {}),
+    ...(options.route !== undefined ? { route: options.route } : {}),
   };
   const target = readonlyBaselinePath(projectRoot, env);
   await fs.mkdir(path.dirname(target), { recursive: true });
@@ -138,7 +163,8 @@ function isBaseline(value: unknown, projectRoot: string): value is ReadonlyBasel
     b['projectRoot'] === projectRoot &&
     typeof b['recordedAt'] === 'string' &&
     isDigest(b['digest']) &&
-    (b['checks'] === undefined || isBaselineChecks(b['checks']))
+    (b['checks'] === undefined || isBaselineChecks(b['checks'])) &&
+    (b['route'] === undefined || ReadonlyRouteSchema.safeParse(b['route']).success)
   );
 }
 
@@ -179,6 +205,7 @@ function missingReport(baseline: 'missing' | 'unreadable'): VerifyReport {
     changed: [],
     citations: null,
     limitations: LIMITATIONS,
+    outcome: null,
   };
 }
 
@@ -186,18 +213,23 @@ export async function verifyReadonly(
   projectRoot: string,
   explanation: string | undefined,
   env: NodeJS.ProcessEnv = process.env,
-): Promise<VerifyReport> {
+): Promise<Verification> {
   const baseline = await loadBaseline(projectRoot, env);
-  if (baseline === 'missing' || baseline === 'unreadable') return missingReport(baseline);
-  const diff = diffTreeDigests(baseline.digest, await digestNow(projectRoot));
-  return {
+  if (baseline === 'missing' || baseline === 'unreadable') {
+    return { report: missingReport(baseline) };
+  }
+  const now = await digestNow(projectRoot);
+  const diff = diffTreeDigests(baseline.digest, now);
+  const report: VerifyReport = {
     schemaVersion: 1,
     baseline: 'recorded',
     headUnchanged: !diff.headChanged,
     changed: diff.changes,
     citations: await citationReport(projectRoot, explanation),
     limitations: LIMITATIONS,
+    outcome: null,
   };
+  return { report, route: baseline.route, digests: { before: baseline.digest, after: now } };
 }
 
 async function citationReport(
@@ -256,6 +288,9 @@ export function formatVerifyReport(report: VerifyReport): string {
     ...report.changed.map((change) => `  ${change.kind}: ${change.path}`),
     ...citationLines(report.citations),
     ...report.limitations.map((limitation) => `Limitation: ${limitation}`),
+    ...(report.outcome === null
+      ? []
+      : [`Outcome: ${report.outcome.status} (recorded as ${report.outcome.requestId})`]),
   ];
   return `${lines.join('\n')}\n`;
 }

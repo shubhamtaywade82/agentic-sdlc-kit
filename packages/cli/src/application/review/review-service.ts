@@ -12,6 +12,7 @@ import {
   type JournalActor,
   type ProjectProfile,
   type Result,
+  type ReviewCiEvidence,
   type ReviewFinding,
   type ReviewReport,
   type ReviewRunState,
@@ -187,6 +188,7 @@ export interface CollectReviewServiceOptions {
   readonly runId: string;
   readonly actor?: JournalActor;
   readonly scanners?: readonly string[];
+  readonly ciEvidence?: ReviewCiEvidence;
   readonly executor?: ReviewCommandExecutor;
 }
 
@@ -240,6 +242,7 @@ export async function collectReview(
     findings: scanned.findings,
     contentFingerprint: fingerprint.value,
     ...(intelRes.value.provenance ? { codeIntelProvenance: intelRes.value.provenance } : {}),
+    ...(opts.ciEvidence !== undefined ? { ciEvidence: opts.ciEvidence } : {}),
     ...(opts.actor ? { actor: opts.actor } : {}),
   });
   if (!saved.ok) return saved;

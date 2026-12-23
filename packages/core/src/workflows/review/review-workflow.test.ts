@@ -95,6 +95,65 @@ describe('review-workflow', () => {
     if (started.ok) expect(started.value.stage).toBe('collect');
   });
 
+  it('records revision-matched CI evidence and refuses CI evidence from another revision', async () => {
+    const root = await makeTempRepo();
+    const started = await startReviewRun({
+      projectRoot: root,
+      runId: 'REV-301',
+      baseRef: 'main',
+      headRef: 'HEAD',
+      revision: 'head-1',
+      files: ['app/controllers/orders_controller.rb'],
+    });
+    expect(started.ok).toBe(true);
+
+    const stale = await recordReviewCollection({
+      projectRoot: root,
+      runId: 'REV-301',
+      scannerRuns: [],
+      findings: [],
+      ciEvidence: {
+        provider: 'github-actions',
+        observedAt: '2026-12-23T00:00:00.000Z',
+        checks: [{ name: 'test', status: 'passed', revision: 'head-0' }],
+      },
+    });
+    expect(stale.ok).toBe(false);
+    if (!stale.ok) expect(stale.error.message).toContain('CI_STALE');
+
+    const collected = await recordReviewCollection({
+      projectRoot: root,
+      runId: 'REV-301',
+      scannerRuns: [],
+      findings: [],
+      contentFingerprint: 'fp-ci',
+      ciEvidence: {
+        provider: 'github-actions',
+        observedAt: '2026-12-23T00:00:00.000Z',
+        checks: [{ name: 'test', status: 'passed', revision: 'head-1' }],
+      },
+    });
+    expect(collected.ok).toBe(true);
+    if (!collected.ok) return;
+    expect(collected.value.ciEvidence?.checks[0]?.revision).toBe('head-1');
+
+    await recordReviewAnalysis({
+      projectRoot: root,
+      runId: 'REV-301',
+      standardsAssessment: 'No findings.',
+      specificationAssessment: 'No spec.',
+      findings: [],
+    });
+    const verified = await finalizeReviewRun({
+      projectRoot: root,
+      runId: 'REV-301',
+      currentRevision: 'head-1',
+      currentFingerprint: 'fp-ci',
+    });
+    expect(verified.ok).toBe(true);
+    if (verified.ok) expect(verified.value.ciEvidence?.checks).toHaveLength(1);
+  });
+
   it('enforces start -> collect -> analyze -> resolve -> verify and writes hash-chained journal', async () => {
     const root = await makeTempRepo();
     const started = await startReviewRun({

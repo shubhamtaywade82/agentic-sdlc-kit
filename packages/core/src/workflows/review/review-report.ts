@@ -48,6 +48,20 @@ function appendFindingsSection(lines: string[], findings: readonly ReviewFinding
   lines.push('');
 }
 
+function appendCiEvidenceSection(lines: string[], report: ReviewReport): void {
+  lines.push('## CI evidence', '');
+  const ci = report.ciEvidence;
+  if (!ci || ci.checks.length === 0) {
+    lines.push('No CI evidence recorded.', '');
+    return;
+  }
+  lines.push(`Provider: ${ci.provider} (observed ${ci.observedAt})`, '');
+  lines.push('| Check | Status | Revision |', '| --- | --- | --- |');
+  for (const check of ci.checks)
+    lines.push(`| ${check.name} | ${check.status} | \`${check.revision}\` |`);
+  lines.push('');
+}
+
 function appendUncertaintySection(lines: string[], report: ReviewReport): void {
   const notes = report.codeIntelProvenance?.unverifiedNotes ?? [];
   lines.push('## Remaining uncertainty', '');
@@ -77,6 +91,7 @@ export function formatReviewMarkdown(report: ReviewReport): string {
     '',
   ];
   appendFindingsSection(lines, report.findings);
+  appendCiEvidenceSection(lines, report);
   appendUncertaintySection(lines, report);
   return lines.join('\n');
 }

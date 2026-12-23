@@ -20,6 +20,7 @@ import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Errors, type ExecutionWorkspace, type Result } from '@agentic-sdlc-kit/contracts';
+import { assertSafeIdSegment } from '@agentic-sdlc-kit/core';
 
 const GIT_TIMEOUT_MS = 30_000;
 
@@ -41,6 +42,7 @@ function execGit(args: readonly string[], cwd: string): Promise<{ stdout: string
 }
 
 export function worktreeDir(projectRoot: string, runId: string): string {
+  assertSafeIdSegment(runId, 'run id');
   return path.resolve(projectRoot, '.ai-kit', 'worktrees', runId);
 }
 

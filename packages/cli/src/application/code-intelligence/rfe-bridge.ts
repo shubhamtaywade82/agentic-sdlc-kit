@@ -10,7 +10,7 @@ import type {
   ProjectProfile,
 } from '@agentic-sdlc-kit/contracts';
 import { ExternalMcpServerSchema } from '@agentic-sdlc-kit/contracts';
-import { loadSpecification, parseProfileYaml } from '@agentic-sdlc-kit/core';
+import { assertSafeIdSegment, loadSpecification, parseProfileYaml } from '@agentic-sdlc-kit/core';
 // The Rails provider is stack-specific machinery: it lives in the CLI's
 // provider layer (ARCH-11, ADR-0023 P3 direction), not in the generic core.
 import { RailsFlowExplorerProvider } from './rails-flow-provider.js';
@@ -249,6 +249,7 @@ export async function collectFeatureImpactForRun(
   projectRoot: string,
   featureId: string,
 ): Promise<StageIntelligenceOutcome | null> {
+  assertSafeIdSegment(featureId);
   const yaml = await fs.readFile(path.join(projectRoot, '.ai-kit', 'project.yml'), 'utf8');
   const profile = parseProfileYaml(yaml);
   const specDir = path.join(projectRoot, 'docs', 'specifications', 'features', featureId);

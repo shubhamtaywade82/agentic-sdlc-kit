@@ -20,6 +20,7 @@ import {
   resolveStrictness,
   type IgnoredStrictnessRequest,
   type KitError,
+  type MemoryPort,
   type ProjectProfile,
   type StrictnessMode,
   type WorkContext,
@@ -32,7 +33,9 @@ import { ecosystemSnapshot } from '../ecosystem/snapshot.js';
  * profile, or a profile without the key, asks for nothing. A profile that does
  * not validate throws: the route must not report a posture nobody declared.
  */
-async function projectStrictness(projectRoot: string): Promise<ProjectProfile['strictness']> {
+export async function projectStrictness(
+  projectRoot: string,
+): Promise<ProjectProfile['strictness']> {
   const file = path.join(projectRoot, '.ai-kit', 'project.yml');
   let yaml: string;
   try {
@@ -94,9 +97,10 @@ export async function routeRequest(
 export async function routeAndBuildContext(
   request: WorkRequestInput,
   projectRoot: string,
+  memoryPort: MemoryPort | null = null,
 ): Promise<{ route: WorkRoute; context: WorkContext }> {
   const route = await routeRequest(request, projectRoot);
   const { buildContextFromRoute } = await import('./context-discovery.js');
-  const context = await buildContextFromRoute(route, projectRoot);
+  const context = await buildContextFromRoute(route, projectRoot, memoryPort);
   return { route, context };
 }

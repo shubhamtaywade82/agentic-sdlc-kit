@@ -1,11 +1,20 @@
 // Copies the four self-contained Claude Code runtime plugins into packages/cli/dist/plugins
 // so global/npm installs of @agentic-sdlc-kit/cli can link them with `kit install`.
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+// Also writes dist/.claude-plugin/marketplace.json so the installed package is a directory marketplace.
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DEST = join(ROOT, 'packages', 'cli', 'dist', 'plugins');
+const DIST = join(ROOT, 'packages', 'cli', 'dist');
+const DEST = join(DIST, 'plugins');
 const PLUGINS = ['sdlc-guard', 'secret-guard', 'model-router', 'run-observer'];
 const ENTRIES = ['.claude-plugin', 'hooks', 'policies', 'opencode', 'contract.d.ts', 'README.md'];
 
@@ -19,3 +28,14 @@ for (const name of PLUGINS) {
     if (existsSync(from)) cpSync(from, join(dstDir, entry), { recursive: true });
   }
 }
+
+const rootMarket = JSON.parse(
+  readFileSync(join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'),
+);
+const market = {
+  ...rootMarket,
+  plugins: rootMarket.plugins.filter((plugin) => PLUGINS.includes(plugin.name)),
+};
+const marketDir = join(DIST, '.claude-plugin');
+mkdirSync(marketDir, { recursive: true });
+writeFileSync(join(marketDir, 'marketplace.json'), `${JSON.stringify(market, null, 2)}\n`);

@@ -151,3 +151,12 @@ export function searchesKeyDirectory(base = '', glob = ''): boolean {
   if (namesKeyDirectory(base) || namesKeyDirectory(`${base}/${glob}`)) return true;
   return readingsOf(base).some((reading) => IS_ROOT.test(reading)) && !staysOutsideKit(glob);
 }
+
+/**
+ * True when the text could run `kit verdict-key rotate` in any spelling. The token classifier
+ * misses wrappers, compound commands and npx forms, and an agent that rotates replaces the
+ * trusted key. A variable or a pipe into xargs still gets through.
+ */
+export function namesKeyRotation(text: string): boolean {
+  return /verdict-key/i.test(text) && /\brotate\b/i.test(text);
+}

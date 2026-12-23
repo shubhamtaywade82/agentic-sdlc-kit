@@ -107,4 +107,48 @@ describe('kit human-only classification (PORT-10)', () => {
     const headless = decideBash('kit elicit FEATURE-001 --exempt --reason "predates the gate"', { interactive: false });
     expect(headless.kind).toBe('deny');
   });
+
+  it('verdict-key rotate is human-only wherever the word sits, and the status is not', () => {
+    for (const cmd of [
+      'kit verdict-key rotate',
+      'npx agentic-sdlc-kit verdict-key rotate',
+      'kit verdict-key --host cursor rotate',
+      // The CLI drops every repeat of the command name, so this rotates too.
+      'kit verdict-key verdict-key rotate',
+    ]) {
+      expect(decideBash(cmd, { interactive: true }).kind, cmd).toBe('deny');
+    }
+    expect(decideBash('kit verdict-key', { interactive: true }).kind).toBe('allow');
+  });
+
+  it('the refusal names the MCP operations and the terminal, for commands without one', () => {
+    const decision = decideBash('kit verdict-key rotate', { interactive: true });
+    const reason = decision.kind === 'deny' ? decision.reason : '';
+    expect(reason).toContain('kit_accept_changes');
+    expect(reason).toMatch(/run it in their own terminal/);
+  });
+});
+
+describe('kit verdict-key rotate in any spelling (TK-02)', () => {
+  // The token classifier misses wrappers, compound commands and npx forms; rotating the
+  // trusted key is the one human-only action an agent must never reach, so match raw text.
+  const spellings = [
+    'env -u KIT_HOST kit verdict-key rotate',
+    'timeout 5s kit verdict-key rotate',
+    'if true; then kit verdict-key rotate; fi',
+    '{ kit verdict-key rotate; }',
+    'npx @agentic-sdlc-kit/cli verdict-key rotate',
+    'cd packages/cli && node dist/index.js verdict-key rotate',
+    'kit "verdict-key" $\'rotate\'',
+    'kit verdict-key {rotate,}',
+  ];
+  for (const command of spellings) {
+    it(`should deny ${command}`, () => {
+      expect(decideBash(command, { interactive: true }).kind).toBe('deny');
+    });
+  }
+
+  it('should still allow viewing the key status', () => {
+    expect(decideBash('kit verdict-key', { interactive: true }).kind).toBe('allow');
+  });
 });

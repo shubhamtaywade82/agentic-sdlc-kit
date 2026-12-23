@@ -133,6 +133,10 @@ Not covered:
   (`CLAUDE_CODE_USE_POWERSHELL_TOOL`, mainly on Windows), and OpenCode 2.x, whose plugin API no longer has
   the `tool.execute.before` hook this adapter uses.
 
+`kit verdict-key rotate` replaces the trusted key, so any Bash or Monitor text that names both
+`verdict-key` and `rotate` is denied, whatever wraps it (`env`, `timeout`, `npx`, a compound command).
+A variable holding either word, or a pipe into `xargs`, still gets through.
+
 The agent runs as the same OS user as the key's owner, so this blocks the direct routes only.
 
 ## Architecture

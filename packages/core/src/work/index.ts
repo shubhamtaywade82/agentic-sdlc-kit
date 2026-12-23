@@ -26,6 +26,17 @@ export type {
 } from './tree-digest.js';
 export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
 export {
+  classifyTimeout,
+  mayCancel,
+  newAttemptId,
+  reconcileInterruption,
+  type AttemptStatus,
+  type ReconciliationDecision,
+  type SideEffectCertainty,
+  type TimeoutClassification,
+  type TimeoutKind,
+} from './cancellation.js';
+export {
   evaluateExecutionEffects,
   type EffectVerdict,
   type ExecutionEffectEvaluation,

@@ -32,7 +32,9 @@ import { ecosystemSnapshot } from '../ecosystem/snapshot.js';
  * profile, or a profile without the key, asks for nothing. A profile that does
  * not validate throws: the route must not report a posture nobody declared.
  */
-async function projectStrictness(projectRoot: string): Promise<ProjectProfile['strictness']> {
+export async function projectStrictness(
+  projectRoot: string,
+): Promise<ProjectProfile['strictness']> {
   const file = path.join(projectRoot, '.ai-kit', 'project.yml');
   let yaml: string;
   try {

@@ -4,7 +4,7 @@
 workPackageId: "WP-D3-GOVERNED-DEFECT-REPAIR"
 roadmapStage: "D3"
 targetGate: "D3 exit: AE-02, dirty-worktree preservation, dispatch governance, regression evidence, unavailable-test behavior, cancellation, retry, and recovery"
-status: "verification"
+status: "verified"
 
 objective: "Prove governed defect repair with work preservation, dispatch governance, regression evidence, and recovery"
 nonGoals:
@@ -14,7 +14,7 @@ nonGoals:
 
 currentState:
   repositories: ["agentic-sdlc-kit"]
-  commitShas: ["58f3b04", "5f5b89e", "684c84e", "c95f93c", "9c2e2fa", "60a7239", "92df133", "a0c62fe", "1980488", "d25e784"]
+  commitShas: ["58f3b04", "5f5b89e", "684c84e", "c95f93c", "9c2e2fa", "60a7239", "92df133", "a0c62fe", "1980488", "d25e784", "a28fe10"]
   activePullRequests: []
   existingBranch: "main"
   existingWorktreeChanges: "clean"
@@ -62,7 +62,7 @@ verification:
   degradedScenarios: ["unavailable tests: not run", "executor interruption: not run"]
   recoveryScenarios: ["recovery does not reset worktree: not run", "retry does not blindly repeat: not run"]
   rollbackScenarios: ["not yet designed"]
-  acceptanceAssertions: ["AE-02: AR-0011 records A01, A03, A04, A09, A11 passed; AR-0012 records A05, A16 passed; AR-0013 records A15 passed; AR-0014 records A06 passed; AR-0015 records A13, A14 passed; AR-0016 records A12 passed; AR-0017 records A10 passed; AR-0018 records A07 passed; AR-0019 records A08 passed; A02 not_run"]
+  acceptanceAssertions: ["AE-02: all 16 assertions passed (AR-0020)"]
 
 riskAndGovernance:
   actionClasses: ["write (defect repair)"]

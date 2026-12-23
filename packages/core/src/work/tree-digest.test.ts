@@ -109,9 +109,9 @@ describe('working-tree digest', () => {
     if (!res.ok) return;
     expect(res.value.branch).toBe(git(root, ['rev-parse', '--abbrev-ref', 'HEAD']));
     expect(res.value.changes).toEqual([
-      { path: 'app.ts', area: 'staged', status: 'M' },
-      { path: 'lib.ts', area: 'unstaged', status: 'M' },
-      { path: 'notes.md', area: 'untracked', status: '?' },
+      { path: 'app.ts', area: 'staged', status: 'M', classification: 'unrelated' },
+      { path: 'lib.ts', area: 'unstaged', status: 'M', classification: 'unrelated' },
+      { path: 'notes.md', area: 'untracked', status: '?', classification: 'uncertain' },
     ]);
     expect(res.value.diffs.staged).toContain('+// staged edit');
     expect(res.value.diffs.unstaged).toContain('+// unstaged edit');

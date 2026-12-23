@@ -215,7 +215,7 @@ function sortedChanges(
 async function relevantFilesFromPlans(projectRoot: string): Promise<Set<string>> {
   const relevant = new Set<string>();
   const plansDir = path.join(projectRoot, 'docs', 'plans');
-  let entries: string[] = [];
+  let entries: string[];
   try {
     const dirs = await fs.readdir(plansDir, { withFileTypes: true });
     entries = dirs.filter((d) => d.isDirectory()).map((d) => d.name);

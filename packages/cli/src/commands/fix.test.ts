@@ -1,4 +1,5 @@
 // packages/cli/src/commands/fix.test.ts
+import { execFileSync } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,6 +24,8 @@ let marker: string;
 /** The test script fails with a real AssertionError until the marker (the "fix") exists. */
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-fix-'));
+  // kit fix refuses outside a git repository (repository precondition, #474).
+  execFileSync('git', ['init', '-q'], { cwd: root });
   await exemptFeatureFromClarification(root, 'BUG-101');
   marker = path.join(root, '.fixed');
   const script = path.join(root, 'check.js');
@@ -87,6 +90,17 @@ describe('fixCommand', () => {
     const ctx = makeCtx([], '/');
     expect((await fixCommand.run(ctx)).exitCode).toBe(1);
     expect(ctx.err[0]).toContain('missing required issue identifier');
+  });
+
+  it('refuses outside a git repository', async () => {
+    const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-fix-norepo-'));
+    try {
+      const ctx = makeCtx(['BUG-101', 'start'], outside);
+      expect((await fixCommand.run(ctx)).exitCode).toBe(1);
+      expect(ctx.err[0]).toContain('not a git repository');
+    } finally {
+      await fs.rm(outside, { recursive: true, force: true });
+    }
   });
 
   it('no longer reports success without a failing test: green before red is rejected', async () => {

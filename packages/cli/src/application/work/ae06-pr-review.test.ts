@@ -366,6 +366,77 @@ describe('AE-06: review a pull request and integrate CI findings', () => {
     expect(report.summary.fixed).toBe(1);
   });
 
+  it('incorporates current CI evidence and refuses CI from an earlier head (A04, A05)', async () => {
+    const stateDir = path.join(repo, '.ai-kit', 'state');
+    await fs.mkdir(stateDir, { recursive: true });
+    const ciPath = path.join(stateDir, 'ci.json');
+    await fs.writeFile(
+      ciPath,
+      JSON.stringify({
+        provider: 'github-actions',
+        observedAt: '2026-12-23T00:00:00.000Z',
+        checks: [
+          { name: 'test', status: 'passed', revision: headSha },
+          { name: 'lint', status: 'failed', revision: headSha },
+        ],
+      }),
+    );
+
+    await startReview('REV-604');
+    const collected = await run(reviewCommand, [
+      'REV-604',
+      'collect',
+      '--scanners',
+      'none',
+      '--ci',
+      ciPath,
+      '--json',
+    ]);
+    expect(collected.exitCode).toBe(0);
+    expect((await analyze('REV-604', [])).exitCode).toBe(0);
+    expect((await run(reviewCommand, ['REV-604', 'verify', '--json'])).exitCode).toBe(0);
+    const { report, markdown } = await readReport('REV-604');
+    expect(report.ciEvidence?.provider).toBe('github-actions');
+    expect(report.ciEvidence?.checks).toEqual([
+      { name: 'test', status: 'passed', revision: headSha },
+      { name: 'lint', status: 'failed', revision: headSha },
+    ]);
+    expect(markdown).toContain('## CI evidence');
+    expect(markdown).toContain('| test | passed |');
+
+    const stalePath = path.join(stateDir, 'ci-stale.json');
+    await fs.writeFile(
+      stalePath,
+      JSON.stringify({
+        provider: 'github-actions',
+        observedAt: '2026-12-23T00:00:00.000Z',
+        checks: [{ name: 'test', status: 'passed', revision: baseSha }],
+      }),
+    );
+    await startReview('REV-605');
+    const stale = await run(reviewCommand, [
+      'REV-605',
+      'collect',
+      '--scanners',
+      'none',
+      '--ci',
+      stalePath,
+      '--json',
+    ]);
+    expect(stale.exitCode).toBe(1);
+    expect(stale.err).toContain('CI_STALE');
+    const status = await run(reviewCommand, ['REV-605', 'status', '--json']);
+    expect(status.exitCode).toBe(0);
+    expect(JSON.parse(status.out).ciEvidence).toBeUndefined();
+
+    await startReview('REV-606');
+    await collect('REV-606');
+    expect((await analyze('REV-606', [])).exitCode).toBe(0);
+    expect((await run(reviewCommand, ['REV-606', 'verify', '--json'])).exitCode).toBe(0);
+    const noCi = await readReport('REV-606');
+    expect(noCi.markdown).toContain('No CI evidence recorded.');
+  });
+
   it('treats CI evidence from an earlier head as stale (A05)', () => {
     const now = 1_700_000_000_000;
     const checks = evaluateEvidenceChecks({

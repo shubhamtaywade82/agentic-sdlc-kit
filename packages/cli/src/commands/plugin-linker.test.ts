@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import {
   RUNTIME_PLUGIN_NAMES,
   linkRuntimePlugins,
+  resolveKitMarketplaceDir,
   resolveKitPluginsDir,
   validatePluginHooks,
 } from './plugin-linker.js';
@@ -142,6 +143,39 @@ describe('plugin-linker', () => {
     try {
       await makeFakeKit(path.join(pkgRoot, 'dist'), true);
       expect(resolveKitPluginsDir(pkgRoot)).toBe(path.join(pkgRoot, 'dist', 'plugins'));
+    } finally {
+      await fs.rm(pkgRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('resolveKitMarketplaceDir finds a layout whose marketplace manifest sits beside plugins/', async () => {
+    const kitRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-market-'));
+    try {
+      await makeFakeKit(kitRoot, true);
+      expect(resolveKitMarketplaceDir(kitRoot)).toBeNull();
+      await fs.mkdir(path.join(kitRoot, '.claude-plugin'), { recursive: true });
+      await fs.writeFile(
+        path.join(kitRoot, '.claude-plugin', 'marketplace.json'),
+        JSON.stringify({ name: 'agentic-sdlc-kit', plugins: [] }),
+      );
+      expect(resolveKitMarketplaceDir(kitRoot)).toBe(kitRoot);
+    } finally {
+      await fs.rm(kitRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('resolveKitMarketplaceDir finds dist for a package layout and returns null without the manifest', async () => {
+    const pkgRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-market-dist-'));
+    try {
+      const dist = path.join(pkgRoot, 'dist');
+      await makeFakeKit(dist, true);
+      expect(resolveKitMarketplaceDir(pkgRoot)).toBeNull();
+      await fs.mkdir(path.join(dist, '.claude-plugin'), { recursive: true });
+      await fs.writeFile(
+        path.join(dist, '.claude-plugin', 'marketplace.json'),
+        JSON.stringify({ name: 'agentic-sdlc-kit', plugins: [] }),
+      );
+      expect(resolveKitMarketplaceDir(pkgRoot)).toBe(dist);
     } finally {
       await fs.rm(pkgRoot, { recursive: true, force: true });
     }

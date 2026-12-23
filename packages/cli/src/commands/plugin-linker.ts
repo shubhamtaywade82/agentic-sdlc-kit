@@ -23,8 +23,8 @@
 //
 // A link is not an activation: Claude Code does not scan a project's
 // .claude/plugins/ directory (https://code.claude.com/docs/en/plugins/loading).
-// The plugins run only once installed with `claude plugin install` or passed
-// with --plugin-dir (docs/HOST_INTEGRATIONS.md, Step 1).
+// `kit host install claude-code` activates sdlc-guard through the Claude Code
+// marketplace commands (docs/HOST_INTEGRATIONS.md, Step 1).
 //
 // Per the kit's no-silent-fabrication principle: a plugin whose hooks module
 // is missing is reported as a WARNING with a fix instruction, never silently
@@ -84,6 +84,20 @@ export function resolveKitPluginsDir(overrideRoot?: string): string | null {
     if (existsSync(candidate)) return candidate;
   }
   return null;
+}
+
+/**
+ * The kit directory that is a Claude Code marketplace: it holds
+ * `.claude-plugin/marketplace.json` and its `plugins/` is the one
+ * `resolveKitPluginsDir` returns (the repository root, or `<pkg>/dist` for an
+ * npm-installed CLI). Null when the install carries no marketplace manifest.
+ */
+export function resolveKitMarketplaceDir(overrideRoot?: string): string | null {
+  const pluginsDir = resolveKitPluginsDir(overrideRoot);
+  if (!pluginsDir) return null;
+  const marketplaceDir = path.dirname(pluginsDir);
+  const manifest = path.join(marketplaceDir, '.claude-plugin', 'marketplace.json');
+  return existsSync(manifest) ? marketplaceDir : null;
 }
 
 /**

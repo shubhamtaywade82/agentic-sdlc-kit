@@ -19,7 +19,7 @@ import { checkReuseDecisions } from '../../specification/validator.js';
 import { loadPlan } from '../../planning/parser.js';
 import { parseProfileFromYaml } from '../../project-profile/serializer.js';
 import { appendJournalEvent, type JournalAppendInput } from '../journal.js';
-import { loadFeatureRunState, type FeatureRunState } from '../tdd-run-store.js';
+import { assertSafeIdSegment, loadFeatureRunState, type FeatureRunState } from '../tdd-run-store.js';
 import type { FeatureWorkflowOptions } from './types.js';
 
 export interface FeatureContext {
@@ -84,6 +84,7 @@ async function loadSpecOf(
   opts: FeatureWorkflowOptions,
   profile: ProjectProfile,
 ): Promise<Result<FeatureSpecification>> {
+  assertSafeIdSegment(opts.featureId);
   const specDir = path.join(opts.projectRoot, 'docs', 'specifications', 'features', opts.featureId);
   const specRes = await loadSpecification(specDir);
   if (!specRes.ok) return specRes;
@@ -143,6 +144,7 @@ export async function getFeatureRunState(
 
 /** Directory of a feature's implementation plan. */
 export function featurePlanDir(projectRoot: string, featureId: string): string {
+  assertSafeIdSegment(featureId);
   return path.join(projectRoot, 'docs', 'plans', featureId);
 }
 

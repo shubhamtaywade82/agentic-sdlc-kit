@@ -24,6 +24,7 @@ import {
   type Result,
 } from '@agentic-sdlc-kit/contracts';
 import { evaluateContracts, type ContractSnapshotReader } from './evaluator.js';
+import { assertSafeIdSegment } from '../workflows/tdd-run-store.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -78,6 +79,7 @@ export async function loadFeatureContracts(
   projectRoot: string,
   featureId: string,
 ): Promise<Result<FeatureContracts>> {
+  assertSafeIdSegment(featureId);
   const file = path.join(projectRoot, CONTRACTS_DIR, `${featureId}.json`);
   let raw: string;
   try {

@@ -81,9 +81,7 @@ function pluginLines(plugins: readonly PluginLinkResult[]): string[] {
   }
   // A link is not an activation: Claude Code does not scan a project's .claude/plugins/.
   lines.push('    ! Claude Code does not load plugins from .claude/plugins/. To activate them,');
-  lines.push(
-    '      see docs/HOST_INTEGRATIONS.md, Step 1 (claude plugin install or --plugin-dir).',
-  );
+  lines.push('      run `kit host install claude-code` (docs/HOST_INTEGRATIONS.md, Step 1).');
   return lines;
 }
 
@@ -101,8 +99,8 @@ export function formatHelp(): string {
     'The full-sdlc and runtime profiles link the four guard plugins',
     '(sdlc-guard, secret-guard, model-router, run-observer) into',
     '.claude/plugins/. Claude Code does not load plugins from that',
-    'directory: install them with `claude plugin install` or pass',
-    '--plugin-dir (docs/HOST_INTEGRATIONS.md, Step 1). They need no build',
+    'directory: run `kit host install claude-code` to activate them with stop-gate',
+    'and session-brief (docs/HOST_INTEGRATIONS.md, Step 1; pass --no-guard to skip). They need no build',
     'step: Claude Code loads their TypeScript hooks modules directly (v2.1.287+).',
     '',
     'Options:',

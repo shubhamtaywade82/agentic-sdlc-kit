@@ -92,12 +92,25 @@ export function validateFeatureId(featureId: string): Result<true> {
   return { ok: true, value: true };
 }
 
+/**
+ * Refuse ids that would escape the directory they are joined into.
+ * Deliberately narrower than validateFeatureId: every id that is a single
+ * path segment stays valid, including ids with spaces.
+ */
+export function assertSafeIdSegment(id: string, label = 'feature id'): void {
+  const hasSeparatorOrNul = id.includes('/') || id.includes('\\') || id.includes('\0');
+  if (id === '' || id === '.' || id === '..' || hasSeparatorOrNul) {
+    throw new Error(`Invalid ${label} ${JSON.stringify(id)}: must be a single non-empty path segment`);
+  }
+}
+
 /** Readers list this directory, so they take it from here rather than from a placeholder feature path. */
 export function featureRunsDir(projectRoot: string): string {
   return path.join(kitStateRoot(projectRoot), RUN_DIR);
 }
 
 export function featureRunPath(projectRoot: string, featureId: string): string {
+  assertSafeIdSegment(featureId);
   return path.join(featureRunsDir(projectRoot), `${featureId}.json`);
 }
 
@@ -191,6 +204,7 @@ export interface ControlPlaneDigests {
 }
 
 function controlPlaneTargets(projectRoot: string, featureId: string): Record<keyof ControlPlaneDigests, string> {
+  assertSafeIdSegment(featureId);
   return {
     spec: path.join(projectRoot, 'docs', 'specifications', 'features', featureId, 'SPEC.md'),
     plan: path.join(projectRoot, 'docs', 'plans', featureId, 'plan.json'),

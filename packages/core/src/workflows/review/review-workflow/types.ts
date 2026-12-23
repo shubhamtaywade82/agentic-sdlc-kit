@@ -5,6 +5,7 @@
 import type {
   CodeIntelProvenance,
   JournalActor,
+  ReviewCiEvidence,
   ReviewFinding,
   ScannerRunSummary,
 } from '@agentic-sdlc-kit/contracts';
@@ -37,6 +38,8 @@ export interface CollectReviewInput {
   readonly scannerRuns: readonly ScannerRunSummary[];
   readonly findings: readonly ReviewFinding[];
   readonly codeIntelProvenance?: CodeIntelProvenance;
+  /** CI checks observed for the pinned revision; a check from another revision is refused. */
+  readonly ciEvidence?: ReviewCiEvidence;
   /** Digest of the reviewed content, computed by the caller at collect time. */
   readonly contentFingerprint?: string;
   readonly actor?: JournalActor;

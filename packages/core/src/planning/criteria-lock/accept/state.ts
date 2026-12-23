@@ -10,12 +10,14 @@ import { readCriteriaLock } from '../io.js';
 import { lastJournaledLockHash } from '../journal-anchor.js';
 import { nothingToAccept } from './refusals.js';
 import type { AcceptState } from './types.js';
+import { assertSafeIdSegment } from '../../../workflows/tdd-run-store.js';
 
 /** The plan loaded for a feature must carry that feature's id; a mismatch means the wrong plan was loaded. */
 export async function loadPlanFor(
   projectRoot: string,
   featureId: string,
 ): Promise<Result<ImplementationPlan>> {
+  assertSafeIdSegment(featureId);
   const planDir = path.join(projectRoot, 'docs', 'plans', featureId);
   const planRes = await loadPlan(planDir);
   if (!planRes.ok) return planRes;

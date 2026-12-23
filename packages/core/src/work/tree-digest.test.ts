@@ -3,7 +3,12 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { diffTreeDigests, type TreeDigest, recordTreeDigest } from './tree-digest.js';
+import {
+  diffTreeDigests,
+  recordTreeDigest,
+  recordWorkingTreeState,
+  type TreeDigest,
+} from './tree-digest.js';
 
 function git(root: string, args: readonly string[]): string {
   return execFileSync(
@@ -88,6 +93,47 @@ describe('working-tree digest', () => {
     await fs.writeFile(path.join(stateDir, 'record.json'), '{"changed":true}');
     const diff = diffTreeDigests(before, await digest(root));
     expect(diff.changes).toEqual([]);
+  });
+
+  it('records the branch, the staged and unstaged diffs and the untracked files', async () => {
+    await fs.writeFile(path.join(root, 'lib.ts'), 'export const y = 2;\n');
+    git(root, ['add', 'lib.ts']);
+    git(root, ['commit', '-q', '-m', 'lib']);
+    await fs.appendFile(path.join(root, 'app.ts'), '// staged edit\n');
+    git(root, ['add', 'app.ts']);
+    await fs.appendFile(path.join(root, 'lib.ts'), '// unstaged edit\n');
+    await fs.writeFile(path.join(root, 'notes.md'), '# notes\n');
+
+    const res = await recordWorkingTreeState(root);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.branch).toBe(git(root, ['rev-parse', '--abbrev-ref', 'HEAD']));
+    expect(res.value.changes).toEqual([
+      { path: 'app.ts', area: 'staged', status: 'M', classification: 'unrelated' },
+      { path: 'lib.ts', area: 'unstaged', status: 'M', classification: 'unrelated' },
+      { path: 'notes.md', area: 'untracked', status: '?', classification: 'uncertain' },
+    ]);
+    expect(res.value.diffs.staged).toContain('+// staged edit');
+    expect(res.value.diffs.unstaged).toContain('+// unstaged edit');
+  });
+
+  it('records no change on a clean tree and HEAD as the branch when detached', async () => {
+    const clean = await recordWorkingTreeState(root);
+    expect(clean.ok && clean.value.changes).toEqual([]);
+    expect(clean.ok && clean.value.diffs).toEqual({ staged: '', unstaged: '' });
+    git(root, ['checkout', '-q', '--detach']);
+    const detached = await recordWorkingTreeState(root);
+    expect(detached.ok && detached.value.branch).toBe('HEAD');
+  });
+
+  it('fails closed when Git cannot report the working tree', async () => {
+    const plain = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-tree-digest-plain-'));
+    try {
+      const res = await recordWorkingTreeState(plain);
+      expect(res.ok).toBe(false);
+    } finally {
+      await fs.rm(plain, { recursive: true, force: true });
+    }
   });
 
   it('fails closed and records nothing when Git cannot list the files', async () => {

@@ -80,7 +80,7 @@ supportImpact:
 
 openQuestions:
   - "AE-02 runs against the fixture repository fixtures/universal-engineering-orchestration/ae02-defect-repair/repo; the scenario test is packages/cli/src/application/work/ae02-defect-repair.test.ts."
-  - "The governance dispatch (action classes, approvals) has not been designed."
+  - "Dispatch governance now has a pure action-authorization boundary and exact-action approval binding in `kit fix` (WP-D3-POL-01-DISPATCH-AUTHORIZATION); repository/path scope, cancellation, retry and recovery remain open."
   - "The retry and recovery paths have not been designed."
   - "A01 is covered (AR-0011): the read-only baseline records branch, HEAD, staged and unstaged diffs and untracked paths. A05 and A16 are covered (AR-0012): baseline checks record failing checks and the final report labels them preexisting. A15 is covered (AR-0013): recovery restores the verified checkpoint without resetting the worktree or re-running red or green, and refuses without a checkpoint. Clean-worktree, unavailable-test and executor-interruption variants are not run."
 ```

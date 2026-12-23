@@ -25,6 +25,55 @@ export type {
   WorkingTreeState,
 } from './tree-digest.js';
 export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
+export {
+  assessRetry,
+  classifyRetryFailure,
+  type FailureKind,
+  type RetryAssessment,
+  type SideEffectCertainty as RetrySideEffectCertainty,
+} from './retry-identity.js';
+export {
+  reconcileCheckpoint,
+  type CheckpointReconciliationAction,
+  type CheckpointReconciliationInput,
+  type CheckpointReconciliationResult,
+} from './checkpoint-reconciliation.js';
+export {
+  classifyTimeout,
+  mayCancel,
+  newAttemptId,
+  reconcileInterruption,
+  type AttemptStatus,
+  type ReconciliationDecision,
+  type SideEffectCertainty,
+  type TimeoutClassification,
+  type TimeoutKind,
+} from './cancellation.js';
+export {
+  evaluateExecutionEffects,
+  type EffectVerdict,
+  type ExecutionEffectEvaluation,
+  type ExecutionEffectInput,
+} from './effect-evaluation.js';
+export {
+  canonicalizeWithinRoot,
+  checkPathScope,
+  normalizeScopedPath,
+  DEFAULT_PROTECTED_PATHS,
+  type PathScopeDenial,
+  type PathScopeReport,
+} from './path-scope.js';
+export {
+  actionDigest,
+  authorizeAction,
+  type ActionAuthorizationAccess,
+  type ActionAuthorizationApproval,
+  type ActionAuthorizationDecision,
+  type ActionAuthorizationEffects,
+  type ActionAuthorizationRequest,
+  type ActionAuthorizationReversibility,
+  type ActionAuthorizationVerdict,
+} from './action-authorization.js';
 export type {
   BaselineChecks,
   BaselineComparison,
@@ -76,3 +125,11 @@ export { evaluateScenario, runEvaluation } from './evaluation.js';
 export type { EvaluationInput } from './evaluation.js';
 export { createMetricsTracker, recordObservation, computePlatformMetrics, recordWorkCompletion, recordRoutingObservation } from './success-metrics.js';
 export type { MetricsTracker } from './success-metrics.js';
+
+export {
+  executionRequestDigest,
+  executionResultMatches,
+  repositoryScopeStale,
+  type ExecutionRequestInput,
+  type ExecutionResultInput,
+} from './execution-request.js';

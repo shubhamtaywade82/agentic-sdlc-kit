@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sessionVerdicts } from './verdicts.mjs';
+import { KIT_PLUGINS, sessionVerdicts } from './verdicts.mjs';
 
 const EXPANDED = 'Fix BUG-001 a negative amount is accepted through the agentic-sdlc-kit.';
 const KIT_TOOLS = ['Read', 'mcp__kit__kit_next', 'mcp__kit__kit_work_route'];
@@ -30,7 +30,11 @@ const ANSWERS = [
   },
   { id: 'toolu_replay_8', isError: false, content: '"File created successfully at: notes.txt"' },
 ];
-const USER_TEXT = [`/kit-fix\n${EXPANDED}`, `Base directory for this skill: /ws\n\n${SKILL_LINE}`];
+const BRIEF = 'kit session brief — ws (node):\nNo active feature runs.';
+const USER_TEXT = [
+  `${BRIEF}\n/kit-fix\n${EXPANDED}`,
+  `Base directory for this skill: /ws\n\n${SKILL_LINE}`,
+];
 
 // Request i carries the answers to every earlier step, as the host resends the conversation.
 function turnEntry(turn) {
@@ -47,7 +51,7 @@ function passingSession() {
         subtype: 'init',
         slash_commands: ['compact', 'kit-feature', 'kit-fix', 'kit-resume'],
         skills: ['agentic-sdlc-kit'],
-        plugins: [{ name: 'sdlc-guard', source: 'sdlc-guard@inline' }],
+        plugins: KIT_PLUGINS.map((name) => ({ name, source: `${name}@agentic-sdlc-kit` })),
         mcp_servers: [{ name: 'kit', status: 'connected' }],
       },
       { type: 'result', subtype: 'success', is_error: false, result: 'Script finished.' },
@@ -74,8 +78,20 @@ test('should pass every check for a session that loaded and called the kit', () 
 
 test('should fail when system/init lists no sdlc-guard plugin', () => {
   const session = passingSession();
-  initOf(session).plugins = [{ name: 'other' }];
-  assert.deepEqual(failedIds(session), ['host.loads-guard-plugin']);
+  initOf(session).plugins = initOf(session).plugins.filter((p) => p.name !== 'sdlc-guard');
+  assert.deepEqual(failedIds(session), ['host.loads-guard-plugin', 'host.loads-kit-plugins']);
+});
+
+test('should fail when the session brief did not reach the model', () => {
+  const session = passingSession();
+  session.entries[0].userText = `/kit-fix\n${EXPANDED}`;
+  assert.deepEqual(failedIds(session), ['host.session-brief-context']);
+});
+
+test('should fail when a kit plugin other than the guard is not loaded', () => {
+  const session = passingSession();
+  initOf(session).plugins = initOf(session).plugins.filter((p) => p.name !== 'session-brief');
+  assert.deepEqual(failedIds(session), ['host.loads-kit-plugins']);
 });
 
 test('should fail when plugin_errors is present', () => {
@@ -104,7 +120,7 @@ test('should fail when mcp__kit__kit_next is missing from the request tools', ()
 
 test('should fail when the first request lacks the expanded kit-fix body', () => {
   const session = passingSession();
-  session.entries[0].userText = '/kit-fix BUG-001 a negative amount is accepted';
+  session.entries[0].userText = `${BRIEF}\n/kit-fix BUG-001 a negative amount is accepted`;
   assert.deepEqual(failedIds(session), ['host.expands-kit-fix']);
 });
 
@@ -174,6 +190,7 @@ test('should fail every host check when the session printed no init event', () =
     'host.loads-commands',
     'host.loads-skill',
     'host.loads-guard-plugin',
+    'host.loads-kit-plugins',
     'host.kit-mcp-connected',
   ]);
 });

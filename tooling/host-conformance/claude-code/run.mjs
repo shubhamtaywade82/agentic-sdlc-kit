@@ -3,7 +3,7 @@
 // Claude Code host conformance runner, levels 1-3 (HOST_CONFORMANCE.md).
 //
 // What is real: the Claude Code CLI (headless `claude -p`), the kit CLI, the files `kit host install
-// claude-code` writes, and the sdlc-guard plugin the install activates through `claude plugin install`.
+// claude-code` writes, and the six kit plugins the install activates through `claude plugin install`.
 // What is NOT real: the model.
 // A local replay of the Messages API (anthropic-replay.mjs) answers with a fixed script, so the run is
 // deterministic and needs no credentials. A pass shows that the commands, the skill, the guard plugin
@@ -22,7 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createReplayServer } from './anthropic-replay.mjs';
 import { claudeArgs, claudeEnv, runClaude } from './claude-session.mjs';
-import { SCRIPT, sessionVerdicts } from './verdicts.mjs';
+import { KIT_PLUGINS, SCRIPT, sessionVerdicts } from './verdicts.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -111,7 +111,7 @@ function runInstall() {
   check('install.first', first.code === 0, lastLine(first.out));
   check(
     'install.guard-active',
-    first.out.includes('active    claude-code  sdlc-guard'),
+    first.out.includes(`active    claude-code  kit plugins ${KIT_PLUGINS.join(', ')} `),
     lastLine(first.out),
   );
   const missing = INSTALLED.filter((file) => !fs.existsSync(path.join(WS, file)));

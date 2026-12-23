@@ -1,12 +1,12 @@
 # Audit: `agent-memory-kit`
 
 - Snapshot date: 2026-12-21
-- Status: **Partially traced**. This record is a source-control state snapshot and a code inspection. It is not a behavior audit and it is not acceptance evidence.
-- Proposed local role: Memory provider; retrieval, provenance and review. Confirmed as the intended role; not consumable today.
+- Status: **Audited (memory provider boundary)**. This record is a source-control state snapshot and a code inspection. It is not a behavior audit and it is not acceptance evidence.
+- Proposed local role: Memory provider; retrieval, provenance and review. Confirmed as the intended role; not consumable today. Authority boundaries audited: it must not own work lifecycle, policy approval, evidence acceptance or completion authority.
 - Path: `/home/nemesis/projects/nemesis-workspace/developer-integrations/agent-memory-kit`
 - Revision control: Git repository
 - Branch: `docs/mem-018-security-matrix`
-- Commit: `a62b562` (`a62b562744dbce035d51ce47bddbcd9896620c12`)
+- Commit: `a62b562` (unchanged; repository not re-pulled)
 - Last commit date: 2026-12-20
 - Dirty working-tree entries: 3
 - Integration pointer (`docs/integrations/universal-engineering-orchestration.md`): present, not committed

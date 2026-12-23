@@ -151,7 +151,9 @@ describe('kit host', () => {
     await withClaudeStub(async (marker) => {
       const r = await run('install', 'claude-code', '--scope', 'project', '--dry-run');
       expect(r.exitCode).toBe(0);
-      expect(r.out).toContain('  would activate claude-code sdlc-guard plugin');
+      expect(r.out).toContain(
+        '  would activate claude-code kit plugins sdlc-guard, secret-guard, model-router, run-observer, stop-gate, session-brief',
+      );
       expect(await exists(marker)).toBe(false);
     });
   });

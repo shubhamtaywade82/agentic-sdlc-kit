@@ -447,7 +447,7 @@ function formatRepair(
   files: number,
   governance: { verdict: string; auditLine: string },
 ): string {
-  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\nGovernance: ${governance.verdict} (${governance.auditLine})\n\nDiagnose and repair the defect, then run:\n  kit fix <BUG-ID>\n  kit work readonly verify --explanation <file>\n`;
+  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\nGovernance: ${governance.verdict} (${governance.auditLine})\n\nRun the governed defect repair:\n  kit fix <BUG-ID>\n`;
 }
 
 function formatRepairWrite(route: WorkRoute): string {
@@ -529,7 +529,7 @@ async function runImprove(ctx: CommandContext, args: readonly string[]): Promise
     ctx.stdout(
       parsed.json
         ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
-        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the improvement, then run:\n  kit work readonly verify --explanation <file>\n`,
+        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the improvement; run kit verify before and after the change:\n  kit verify\n`,
     );
     return { exitCode: 0 };
   }
@@ -562,15 +562,10 @@ async function runExperiment(ctx: CommandContext, args: readonly string[]): Prom
   }
   const primary = route.kinds[0]?.kind ?? 'explore';
   if (primary === 'poc' || primary === 'spike') {
-    const outcome = await startReadonly(path.resolve(ctx.cwd));
-    if (!outcome.ok) {
-      ctx.stderr(`kit work experiment: ${outcome.message}\n`);
-      return { exitCode: 1, message: 'record failed' };
-    }
     ctx.stdout(
       parsed.json
-        ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
-        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the experiment, then run:\n  kit work readonly verify --explanation <file>\n`,
+        ? `${JSON.stringify({ route }, null, 2)}\n`
+        : `${formatRoute(route)}\nProduce the experiment and record its observations and result in its experiment notes.\n\nA proof of concept is verified by its own experiment notes; if it touches production code, run:\n  kit verify\n`,
     );
     return { exitCode: 0 };
   }
@@ -611,7 +606,7 @@ async function runFeature(ctx: CommandContext, args: readonly string[]): Promise
     ctx.stdout(
       parsed.json
         ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
-        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the feature, then run:\n  kit work readonly verify --explanation <file>\n`,
+        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the feature through the governed run:\n  kit feature <FEATURE-ID> start\n`,
     );
     return { exitCode: 0 };
   }

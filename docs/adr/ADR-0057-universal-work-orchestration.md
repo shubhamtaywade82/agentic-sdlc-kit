@@ -1,4 +1,4 @@
-# ADR-0056: Universal Work Orchestration
+# ADR-0057: Universal Work Orchestration
 
 Status: proposed (2026-12-22)
 Related ADRs: ADR-0021 (host-driven protocol), ADR-0023 §4 (technology neutrality), ADR-0033 (acceptance criteria hash lock), ADR-0052 (work intake, work kinds and adaptive gate posture), ADR-0055 (minimum shared contracts), ADR-ECO-001 (canonical repository ownership), ADR-ECO-003 (Kit / Mods boundary)

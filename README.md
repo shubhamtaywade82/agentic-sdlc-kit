@@ -702,4 +702,3 @@ See [`docs/architecture/ECOSYSTEM_INTEGRATION_SPEC.md`](docs/architecture/ECOSYS
 ## License
 
 MIT. See [`LICENSE`](LICENSE).
-hello

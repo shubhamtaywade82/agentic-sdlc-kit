@@ -137,8 +137,8 @@ describe('AE-02: investigate and fix an existing defect', () => {
     };
     expect(summary.branch).toBe('main');
     expect(summary.changes).toEqual([
-      { path: 'README.md', area: 'unstaged', status: 'M' },
-      { path: 'notes.md', area: 'untracked', status: '?' },
+      { path: 'README.md', area: 'unstaged', status: 'M', classification: 'unrelated' },
+      { path: 'notes.md', area: 'untracked', status: '?', classification: 'uncertain' },
     ]);
     const baselineText = await fs.readFile(readonlyBaselinePath(repo), 'utf8');
     const baseline = JSON.parse(baselineText) as ReadonlyBaseline;

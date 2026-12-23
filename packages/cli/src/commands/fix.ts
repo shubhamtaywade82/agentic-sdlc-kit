@@ -13,6 +13,8 @@
 // than the engine has measured.
 
 import { featureCommand } from './feature.js';
+import { detectGitState } from '@agentic-sdlc-kit/core';
+import path from 'node:path';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 export function createFixCommand(engine: Command = featureCommand): Command {
@@ -29,6 +31,11 @@ export function createFixCommand(engine: Command = featureCommand): Command {
       if (!issueId) {
         ctx.stderr('kit fix: error: missing required issue identifier (e.g. BUG-001)\n');
         return { exitCode: 1, message: 'Missing issue ID' };
+      }
+      const gitState = await detectGitState(path.resolve(ctx.cwd));
+      if (!gitState.isRepo) {
+        ctx.stderr('kit fix: error: not a git repository\n');
+        return { exitCode: 1, message: 'Not a git repository' };
       }
       return engine.run(ctx);
     },

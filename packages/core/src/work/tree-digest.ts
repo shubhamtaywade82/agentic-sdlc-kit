@@ -45,11 +45,15 @@ export interface TreeDiff {
 export type WorkingTreeArea = 'staged' | 'unstaged' | 'untracked';
 
 /** One existing developer change: where it is (index, working tree or untracked) and Git's status letter. */
+export type WorkingTreeClassification = 'relevant' | 'unrelated' | 'uncertain' | 'generated';
+
 export interface WorkingTreeChange {
   readonly path: string;
   readonly area: WorkingTreeArea;
   /** Git's status letter (M, A, D, T, ...); `?` for an untracked file. */
   readonly status: string;
+  /** Conservative ownership classification of the existing change; absent in older baselines. */
+  readonly classification?: WorkingTreeClassification;
 }
 
 export interface WorkingTreeState {
@@ -208,6 +212,41 @@ function sortedChanges(
  * unstaged diffs (patch text and changed paths) and the untracked files.
  * Fails closed: when Git cannot answer, there is no record and the caller must refuse.
  */
+async function relevantFilesFromPlans(projectRoot: string): Promise<Set<string>> {
+  const relevant = new Set<string>();
+  const plansDir = path.join(projectRoot, 'docs', 'plans');
+  let entries: string[];
+  try {
+    const dirs = await fs.readdir(plansDir, { withFileTypes: true });
+    entries = dirs.filter((d) => d.isDirectory()).map((d) => d.name);
+  } catch {
+    return relevant;
+  }
+  for (const dir of entries) {
+    try {
+      const raw = await fs.readFile(path.join(plansDir, dir, 'plan.json'), 'utf8');
+      const plan = JSON.parse(raw) as { tasks?: { likelyFiles?: string[] }[] };
+      for (const task of plan.tasks ?? []) for (const file of task.likelyFiles ?? []) relevant.add(file);
+    } catch {
+      // Missing or unreadable plan: no relevance signal from it.
+    }
+  }
+  return relevant;
+}
+
+function classifyChange(change: Omit<WorkingTreeChange, 'classification'>, relevant: ReadonlySet<string>): WorkingTreeClassification {
+  if (
+    change.path.startsWith('.ai-kit/') ||
+    change.path.startsWith('docs/plans/') ||
+    change.path.startsWith('docs/specifications/')
+  ) {
+    return 'generated';
+  }
+  if (relevant.has(change.path)) return 'relevant';
+  if (change.status === '?') return 'uncertain';
+  return 'unrelated';
+}
+
 export async function recordWorkingTreeState(projectRoot: string): Promise<Result<WorkingTreeState>> {
   const branch = await gitTokens(projectRoot, ['rev-parse', '--abbrev-ref', 'HEAD']);
   if (!branch.ok) return branch;
@@ -221,11 +260,16 @@ export async function recordWorkingTreeState(projectRoot: string): Promise<Resul
   if (!stagedDiff.ok) return stagedDiff;
   const unstagedDiff = await gitOutput(projectRoot, ['diff', '--no-ext-diff', '--no-color', '--no-renames']);
   if (!unstagedDiff.ok) return unstagedDiff;
+  const relevant = await relevantFilesFromPlans(projectRoot);
+  const changes = sortedChanges(staged.value, unstaged.value, untracked.value).map((change) => ({
+    ...change,
+    classification: classifyChange(change, relevant),
+  }));
   return {
     ok: true,
     value: {
       branch: branch.value[0]?.trim() || 'HEAD',
-      changes: sortedChanges(staged.value, unstaged.value, untracked.value),
+      changes,
       diffs: { staged: stagedDiff.value, unstaged: unstagedDiff.value },
     },
   };

@@ -21,6 +21,7 @@ export type {
   TreeDigest,
   WorkingTreeArea,
   WorkingTreeChange,
+  WorkingTreeClassification,
   WorkingTreeState,
 } from './tree-digest.js';
 export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';

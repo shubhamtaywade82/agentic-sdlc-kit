@@ -165,4 +165,13 @@ describe('AE-03: improve an existing implementation', () => {
     const gate = tddWriteVerdict('idle', { strictness: 'enforced', governedRunActive: false });
     expect(gate.verdict).toBe('advise');
   });
+
+  it('keeps the refactor within the requested scope (AE-03-A06, A07)', async () => {
+    await fs.writeFile(path.join(repo, 'src', 'service.js'), REFACTORED_SERVICE);
+    const changed = execFileSync('git', ['-C', repo, 'diff', '--name-only'], { encoding: 'utf8' })
+      .trim()
+      .split('\n')
+      .filter(Boolean);
+    expect(changed).toEqual(['src/service.js']);
+  });
 });

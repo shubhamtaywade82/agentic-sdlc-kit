@@ -37,7 +37,7 @@ import type { Command, CommandContext, CommandResult } from './types.js';
 const USAGE = [
   'Usage: kit work route <request…> [--json] [--attach <file>]…',
   '       kit work route --hook   (UserPromptSubmit hook: prompt JSON on stdin)',
-  '       kit work readonly start [--json]',
+  '       kit work readonly start [--json] [--checks]',
   '       kit work readonly verify [--explanation <file>] [--json]',
   '       kit work explain <request…> [--json]',
   '       kit work repair <request…> [--json]',
@@ -319,9 +319,11 @@ async function startReadonlyCommand(
   ctx: CommandContext,
   args: readonly string[],
 ): Promise<CommandResult> {
-  const bad = unknownReadonlyOption(args, ['--json']);
+  const bad = unknownReadonlyOption(args, ['--json', '--checks']);
   if (bad !== undefined) return readonlyUsageError(ctx, `unknown option ${bad}`);
-  const outcome = await startReadonly(path.resolve(ctx.cwd));
+  const outcome = await startReadonly(path.resolve(ctx.cwd), process.env, {
+    checks: args.includes('--checks'),
+  });
   if (!outcome.ok) {
     ctx.stderr(`kit work readonly: ${outcome.message}\n`);
     return { exitCode: 1, message: 'record failed' };
@@ -331,12 +333,19 @@ async function startReadonlyCommand(
     files: outcome.files,
     branch: outcome.workingTree.branch,
     changes: outcome.workingTree.changes,
+    ...(outcome.checks !== undefined ? { checks: outcome.checks } : {}),
   };
   const count = outcome.workingTree.changes.length;
+  const checksNote =
+    outcome.checks === undefined
+      ? ''
+      : outcome.checks.failed === null
+        ? `; baseline checks unavailable (${outcome.checks.limitation ?? 'unknown reason'})`
+        : `; ${outcome.checks.failed.length} pre-existing failing check(s)`;
   ctx.stdout(
     args.includes('--json')
       ? `${JSON.stringify(summary, null, 2)}\n`
-      : `Recorded the working tree: ${outcome.files} files on ${outcome.workingTree.branch}; ${count} existing change(s).\n`,
+      : `Recorded the working tree: ${outcome.files} files on ${outcome.workingTree.branch}; ${count} existing change(s)${checksNote}.\n`,
   );
   return { exitCode: 0 };
 }

@@ -15,7 +15,7 @@ Start with [CURRENT_STATUS.md](CURRENT_STATUS.md) for the roadmap position, and 
 | `plans/`            | Programme plans that are not work-package records or acceptance evidence                         | [D5–D8 cross-repository programme plan](plans/D5-D8-CROSS-REPOSITORY-PROGRAMME.md)                                                                                                                         |
 | `gate-decisions/`   | One record per roadmap gate decision                                                             | Two recorded: `D0-2026-12-21.md`, `D0-2026-12-23.md`                                                                                                                                                       |
 | `coverage/`         | One support declaration per lifecycle activity                                                   | None recorded; nothing advertised                                                                                                                                                                          |
-| `acceptance/`       | Sanitized acceptance-run summaries                                                               | Twenty-six runs; `AR-0001` is `not_run`, `AR-0010`, `AR-0020`, `AR-0025` and `AR-0026` are `passed`, the rest `partial`                                                                                    |
+| `acceptance/`       | Sanitized acceptance-run summaries                                                               | Twenty-seven runs; `AR-0001` is `not_run`, `AR-0010`, `AR-0020`, `AR-0025`, `AR-0026` and `AR-0027` are `passed`, the rest `partial`                                                                       |
 
 ## Rules for records in this directory
 

@@ -1,6 +1,6 @@
 # Host Conformance Levels
 
-Status: current as of v2.7.1 (2026-12-17); Claude Code verified level corrected 2026-12-18; OpenCode raised to 3 (scripted model) 2026-12-19; Claude Code raised to 3 (scripted model) 2026-12-23; Gemini CLI raised to 2 (scripted model) 2026-12-24. Companion to `HOST_INTEGRATIONS.md`.
+Status: current as of v2.7.1 (2026-12-17); Claude Code verified level corrected 2026-12-18; OpenCode raised to 3 (scripted model) 2026-12-19; Claude Code raised to 3 (scripted model) 2026-12-23; Gemini CLI raised to 2 (scripted model) 2026-12-24; Aider verified level 0 (runtime instruction delivery) 2026-12-24. Companion to `HOST_INTEGRATIONS.md`.
 
 A host-specific instruction file or MCP configuration is not a verified integration. Every
 supported host must be assigned one of the following conformance levels, backed by a real
@@ -39,7 +39,7 @@ An instruction-only host must never be reported as fully integrated.
 | Antigravity | 2 | 0 | Configuration generation only |
 | Gemini CLI | 2 | 2 (scripted model) | CI job `gemini conformance` (`.github/workflows/ci.yml`, runner `tooling/host-conformance/gemini/run.mjs`) installs into a clean workspace and drives the real Gemini CLI (@google/gemini-cli 0.45.2, headless `gemini -p`) with a deterministic replay of the Gemini API and its router classifier: the `~/.gemini/GEMINI.md` block reaches the model's system instruction (`KIT_HOST=gemini` and the protocol marker) and `mcpServers.kit` in `~/.gemini/settings.json` connects and advertises the kit MCP tools (level 2), with a scripted `mcp_kit_kit_work_route` call returning the governed `fix` route; a baseline session without the install sees neither. Gemini CLI gets no kit-installed commands or skills, so level 1 is not claimed, and no kit hook or guard is installed, so level 3 is not claimed. No real model has driven this trace. |
 | OpenCode | 3 | 3 (scripted model) | CI job `opencode conformance` (`.github/workflows/ci.yml`, runner `tooling/host-conformance/opencode/run.mjs`) installs into a clean workspace and drives the real OpenCode CLI (opencode-ai 1.19.6, headless) with a deterministic replay model: the kit commands and MCP server load and run (levels 1-2), and the guard plugin refuses five denied tool calls with structured reasons (level 3), then a bug fix completes through Red, Green, Refactor, review and the completion gate. Not level 4: no isolated execution. No real model has driven this trace. |
-| Aider | 1 | 0 | Instruction files only |
+| Aider | 1 | 0 (runtime instruction delivery) | CI job `aider conformance` (`.github/workflows/ci.yml`, runner `tooling/host-conformance/aider/run.mjs`) installs the project `CONVENTIONS.md` block and drives the real Aider CLI (aider-chat 0.86.2, headless `aider --read CONVENTIONS.md --message`) with a scripted OpenAI Chat Completions replay: the block reaches the request messages (`KIT_HOST=aider` and the protocol marker) and a baseline session without the install does not see it. Aider has no kit-installed commands, skills, MCP server or guard, so levels 1-3 are not claimed. No real model has driven this trace. |
 
 Levels above are an honest starting assessment; raise a host's verified level only when a
 conformance test exists and passes in CI. See ADR-0046 for the control-plane conformance model.

@@ -402,6 +402,105 @@ jobs:
           name: aider-conformance
           path: ${{ runner.temp }}/aider-conformance
 
+  agy-conformance:
+    # Real Antigravity CLI host, real kit, scripted model (tooling/host-conformance/agy/run.mjs).
+    # A local replay of agy's Gemini-format gateway answers with fixed tool calls, so this needs
+    # no API key and proves host + kit behaviour for that trace only: levels 1-2 (the installed
+    # skill is catalogued and readable, and the kit MCP server connects and answers
+    # kit_work_route). agy installs no kit slash commands or hook guard, so level 3 is not
+    # claimed. It is not evidence about a real model.
+    name: agy conformance (real host, scripted model)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AGY_VERSION: 1.6.3
+      AGY_URL: https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6436761342181376/linux-x64/cli_linux_x64.tar.gz
+      AGY_SHA512: f54007ef7aaafea36535459780c4450f86bf37c402503a87d880363645400eab63fda19fcf2deb55e451bbf901968ece1590e648a91e43be3ac072314ce1104f
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.21.0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Install the pinned Antigravity CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/agy-bin"
+          curl -fsSL -o "$RUNNER_TEMP/agy.tar.gz" "$AGY_URL"
+          echo "$AGY_SHA512  $RUNNER_TEMP/agy.tar.gz" | sha512sum -c -
+          tar -xzf "$RUNNER_TEMP/agy.tar.gz" -C "$RUNNER_TEMP/agy-bin" antigravity
+          mv "$RUNNER_TEMP/agy-bin/antigravity" "$RUNNER_TEMP/agy-bin/agy"
+          chmod +x "$RUNNER_TEMP/agy-bin/agy"
+          echo "$RUNNER_TEMP/agy-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/agy-bin/agy" --version
+
+      - name: Run the Antigravity CLI conformance trace
+        run: node tooling/host-conformance/agy/run.mjs --kit packages/cli/dist/index.js --agy-version "$AGY_VERSION" --out "$RUNNER_TEMP/agy-conformance"
+
+      - name: Upload the session files when a check fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: agy-conformance
+          path: ${{ runner.temp }}/agy-conformance
+
+  agy-conformance:
+    # Real Antigravity CLI host, real kit, scripted model (tooling/host-conformance/agy/run.mjs).
+    name: agy conformance (real host, scripted model)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AGY_VERSION: 1.6.3
+      AGY_URL: https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6436761342181376/linux-x64/cli_linux_x64.tar.gz
+      AGY_SHA512: f54007ef7aaafea36535459780c4450f86bf37c402503a87d880363645400eab63fda19fcf2deb55e451bbf901968ece1590e648a91e43be3ac072314ce1104f
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.21.0
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Install the pinned Antigravity CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/agy-bin"
+          curl -fsSL -o "$RUNNER_TEMP/agy.tar.gz" "$AGY_URL"
+          echo "$AGY_SHA512  $RUNNER_TEMP/agy.tar.gz" | sha512sum -c -
+          tar -xzf "$RUNNER_TEMP/agy.tar.gz" -C "$RUNNER_TEMP/agy-bin" antigravity
+          mv "$RUNNER_TEMP/agy-bin/antigravity" "$RUNNER_TEMP/agy-bin/agy"
+          chmod +x "$RUNNER_TEMP/agy-bin/agy"
+          echo "$RUNNER_TEMP/agy-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/agy-bin/agy" --version
+      - name: Run the Antigravity CLI conformance trace
+        run: node tooling/host-conformance/agy/run.mjs --kit packages/cli/dist/index.js --agy-version "$AGY_VERSION" --out "$RUNNER_TEMP/agy-conformance"
+      - name: Upload the session files when a check fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: agy-conformance
+          path: ${{ runner.temp }}/agy-conformance
+
   gemini-conformance:
     # Real Gemini CLI host, real kit, scripted model (tooling/host-conformance/gemini/run.mjs).
     # A local replay of the Gemini API (including the router classifier) answers with a fixed

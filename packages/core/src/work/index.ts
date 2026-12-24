@@ -106,6 +106,8 @@ export type { CatalogDiscoveryInput } from './repository-catalog.js';
 export { resolveRepositoryIdentity, attachRepositoryIdentity } from './repository-identity.js';
 export { buildContractRelationship, isRevisionBound } from './contract-relationship.js';
 export type { ContractRelationshipInput } from './contract-relationship.js';
+export { classifyScope, buildScopeAssessment } from './scope-class.js';
+export type { ScopeClassificationInput, ScopeEntryInput } from './scope-class.js';
 export { buildMultiRepoContext, summarizeMultiRepoContext } from './multi-repo.js';
 export type { AdoptedWork } from './adopt-existing-work.js';
 export { ciFindingsToEvidence, mergeCiIntoEvidence, ciFindingsToLimitations } from './ci-integration.js';

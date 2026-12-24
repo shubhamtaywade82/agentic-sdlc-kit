@@ -183,5 +183,6 @@ export * from './capability-descriptor.js';
 export * from './memory-contract.js';
 export * from './repository-catalog.js';
 export * from './contract-relationship.js';
+export * from './scope-class.js';
 export * from './evaluation.js';
 export * from './success-metrics.js';

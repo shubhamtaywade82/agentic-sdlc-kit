@@ -64,6 +64,10 @@ export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
   { command: 'elicit', sub: null, flag: '--exempt', what: 'exempting a feature from clarification' },
   // Matched like a flag: as a `sub`, `verdict-key --host x rotate` would pass, because `x` is the first positional.
   { command: 'verdict-key', sub: null, flag: 'rotate', what: 'rotating the completion-verdict signing key' },
+  { command: 'bootstrap', sub: null, what: 'bootstrapping the gates and mods of a repository' },
+  { command: 'mod-profile', sub: null, what: 'switching the active mod profile' },
+  // Matched like a flag for the same reason as `verdict-key rotate`.
+  { command: 'config', sub: null, flag: 'init', what: 'writing the gate configuration' },
 ];
 
 /** The exit-3 refusal message for a human-only decision by an agent host. */

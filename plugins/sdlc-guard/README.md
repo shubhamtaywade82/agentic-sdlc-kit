@@ -25,13 +25,18 @@ answers `allow` for an approval case so the user is asked once, not twice
 refuses the action (fail closed); the host would otherwise skip a failed
 hook and let the command run.
 
-The dialog is plain text (the host does not style it), laid out as labelled
-lines, with the labels the host's own permission dialog uses:
+The dialog is plain text (the host does not style it), laid out as short
+labelled sections with blank lines between them and the command indented on
+its own lines. When a command triggers several rules or touches several
+targets, each is listed on its own line. The labels match the host's own
+permission dialog:
 
 ```text
-Approve destructive command? (sdlc-guard)
+Allow this destructive command? (sdlc-guard)
+
 Why: Deletes files (file.delete)
 Target: /tmp/build-cache
+
 Command:
     rm -rf /tmp/build-cache
 ```

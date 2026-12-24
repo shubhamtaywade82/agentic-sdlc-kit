@@ -217,6 +217,30 @@ describe('kit codeintel setup and doctor', () => {
     );
   });
 
+  it('doctor finds a server executable named by an absolute path, with PATH empty', async () => {
+    await installServer('rails-flow-explorer', false);
+    await codeIntelCommand.run(ctx(project, ['setup']).ctx);
+    const bin = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-codeintel-bin-'));
+    try {
+      const exe = path.join(bin, 'rfe');
+      await fs.writeFile(exe, '#!/bin/sh\nexit 0\n');
+      await fs.chmod(exe, 0o755);
+      const registry = path.join(config, 'agentic-sdlc-kit', 'mcp', 'servers.json');
+      const doc = JSON.parse(await fs.readFile(registry, 'utf8')) as {
+        servers: Array<{ id: string; command: string }>;
+      };
+      for (const server of doc.servers) {
+        if (server.id === 'rails-flow-explorer') server.command = exe;
+      }
+      await fs.writeFile(registry, JSON.stringify(doc, null, 2));
+      const run = ctx(project, ['doctor']);
+      await codeIntelCommand.run(run.ctx);
+      expect(run.out.join('')).toMatch(/\[ok\] executable/);
+    } finally {
+      await fs.rm(bin, { recursive: true, force: true });
+    }
+  });
+
   it('list shows every contribution and which are detected here', async () => {
     const run = ctx(project, ['list']);
     expect((await codeIntelCommand.run(run.ctx)).exitCode).toBe(0);

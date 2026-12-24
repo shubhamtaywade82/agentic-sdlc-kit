@@ -188,5 +188,6 @@ export * from './stale-catalog.js';
 export * from './cross-repo-plan.js';
 export * from './verification-claim.js';
 export * from './permission-scope.js';
+export * from './component-task.js';
 export * from './evaluation.js';
 export * from './success-metrics.js';

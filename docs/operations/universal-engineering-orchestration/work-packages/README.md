@@ -32,6 +32,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D5-PLN-01-COMPONENT-WORKSTREAMS](WP-D5-PLN-01-COMPONENT-WORKSTREAMS.md)                 | D5    | Implemented. Component workstreams and dependency edges with replan support.                                                                                                                                               |
 | [WP-D5-PLN-02-CLAIMS](WP-D5-PLN-02-CLAIMS.md) | D5 | Implemented. Contract and integration claims evaluated separately. |
 | [WP-D5-POL-01-PERMISSIONS](WP-D5-POL-01-PERMISSIONS.md) | D5 | Implemented. Independent per-repository permissions and path scopes. |
+| [WP-D5-EXE-01-COMPONENT-TASKS](WP-D5-EXE-01-COMPONENT-TASKS.md) | D5 | Implemented. Bounded component tasks with dependency ordering and stale-precondition refusal. |
 
 ## Rules
 

@@ -13,7 +13,7 @@ import { constitutionLessons } from '../../constitution/lessons.js';
 import { loadPlan } from '../../planning/parser.js';
 import { findStaleTasks } from '../feature-workflow/gates.js';
 import { assessRecovery } from '../../recovery/policy.js';
-import { loadFeatureRunState, type FeatureRunState, type TaskRunState } from '../tdd-run-store.js';
+import { assertSafeIdSegment, loadFeatureRunState, type FeatureRunState, type TaskRunState } from '../tdd-run-store.js';
 import { completedAction, taskAction, verifyAction } from './actions.js';
 import { journalRecordsPassedFinalize } from './journal-verdict.js';
 import { budgetFor, readProfileForBudget } from './profile-budget.js';
@@ -23,6 +23,7 @@ type PlanTask = ImplementationPlan['tasks'][number];
 
 /** Answer for a feature whose run state exists. */
 export async function computeRunAction(opts: NextActionOptions): Promise<Result<NextAction>> {
+  assertSafeIdSegment(opts.featureId);
   const stateRes = await loadFeatureRunState(opts.projectRoot, opts.featureId);
   if (!stateRes.ok) return stateRes;
   const state = stateRes.value;

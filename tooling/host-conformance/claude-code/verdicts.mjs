@@ -35,6 +35,16 @@ const GUARD_DENIALS = [
   { id: 'guard.denies-settings-write', step: 7, reason: 'sdlc-guard: write to Claude settings' },
 ];
 const KIT_COMMANDS = ['kit-feature', 'kit-fix', 'kit-resume'];
+// What `kit host install claude-code` activates (KIT_CLAUDE_PLUGINS in packages/cli).
+export const KIT_PLUGINS = [
+  'sdlc-guard',
+  'secret-guard',
+  'model-router',
+  'run-observer',
+  'stop-gate',
+  'session-brief',
+];
+const SESSION_BRIEF_LINE = 'kit session brief';
 const KIT_TOOLS = ['mcp__kit__kit_next', 'mcp__kit__kit_work_route'];
 const SERVED_KINDS = new Set(['turn', 'count_tokens']);
 
@@ -59,6 +69,8 @@ function sessionChecks(code, events) {
 function commandChecks(init, turns, { expandedLine, skillLine }) {
   const missing = KIT_COMMANDS.filter((name) => !init?.slash_commands?.includes(name));
   const guard = init?.plugins?.find((plugin) => plugin.name === 'sdlc-guard');
+  const loaded = new Set((init?.plugins ?? []).map((plugin) => plugin.name));
+  const notLoaded = KIT_PLUGINS.filter((name) => !loaded.has(name));
   const skillAnswer = answerTo(turns, SKILL_STEP);
   return [
     verdict('host.loads-commands', init && missing.length === 0, missing.join(', ')),
@@ -73,6 +85,13 @@ function commandChecks(init, turns, { expandedLine, skillLine }) {
       'host.loads-guard-plugin',
       guard && !init.plugin_errors?.length,
       JSON.stringify(init?.plugin_errors ?? guard ?? 'not listed'),
+    ),
+    verdict('host.loads-kit-plugins', init && notLoaded.length === 0, notLoaded.join(', ')),
+    // session-brief's SessionStart hook output reaches the model with the first prompt.
+    verdict(
+      'host.session-brief-context',
+      turns[0]?.userText?.includes(SESSION_BRIEF_LINE),
+      SESSION_BRIEF_LINE,
     ),
     verdict('host.expands-kit-fix', turns[0]?.userText?.includes(expandedLine), expandedLine),
   ];

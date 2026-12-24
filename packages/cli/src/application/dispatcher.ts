@@ -10,6 +10,7 @@ import { quickCheckCommand } from '../commands/quick-check.js';
 import { stopGateCommand } from '../commands/stop-gate.js';
 import { acceptChangesCommand } from '../commands/accept-changes.js';
 import { stateRootCommand } from '../commands/state-root.js';
+import { tddGateCommand } from '../commands/tdd-gate.js';
 import { inspectCommand } from '../commands/inspect.js';
 import { initCommand } from '../commands/init.js';
 import { modProfileCommand } from '../commands/mod-profile.js';
@@ -81,6 +82,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('quick-check')) registry.register(quickCheckCommand);
   if (!registry.get('stop-gate')) registry.register(stopGateCommand);
   if (!registry.get('state-root')) registry.register(stateRootCommand);
+  if (!registry.get('tdd-gate')) registry.register(tddGateCommand);
   if (!registry.get('inspect')) registry.register(inspectCommand);
   if (!registry.get('init')) registry.register(initCommand);
   if (!registry.get('mod-profile')) registry.register(modProfileCommand);

@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.15.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.14.1...v2.15.0) (2026-12-23)
+
+
+### Features
+
+* **cli:** kit tdd-gate status for hosts, with one fail-closed governed-run predicate ([842a505](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/842a505d4170b0595c1c7c68edfc2bbd637871cc))
+* **cli:** kit tdd-gate status for hosts, with one fail-closed governed-run predicate ([340b441](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/340b441e8bff789cba417338222c21e7720e83d0))
+* **host:** kit host install claude-code activates the sdlc-guard plugin ([95d56d8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/95d56d80698b97ded8b34fdcea398f8ca91022ae))
+* **host:** kit host install claude-code activates the sdlc-guard plugin ([1855dd0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/1855dd0e1d23490153a5aa07ae9fb537b31274ae))
+* **review:** ingest revision-matched CI evidence into a review ([eb61d9e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/eb61d9e2d3b44050fe025a917e19cd0daf18f4c5))
+* **review:** ingest revision-matched CI evidence into a review ([b29e79f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b29e79fcb767a71f832526b19bff05d970895baa))
+* **work:** granular capability descriptors for all skill packs and memory provider ([#453](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/453)) ([9a5dafd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9a5dafd2a71e72596f2725b8fbe89ff2a941cc31))
+
 ## [2.14.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.14.0...v2.14.1) (2026-12-22)
 
 

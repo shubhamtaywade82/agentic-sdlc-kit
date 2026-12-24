@@ -37,7 +37,7 @@ import type { Command, CommandContext, CommandResult } from './types.js';
 const USAGE = [
   'Usage: kit work route <request…> [--json] [--attach <file>]…',
   '       kit work route --hook   (UserPromptSubmit hook: prompt JSON on stdin)',
-  '       kit work readonly start [--json]',
+  '       kit work readonly start [--json] [--checks]',
   '       kit work readonly verify [--explanation <file>] [--json]',
   '       kit work explain <request…> [--json]',
   '       kit work repair <request…> [--json]',
@@ -319,18 +319,33 @@ async function startReadonlyCommand(
   ctx: CommandContext,
   args: readonly string[],
 ): Promise<CommandResult> {
-  const bad = unknownReadonlyOption(args, ['--json']);
+  const bad = unknownReadonlyOption(args, ['--json', '--checks']);
   if (bad !== undefined) return readonlyUsageError(ctx, `unknown option ${bad}`);
-  const outcome = await startReadonly(path.resolve(ctx.cwd));
+  const outcome = await startReadonly(path.resolve(ctx.cwd), process.env, {
+    checks: args.includes('--checks'),
+  });
   if (!outcome.ok) {
     ctx.stderr(`kit work readonly: ${outcome.message}\n`);
     return { exitCode: 1, message: 'record failed' };
   }
-  const summary = { recorded: true, files: outcome.files };
+  const summary = {
+    recorded: true,
+    files: outcome.files,
+    branch: outcome.workingTree.branch,
+    changes: outcome.workingTree.changes,
+    ...(outcome.checks !== undefined ? { checks: outcome.checks } : {}),
+  };
+  const count = outcome.workingTree.changes.length;
+  const checksNote =
+    outcome.checks === undefined
+      ? ''
+      : outcome.checks.failed === null
+        ? `; baseline checks unavailable (${outcome.checks.limitation ?? 'unknown reason'})`
+        : `; ${outcome.checks.failed.length} pre-existing failing check(s)`;
   ctx.stdout(
     args.includes('--json')
       ? `${JSON.stringify(summary, null, 2)}\n`
-      : `Recorded the working tree: ${outcome.files} files.\n`,
+      : `Recorded the working tree: ${outcome.files} files on ${outcome.workingTree.branch}; ${count} existing change(s)${checksNote}.\n`,
   );
   return { exitCode: 0 };
 }
@@ -447,7 +462,7 @@ function formatRepair(
   files: number,
   governance: { verdict: string; auditLine: string },
 ): string {
-  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\nGovernance: ${governance.verdict} (${governance.auditLine})\n\nDiagnose and repair the defect, then run:\n  kit fix <BUG-ID>\n  kit work readonly verify --explanation <file>\n`;
+  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\nGovernance: ${governance.verdict} (${governance.auditLine})\n\nRun the governed defect repair:\n  kit fix <BUG-ID>\n`;
 }
 
 function formatRepairWrite(route: WorkRoute): string {
@@ -529,7 +544,7 @@ async function runImprove(ctx: CommandContext, args: readonly string[]): Promise
     ctx.stdout(
       parsed.json
         ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
-        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the improvement, then run:\n  kit work readonly verify --explanation <file>\n`,
+        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the improvement; run kit verify before and after the change:\n  kit verify\n`,
     );
     return { exitCode: 0 };
   }
@@ -562,15 +577,10 @@ async function runExperiment(ctx: CommandContext, args: readonly string[]): Prom
   }
   const primary = route.kinds[0]?.kind ?? 'explore';
   if (primary === 'poc' || primary === 'spike') {
-    const outcome = await startReadonly(path.resolve(ctx.cwd));
-    if (!outcome.ok) {
-      ctx.stderr(`kit work experiment: ${outcome.message}\n`);
-      return { exitCode: 1, message: 'record failed' };
-    }
     ctx.stdout(
       parsed.json
-        ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
-        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the experiment, then run:\n  kit work readonly verify --explanation <file>\n`,
+        ? `${JSON.stringify({ route }, null, 2)}\n`
+        : `${formatRoute(route)}\nProduce the experiment and record its observations and result in its experiment notes.\n\nA proof of concept is verified by its own experiment notes; if it touches production code, run:\n  kit verify\n`,
     );
     return { exitCode: 0 };
   }
@@ -611,7 +621,7 @@ async function runFeature(ctx: CommandContext, args: readonly string[]): Promise
     ctx.stdout(
       parsed.json
         ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
-        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the feature, then run:\n  kit work readonly verify --explanation <file>\n`,
+        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the feature through the governed run:\n  kit feature <FEATURE-ID> start\n`,
     );
     return { exitCode: 0 };
   }

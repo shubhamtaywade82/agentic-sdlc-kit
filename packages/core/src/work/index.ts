@@ -13,8 +13,74 @@ export {
 export { MAX_SKILLS, packServes, platformCapabilities, selectSkills } from './capabilities.js';
 export { HARD_DENIES, routeWork, type RouteWorkOptions } from './route.js';
 export { WORK_BRIEF_CAP, formatWorkBrief } from './brief.js';
-export { diffTreeDigests, recordTreeDigest } from './tree-digest.js';
-export type { TreeChange, TreeChangeKind, TreeDiff, TreeDigest } from './tree-digest.js';
+export { diffTreeDigests, recordTreeDigest, recordWorkingTreeState } from './tree-digest.js';
+export type {
+  TreeChange,
+  TreeChangeKind,
+  TreeDiff,
+  TreeDigest,
+  WorkingTreeArea,
+  WorkingTreeChange,
+  WorkingTreeClassification,
+  WorkingTreeState,
+} from './tree-digest.js';
+export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
+export {
+  assessRetry,
+  classifyRetryFailure,
+  type FailureKind,
+  type RetryAssessment,
+  type SideEffectCertainty as RetrySideEffectCertainty,
+} from './retry-identity.js';
+export {
+  reconcileCheckpoint,
+  type CheckpointReconciliationAction,
+  type CheckpointReconciliationInput,
+  type CheckpointReconciliationResult,
+} from './checkpoint-reconciliation.js';
+export {
+  classifyTimeout,
+  mayCancel,
+  newAttemptId,
+  reconcileInterruption,
+  type AttemptStatus,
+  type ReconciliationDecision,
+  type SideEffectCertainty,
+  type TimeoutClassification,
+  type TimeoutKind,
+} from './cancellation.js';
+export {
+  evaluateExecutionEffects,
+  type EffectVerdict,
+  type ExecutionEffectEvaluation,
+  type ExecutionEffectInput,
+} from './effect-evaluation.js';
+export {
+  canonicalizeWithinRoot,
+  checkPathScope,
+  normalizeScopedPath,
+  DEFAULT_PROTECTED_PATHS,
+  type PathScopeDenial,
+  type PathScopeReport,
+} from './path-scope.js';
+export {
+  actionDigest,
+  authorizeAction,
+  type ActionAuthorizationAccess,
+  type ActionAuthorizationApproval,
+  type ActionAuthorizationDecision,
+  type ActionAuthorizationEffects,
+  type ActionAuthorizationRequest,
+  type ActionAuthorizationReversibility,
+  type ActionAuthorizationVerdict,
+} from './action-authorization.js';
+export type {
+  BaselineChecks,
+  BaselineComparison,
+  BaselineFailure,
+  BaselineFailureOrigin,
+} from './baseline-checks.js';
+export { changedWorkingTreePaths } from './tree-digest.js';
 export { checkSourceReferences, findSourceReferences } from './citations.js';
 export type {
   CitationReport,
@@ -59,3 +125,11 @@ export { evaluateScenario, runEvaluation } from './evaluation.js';
 export type { EvaluationInput } from './evaluation.js';
 export { createMetricsTracker, recordObservation, computePlatformMetrics, recordWorkCompletion, recordRoutingObservation } from './success-metrics.js';
 export type { MetricsTracker } from './success-metrics.js';
+
+export {
+  executionRequestDigest,
+  executionResultMatches,
+  repositoryScopeStale,
+  type ExecutionRequestInput,
+  type ExecutionResultInput,
+} from './execution-request.js';

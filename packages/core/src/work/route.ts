@@ -19,7 +19,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { detectGitState } from '../discovery/git-scanner.js';
 import { detectStacks } from '../discovery/stack-detector.js';
-import { listFeatureRunStates } from '../workflows/next-action/list.js';
+import { governedRuns } from '../workflows/governed-run-active.js';
 import { promises as fs } from 'node:fs';
 import { createRepoView, type RepoView } from '../packs/evidence.js';
 import { platformCapabilities, packServes, selectSkills, servingPacks } from './capabilities.js';
@@ -56,11 +56,8 @@ function highest(bands: readonly RiskBand[]): RiskBand {
 
 async function startingPoint(projectRoot: string): Promise<WorkStartingPoint> {
   const git = await detectGitState(projectRoot);
-  const runs = await listFeatureRunStates(projectRoot).catch(() => []);
-  const activeRuns = runs
-    .filter((r) => Object.values(r.state.tasks).some((t) => t.phase !== 'completed'))
-    .map((r) => r.featureId)
-    .sort();
+  const runs = await governedRuns(projectRoot);
+  const activeRuns = [...runs.active, ...runs.unreadable.map((id) => `${id} (unreadable)`)].sort();
   return { isRepo: git.isRepo, branch: git.branch, dirty: git.dirty, activeRuns };
 }
 

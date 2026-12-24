@@ -94,9 +94,21 @@ export const CapabilityReferenceSchema = z.strictObject({
 });
 export type CapabilityReference = z.infer<typeof CapabilityReferenceSchema>;
 
+/** Every status a piece of work can be in; WorkOutcome statuses are a subset. */
+export const WORK_PROGRESS_STATUSES = [
+  'proposed',
+  'ready',
+  'active',
+  'waiting',
+  'partially-completed',
+  'completed',
+  'abandoned',
+  'failed',
+] as const;
+
 /** Current progress of the work. */
 export const WorkProgressSchema = z.strictObject({
-  status: z.enum(['proposed', 'ready', 'active', 'waiting', 'partially-completed', 'completed', 'abandoned', 'failed']),
+  status: z.enum(WORK_PROGRESS_STATUSES),
   tasksCompleted: z.number().int().min(0).default(0),
   tasksTotal: z.number().int().min(0).default(0),
   /** Last step that completed successfully. */

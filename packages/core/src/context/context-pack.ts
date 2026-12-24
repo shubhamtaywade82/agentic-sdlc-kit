@@ -27,6 +27,7 @@ import {
   ModuleCardSchema,
 } from '@agentic-sdlc-kit/contracts';
 import { kitStateRoot } from '../workflows/state-root.js';
+import { assertSafeIdSegment } from '../workflows/tdd-run-store.js';
 import { loadPlan } from '../planning/parser.js';
 
 const CARDS_DIR = ['state', 'context-pack', 'cards'];
@@ -160,6 +161,7 @@ export async function composeContextPack(input: ComposePackInput): Promise<Resul
 type PlanTask = ImplementationPlan['tasks'][number];
 
 async function loadPackTask(projectRoot: string, featureId: string, taskId: string): Promise<Result<PlanTask>> {
+  assertSafeIdSegment(featureId);
   const planRes = await loadPlan(path.join(projectRoot, 'docs', 'plans', featureId));
   if (!planRes.ok) return planRes;
   const task = planRes.value.plan.tasks.find((item) => item.id === taskId);

@@ -131,6 +131,26 @@ export const CodeIntelProvenanceSchema = z
   .strict();
 export type CodeIntelProvenance = z.infer<typeof CodeIntelProvenanceSchema>;
 
+export const ReviewCiCheckSchema = z
+  .object({
+    name: z.string().min(1),
+    status: z.enum(['passed', 'failed', 'skipped']),
+    revision: z.string().min(1),
+    url: z.string().min(1).optional(),
+  })
+  .strict();
+export type ReviewCiCheck = z.infer<typeof ReviewCiCheckSchema>;
+
+/** CI evidence recorded for a review; every check carries the revision it ran against. */
+export const ReviewCiEvidenceSchema = z
+  .object({
+    provider: z.string().min(1),
+    observedAt: z.string().min(1),
+    checks: z.array(ReviewCiCheckSchema),
+  })
+  .strict();
+export type ReviewCiEvidence = z.infer<typeof ReviewCiEvidenceSchema>;
+
 export const ReviewStageSchema = z.enum([
   'collect',
   'analyze',
@@ -154,6 +174,7 @@ export const ReviewRunStateSchema = z
     specificationAssessment: z.string().min(1).optional(),
     scannerRuns: z.array(ScannerRunSummarySchema).default([]),
     codeIntelProvenance: CodeIntelProvenanceSchema.optional(),
+    ciEvidence: ReviewCiEvidenceSchema.optional(),
     /** Digest of the reviewed content relative to `revision`, recorded at collect (see review content-fingerprint). */
     contentFingerprint: z.string().min(1).optional(),
     findings: z.array(ReviewFindingSchema).default([]),
@@ -186,6 +207,7 @@ export const ReviewReportSchema = z
     specificationAssessment: z.string().min(1),
     scannerRuns: z.array(ScannerRunSummarySchema),
     codeIntelProvenance: CodeIntelProvenanceSchema.optional(),
+    ciEvidence: ReviewCiEvidenceSchema.optional(),
     findings: z.array(ReviewFindingSchema),
     summary: ReviewSummarySchema,
     status: z.enum(['passed', 'failed']),

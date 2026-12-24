@@ -1,17 +1,53 @@
 {
-  "guard": { "confirmTier": "button" },
+  "guard": {
+    "confirmTier": "button"
+  },
   "evidence": {
-    "required": ["test", "lint", "typecheck"],
+    "required": [
+      "test",
+      "lint",
+      "typecheck"
+    ],
     "commands": {
-      "test": [["pnpm", "test"]],
-      "lint": [["pnpm", "lint"]],
-      "typecheck": [["pnpm", "typecheck"]]
+      "test": [
+        [
+          "pnpm",
+          "test"
+        ]
+      ],
+      "lint": [
+        [
+          "pnpm",
+          "lint"
+        ]
+      ],
+      "typecheck": [
+        [
+          "pnpm",
+          "typecheck"
+        ]
+      ]
     },
     "maxAgeMinutes": 30,
-    "gateMode": "warn",
-    "strength": { "required": false }
+    "gateMode": "enforce",
+    "strength": {
+      "required": false
+    }
   },
-  "contract": { "mode": "warn" },
-  "architecture": { "mode": "warn", "layers": [] },
-  "firewall": { "mode": "warn", "allowHosts": [], "allowProcesses": ["git", "pnpm", "node"] }
+  "contract": {
+    "mode": "enforce"
+  },
+  "architecture": {
+    "mode": "enforce",
+    "layers": []
+  },
+  "firewall": {
+    "mode": "enforce",
+    "allowHosts": [],
+    "allowProcesses": [
+      "git",
+      "pnpm",
+      "node"
+    ]
+  }
 }

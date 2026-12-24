@@ -26,7 +26,11 @@ describe('detectHost', () => {
     const home = makeHome();
     mkdirSync(path.join(home, '.claude'), { recursive: true });
     writeFileSync(path.join(home, '.claude', 'settings.json'), '{}');
-    expect(detectHost({} as NodeJS.ProcessEnv, home)).toBe('claude-code');
+    expect(detectHost({ HOME: home } as NodeJS.ProcessEnv, makeHome())).toBe('claude-code');
+  });
+
+  it('never reads the real home when HOME is unset', () => {
+    expect(detectHost({} as NodeJS.ProcessEnv, makeHome())).toBe('unknown');
   });
 
   it('detects OpenCode', () => {

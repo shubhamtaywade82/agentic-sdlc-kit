@@ -21,9 +21,8 @@ type EffectiveServerConfig = Awaited<ReturnType<typeof loadEffectiveServerConfig
 async function onPath(command: string): Promise<string | undefined> {
   const candidates = path.isAbsolute(command)
     ? [command]
-    : (process.env.PATH ?? '').split(path.delimiter).map((dir) => path.join(dir, command));
+    : (process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((dir) => path.join(dir, command));
   for (const candidate of candidates) {
-    if (!candidate) continue;
     try {
       await fs.access(candidate, fsConstants.X_OK);
       return candidate;

@@ -59,11 +59,19 @@ function whyLines(reason: string, detail?: ApprovalDetail): string[] {
   return ['Why:', ...reasons.map((item) => `${INDENT}- ${item}`)];
 }
 
+/** Spells out control characters, so a path cannot start a line of its own or drive the terminal. Same rule as the CLI's escapeControls: plugins cannot import it. */
+function escapeControls(text: string): string {
+  return text.replace(
+    /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,
+    (char) => `\\u${char.codePointAt(0)!.toString(16).padStart(4, '0')}`,
+  );
+}
+
 /** The target block: one line for one path, a short list for several. */
 function targetLines(paths: string[]): string[] {
   if (paths.length === 0) return [];
-  if (paths.length === 1) return [`Target: ${paths[0]}`];
-  const shown = paths.slice(0, MAX_TARGETS_SHOWN);
+  const shown = paths.slice(0, MAX_TARGETS_SHOWN).map(escapeControls);
+  if (paths.length === 1) return [`Target: ${shown[0]}`];
   const rest = paths.length - MAX_TARGETS_SHOWN;
   const lines = ['Targets:', ...shown.map((path) => `${INDENT}- ${path}`)];
   if (rest > 0) lines.push(`${INDENT}… ${rest} more`);
@@ -75,13 +83,16 @@ function shortenCommand(command: string): string {
   const hidden = command.length - MAX_COMMAND_HEAD - MAX_COMMAND_TAIL;
   const head = command.slice(0, MAX_COMMAND_HEAD);
   const tail = command.slice(command.length - MAX_COMMAND_TAIL);
-  return `${head}\n${INDENT}… ${hidden} characters hidden (the full command is in the transcript) …\n${tail}`;
+  // indent() adds the margin to every line, this one included.
+  return `${head}\n… ${hidden} characters hidden (the full command is in the transcript) …\n${tail}`;
 }
 
+// Each line is escaped on its own: the line breaks stay, but a carriage return or an escape
+// sequence inside a line can no longer move the cursor and hide part of the command.
 function indent(text: string): string {
   return text
     .split('\n')
-    .map((line) => INDENT + line)
+    .map((line) => INDENT + escapeControls(line))
     .join('\n');
 }
 
@@ -117,6 +128,6 @@ export function formatWriteApproval(target: string, reason: string): string {
     `Allow this write to protected state? ${SOURCE_TAG}`,
     '',
     `Why: ${withoutPrefix(reason)}`,
-    `Target: ${target}`,
+    `Target: ${escapeControls(target)}`,
   ].join('\n');
 }

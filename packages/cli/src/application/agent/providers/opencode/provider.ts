@@ -6,8 +6,9 @@
 // as available but marks budget enforcement `best-effort` except duration,
 // which the gateway owns. Proposed artifacts are always empty (ADR-0018).
 
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import type {
+  AgentErrorCode,
   AgentExecutionHandle,
   AgentExecutionRequest,
   AgentExecutionResult,
@@ -17,6 +18,7 @@ import type {
   AgentProviderId,
 } from '@agentic-sdlc-kit/contracts';
 import { AGENT_CAPABILITIES } from '@agentic-sdlc-kit/contracts';
+import { approvalBlockMessage, requiresApproval } from '../claude-code/provider/lifecycle.js';
 import type { OpenCodeProviderOptions } from './types.js';
 import { DEFAULT_CLI, DEFAULT_HEALTH_TIMEOUT_MS, DEFAULT_KILL_GRACE_MS, DEFAULT_MAX_OUTPUT_BYTES, PROVIDER_ID } from './types.js';
 
@@ -24,6 +26,78 @@ interface RunningExecution {
   readonly child: ReturnType<typeof spawn>;
   readonly controller: AbortController;
   timer: NodeJS.Timeout | undefined;
+}
+
+const BYPASS_FLAGS: readonly string[] = ['--auto', '--yolo', '--dangerously-skip-permissions'];
+
+type NonCompletedStatus = Exclude<AgentExecutionResult['status'], 'completed'>;
+
+const ERROR_CODE_BY_STATUS: Record<NonCompletedStatus, AgentErrorCode> = {
+  failed: 'PROVIDER_INTERNAL',
+  interrupted: 'PROVIDER_INTERNAL',
+  cancelled: 'CANCELLED',
+  timed_out: 'PROVIDER_TIMEOUT',
+  needs_approval: 'APPROVAL_REQUIRED',
+};
+
+/** The argv for `opencode run`; the instructions go on stdin, never into argv. */
+export function buildRunArgv(request: AgentExecutionRequest): string[] {
+  return ['run', '--format', 'json', '--dir', request.workspace.rootPath];
+}
+
+/** The first argv element that grants blanket approval, or undefined. */
+export function bypassFlagIn(argv: readonly string[]): string | undefined {
+  return argv.find((arg) =>
+    BYPASS_FLAGS.some((flag) => arg === flag || arg.startsWith(`${flag}=`)),
+  );
+}
+
+interface SpawnRefusal {
+  readonly status: AgentExecutionResult['status'];
+  readonly message: string;
+  readonly code?: AgentErrorCode;
+}
+
+/** Why a run must not start, or undefined when it may. A refused run spawns nothing. */
+function refuseBeforeSpawn(
+  request: AgentExecutionRequest,
+  signal: AbortSignal,
+): SpawnRefusal | undefined {
+  if (signal.aborted) {
+    return { status: 'cancelled', message: 'Execution was cancelled before it started.' };
+  }
+  if (requiresApproval(request)) {
+    return { status: 'needs_approval', message: approvalBlockMessage(request) };
+  }
+  const bypassFlag = bypassFlagIn(buildRunArgv(request));
+  if (bypassFlag) {
+    // A request the provider must never run, not a fault: REQUEST_INVALID is not retryable.
+    return {
+      status: 'failed',
+      message: `refusing to start OpenCode with ${bypassFlag}`,
+      code: 'REQUEST_INVALID',
+    };
+  }
+  return undefined;
+}
+
+function spawnRun(
+  cliPath: string,
+  env: Readonly<Record<string, string>>,
+  request: AgentExecutionRequest,
+): ChildProcess {
+  const child = spawn(cliPath, buildRunArgv(request), {
+    cwd: request.workspace.rootPath,
+    env: { ...process.env, ...env },
+    shell: false,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  // OpenCode reads stdin to EOF and uses it as the message, so the prompt is piped and ended.
+  // Every stdin error (EPIPE when the child exits first) is ignored on purpose: the exit status
+  // decides the outcome, and a child left waiting on a dead stdin ends at the timeout.
+  child.stdin?.on('error', () => undefined);
+  child.stdin?.end(request.instructions);
+  return child;
 }
 
 export class OpenCodeProvider implements AgentProvider {
@@ -92,20 +166,16 @@ export class OpenCodeProvider implements AgentProvider {
   }
 
   async start(request: AgentExecutionRequest, signal: AbortSignal): Promise<AgentExecutionHandle> {
-    if (signal.aborted) {
-      return this.completedHandle(request, 'cancelled', 'Execution was cancelled before it started.');
+    const refusal = refuseBeforeSpawn(request, signal);
+    if (refusal) {
+      return this.completedHandle(request, refusal.status, refusal.message, refusal.code);
     }
 
     const controller = new AbortController();
     if (signal.aborted) controller.abort();
     signal.addEventListener('abort', () => controller.abort(), { once: true });
 
-    const args = ['run', '--format', 'json', '--auto', '--archived', request.instructions];
-    const child = spawn(this.opts.cliPath, args, {
-      cwd: request.workspace.rootPath,
-      env: { ...process.env, ...this.opts.env },
-      shell: false,
-    });
+    const child = spawnRun(this.opts.cliPath, this.opts.env, request);
     const running: RunningExecution = { child, controller, timer: undefined };
     this.inFlight.set(request.executionId, running);
 
@@ -170,10 +240,12 @@ export class OpenCodeProvider implements AgentProvider {
 
   async resume(executionId: string, _resumeToken: string): Promise<AgentExecutionHandle> {
     // OpenCode resume is not mapped to a Kit resume token; report honestly.
+    // PROVIDER_INTERNAL is for faults; the claude-code provider codes this refusal SESSION_EXPIRED.
     return this.completedHandle(
       { executionId, workflowRunId: executionId, taskId: executionId } as unknown as AgentExecutionRequest,
       'failed',
       'OpenCode provider does not support cross-process resume.',
+      'SESSION_EXPIRED',
     );
   }
 
@@ -198,7 +270,10 @@ export class OpenCodeProvider implements AgentProvider {
       summary,
       proposedArtifacts: [],
       requestedApprovals: [],
-      errors: status === 'completed' ? [] : [{ code: 'PROVIDER_INTERNAL', message: summary, retryable: false }],
+      errors:
+        status === 'completed'
+          ? []
+          : [{ code: ERROR_CODE_BY_STATUS[status], message: summary, retryable: false }],
     };
   }
 
@@ -206,11 +281,15 @@ export class OpenCodeProvider implements AgentProvider {
     request: AgentExecutionRequest,
     status: AgentExecutionResult['status'],
     summary: string,
+    code?: AgentErrorCode,
   ): AgentExecutionHandle {
     const result = this.result(request, status, summary);
+    const settled = code
+      ? { ...result, errors: [{ code, message: summary, retryable: false }] }
+      : result;
     return {
       executionId: request.executionId,
-      result: async () => result,
+      result: async () => settled,
       events: () => () => undefined,
     };
   }

@@ -16,8 +16,13 @@ Audit records for the Universal Engineering Orchestration programme. Every recor
 | `AE07-SKILL-PROVIDER-DECISION.md`   | Recorded decision on AE-07 skill/knowledge providers: one domain pack plus one knowledge provider; operator-persona-skills advisory only                                                                                   | Behavior audit, acceptance evidence, implementation claims                             |
 | `AMK-READINESS-DECISION.md`         | Recorded decision that AMK remains an optional knowledge provider with a test double; live integration unverified pending release and trust-boundary work                                                                  | Behavior audit, acceptance evidence, implementation claims                             |
 | `RELEASE-AUTHORIZATION-DECISION.md` | Recorded decision that consumer pin changes require a separately authorised Kit release; D5 fixtures run on isolated copies                                                                                                | Behavior audit, acceptance evidence, implementation claims                             |
+| `HOST-STATE-TRACE.md` | Host TDD/workflow conductor state trace: atoms, authority split, migration requirement | Behavior audit, acceptance evidence, implementation claims |
+| `ROUTING-COMPARISON-AUDIT.md` | Routing comparison audit: existing router surfaces, comparison requirement, current state | Behavior audit, acceptance evidence, implementation claims |
+| `MIGRATION-AUDIT.md` | Contract and persistence migration audit: current state, migration requirement | Behavior audit, acceptance evidence, implementation claims |
 | `AGENTIC-RUNTIME-ROLE-DECISION.md`  | Recorded decision that agentic-runtime is excluded from D5 by default, with basis and consequences                                                                                                                         | Behavior audit, acceptance evidence, implementation claims                             |
 | `TEMPLATE.md`                       | Starting layout for a full repository audit                                                                                                                                                                                | —                                                                                      |
+
+Salvaged on 2026-12-24 from the unmerged branch `docs/universal-engineering-orchestration`: file-level sections for `agentic-mods`, `agentic-runtime` and `agent-memory-kit` in `CONSUMER-STATE-INVENTORY.md`, and file-level inspection sections in `agentic-mods.md` and `agentic-runtime.md`. Per gate D0-2026-12-23 these are inspections, not counted traces.
 
 ## Rules
 

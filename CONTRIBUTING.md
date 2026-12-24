@@ -35,8 +35,10 @@ Requirements: Node 22+ and pnpm 12.21.0.
 4. `pnpm run test` — Vitest for every workspace package.
 5. `pnpm run build` — `tsc` emit for every workspace package.
 
-A PR is mergeable only when `pnpm verify` is green on Node 22 and Node 24,
-Ubuntu and macOS. CI runs the same matrix.
+A PR is mergeable only when `pnpm verify` is green on Node 22 and Node 24
+on Ubuntu and the Claude Code conformance job passes. CI also runs `verify`
+on macOS; those jobs report but do not block a merge, because hosted macOS
+runners can queue for over an hour.
 
 ## Architectural invariants (read this before editing imports)
 

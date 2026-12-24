@@ -8,6 +8,13 @@ One record per bounded work package. A work package targets **one** of: a confir
 |---|---|---|
 | [WP-D1-CONTRACT-FOUNDATION](WP-D1-CONTRACT-FOUNDATION.md) | D1 | Proposed. Six proposed schemas were added to the branch and then removed again. The D1 exit evidence does not exist. |
 | [WP-D2-READ-ONLY-EXPLANATION](WP-D2-READ-ONLY-EXPLANATION.md) | D2 | Proposed. Nothing implemented. |
+| [WP-D3-GOVERNED-DEFECT-REPAIR](WP-D3-GOVERNED-DEFECT-REPAIR.md) | D3 | Verification. The AE-02 scenario test runs against a fixture repository; `AR-0005` records A03, A04, A09 and A11 passed, A01 inconclusive, 11 not_run. |
+| [WP-D4-AE03-IMPROVE-IMPLEMENTATION](WP-D4-AE03-IMPROVE-IMPLEMENTATION.md) | D4 | Verification. The AE-03 scenario test runs against a fixture repository; `AR-0006` records 7 passed, 4 not_run. |
+| [WP-D4-AE04-PROOF-OF-CONCEPT](WP-D4-AE04-PROOF-OF-CONCEPT.md) | D4 | Verification. The AE-04 scenario test runs against a fixture repository; `AR-0008` records 10 passed, 1 inconclusive. |
+| [WP-D4-AE05-GOVERNED-FEATURE](WP-D4-AE05-GOVERNED-FEATURE.md) | D4 | Verification. The AE-05 scenario test runs against a fixture repository; `AR-0007` records 8 passed, 4 not_run. |
+| [WP-D4-AE06-PR-REVIEW](WP-D4-AE06-PR-REVIEW.md) | D4 | Verification. The AE-06 scenario test runs against a fixture repository; `AR-0009` records 9 passed, 1 not_run. |
+| [WP-D4-CI-EVIDENCE](WP-D4-CI-EVIDENCE.md) | D4 | Proposed. CI evidence ingestion for a review run is not implemented; `AE-06-A04` is not_run. |
+| [WP-D4-BOUNDED-SCENARIOS](WP-D4-BOUNDED-SCENARIOS.md) | D4 | Active. AE-03, AE-04, AE-05 and AE-06 have partial acceptance runs. |
 
 ## Rules
 

@@ -8,13 +8,14 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
 import { createWorkCommand } from './work.js';
 import type { CommandContext } from './types.js';
 
 const run = promisify(execFile);
 let root = '';
+let kitConfigHome = '';
 let out: string[] = [];
 let err: string[] = [];
 
@@ -41,6 +42,13 @@ function profileYaml(strictness?: string): string {
   ].join('\n');
 }
 
+/** Trusted Kit config: the user's global config.yml, outside the repository. */
+async function writeKitConfig(text: string): Promise<void> {
+  const dir = path.join(kitConfigHome, 'agentic-sdlc-kit');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, 'config.yml'), text);
+}
+
 async function writeProfile(text: string): Promise<void> {
   await fs.mkdir(path.join(root, '.ai-kit'), { recursive: true });
   await fs.writeFile(path.join(root, '.ai-kit', 'project.yml'), text);
@@ -49,12 +57,17 @@ async function writeProfile(text: string): Promise<void> {
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-work-cli-'));
   await run('git', ['init', '-q', '-b', 'main'], { cwd: root });
+  // Never read the developer's real Kit config.
+  kitConfigHome = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-work-config-'));
+  vi.stubEnv('XDG_CONFIG_HOME', kitConfigHome);
   out = [];
   err = [];
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await fs.rm(root, { recursive: true, force: true });
+  await fs.rm(kitConfigHome, { recursive: true, force: true });
 });
 
 describe('kit work route (report mode)', () => {
@@ -142,27 +155,50 @@ describe('kit work route --hook (UserPromptSubmit)', () => {
   });
 });
 
-describe('kit work route: project strictness (ADR-0052)', () => {
+describe('kit work route: strictness from trusted Kit config (ADR-0052, UEO-G1)', () => {
   const routeJson = async (...words: string[]) => {
     out = [];
     const r = await createWorkCommand().run(ctx(['route', ...words, '--json']));
     expect(r.exitCode).toBe(0);
     return WorkRouteSchema.parse(JSON.parse(out.join('')));
   };
+  const fixRoute = () => routeJson('Fix', 'the', 'login', 'bug');
 
-  it('reports the lockdown the project profile declares', async () => {
-    await writeProfile(profileYaml('lockdown'));
-    const route = await routeJson('Fix', 'the', 'login', 'bug');
-    expect(route.posture.strictness).toBe('lockdown');
+  it('reports enforced, not advisory, when neither Kit config nor the project sets strictness', async () => {
+    expect((await fixRoute()).posture.strictness).toBe('enforced');
   });
 
-  it('reports advisory when the profile is silent on strictness', async () => {
+  it('reports enforced when the profile is silent on strictness', async () => {
     await writeProfile(profileYaml());
-    expect((await routeJson('Fix', 'the', 'login', 'bug')).posture.strictness).toBe('advisory');
+    expect((await fixRoute()).posture.strictness).toBe('enforced');
   });
 
-  it('reports advisory when the project has no profile', async () => {
-    expect((await routeJson('Fix', 'the', 'login', 'bug')).posture.strictness).toBe('advisory');
+  it('takes the strictness trusted Kit config sets, advisory included', async () => {
+    await writeKitConfig('strictness: advisory\n');
+    expect((await fixRoute()).posture.strictness).toBe('advisory');
+  });
+
+  it('ignores a profile that asks to loosen the default to advisory, and says so', async () => {
+    await writeProfile(profileYaml('advisory'));
+    const route = await fixRoute();
+    expect(route.posture.strictness).toBe('enforced');
+    expect(route.limitations.join('\n')).toMatch(
+      /project\.yml asks for strictness advisory.*can only tighten.*enforced/,
+    );
+  });
+
+  it('ignores a profile that asks to loosen a Kit lockdown', async () => {
+    await writeKitConfig('strictness: lockdown\n');
+    await writeProfile(profileYaml('advisory'));
+    expect((await fixRoute()).posture.strictness).toBe('lockdown');
+  });
+
+  it('lets the profile tighten trusted Kit config', async () => {
+    await writeKitConfig('strictness: advisory\n');
+    await writeProfile(profileYaml('lockdown'));
+    const route = await fixRoute();
+    expect(route.posture.strictness).toBe('lockdown');
+    expect(route.limitations.join('\n')).not.toMatch(/asks for strictness/);
   });
 
   it('prints the strictness in the report', async () => {
@@ -178,6 +214,31 @@ describe('kit work route: project strictness (ADR-0052)', () => {
     expect(r.exitCode).toBe(1);
     expect(out.join('')).toBe('');
     expect(err.join('')).toMatch(/project\.yml is invalid: strictness/);
+  });
+
+  it('refuses the route when trusted Kit config names a strictness outside the vocabulary', async () => {
+    await writeKitConfig('strictness: relaxed\n');
+    const r = await createWorkCommand().run(ctx(['route', 'Fix', 'the', 'login', 'bug']));
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/config\.yml is invalid: strictness/);
+  });
+
+  it('refuses the route when trusted Kit config cannot be parsed, instead of reporting advisory', async () => {
+    await writeKitConfig('strictness: [advisory\n');
+    const r = await createWorkCommand().run(ctx(['route', 'Fix', 'the', 'login', 'bug']));
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/config\.yml is not valid YAML/);
+  });
+
+  it('refuses the route when trusted Kit config cannot be read', async () => {
+    // A directory where the file should be: readable by no one, root included.
+    await fs.mkdir(path.join(kitConfigHome, 'agentic-sdlc-kit', 'config.yml'), { recursive: true });
+    const r = await createWorkCommand().run(ctx(['route', 'Fix', 'the', 'login', 'bug']));
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/cannot read the global config/);
   });
 });
 
@@ -256,6 +317,35 @@ describe('kit work explain', () => {
   });
 });
 
+describe('kit work orchestrate', () => {
+  it('prints parseable JSON with --json', async () => {
+    const r = await createWorkCommand().run(
+      ctx(['orchestrate', 'Explain', 'how', 'routing', 'works', '--json']),
+    );
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as Record<string, unknown>;
+    expect(parsed).toHaveProperty('intent');
+    expect(parsed).toHaveProperty('context');
+    expect(parsed).toHaveProperty('plan');
+    expect(parsed).toHaveProperty('evidence');
+    expect(out.join('').includes('\\n')).toBe(false);
+  });
+
+  it('reports a missing request on stderr with a real newline', async () => {
+    const r = await createWorkCommand().run(ctx(['orchestrate']));
+    expect(r.exitCode).toBe(2);
+    const text = err.join('');
+    expect(text.startsWith('kit work orchestrate: ')).toBe(true);
+    expect(text.includes('\\n')).toBe(false);
+    expect(text.endsWith('\n')).toBe(true);
+  });
+
+  it('lists orchestrate in the usage text', async () => {
+    await createWorkCommand().run(ctx(['orchestrate']));
+    expect(err.join('')).toMatch(/kit work orchestrate <request…>/);
+  });
+});
+
 describe('kit work repair', () => {
   beforeEach(async () => {
     await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
@@ -325,5 +415,457 @@ describe('kit work repair', () => {
     expect(r.exitCode).toBe(1);
     expect(err.join('')).toMatch(/cannot read|unreadable/i);
   });
+
+  it('decides governance from the route posture: enforced by default', async () => {
+    const r = await createWorkCommand().run(ctx(['repair', 'Fix', 'this', 'defect.', '--json']));
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as {
+      governance: { verdict: string; auditLine: string };
+    };
+    expect(parsed.governance.auditLine).toContain('enforced decision');
+    expect(parsed.governance.verdict).toBe('ALLOW');
+  });
+
+  it('decides governance from the route posture: lockdown from trusted Kit config', async () => {
+    await writeKitConfig('strictness: lockdown\n');
+    const r = await createWorkCommand().run(ctx(['repair', 'Fix', 'this', 'defect.', '--json']));
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as {
+      governance: { verdict: string; auditLine: string };
+    };
+    expect(parsed.governance.auditLine).toContain('lockdown decision');
+  });
 });
 
+// `kit work orchestrate` (#421) routes the request too, so it must take
+// strictness the same way and refuse the same way (UEO-G1).
+describe('kit work orchestrate: trusted Kit config (UEO-G1)', () => {
+  it('runs when trusted Kit config is valid', async () => {
+    await writeKitConfig('strictness: enforced\n');
+    const r = await createWorkCommand().run(
+      ctx(['orchestrate', 'Fix', 'the', 'login', 'bug', '--json']),
+    );
+    expect(r.exitCode).toBe(0);
+  });
+
+  it('refuses when trusted Kit config names a strictness outside the vocabulary', async () => {
+    await writeKitConfig('strictness: relaxed\n');
+    const r = await createWorkCommand().run(
+      ctx(['orchestrate', 'Fix', 'the', 'login', 'bug', '--json']),
+    );
+    expect(r.exitCode).toBe(1);
+    expect(out.join('')).toBe('');
+    expect(err.join('')).toMatch(/config\.yml is invalid: strictness/);
+  });
+
+  it('refuses when trusted Kit config cannot be read', async () => {
+    await fs.mkdir(path.join(kitConfigHome, 'agentic-sdlc-kit', 'config.yml'), { recursive: true });
+    const r = await createWorkCommand().run(
+      ctx(['orchestrate', 'Fix', 'the', 'login', 'bug', '--json']),
+    );
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read the global config/);
+  });
+});
+
+describe('kit work improve', () => {
+  beforeEach(async () => {
+    await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
+    await fs.writeFile(path.join(root, 'auth.ts'), 'export const a = 1;\nexport const b = 2;\n');
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'add',
+      '.',
+      '--',
+      'app.ts',
+      'auth.ts',
+    ]);
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'commit',
+      '-q',
+      '-m',
+      'base',
+    ]);
+  });
+
+  it('prints a route whose primary kind is refactor and records a fingerprint', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'improve',
+        'Refactor',
+        'this',
+        'module',
+        'without',
+        'changing',
+        'its',
+        'public',
+        'API.',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: refactor/);
+    expect(text).toMatch(/Recorded the working tree:/);
+  });
+
+  it('with --json prints the route and the fingerprint count', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'improve',
+        'Refactor',
+        'this',
+        'module',
+        'without',
+        'changing',
+        'its',
+        'public',
+        'API.',
+        '--json',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as {
+      route: { kinds: { kind: string }[] };
+      recorded: { files: number };
+    };
+    expect(parsed.route.kinds[0]?.kind).toBe('refactor');
+    expect(parsed.recorded.files).toBeGreaterThan(0);
+  });
+
+  it('prints the route and states that readonly start is not run for a non-improvement request', async () => {
+    const r = await createWorkCommand().run(ctx(['improve', 'Implement', 'a', 'new', 'feature.']));
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: feature/);
+    expect(text).toMatch(/readonly start is not run/);
+  });
+
+  it('prints the usage text and exits 2 when no request is given', async () => {
+    const r = await createWorkCommand().run(ctx(['improve']));
+    expect(r.exitCode).toBe(2);
+    expect(err.join('')).toContain('Usage: kit work');
+  });
+
+  it('prints the error and exits 1 for an unreadable attachment', async () => {
+    const r = await createWorkCommand().run(ctx(['improve', 'x', '--attach', 'nope.txt']));
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read|unreadable/i);
+  });
+});
+
+describe('kit work experiment', () => {
+  beforeEach(async () => {
+    await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
+    await fs.writeFile(path.join(root, 'auth.ts'), 'export const a = 1;\nexport const b = 2;\n');
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'add',
+      '.',
+      '--',
+      'app.ts',
+      'auth.ts',
+    ]);
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'commit',
+      '-q',
+      '-m',
+      'base',
+    ]);
+  });
+
+  it('prints a route whose primary kind is poc and records a fingerprint', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'experiment',
+        'Create',
+        'a',
+        'bounded',
+        'POC',
+        'to',
+        'test',
+        'whether',
+        'this',
+        'approach',
+        'satisfies',
+        'the',
+        'stated',
+        'hypothesis.',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: poc/);
+    expect(text).toMatch(/Recorded the working tree:/);
+  });
+
+  it('with --json prints the route and the fingerprint count', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'experiment',
+        'Create',
+        'a',
+        'bounded',
+        'POC',
+        'to',
+        'test',
+        'whether',
+        'this',
+        'approach',
+        'satisfies',
+        'the',
+        'stated',
+        'hypothesis.',
+        '--json',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as {
+      route: { kinds: { kind: string }[] };
+      recorded: { files: number };
+    };
+    expect(parsed.route.kinds[0]?.kind).toBe('poc');
+    expect(parsed.recorded.files).toBeGreaterThan(0);
+  });
+
+  it('prints the route and states that readonly start is not run for a non-experiment request', async () => {
+    const r = await createWorkCommand().run(
+      ctx(['experiment', 'Implement', 'a', 'new', 'feature.']),
+    );
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: feature/);
+    expect(text).toMatch(/readonly start is not run/);
+  });
+
+  it('prints the usage text and exits 2 when no request is given', async () => {
+    const r = await createWorkCommand().run(ctx(['experiment']));
+    expect(r.exitCode).toBe(2);
+    expect(err.join('')).toContain('Usage: kit work');
+  });
+
+  it('prints the error and exits 1 for an unreadable attachment', async () => {
+    const r = await createWorkCommand().run(ctx(['experiment', 'x', '--attach', 'nope.txt']));
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read|unreadable/i);
+  });
+});
+
+describe('kit work feature', () => {
+  beforeEach(async () => {
+    await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
+    await fs.writeFile(path.join(root, 'auth.ts'), 'export const a = 1;\nexport const b = 2;\n');
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'add',
+      '.',
+      '--',
+      'app.ts',
+      'auth.ts',
+    ]);
+    await run('git', [
+      '-C',
+      root,
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'user.name=t',
+      'commit',
+      '-q',
+      '-m',
+      'base',
+    ]);
+  });
+
+  it('prints a route whose primary kind is feature and records a fingerprint', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'feature',
+        'Implement',
+        'this',
+        'feature',
+        'using',
+        'the',
+        'repository’s',
+        'existing',
+        'conventions.',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: feature/);
+    expect(text).toMatch(/Recorded the working tree:/);
+  });
+
+  it('with --json prints the route and the fingerprint count', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'feature',
+        'Implement',
+        'this',
+        'feature',
+        'using',
+        'the',
+        'repository’s',
+        'existing',
+        'conventions.',
+        '--json',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as {
+      route: { kinds: { kind: string }[] };
+      recorded: { files: number };
+    };
+    expect(parsed.route.kinds[0]?.kind).toBe('feature');
+    expect(parsed.recorded.files).toBeGreaterThan(0);
+  });
+
+  it('prints the route and states that readonly start is not run for a non-feature request', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'feature',
+        'Refactor',
+        'this',
+        'module',
+        'without',
+        'changing',
+        'its',
+        'public',
+        'API.',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: refactor/);
+    expect(text).toMatch(/readonly start is not run/);
+  });
+
+  it('prints the usage text and exits 2 when no request is given', async () => {
+    const r = await createWorkCommand().run(ctx(['feature']));
+    expect(r.exitCode).toBe(2);
+    expect(err.join('')).toContain('Usage: kit work');
+  });
+
+  it('prints the error and exits 1 for an unreadable attachment', async () => {
+    const r = await createWorkCommand().run(ctx(['feature', 'x', '--attach', 'nope.txt']));
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read|unreadable/i);
+  });
+});
+
+describe('kit work review', () => {
+  beforeEach(async () => {
+    await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
+    await fs.writeFile(path.join(root, 'auth.ts'), 'export const a = 1;\nexport const b = 2;\n');
+    await run('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'add', '.', '--', 'app.ts', 'auth.ts']);
+    await run('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-m', 'base']);
+  });
+
+  it('prints a route whose primary kind is review and records a fingerprint', async () => {
+    const r = await createWorkCommand().run(ctx(['review', 'Review', 'this', 'pull', 'request.']));
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: review/);
+    expect(text).toMatch(/Recorded the working tree:/);
+  });
+
+  it('with --json prints the route and the fingerprint count', async () => {
+    const r = await createWorkCommand().run(ctx(['review', 'Review', 'this', 'pull', 'request.', '--json']));
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as { route: { kinds: { kind: string }[] }; recorded: { files: number } };
+    expect(parsed.route.kinds[0]?.kind).toBe('review');
+    expect(parsed.recorded.files).toBeGreaterThan(0);
+  });
+
+  it('prints the route and states that readonly start is not run for a non-review request', async () => {
+    const r = await createWorkCommand().run(ctx(['review', 'Implement', 'a', 'new', 'feature.']));
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: feature/);
+    expect(text).toMatch(/readonly start is not run/);
+  });
+
+  it('prints the usage text and exits 2 when no request is given', async () => {
+    const r = await createWorkCommand().run(ctx(['review']));
+    expect(r.exitCode).toBe(2);
+    expect(err.join('')).toContain('Usage: kit work');
+  });
+
+  it('prints the error and exits 1 for an unreadable attachment', async () => {
+    const r = await createWorkCommand().run(ctx(['review', 'x', '--attach', 'nope.txt']));
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read|unreadable/i);
+  });
+});
+
+describe('kit work review', () => {
+  beforeEach(async () => {
+    await fs.writeFile(path.join(root, 'app.ts'), 'export const x = 1;\n');
+    await fs.writeFile(path.join(root, 'auth.ts'), 'export const a = 1;\nexport const b = 2;\n');
+    await run('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'add', '.', '--', 'app.ts', 'auth.ts']);
+    await run('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-m', 'base']);
+  });
+
+  it('prints a route whose primary kind is review and records a fingerprint', async () => {
+    const r = await createWorkCommand().run(ctx(['review', 'Review', 'this', 'pull', 'request.']));
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: review/);
+    expect(text).toMatch(/Recorded the working tree:/);
+  });
+
+  it('with --json prints the route and the fingerprint count', async () => {
+    const r = await createWorkCommand().run(ctx(['review', 'Review', 'this', 'pull', 'request.', '--json']));
+    expect(r.exitCode).toBe(0);
+    const parsed = JSON.parse(out.join('')) as { route: { kinds: { kind: string }[] }; recorded: { files: number } };
+    expect(parsed.route.kinds[0]?.kind).toBe('review');
+    expect(parsed.recorded.files).toBeGreaterThan(0);
+  });
+
+  it('prints the route and states that readonly start is not run for a non-review request', async () => {
+    const r = await createWorkCommand().run(ctx(['review', 'Implement', 'a', 'new', 'feature.']));
+    expect(r.exitCode).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/Work kinds: feature/);
+    expect(text).toMatch(/readonly start is not run/);
+  });
+
+  it('prints the usage text and exits 2 when no request is given', async () => {
+    const r = await createWorkCommand().run(ctx(['review']));
+    expect(r.exitCode).toBe(2);
+    expect(err.join('')).toContain('Usage: kit work');
+  });
+
+  it('prints the error and exits 1 for an unreadable attachment', async () => {
+    const r = await createWorkCommand().run(ctx(['review', 'x', '--attach', 'nope.txt']));
+    expect(r.exitCode).toBe(1);
+    expect(err.join('')).toMatch(/cannot read|unreadable/i);
+  });
+});

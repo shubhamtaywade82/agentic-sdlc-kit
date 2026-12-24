@@ -1,0 +1,7 @@
+schemaVersion: 1
+name: ae05-governed-feature
+stack: [node-javascript]
+strictness: enforced
+commands:
+  test:
+    - [node, --test]

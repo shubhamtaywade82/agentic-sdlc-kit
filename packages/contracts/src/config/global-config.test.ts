@@ -20,4 +20,16 @@ describe('GlobalConfigSchema', () => {
   it('rejects an unknown key rather than ignoring it, so a misspelt key cannot silently do nothing', () => {
     expect(GlobalConfigSchema.safeParse({ stateDir: '/x', stateDr: '/y' }).success).toBe(false);
   });
+
+  // UEO-G1: trusted Kit config is where strictness comes from.
+  it('accepts a strictness from the strictness vocabulary', () => {
+    for (const strictness of ['advisory', 'enforced', 'lockdown']) {
+      expect(GlobalConfigSchema.safeParse({ strictness }).success).toBe(true);
+    }
+  });
+
+  it('rejects a strictness outside the vocabulary, so a typo cannot fall back to advisory', () => {
+    expect(GlobalConfigSchema.safeParse({ strictness: 'relaxed' }).success).toBe(false);
+    expect(GlobalConfigSchema.safeParse({ strictness: 1 }).success).toBe(false);
+  });
 });

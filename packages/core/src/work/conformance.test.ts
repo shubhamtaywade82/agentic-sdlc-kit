@@ -86,12 +86,14 @@ describe('Universal work orchestration conformance', () => {
       text: 'explain how auth works',
       attachments: [],
       scope: { repositories: [], paths: [], workItemIds: [] },
-      constraints: { autonomyCeiling: 'A0' as const, requiredStandards: [] },
+      constraints: { autonomyCeiling: 'R0' as const, requiredStandards: [] },
       recordedAt: new Date().toISOString(),
     };
 
     const intent = inferWorkIntent(request as unknown as WorkRequest, route);
     expect(intent.primary.kind).toBe('explain');
+    // ADR-0056: the ceiling travels in riskCeiling only.
+    expect(intent).not.toHaveProperty('autonomyCeiling');
     expect(intent.riskCeiling).toBe('R0');
     expect(intent.confidence).toBeGreaterThan(0);
     expect(intent.explanation).toBeTruthy();
@@ -126,7 +128,6 @@ describe('Universal work orchestration conformance', () => {
         secondary: [],
         confidence: 0.9,
         explanation: 'test',
-        autonomyCeiling: 'A2',
         riskCeiling: 'R1',
       } as unknown as WorkIntent,
       context: {
@@ -181,7 +182,7 @@ describe('Universal work orchestration conformance', () => {
     };
 
     const intent = inferWorkIntent(
-      { schemaVersion: 1, id: 'test', text: 'implement feature', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { autonomyCeiling: 'A2', requiredStandards: [] }, recordedAt: new Date().toISOString() } as unknown as WorkRequest,
+      { schemaVersion: 1, id: 'test', text: 'implement feature', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { autonomyCeiling: 'R1', requiredStandards: [] }, recordedAt: new Date().toISOString() } as unknown as WorkRequest,
       route,
     );
 

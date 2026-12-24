@@ -1,0 +1,24 @@
+{
+  "featureId": "FEAT-101",
+  "storyKind": "feature",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Cancel an open order",
+      "acceptanceCriteria": [
+        "cancelling an open order sets its status to cancelled",
+        "cancelling an unknown or already cancelled order throws"
+      ],
+      "verification": {
+        "command": ["node", "--test", "test/orders.cancel.test.js"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": ["src/orders.js", "test/orders.cancel.test.js"],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

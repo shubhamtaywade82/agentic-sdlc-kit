@@ -191,11 +191,12 @@ describe('ClaudeCodeProvider — happy path', () => {
     expect(flat).not.toContain('--dangerously-skip-permissions');
   });
 
-  it('links runtime Mods into the workspace (parity) and reports honestly', async () => {
+  it('links runtime Mods into the workspace but never reports them as loaded', async () => {
     const handle = await provider('happy').start(request(), new AbortController().signal);
     const result = await handle.result();
-    // Either the Mods linked (note says active) or they are honestly absent.
-    expect(result.summary).toMatch(/runtime Mods (active|NOT fully active)/);
+    expect(result.summary).toMatch(/runtime Mods (linked in workspace|NOT fully linked)/);
+    expect(result.summary).toContain('kit-level Mod guards are absent');
+    expect(result.summary).not.toMatch(/runtime Mods active/);
   });
 });
 

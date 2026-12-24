@@ -14,17 +14,13 @@ import { z } from 'zod';
 import { AUTONOMY_OPERATION_KINDS } from './autonomy-vocabulary.js';
 
 export {
-  AUTONOMY_CEILINGS,
   AUTONOMY_OPERATION_KINDS,
   AUTONOMY_VERDICTS,
-  AUTONOMY_CEILING_TO_RISK_BAND,
   NEVER_DOWNGRADABLE,
   POLICY_RULE_IDS,
   STRICTNESS_MODES,
-  autonomyCeilingToRiskBand,
 } from './autonomy-vocabulary.js';
 export type {
-  AutonomyCeiling,
   AutonomyContext,
   AutonomyDecision,
   AutonomyOperationKind,

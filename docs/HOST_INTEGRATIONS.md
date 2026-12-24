@@ -42,26 +42,32 @@ Claude Code is the primary supported host runtime with native runtime plugin (Mo
 
 ### Step 1: Install Runtime Guard Plugins
 
-Claude Code discovers plugins via `.claude-plugin/plugin.json` and `hooks/hooks.json`. To enable the 4 guard plugins for your repository:
+The four guard plugins (`sdlc-guard`, `secret-guard`, `model-router`, `run-observer`) are Claude Code plugins in the kit repository's `plugins/` directory. Claude Code runs their hooks only after it loads them, in one of two ways:
 
-```bash
-# From your target project repository:
-kit install --profile full-sdlc --stack node-typescript
-```
+- **Install them from the kit's marketplace.** The kit repository is a Claude Code marketplace (`.claude-plugin/marketplace.json`):
 
-This links `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`,
-`stop-gate`, and `session-brief` into
-your project's `.claude/plugins/` directory. Each plugin's `hooks/hooks.json`
-declares `./register.ts` — the TypeScript source, committed in the repository —
-resolved relative to the `hooks/` directory exactly as the Claude Code plugin
-validator resolves it. The installer validates that path before linking, so a
-plugin is never installed in a broken state (an incomplete plugin directory
-produces an explicit warning and links nothing).
+  ```bash
+  claude plugin marketplace add /path/to/agentic-sdlc-kit
+  claude plugin install sdlc-guard@agentic-sdlc-kit --scope project   # likewise secret-guard, model-router, run-observer
+  ```
+
+  `--scope project` turns the plugin on for the repository, and each collaborator still runs the install once per clone. `--scope user` turns it on for all your projects (see [Zero-footprint setup](#zero-footprint-setup)).
+
+- **Load them for one session** with `--plugin-dir`, once per plugin. This also works headless (`claude -p`):
+
+  ```bash
+  claude --plugin-dir /path/to/agentic-sdlc-kit/plugins/sdlc-guard \
+         --plugin-dir /path/to/agentic-sdlc-kit/plugins/secret-guard
+  ```
+
+`kit install --profile full-sdlc` (and `--profile runtime`) also links the four plugins into your project's `.claude/plugins/` directory. **That link does not activate them**: Claude Code does not scan a project's `.claude/plugins/` directory (Claude Code docs, [Plugins shared through a repository](https://code.claude.com/docs/en/plugins/loading)). The installer validates each plugin's hooks path before linking, so it never links a broken plugin (an incomplete plugin directory produces an explicit warning and links nothing).
+
+The kit's CI validates the plugin manifests, and its `claude-code conformance` job loads `sdlc-guard` with `--plugin-dir` into a headless Claude Code session and checks that it loads without plugin errors and that its hook refuses six destructive or kit-protecting calls while an ordinary write still lands. No CI job installs the plugins from the marketplace.
 
 The plugins are Claude Code Mods (Claude Code v2.1.287 or later; see https://code.claude.com/docs/en/plugins/mods). Each follows the Mods contract that `claude plugin validate` checks — and CI runs that validation on every push (`mods (claude plugin validate)` job in `.github/workflows/ci.yml`):
 
 - Claude Code loads `.ts` hooks modules directly — no build step — so the
-  linked plugins work straight from a fresh clone of the kit repository;
+  plugins load straight from a fresh clone of the kit repository;
 - the hooks module graph is self-contained: it imports its own files by
   relative path plus the `claude-code` bare import for types — no workspace
   packages, no `node:` builtins (the plugins vendor their policy types and
@@ -80,22 +86,9 @@ The plugins are Claude Code Mods (Claude Code v2.1.287 or later; see https://cod
   the plugin's type contract (`contract.d.ts`, declared via the `types`
   field of `.claude-plugin/plugin.json`).
 
-Or manually link the plugins in your project's `.claude/` directory:
-
-```bash
-mkdir -p .claude/plugins
-ln -s /path/to/agentic-sdlc-kit/plugins/sdlc-guard .claude/plugins/sdlc-guard
-ln -s /path/to/agentic-sdlc-kit/plugins/secret-guard .claude/plugins/secret-guard
-ln -s /path/to/agentic-sdlc-kit/plugins/model-router .claude/plugins/model-router
-ln -s /path/to/agentic-sdlc-kit/plugins/run-observer .claude/plugins/run-observer
-```
-
-(Manual links work from a fresh clone: the hooks modules are TypeScript
-source loaded directly by Claude Code — nothing to build.)
-
 ### Step 2: How Claude Code Uses the Kit
 
-- **Tool Interception**: When Claude Code attempts tool calls (e.g. bash commands or file writes), `sdlc-guard` stops destructive commands and `secret-guard` redacts API keys. Note the boundary: `secret-guard` scans Write/Edit/NotebookEdit content and git commit/push scope — a shell-redirect write (`echo $TOKEN > .env.prod`) is **not** write-scanned (it is caught at commit/push, or never if the file stays untracked); see the plugin README's "What is NOT here yet".
+- **Tool Interception**: Once the guard plugins are loaded (Step 1), when Claude Code attempts tool calls (e.g. bash commands or file writes), `sdlc-guard` stops destructive commands and `secret-guard` redacts API keys. Note the boundary: `secret-guard` scans Write/Edit/NotebookEdit content and git commit/push scope — a shell-redirect write (`echo $TOKEN > .env.prod`) is **not** write-scanned (it is caught at commit/push, or never if the file stays untracked); see the plugin README's "What is NOT here yet".
 - **Available Slash Commands**: After running `kit host install claude-code` (see [One-time host setup](#one-time-host-setup-kit-host)), Claude Code has native slash commands for driving SDLC workflows:
   - `/kit-feature <TICKET-ID> <story text / acceptance criteria>`: Guides spec/plan authoring and loops the Red $\to$ Green $\to$ Refactor TDD cycle per task until verified.
   - `/kit-fix <BUG-ID> <expected vs actual behavior>`: Runs regression-first defect repair (failing assertion test first, minimal correction, then verification).
@@ -231,7 +224,7 @@ jobs:
 
 | Host Environment        | Configuration File            | Primary Interaction                     | Active Guards                                                |
 | :---------------------- | :---------------------------- | :-------------------------------------- | :----------------------------------------------------------- |
-| **Claude Code**         | `.claude/plugins/`            | CLI via Bash tool & Native Hooks        | `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`, `stop-gate`, `session-brief` |
+| **Claude Code**         | `claude plugin install` or `--plugin-dir` (Step 1) | CLI via Bash tool & Native Hooks        | `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`, `stop-gate`, `session-brief` |
 | **Cursor / Cursor CLI** | `.cursor/rules/`, `AGENTS.md` | Terminal execution via Agent / Composer | Pre-commit / Terminal verification                           |
 | **Antigravity (AGY)**   | `~/.gemini/skills/`           | Agent `run_command` tool calls          | Deterministic `kit verify` gating                            |
 | **GitHub Actions**      | `.github/workflows/`          | Subprocess CI gate on PRs               | Blocks non-compliant PR merges                               |
@@ -240,12 +233,14 @@ jobs:
 
 `kit host install <host>` writes the files below (from `planHostTargets`). "Install tested" means the
 kit's own CLI tests cover writing, idempotence and refusing to overwrite edits. "Driven by the real
-host in CI" is **not** claimed for any host: the Tier C conformance suite runs the golden trace
-through the kit's own CLI driver, so it proves the protocol, not each vendor's agent following it.
+host in CI" is claimed only with a scripted model, for OpenCode and Claude Code: those jobs start the
+vendor's CLI against the installed files and replay fixed tool calls, so they prove the host and the
+kit, not each vendor's model following the procedure. The Tier C conformance suite runs the golden
+trace through the kit's own CLI driver, so it proves the protocol.
 
 | Host | Instruction surface (default scope) | MCP config written | Runtime hooks (Tier A) | Install tested | Driven by the real host in CI |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | No (plugin manifests are validated in CI) |
+| Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | Scripted model only (`claude-code conformance` job: real Claude Code and kit, replayed tool calls, `sdlc-guard` loaded with `--plugin-dir`) |
 | Codex | `~/.codex/AGENTS.md` block (user) | No | No | Yes | No |
 | Cursor | `.cursor/rules/sdlc.mdc` (project) | `.cursor/mcp.json` | No | Yes | No |
 | Antigravity (AGY) | `~/.gemini/skills/agentic-sdlc-kit/` (user) | Yes | No | Yes | No |
@@ -302,7 +297,12 @@ repository, under `<parent>/<repo>-<hash>/`. The parent is chosen in this order:
    unknown key or a relative path fails closed.
 3. The repository's own `.ai-kit/`.
 
-A missing config file changes nothing. A relative `KIT_STATE_DIR`, or an invalid
+The same file may set `strictness: advisory | enforced | lockdown`, the strictness
+`kit work route` reports (UEO-G1). It is the trusted setting: a repository's
+`.ai-kit/project.yml` may only tighten it, and with no setting the route reports
+`enforced`. See `docs/architecture/WORK_INTAKE_AND_ROUTING.md` §Strictness.
+
+For the state root, a missing config file changes nothing. A relative `KIT_STATE_DIR`, or an invalid
 config file, fails every state write closed; `kit doctor` reports it as `FAIL`.
 `kit doctor` prints the resolved root and its source (`env`, `global-config` or
 `default`). `kit doctor` also reports machinery that git would see (`hygiene`)
@@ -344,10 +344,10 @@ requirement are unchanged: they stay with the human by design.
 | -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
 | Minimum for Mods                             | 2.1.287 | Mods docs; `plugins/*/.claude-plugin/plugin.json`                                               |
 | Engine declarations verified against         | 2.1.329 | `plugins/*/.claude-plugin/types/claude-code/index.d.ts`, `packages/mod-sdk/src/types/events.ts` |
-| CI validates with (`claude plugin validate`) | 2.1.319 | `.github/workflows/ci.yml` (`mods` and `live-agent` jobs)                                       |
+| CI validates with (`claude plugin validate`) | 2.1.319 | `.github/workflows/ci.yml` (`mods`, `live-agent` and `claude-code-conformance` jobs)            |
 
 CI pins the newest release that is at least two weeks old. 2.1.329 was published
 on 2026-11-19 and becomes eligible on 2026-12-03; until then CI validates on an
 older release than the declarations were verified against. That gap is known and
-intended, not an incompatibility. When bumping, change both CI pins and the
+intended, not an incompatibility. When bumping, change the three CI pins and the
 table together.

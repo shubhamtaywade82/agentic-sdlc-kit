@@ -3,25 +3,26 @@
   "hooks": {
     "SessionStart": [
       {
-        "type": "command",
-        "command": "kit",
-        "args": [
-          "context",
-          "--session"
-        ],
-        "timeout": 60
+        "hooks": [
+          {
+            "type": "command",
+            "command": "kit",
+            "args": ["context", "--session"],
+            "timeout": 60
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
       {
-        "type": "command",
-        "command": "kit",
-        "args": [
-          "work",
-          "route",
-          "--hook"
-        ],
-        "timeout": 30
+        "hooks": [
+          {
+            "type": "command",
+            "command": "kit",
+            "args": ["work", "route", "--hook"],
+            "timeout": 30
+          }
+        ]
       }
     ]
   }

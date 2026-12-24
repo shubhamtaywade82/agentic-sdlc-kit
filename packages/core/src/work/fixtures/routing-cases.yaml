@@ -54,6 +54,17 @@ cases:
       primary: architecture-review,
     }
   - { text: 'Find technical debt in this repository', primary: architecture-review }
+  - { text: 'Assess whether this service is unnecessarily complex.', primary: architecture-review }
+  - {
+      text: 'Evaluate whether the billing module is too complex',
+      primary: architecture-review,
+      also: [refactor],
+    }
+  - { text: 'Assess the latency of the checkout endpoint', primary: optimize }
+  - {
+      text: 'Implement the CSV export and evaluate whether its complexity is acceptable',
+      primary: feature,
+    }
   # Building
   - { text: 'Add an endpoint to cancel an order', primary: feature }
   - { text: 'Implement password reset via email', primary: feature }
@@ -100,6 +111,9 @@ cases:
   - { text: 'This spec is flaky, make it reliable', primary: test-improve }
   - { text: 'Improve test coverage of the risk engine', primary: test-improve }
   - { text: 'Document the order state machine in the README', primary: document }
+  - { text: 'Fix the typo in the README', primary: document, not: [fix] }
+  - { text: 'Fix the spelling in the docs', primary: document, not: [fix] }
+  - { text: 'Fix the typo in the config parser that breaks login', primary: fix }
   - { text: 'Write a runbook for the market-feed reconnect', primary: document }
   - { text: 'Configure ESLint for the monorepo', primary: chore }
   - { text: 'Set up a Dockerfile for local development', primary: chore }

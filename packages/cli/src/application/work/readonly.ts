@@ -183,9 +183,19 @@ function citationLines(citations: CitationReport | null): string[] {
   ];
 }
 
+// A pass without an explanation means the citation check never ran: missing
+// evidence is reported as incomplete, never as passed.
+function verifyHeadline(report: VerifyReport): string {
+  if (!readonlyPassed(report)) return 'Read-only verification: FAILED';
+  if (report.citations === null) {
+    return 'Read-only verification: INCOMPLETE (no change found; citations not checked)';
+  }
+  return 'Read-only verification: PASSED';
+}
+
 export function formatVerifyReport(report: VerifyReport): string {
   const lines = [
-    `Read-only verification: ${readonlyPassed(report) ? 'PASSED' : 'FAILED'}`,
+    verifyHeadline(report),
     `Record: ${BASELINE_LABELS[report.baseline]}`,
     `HEAD unchanged: ${report.headUnchanged === null ? 'not checked' : report.headUnchanged ? 'yes' : 'no'}`,
     `Files changed since start: ${report.changed.length}`,

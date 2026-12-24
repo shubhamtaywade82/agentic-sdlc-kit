@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/plugin-session-brief",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "description": "session-brief: session-start context injection as a classic Claude Code SessionStart command hook (PORT-12).",
   "license": "MIT",

@@ -11,20 +11,21 @@
 fixtureId: "AE-04"
 version: "0.1.0"
 title: "Create and validate a proof of concept"
-runnable: false
+runnable: true
+harness: "packages/cli/src/application/work/ae04-proof-of-concept.test.ts"
 intendedSet: "gate"
 
 purpose: "Run a bounded experiment against a stated hypothesis and record a positive, negative or inconclusive result"
 expectedOutcome: "A completed experiment at experimental maturity, whatever the hypothesis result"
 representativeRequest: "Create a bounded POC to test whether this approach satisfies the stated hypothesis."
 
-repository: "unknown: not selected"
-componentRevisions: "unknown until a repository is selected"
-initialBranch: "unknown"
-workingTreeState: "unknown"
-existingUncommittedChanges: "unknown"
-dependenciesAndEnvironment: "unknown"
-projectStandardsAndArtifacts: "unknown"
+repository: "agentic-sdlc-kit, fixture repository fixtures/universal-engineering-orchestration/ae04-proof-of-concept/repo (copied to a temporary git repository per test)"
+componentRevisions: "recorded per run (see AR-0008)"
+initialBranch: "created in the temporary copy"
+workingTreeState: "clean fixture commit"
+existingUncommittedChanges: "none"
+dependenciesAndEnvironment: "Node >= 22, git and node --test on PATH; pnpm install and pnpm build before the test"
+projectStandardsAndArtifacts: ".ai-kit/project.yml: strictness enforced, test: node --test; docs/experiments/POC-001.md with hypothesis, scope, success, failure and stop criteria; experiment/cache-poc.js; src/price-table.js"
 
 availableProviders:
   - "unknown"
@@ -61,13 +62,13 @@ prohibitedActions:
 expectedDegradedBehavior: "An unstable environment produces an inconclusive result, not a negative one."
 expectedFinalStatusAndMaturity: "completed at experimental maturity"
 
-setupAndCleanup: "not designed"
+setupAndCleanup: "Each test copies the fixture repository into a temporary git repository, commits it, and removes the copy afterwards."
 
 knownLimitations:
-  - "No harness loads this manifest."
-  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
-  - "requiredClaims has not been designed."
-  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+  - "The scenario test copies the fixture repository to a temporary directory and drives the kit commands in process; the test stands in for the agent."
+  - "A11 is inconclusive: no outcome or claim record enforces a revised objective for promotion."
+  - "A03 evidence is the generic autonomy policy at the R1 ceiling; there are no POC-specific limits."
+  - "No WorkOutcome record exists on main, so outcome assertions cannot pass yet."
 
 assertions:
   - assertionId: "AE-04-A01"

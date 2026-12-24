@@ -10,9 +10,13 @@ import { makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
 import { installCommand } from './install.js';
 import type { CommandContext } from './types.js';
 
-const makeCtx = (argv: string[], cwd: string): CommandContext & { err: string[] } => {
+const makeCtx = (
+  argv: string[],
+  cwd: string,
+): CommandContext & { err: string[]; out: string[] } => {
   const err: string[] = [];
-  return { argv, cwd, stdout: () => undefined, stderr: (s) => void err.push(s), err };
+  const out: string[] = [];
+  return { argv, cwd, stdout: (s) => void out.push(s), stderr: (s) => void err.push(s), err, out };
 };
 
 const exists = (p: string): Promise<boolean> =>
@@ -75,6 +79,13 @@ describe('installCommand plugin ownership', () => {
     expect(r.exitCode).toBe(0);
     const link = (await manifest()).entries.find((e) => e.path === '.claude/plugins/sdlc-guard');
     expect(link?.target).toBe(await fs.realpath(path.join(target.path, '.claude/plugins/sdlc-guard')));
+  });
+
+  it('says the linked plugins are not active until Claude Code loads them', async () => {
+    const ctx = makeCtx(['--profile', 'full-sdlc', '--dir', target.path], target.path);
+    const r = await installCommand.run(ctx);
+    expect(r.exitCode).toBe(0);
+    expect(ctx.out.join('')).toContain('Claude Code does not load plugins from .claude/plugins/');
   });
 
   it('does not record a foreign symlink as kit-owned, leaves it alone, and exits non-zero', async () => {

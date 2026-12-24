@@ -15,3 +15,4 @@ export * from './evidence-vocabulary.js';
 export * from './completion-verdict.js';
 export * from './completion-verdict-verify.js';
 export * from './completion-gate-mode.js';
+export * from './strictness-resolution.js';

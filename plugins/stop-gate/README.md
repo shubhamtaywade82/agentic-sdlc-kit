@@ -21,9 +21,14 @@ lets the kit's JSON decide:
   failures in a row escalate to "ask a human".
 - **Checks pass or the tree is unchanged since the last recorded
   outcome** → the kit prints nothing and the stop stands. The
-  tree+commands fingerprint (git HEAD + status + the exact commands)
-  makes the gate skip-if-unchanged, so a stopping agent is never
-  re-nagged about a state it already recorded.
+  tree+commands fingerprint (git HEAD, the content of every changed or
+  untracked file, and the exact commands) makes the gate
+  skip-if-unchanged, so a stopping agent is never re-nagged about a
+  state it already recorded. Git-ignored files are not part of it.
+- **Checks already failed when the session started** → reported, not
+  blocked. The starting tree is recorded once, when a new session starts
+  (`SessionStart`, matcher `startup`), and only that session's stops
+  trust it. Resume, clear and compaction record nothing.
 - **The kit is missing, the profile is unreadable, or the gate errors**
   → the hook fails OPEN: exit 0, no output, the stop stands. A broken
   gate never holds the session hostage.
@@ -31,6 +36,22 @@ lets the kit's JSON decide:
 The gate runs `test`, `lint`, and `typecheck` from
 `.ai-kit/project.yml`; `build` joins the set via `stopGate.build: true`
 in the profile.
+
+## Limits
+
+- A failure the agent cannot fix keeps blocking. Claude Code ends the
+  turn itself after 8 consecutive blocks
+  (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` changes the number).
+- Every changed or untracked file is hashed on each stop, so keep large
+  generated folders in `.gitignore`. A hook that passes its 600s timeout
+  does not block.
+- A repository with no commit yet has no fingerprint: failures present
+  at startup block.
+
+## 0.11.0
+
+The hooks now use the shape Claude Code loads. Earlier versions never
+ran, so after this update the gate starts blocking where checks fail.
 
 ## Why a classic command hook (not a mod)
 
@@ -40,7 +61,9 @@ message. The blocking contract lives on the classic Stop command hook
 (`{"decision":"block","reason"}` on stdout with exit 0), so that is what
 this plugin registers: `hooks/hooks.json` with a `Stop` entry running
 `kit stop-gate --stop-hook` in exec form (command + args array, never
-shell text), bounded at 600s.
+shell text), bounded at 600s. Each event holds matcher groups with
+their own `hooks` array: Claude Code ignores any other shape, and
+`claude plugin validate` does not report it.
 
 ## Architecture
 

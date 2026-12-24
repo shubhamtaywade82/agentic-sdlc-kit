@@ -9,7 +9,7 @@ export const STOP_GATE_FEEDBACK_CAP = 1500;
 export const STOP_GATE_CATEGORIES = ['test', 'lint', 'typecheck'] as const;
 export type StopGateCategory = (typeof STOP_GATE_CATEGORIES)[number] | 'build';
 
-/** Maximum attempts recorded per fingerprint before the gate goes quiet. */
+/** Attempts on an unchanged tree or an identical failure before the gate asks for a human. */
 export const STOP_GATE_MAX_ATTEMPTS = 3;
 
 export interface StopGateRecord {
@@ -20,7 +20,7 @@ export interface StopGateRecord {
   readonly outputDigest: string;
   /** When the attempt ran (ISO timestamp). */
   readonly at: string;
-  /** Number of attempts against this fingerprint, this one included. */
+  /** Attempts in a row on this tree or with this failure, this one included. */
   readonly attempts: number;
   /** Whether this attempt's checks all passed. */
   readonly passed: boolean;
@@ -53,7 +53,7 @@ export interface StopGateOutcome {
   readonly checks: readonly StopGateCheckResult[];
   /** 'stuck' after an identical failure; 'regressed' after a pass then fail. */
   readonly progress: StopGateProgress | null;
-  /** Attempts recorded against this fingerprint, this attempt included. */
+  /** Attempts in a row on this tree or with this failure, this attempt included. */
   readonly attempts: number;
   /** The feedback message for the model (empty when verdict is 'skipped'). */
   readonly feedback: string;

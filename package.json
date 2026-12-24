@@ -1,6 +1,6 @@
 {
   "name": "agentic-sdlc-kit",
-  "version": "2.13.0",
+  "version": "2.14.1",
   "private": true,
   "description": "Runtime-independent Agentic SDLC Kit. M0+M1 foundation: contracts, core, cli, testing, and the Claude Code adapter boundary. Also hosts the agentic-mods Claude Code marketplace scaffold (mods/, workflows/, presets, marketplace tooling).",
   "license": "MIT",
@@ -22,7 +22,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r --workspace-concurrency=4 --filter \"./packages/*\" --filter \"./plugins/*\" --filter \"./mods/*\" test",
-    "test:tooling": "node --import tsx --test scripts/release-preflight.test.ts scripts/workflow-permissions.test.ts scripts/sdk-boundary.test.ts scripts/validate-ecosystem-registry.test.ts scripts/ecosystem-evidence.test.ts scripts/tech-neutrality.test.ts scripts/dup.ci.test.ts scripts/plugin-versions.test.ts scripts/docs-currency.test.ts scripts/memory-authority-docs.test.ts",
+    "test:tooling": "node --import tsx --test scripts/release-preflight.test.ts scripts/workflow-permissions.test.ts scripts/sdk-boundary.test.ts scripts/validate-ecosystem-registry.test.ts scripts/ecosystem-evidence.test.ts scripts/tech-neutrality.test.ts scripts/dup.ci.test.ts scripts/plugin-versions.test.ts scripts/docs-currency.test.ts scripts/memory-authority-docs.test.ts tooling/host-conformance/claude-code/anthropic-replay.test.mjs tooling/host-conformance/claude-code/claude-session.test.mjs tooling/host-conformance/claude-code/verdicts.test.mjs",
     "check:architecture": "tsx scripts/check-architecture.ts",
     "check:tech-neutrality": "tsx scripts/check-tech-neutrality.ts",
     "check:plugin-versions": "tsx scripts/plugin-versions.ts",

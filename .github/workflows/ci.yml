@@ -261,6 +261,52 @@ jobs:
       - name: Run the OpenCode conformance trace
         run: node tooling/host-conformance/opencode/run.mjs --kit packages/cli/dist/index.js --out "$RUNNER_TEMP/opencode-conformance"
 
+  claude-code-conformance:
+    # Real Claude Code host, real kit, scripted model (tooling/host-conformance/claude-code/run.mjs).
+    # A local replay of the Messages API answers with fixed tool calls, so this needs no API key and
+    # proves host + kit behaviour for that trace only: levels 1-2 (commands, skill, guard plugin and
+    # kit MCP server load; a kit tool call goes through) and, with the guard loaded through
+    # --plugin-dir, level 3 (its hook refuses six destructive or kit-protecting calls and lets an
+    # ordinary write through). It is not evidence about a real model.
+    # Same Claude Code pin as the mods job; bump them together.
+    name: claude-code conformance (real host, scripted model)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLAUDE_CODE_VERSION: 2.1.319
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.21.0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Install the pinned Claude Code CLI
+        run: npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" && claude --version
+
+      - name: Run the Claude Code conformance trace
+        run: node tooling/host-conformance/claude-code/run.mjs --kit packages/cli/dist/index.js --claude-version "$CLAUDE_CODE_VERSION" --out "$RUNNER_TEMP/claude-code-conformance"
+
+      - name: Upload the session files when a check fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: claude-code-conformance
+          path: ${{ runner.temp }}/claude-code-conformance
+
   fixture-ruby:
     # Exercises the `ruby` stack pack end to end against a real `bundle exec
     # rspec` run, proving the verification classifier recognizes RSpec output

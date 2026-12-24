@@ -25,7 +25,7 @@
 //
 // This file is the public barrel. The implementation lives in
 // ./stop-gate/ (types, digest, plan, fingerprint, record, checks,
-// feedback, run); the export surface below is unchanged.
+// feedback, run, session-start); the export surface below is unchanged.
 
 export {
   STOP_GATE_CATEGORIES,
@@ -43,7 +43,8 @@ export { fingerprintTree } from './stop-gate/fingerprint.js';
 export { stopGateCategories, stopGateCommands } from './stop-gate/plan.js';
 export { readStopGateRecord, stopGateRecordPath } from './stop-gate/record.js';
 export { formatStopGateFeedback } from './stop-gate/feedback.js';
-export { recordStopGateSessionStart, runStopGate } from './stop-gate/run.js';
+export { runStopGate } from './stop-gate/run.js';
+export { recordStopGateSessionStart } from './stop-gate/session-start.js';
 export type { StopGatePreexistingMode } from './stop-gate/run.js';
 export { readStopGateBaseline, stopGateBaselinePath } from './stop-gate/baseline.js';
 export type { StopGateBaseline } from './stop-gate/baseline.js';

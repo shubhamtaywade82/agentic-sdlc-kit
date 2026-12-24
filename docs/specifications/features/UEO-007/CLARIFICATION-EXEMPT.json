@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "featureId": "UEO-007",
+  "reason": "Follows the same pattern as UEO-006: a CLI subcommand that classifies a request and records a fingerprint. No schema, auth, or production changes.",
+  "exemptedBy": "human",
+  "exemptedAt": "2026-12-22T07:58:31.636Z"
+}

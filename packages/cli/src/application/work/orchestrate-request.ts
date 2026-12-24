@@ -8,7 +8,7 @@
 
 import path from 'node:path';
 import { orchestrateWork, type WorkRequestInput } from '@agentic-sdlc-kit/core';
-import type { WorkRequest, WorkRoute } from '@agentic-sdlc-kit/contracts';
+import type { MemoryPort, WorkRequest, WorkRoute } from '@agentic-sdlc-kit/contracts';
 import type { OrchestrationResult } from '@agentic-sdlc-kit/core';
 import { routeRequest } from './route-request.js';
 
@@ -16,6 +16,7 @@ export async function orchestrateRequest(
   text: string,
   projectRoot: string,
   attachments: string[] = [],
+  memoryPort: MemoryPort | null = null,
 ): Promise<OrchestrationResult> {
   // The one route path (UEO-G1): strictness from trusted Kit config, the
   // profile tightens only, and an unreadable Kit config or profile refuses.
@@ -35,7 +36,7 @@ export async function orchestrateRequest(
 
   // Build context from route (includes artifact discovery, capability discovery, memory)
   const { buildContextFromRoute } = await import('./context-discovery.js');
-  const context = await buildContextFromRoute(route, projectRoot);
+  const context = await buildContextFromRoute(route, projectRoot, memoryPort);
 
   // Adopt existing work (specs, plans, ADRs, feature runs)
   const { adoptExistingWork } = await import('@agentic-sdlc-kit/core');

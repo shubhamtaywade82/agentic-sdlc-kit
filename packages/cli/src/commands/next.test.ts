@@ -178,6 +178,21 @@ describe('kit next', () => {
     expect(ctx.err.join('')).toContain('multiple active feature runs');
   });
 
+  it('escapes control characters that a corrupted run state puts in its error', async () => {
+    const root = await setupProject();
+    await featureCommand.run(makeCtx(['FEATURE-001', 'start'], root));
+    const { featureRunPath } = await import('@agentic-sdlc-kit/core');
+    // V8 quotes the input for an unexpected token, so the escape bytes reach the message.
+    await fs.writeFile(featureRunPath(root, 'FEATURE-001'), '{"a":\u001b[2J}');
+    const ctx = makeCtx(['FEATURE-001'], root);
+    const result = await nextCommand.run(ctx);
+    expect(result.exitCode).toBe(1);
+    for (const text of [ctx.err.join(''), result.message ?? '']) {
+      expect(text).not.toContain('\u001b');
+      expect(text).toContain('\\u001b[2J');
+    }
+  });
+
   it('follows the protocol forward: red -> green after the red phase records', async () => {
     const root = await setupProject();
     await featureCommand.run(makeCtx(['FEATURE-001', 'start'], root));

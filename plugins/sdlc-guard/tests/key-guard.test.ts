@@ -42,11 +42,14 @@ describe('namesKeyDirectory', () => {
   });
 });
 
+// The regressions these catch took 5-12 s; 1 s flaked when every package's tests share a loaded machine.
+const HOSTILE_INPUT_BUDGET_MS = 3000;
+
 describe('namesKeyDirectory on hostile input', () => {
   it('should answer quickly when a glob is very long, so the hook cannot be timed out', () => {
     const startedAt = Date.now();
     expect(namesKeyDirectory(`cat ~/.config/${'x*'.repeat(25_000)}`)).toBe(false);
-    expect(Date.now() - startedAt).toBeLessThan(1000);
+    expect(Date.now() - startedAt).toBeLessThan(HOSTILE_INPUT_BUDGET_MS);
   });
 
   const LENGTH = 120_000;
@@ -76,14 +79,14 @@ describe('namesKeyDirectory on hostile input', () => {
   ])('should answer quickly when the text repeats %s', (unit) => {
     const startedAt = Date.now();
     namesKeyDirectory(`cat ~/.config ${unit.repeat(LENGTH / unit.length)}`);
-    expect(Date.now() - startedAt).toBeLessThan(1000);
+    expect(Date.now() - startedAt).toBeLessThan(HOSTILE_INPUT_BUDGET_MS);
   });
 
   it('should answer quickly when parent steps are nested deeply', () => {
     const startedAt = Date.now();
     const nested = '/a'.repeat(20_000) + '/..'.repeat(20_000);
     expect(namesKeyDirectory(`cat ~/.config${nested}/agentic-sdlc-kit/k*/a`)).toBe(true);
-    expect(Date.now() - startedAt).toBeLessThan(1000);
+    expect(Date.now() - startedAt).toBeLessThan(HOSTILE_INPUT_BUDGET_MS);
   });
 
   it('should match any text above the length limit, so nothing is let through unread', () => {

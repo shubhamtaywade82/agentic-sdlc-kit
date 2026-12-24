@@ -1,8 +1,8 @@
 # Audit: `agent-memory-kit`
 
 - Snapshot date: 2026-12-21
-- Status: **Audited (memory provider boundary)**. This record is a source-control state snapshot and a code inspection. It is not a behavior audit and it is not acceptance evidence.
-- Proposed local role: Memory provider; retrieval, provenance and review. Confirmed as the intended role; not consumable today. Authority boundaries audited: it must not own work lifecycle, policy approval, evidence acceptance or completion authority.
+- Status: **file level, per gate D0-2026-12-23; branch traces not counted** (memory provider boundary). This record is a source-control state snapshot and a code inspection. It is not a behavior audit and it is not acceptance evidence.
+- Proposed local role: Memory provider; retrieval, provenance and review. Confirmed as the intended role; not consumable today. Authority boundaries inspected at file level: it must not own work lifecycle, policy approval, evidence acceptance or completion authority.
 - Path: `/home/nemesis/projects/nemesis-workspace/developer-integrations/agent-memory-kit`
 - Revision control: Git repository
 - Branch: `docs/mem-018-security-matrix`
@@ -39,4 +39,4 @@ A local-first TypeScript memory engine for coding agents. It converts tool activ
 
 - Phase 0 audit: `docs/audits/ecosystem-phase0-2026-12-20/ECOSYSTEM_AUDIT.md` sections E and C4.
 - Migration map: `ECOSYSTEM_MIGRATION_MAP.md` and `CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md`.
-- Consumer and state inventory: `audits/CONSUMER-STATE-INVENTORY.md` (nexum only; this repository not yet traced).
+- Consumer and state inventory: `audits/CONSUMER-STATE-INVENTORY.md` (file-level section, 2026-12-22; branch traces not counted).

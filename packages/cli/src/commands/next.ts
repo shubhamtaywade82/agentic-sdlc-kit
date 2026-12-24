@@ -20,16 +20,21 @@
 import path from 'node:path';
 import { computeNextAction, listFeatureRunStates, recordNextOffer } from '@agentic-sdlc-kit/core';
 import { ECONOMY_MODE_INSTRUCTIONS, type NextAction } from '@agentic-sdlc-kit/contracts';
+import { escapeControls } from '../output/index.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
+// A message can quote repository files (a corrupted run state's parse error quotes its text), and
+// agents act on this output: it is escaped for stderr and for the result the entry point prints.
 function fail(ctx: CommandContext, message: string): CommandResult {
-  ctx.stderr(`kit next: ${message}\n`);
-  return { exitCode: 1, message };
+  const shown = escapeControls(message);
+  ctx.stderr(`kit next: ${shown}\n`);
+  return { exitCode: 1, message: shown };
 }
 
 function blocked(ctx: CommandContext, message: string): CommandResult {
-  ctx.stderr(`kit next: ${message}\n`);
-  return { exitCode: 3, message };
+  const shown = escapeControls(message);
+  ctx.stderr(`kit next: ${shown}\n`);
+  return { exitCode: 3, message: shown };
 }
 
 export const nextCommand: Command = {

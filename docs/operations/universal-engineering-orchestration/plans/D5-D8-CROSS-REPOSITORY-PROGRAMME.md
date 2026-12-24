@@ -29,7 +29,7 @@ Rules that apply to every slice:
 5. **No support inflation.** Nothing advances beyond **Designed** until D6/D7 evidence requires it; coverage records and support declarations change only with current acceptance runs and gate decisions. No atomic-delivery, universal-catalog, or all-host claims.
 6. **Evidence and authority stay separate.** Skill packs, personas, memory, and host adapters supply knowledge/UX only; they never own lifecycle, policy approval, evidence acceptance, or completion. `operator-persona-skills` is advisory only.
 7. **Existing work is preserved.** Each repo captures branch, commit, and dirty state before edits and never resets, stashes, or cleans developer work.
-8. **Commit convention.** No `Co-Authored-By:` lines. Do not commit unless explicitly approved. Use `--admin` merge only when macOS jobs fail for GitHub-hosted runner capacity and Ubuntu Node 22/24 checks are green.
+8. **Commit convention.** No `Co-Authored-By:` lines. Do not commit unless explicitly approved. Merge only when the required checks pass (Ubuntu Node 22/24 verify and the Claude Code conformance job). macOS jobs are optional, and branch protection applies to administrators, so `--admin` cannot skip the checks.
 
 ## 2. Entry gate: close D4 before D5 code
 
@@ -176,7 +176,7 @@ D8 starts as soon as D5 changes exist; it does not wait for D6/D7 completion. Us
 5. **Second skill provider.** `operator-persona-skills` is advisory-only; if the gate rejects it as the second pack, resolve before D5 exit without inventing an artificial stack.
 6. **Strict existing contracts.** `WorkOutcomeSchema` and other Zod strict schemas reject new fields like `componentOutcomes`; D5 needs new versioned contract(s) with compatibility/read tests, not silent extension. `multi-repo.ts` and `discoverCatalog` are current baselines, not sufficient implementations.
 7. **Release authorisation.** Consumer pin changes depend on authorised Kit releases; if release is not approved, consumer integration claims remain unverified and fixtures still run on isolated copies.
-8. **CI/runner limits.** macOS runner capacity may fail unrelated to code; use Ubuntu Node 22/24 as code signal and `--admin` only for that capacity condition. Mods live-smoke needs a secret and is manual; runtime `ai-review` is advisory.
+8. **CI/runner limits.** macOS runner capacity may fail unrelated to code; macOS jobs are optional, so Ubuntu Node 22/24 and the Claude Code conformance job are the merge signal. Mods live-smoke needs a secret and is manual; runtime `ai-review` is advisory.
 9. **Scope discipline.** D5–D8 do not promise atomic delivery, complete catalog coverage, all hosts, or ecosystem-wide support. D6 promotion and D8 restriction must stay activity- and scope-specific.
 
 ## 11. Execution checklist

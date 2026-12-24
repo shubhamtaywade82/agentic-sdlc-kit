@@ -110,6 +110,8 @@ export { classifyScope, buildScopeAssessment } from './scope-class.js';
 export type { ScopeClassificationInput, ScopeEntryInput } from './scope-class.js';
 export { detectCatalogStaleness } from './stale-catalog.js';
 export type { DetectStalenessInput } from './stale-catalog.js';
+export { buildCrossRepoPlan, replanOnNewConsumer } from './cross-repo-plan.js';
+export type { WorkstreamInput, BuildPlanInput } from './cross-repo-plan.js';
 export { buildMultiRepoContext, summarizeMultiRepoContext } from './multi-repo.js';
 export type { AdoptedWork } from './adopt-existing-work.js';
 export { ciFindingsToEvidence, mergeCiIntoEvidence, ciFindingsToLimitations } from './ci-integration.js';

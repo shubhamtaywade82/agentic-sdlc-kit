@@ -185,5 +185,6 @@ export * from './repository-catalog.js';
 export * from './contract-relationship.js';
 export * from './scope-class.js';
 export * from './stale-catalog.js';
+export * from './cross-repo-plan.js';
 export * from './evaluation.js';
 export * from './success-metrics.js';

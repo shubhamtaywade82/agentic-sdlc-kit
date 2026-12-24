@@ -33,7 +33,8 @@ shows `UNKNOWN`, never zero.
 ## Live refresh
 
 - While the pane is open it refreshes after each turn, after each `kit` Bash
-  command, and after each subagent call.
+  or Monitor command, and after each subagent call. A Monitor call returns once
+  its command starts, so the next turn or poll shows the command's final state.
 - While a feature run is in progress it also polls the kit every 2 s, for at most
   150 polls (about 5 minutes). When the budget is spent the pane pauses and says
   so; press `r` to resume.

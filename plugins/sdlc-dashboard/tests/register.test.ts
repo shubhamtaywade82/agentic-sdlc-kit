@@ -106,4 +106,14 @@ describe('sdlc-dashboard register', () => {
     await fire(runtime, 'turn.complete', { turnId: 'T-2' });
     expect(runtime.getProcessCalls().length).toBe(readsBefore + 1);
   });
+
+  it.each(['Bash', 'Monitor'])('a kit command run through %s refreshes an open pane', async (tool) => {
+    const runtime = new MockRuntime();
+    load(runtime)(register);
+    drawingSurface(runtime, async () => ({ isPlaced: true }));
+    await openPaneText(runtime);
+    const readsBefore = runtime.getProcessCalls().length;
+    await fire(runtime, 'tool.call', { tool, command: 'kit status' });
+    expect(runtime.getProcessCalls().length).toBe(readsBefore + 1);
+  });
 });

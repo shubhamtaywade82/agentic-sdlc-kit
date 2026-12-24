@@ -7,6 +7,7 @@ import path from 'node:path';
 import { compareVerificationToBaseline, finalizeFeatureRun } from '@agentic-sdlc-kit/core';
 import { collectFeatureImpactForRun } from '../../application/code-intelligence/index.js';
 import { readBaselineChecks } from '../../application/work/readonly.js';
+import { escapeControls } from '../../output/index.js';
 import type { CommandResult } from '../types.js';
 import { formatSummary } from './formats.js';
 import { fail } from './output.js';
@@ -17,8 +18,8 @@ async function impactLine(root: string, featureId: string): Promise<string | nul
   const impact = await collectFeatureImpactForRun(root, featureId);
   if (!impact) return null;
   return impact.status === 'collected'
-    ? `Code intelligence: impact snapshot ${path.relative(root, impact.impactPath)}\n`
-    : `Code intelligence: degraded (${impact.reason})\n`;
+    ? `Code intelligence: impact snapshot ${escapeControls(path.relative(root, impact.impactPath))}\n`
+    : `Code intelligence: degraded (${escapeControls(impact.reason)})\n`;
 }
 
 export async function runVerify(inv: Invocation, dryRun: boolean): Promise<CommandResult> {

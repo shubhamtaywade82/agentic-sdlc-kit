@@ -25,10 +25,10 @@
 //
 // The official engine generates ~100 tool.call variants from the live
 // tool schemas; this vendored subset covers the tools this kit's mods
-// hook (Bash / Edit / Write / NotebookEdit) and is shared verbatim by the
-// kit's four plugins. The plugin's own state keys merge in via
-// contract.d.ts (interface PluginState), per the official types-contract
-// grammar.
+// hook (Bash / Edit / Write / NotebookEdit) and is shared by the kit's
+// plugins. This copy adds Monitor, whose shell command this plugin also
+// scans. The plugin's own state keys merge in via contract.d.ts (interface
+// PluginState), per the official types-contract grammar.
 
 declare module 'claude-code' {
   // ─── State ─────────────────────────────────────────────────────────
@@ -104,6 +104,14 @@ declare module 'claude-code' {
     readonly agentId?: string | undefined;
     readonly requestMeta?: RequestMeta | undefined;
   }
+  interface MonitorVariant {
+    readonly tool: 'Monitor';
+    readonly tool_use_id: string;
+    // Absent when the monitor watches a websocket instead of a command.
+    readonly command?: string | undefined;
+    readonly agentId?: string | undefined;
+    readonly requestMeta?: RequestMeta | undefined;
+  }
   interface EditVariant {
     readonly tool: 'Edit';
     readonly tool_use_id: string;
@@ -133,7 +141,12 @@ declare module 'claude-code' {
     readonly agentId?: string | undefined;
     readonly requestMeta?: RequestMeta | undefined;
   }
-  export type ToolCallInput = BashVariant | EditVariant | WriteVariant | NotebookEditVariant;
+  export type ToolCallInput =
+    | BashVariant
+    | MonitorVariant
+    | EditVariant
+    | WriteVariant
+    | NotebookEditVariant;
 
   export interface ToolCallResult<T = string> {
     // Returning { deny } cancels the call (pre-execution) or withholds
@@ -237,6 +250,15 @@ declare module 'claude-code' {
       handler: (
         $: EngineInterface,
         e: BashVariant,
+        next: (e: ToolCallInput) => Promise<ToolCallResult<string>>,
+      ) => ToolCallResult<string> | Promise<ToolCallResult<string>>,
+    ): Registration;
+    (
+      event: 'tool.call',
+      matcher: { tool: ReadonlyArray<'Bash' | 'Monitor'> },
+      handler: (
+        $: EngineInterface,
+        e: BashVariant | MonitorVariant,
         next: (e: ToolCallInput) => Promise<ToolCallResult<string>>,
       ) => ToolCallResult<string> | Promise<ToolCallResult<string>>,
     ): Registration;

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { statusCommand } from './status.js';
-import type { Command, CommandContext, CommandResult } from './types.js';
+import type { CommandContext } from './types.js';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -15,9 +15,15 @@ function ctx(root: string, argv: string[]): CommandContext & { output: string } 
   return {
     argv,
     cwd: root,
-    stdout: (s: string) => { lines.push(s); },
-    stderr: (s: string) => { lines.push(`ERR: ${s}`); },
-    get output() { return lines.join('\n'); },
+    stdout: (s: string) => {
+      lines.push(s);
+    },
+    stderr: (s: string) => {
+      lines.push(`ERR: ${s}`);
+    },
+    get output() {
+      return lines.join('\n');
+    },
   } as CommandContext & { output: string };
 }
 
@@ -35,12 +41,15 @@ describe('status command', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'kit-status-'));
     dirs.push(root);
     mkdirSync(path.join(root, '.agentic-mods'), { recursive: true });
-    writeFileSync(path.join(root, '.agentic-mods', 'config.json'), JSON.stringify({
-      evidence: { gateMode: 'warn' },
-      contract: { mode: 'warn' },
-      architecture: { mode: 'warn', layers: [] },
-      firewall: { mode: 'warn', allowHosts: [], allowProcesses: [] },
-    }));
+    writeFileSync(
+      path.join(root, '.agentic-mods', 'config.json'),
+      JSON.stringify({
+        evidence: { gateMode: 'warn' },
+        contract: { mode: 'warn' },
+        architecture: { mode: 'warn', layers: [] },
+        firewall: { mode: 'warn', allowHosts: [], allowProcesses: [] },
+      }),
+    );
     const c = ctx(root, ['--json']);
     const result = await statusCommand.run(c);
     expect(result.exitCode).toBe(0);

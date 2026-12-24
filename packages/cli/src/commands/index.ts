@@ -29,7 +29,6 @@ export * from './refactor.js';
 export * from './import.js';
 export * from './start.js';
 export * from './security.js';
-export * from './host-capabilities.js';
 export * from './status.js';
 export * from './optimize.js';
 export * from './elicit.js';

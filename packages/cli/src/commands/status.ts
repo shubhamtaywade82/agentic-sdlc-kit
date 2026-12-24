@@ -36,6 +36,12 @@ async function readConfigSummary(root: string): Promise<ConfigSummary | null> {
   }
 }
 
+/** A mode read from the repository: plain names as they are, anything else JSON-quoted so it cannot reach the terminal raw. */
+function shown(mode: unknown): string {
+  if (mode === undefined) return 'unset';
+  return typeof mode === 'string' && /^[a-z-]+$/.test(mode) ? mode : JSON.stringify(mode);
+}
+
 export const statusCommand: Command = {
   name: 'status',
   summary: 'Show repository, ecosystem, and gate status.',
@@ -50,14 +56,16 @@ export const statusCommand: Command = {
     const config = await readConfigSummary(ctx.cwd);
 
     if (isJson) {
-      ctx.stdout(JSON.stringify({ repository: ctx.cwd, ecosystem: status, config }, null, 2) + '\n');
+      ctx.stdout(
+        JSON.stringify({ repository: ctx.cwd, ecosystem: status, config }, null, 2) + '\n',
+      );
       return { exitCode: 0 };
     }
 
     const lines = [`Repository: ${ctx.cwd}`];
     if (config) {
       lines.push(
-        `Gates:     evidence=${config.gateMode ?? 'unset'} contract=${config.contractMode ?? 'unset'} architecture=${config.architectureMode ?? 'unset'} firewall=${config.firewallMode ?? 'unset'}`,
+        `Gates:     evidence=${shown(config.gateMode)} contract=${shown(config.contractMode)} architecture=${shown(config.architectureMode)} firewall=${shown(config.firewallMode)}`,
       );
     } else {
       lines.push('Gates:     no .agentic-mods/config.json');

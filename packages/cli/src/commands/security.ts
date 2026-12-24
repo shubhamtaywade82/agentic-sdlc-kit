@@ -1,86 +1,102 @@
 // packages/cli/src/commands/security.ts
 //
-// `kit security check [--json]`: read-only security posture check for a repository.
+// `kit security check [--json]`: read-only security posture of a repository:
+// the agentic-mods config and its firewall mode, the project profile, and
+// secrets in the MCP server configs. It changes nothing; exit 1 when a check fails.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { improvement } from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
-const SECRET_PATTERNS = [
-  /ghp_[A-Za-z0-9]{20,}/,
-  /gho_[A-Za-z0-9]{20,}/,
-  /sk-[A-Za-z0-9]{20,}/,
-  /AKIA[0-9A-Z]{16}/,
-  /xox[baprs]-[A-Za-z0-9-]{20,}/,
-];
+interface Check {
+  readonly name: string;
+  readonly ok: boolean;
+  readonly detail: string;
+}
 
-async function readJson(file: string): Promise<unknown> {
+const USAGE = 'Usage: kit security check [--json]\n';
+const MCP_CONFIGS = ['.mcp.json', '.ai-kit/mcp-servers.json'];
+
+async function readText(file: string): Promise<string | null> {
   try {
-    return JSON.parse(await fs.readFile(file, 'utf8'));
+    return await fs.readFile(file, 'utf8');
   } catch {
     return null;
   }
+}
+
+async function configChecks(root: string): Promise<Check[]> {
+  const text = await readText(path.join(root, '.agentic-mods', 'config.json'));
+  if (text === null)
+    return [{ name: 'config', ok: false, detail: 'missing .agentic-mods/config.json' }];
+  let config: { firewall?: { mode?: unknown } } | null;
+  try {
+    config = JSON.parse(text) as typeof config;
+  } catch {
+    return [{ name: 'config', ok: false, detail: '.agentic-mods/config.json is not valid JSON' }];
+  }
+  const mode = config?.firewall?.mode;
+  return [
+    { name: 'config', ok: true, detail: 'config present' },
+    // JSON-quoted: the value comes from the repository and must not reach the terminal raw.
+    {
+      name: 'firewall',
+      ok: mode === 'warn' || mode === 'enforce',
+      detail: `firewall mode: ${mode === undefined ? 'unset' : JSON.stringify(mode)}`,
+    },
+  ];
+}
+
+async function profileCheck(root: string): Promise<Check> {
+  const present = (await readText(path.join(root, '.ai-kit', 'project.yml'))) !== null;
+  return {
+    name: 'profile',
+    ok: present,
+    detail: present ? 'project profile present' : 'missing .ai-kit/project.yml',
+  };
+}
+
+/** Runs the Kit's own secret detector over the MCP configs, which often carry tokens by mistake. */
+async function secretsCheck(root: string): Promise<Check> {
+  const leaking: string[] = [];
+  for (const file of MCP_CONFIGS) {
+    const text = await readText(path.join(root, file));
+    if (text !== null && improvement.scanText(text, file).some((f) => f.rule.startsWith('secret-')))
+      leaking.push(file);
+  }
+  return {
+    name: 'secrets',
+    ok: leaking.length === 0,
+    detail:
+      leaking.length === 0
+        ? 'no secrets found in MCP configs'
+        : `possible secret in ${leaking.join(', ')}`,
+  };
 }
 
 export const securityCommand: Command = {
   name: 'security',
   summary: 'Check repository security posture.',
   async run(ctx: CommandContext): Promise<CommandResult> {
-    const sub = ctx.argv[0];
-    if (sub !== 'check') {
-      ctx.stderr('Usage: kit security check [--json]\n');
+    if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
+      ctx.stdout(USAGE);
+      return { exitCode: 0 };
+    }
+    if (ctx.argv[0] !== 'check') {
+      ctx.stderr(USAGE);
       return { exitCode: 1, message: 'unknown security subcommand' };
     }
-    const isJson = ctx.argv.includes('--json');
-    const checks: { name: string; ok: boolean; detail: string }[] = [];
-
-    const config = await readJson(path.join(ctx.cwd, '.agentic-mods', 'config.json')) as {
-      firewall?: { mode?: string };
-      evidence?: { gateMode?: string };
-    } | null;
-    checks.push({
-      name: 'config',
-      ok: config !== null,
-      detail: config ? 'config present' : 'missing .agentic-mods/config.json',
-    });
-    if (config) {
-      checks.push({
-        name: 'firewall',
-        ok: config.firewall?.mode === 'warn' || config.firewall?.mode === 'enforce',
-        detail: `firewall mode: ${config.firewall?.mode ?? 'unset'}`,
-      });
-    }
-
-    const profilePath = path.join(ctx.cwd, '.ai-kit', 'project.yml');
-    checks.push({
-      name: 'profile',
-      ok: await fs.access(profilePath).then(() => true, () => false),
-      detail: (await fs.access(profilePath).then(() => true, () => false)) ? 'project profile present' : 'missing .ai-kit/project.yml',
-    });
-
-    let secretFound = false;
-    for (const file of ['.mcp.json', '.ai-kit/mcp-servers.json']) {
-      try {
-        const text = await fs.readFile(path.join(ctx.cwd, file), 'utf8');
-        if (SECRET_PATTERNS.some((pattern) => pattern.test(text))) secretFound = true;
-      } catch {
-        // Missing file is not a secret leak.
-      }
-    }
-    checks.push({
-      name: 'secrets',
-      ok: !secretFound,
-      detail: secretFound ? 'possible secret found in MCP config' : 'no obvious secrets in MCP config',
-    });
-
+    const checks = [
+      ...(await configChecks(ctx.cwd)),
+      await profileCheck(ctx.cwd),
+      await secretsCheck(ctx.cwd),
+    ];
     const ok = checks.every((check) => check.ok);
-    if (isJson) {
-      ctx.stdout(JSON.stringify({ ok, checks }, null, 2) + '\n');
-    } else {
-      for (const check of checks) {
-        ctx.stdout(`${check.ok ? '[ok]' : '[FAIL]'} ${check.name}: ${check.detail}`);
-      }
-    }
+    if (ctx.argv.includes('--json')) ctx.stdout(JSON.stringify({ ok, checks }, null, 2) + '\n');
+    else
+      for (const check of checks)
+        ctx.stdout(`${check.ok ? '[ok]' : '[FAIL]'} ${check.name}: ${check.detail}\n`);
     return { exitCode: ok ? 0 : 1 };
   },
 };

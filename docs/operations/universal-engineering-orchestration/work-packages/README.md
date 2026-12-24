@@ -25,6 +25,10 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D4-AE06-PR-REVIEW](WP-D4-AE06-PR-REVIEW.md)                                     | D4    | Verified. The AE-06 scenario test runs against a fixture repository; `AR-0010` records 10 passed, 0 failed.                                                                                                                |
 | [WP-D4-CI-EVIDENCE](WP-D4-CI-EVIDENCE.md)                                           | D4    | Verified. `kit review collect --ci` records revision-matched CI evidence and refuses an earlier head; `AR-0010` records A04 and A05 passed.                                                                                |
 | [WP-D4-BOUNDED-SCENARIOS](WP-D4-BOUNDED-SCENARIOS.md)                               | D4    | Active. AE-03 (`AR-0025`), AE-04 (`AR-0026`), AE-05 (`AR-0027`) and AE-06 (`AR-0010`) all passed in fixture scope; host/memory adapters audited; runtime tests candidate-level.                                            |
+| [WP-D5-CAT-01-REPOSITORY-COMPONENT-IDENTITY](WP-D5-CAT-01-REPOSITORY-COMPONENT-IDENTITY.md) | D5 | Proposed. Stable repository and component identity with revision evidence. |
+| [WP-D5-CAT-02-CONTRACT-RELATIONSHIP](WP-D5-CAT-02-CONTRACT-RELATIONSHIP.md) | D5 | Proposed. One revision-bound producer/consumer contract relationship with evidence. |
+| [WP-D5-CAT-03-SCOPE-CLASSES](WP-D5-CAT-03-SCOPE-CLASSES.md) | D5 | Proposed. Evidence-based candidate, supported, affected, excluded and unknown scope. |
+| [WP-D5-CAT-04-STALE-INDEX](WP-D5-CAT-04-STALE-INDEX.md) | D5 | Proposed. Stale catalog and repository differences detected and reported. |
 
 ## Rules
 

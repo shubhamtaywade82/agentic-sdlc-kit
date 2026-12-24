@@ -9,7 +9,13 @@ const SCHEMA_VERSION = 1 as const;
 export const ComponentTaskKindSchema = z.enum(['read', 'write']);
 export type ComponentTaskKind = z.infer<typeof ComponentTaskKindSchema>;
 
-export const ComponentTaskStatusSchema = z.enum(['pending', 'running', 'completed', 'failed', 'refused']);
+export const ComponentTaskStatusSchema = z.enum([
+  'pending',
+  'running',
+  'completed',
+  'failed',
+  'refused',
+]);
 export type ComponentTaskStatus = z.infer<typeof ComponentTaskStatusSchema>;
 
 export const ComponentTaskSchema = z.strictObject({

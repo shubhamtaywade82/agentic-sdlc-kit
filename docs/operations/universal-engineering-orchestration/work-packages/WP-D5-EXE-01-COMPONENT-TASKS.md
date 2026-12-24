@@ -38,19 +38,26 @@ scope:
     - 'atomic cross-repository delivery claims'
 
 implementation:
-  contracts: ['ComponentTaskSchema, ComponentTaskPlanSchema, ComponentTaskKindSchema, ComponentTaskStatusSchema']
+  contracts:
+    [
+      'ComponentTaskSchema, ComponentTaskPlanSchema, ComponentTaskKindSchema, ComponentTaskStatusSchema',
+    ]
   recipes: []
   capabilities: []
   compatibilityRequirements: []
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ['planComponentTasks orders dependencies first (packages/core/src/work/component-task.test.ts)']
+  positiveScenarios:
+    ['planComponentTasks orders dependencies first (packages/core/src/work/component-task.test.ts)']
   negativeScenarios: ['cycle detected', 'isStalePrecondition detects head mismatch']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D5-EXE-01: component-task contracts + planComponentTasks + isStalePrecondition + preconditionDigest implemented and tested']
+  acceptanceAssertions:
+    [
+      'D5-EXE-01: component-task contracts + planComponentTasks + isStalePrecondition + preconditionDigest implemented and tested',
+    ]
 
 riskAndGovernance:
   actionClasses: ['read (task planning)', 'write (component task)']

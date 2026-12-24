@@ -14,11 +14,7 @@
 import { z } from 'zod';
 import { STRICTNESS_MODES } from '../control-plane/autonomy-vocabulary.js';
 import { RiskBandSchema } from '../control-plane/schemas.js';
-import {
-  WorkKindSchema,
-  WorkMaturitySchema,
-  VerificationProfileSchema,
-} from './vocabulary.js';
+import { WorkKindSchema, WorkMaturitySchema, VerificationProfileSchema } from './vocabulary.js';
 
 // Universal work model (CT-10 through CT-14) — imported from sibling modules
 // within this same package (contracts imports nothing from sibling packages).
@@ -175,7 +171,6 @@ export type {
   WorkOutcome,
   WorkOutcomeStatus,
 };
-
 
 // Re-export vocabulary (shared enums)
 export * from './vocabulary.js';

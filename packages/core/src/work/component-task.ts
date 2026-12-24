@@ -33,14 +33,20 @@ export function planComponentTasks(tasks: readonly ComponentTask[]): Result<Comp
 
   for (const t of tasks) {
     if (!visit(t.id)) {
-      return { ok: false, error: Errors.contractInvalid(`cycle detected in component task dependencies`) };
+      return {
+        ok: false,
+        error: Errors.contractInvalid(`cycle detected in component task dependencies`),
+      };
     }
   }
 
   const candidate: ComponentTaskPlan = { schemaVersion: 1, tasks: ordered, limitations: [] };
   const parsed = componentTaskPlanSchema.safeParse(candidate);
   if (!parsed.success) {
-    return { ok: false, error: Errors.contractInvalid(`component task plan invalid: ${parsed.error.message}`) };
+    return {
+      ok: false,
+      error: Errors.contractInvalid(`component task plan invalid: ${parsed.error.message}`),
+    };
   }
   return { ok: true, value: parsed.data };
 }

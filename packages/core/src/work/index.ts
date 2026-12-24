@@ -112,18 +112,30 @@ export { detectCatalogStaleness } from './stale-catalog.js';
 export type { DetectStalenessInput } from './stale-catalog.js';
 export { buildCrossRepoPlan, replanOnNewConsumer } from './cross-repo-plan.js';
 export type { WorkstreamInput, BuildPlanInput } from './cross-repo-plan.js';
-export { checkPermissionIsolation, bindApproval, validatePermissionSet } from './permission-scope.js';
+export {
+  checkPermissionIsolation,
+  bindApproval,
+  validatePermissionSet,
+} from './permission-scope.js';
 export type { PermissionIsolationResult } from './permission-scope.js';
 export { planComponentTasks, isStalePrecondition, preconditionDigest } from './component-task.js';
 export { evaluateClaims, isComponentClaimVerified } from './verification-claim.js';
 export type { EvaluateClaimsInput } from './verification-claim.js';
 export { buildMultiRepoContext, summarizeMultiRepoContext } from './multi-repo.js';
 export type { AdoptedWork } from './adopt-existing-work.js';
-export { ciFindingsToEvidence, mergeCiIntoEvidence, ciFindingsToLimitations } from './ci-integration.js';
+export {
+  ciFindingsToEvidence,
+  mergeCiIntoEvidence,
+  ciFindingsToLimitations,
+} from './ci-integration.js';
 export type { ExistingWorkDiscovery } from './existing-work.js';
 export type { MultiRepoContextInput } from './multi-repo.js';
 export type { CiFinding, CiRunResult } from './ci-integration.js';
-export { loadCapabilities, loadCapabilitiesFromFile, loadCapabilitiesFromDirectory } from './capability-loader.js';
+export {
+  loadCapabilities,
+  loadCapabilitiesFromFile,
+  loadCapabilitiesFromDirectory,
+} from './capability-loader.js';
 export { discoverMemory } from './memory-discovery.js';
 export { queryMemory } from './memory-provider.js';
 export { codeStateFingerprint, computeKitCompletionVerdict } from './completion-verdict.js';
@@ -140,7 +152,13 @@ export type { CapabilityDiscoveryInput, CapabilityResolution } from './capabilit
 export type { CapabilityEnforcementResult } from './capability-enforcement.js';
 export { evaluateScenario, runEvaluation } from './evaluation.js';
 export type { EvaluationInput } from './evaluation.js';
-export { createMetricsTracker, recordObservation, computePlatformMetrics, recordWorkCompletion, recordRoutingObservation } from './success-metrics.js';
+export {
+  createMetricsTracker,
+  recordObservation,
+  computePlatformMetrics,
+  recordWorkCompletion,
+  recordRoutingObservation,
+} from './success-metrics.js';
 export type { MetricsTracker } from './success-metrics.js';
 
 export {

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ComponentTask } from '@agentic-sdlc-kit/contracts';
+
 import { isStalePrecondition, planComponentTasks, preconditionDigest } from './component-task.js';
 
 const REV = { head: 'a'.repeat(40), fp: 'sha256:' + 'b'.repeat(64) };
 
-function task(id: string, deps: string[] = []): any {
+function task(id: string, deps: string[] = []): ComponentTask {
   return {
     id,
     workstreamId: 'ws',
@@ -44,13 +46,21 @@ describe('planComponentTasks', () => {
 describe('isStalePrecondition', () => {
   it('not stale when digest matches', () => {
     const t = task('x');
-    const stale = isStalePrecondition({ task: t, currentHeadSha: REV.head, currentTreeFingerprint: REV.fp });
+    const stale = isStalePrecondition({
+      task: t,
+      currentHeadSha: REV.head,
+      currentTreeFingerprint: REV.fp,
+    });
     expect(stale).toBe(false);
   });
 
   it('stale when head differs', () => {
     const t = task('x');
-    const stale = isStalePrecondition({ task: t, currentHeadSha: 'c'.repeat(40), currentTreeFingerprint: REV.fp });
+    const stale = isStalePrecondition({
+      task: t,
+      currentHeadSha: 'c'.repeat(40),
+      currentTreeFingerprint: REV.fp,
+    });
     expect(stale).toBe(true);
   });
 });

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-24",
   "inventoryEvidence": {
-    "scanDate": "2026-12-17",
+    "scanDate": "2026-12-24",
     "coverage": "Public repositories under shubhamtaywade82 that are evidence-linked in the ecosystem reusability plan (baseline section 2 and source references section 22). The GitHub account has 197 public repositories; this registry records only the evidence-linked subset and does not claim a complete inventory of them.",
     "evidenceSource": "agentic-ecosystem-reusability-implementation-plan.md (sections 2, 3.2, 22) plus direct repository reads on 2026-12-17",
     "publicRepositoriesSeen": 22,
     "privateRepositoriesSeen": 0,
-    "confidence": "medium",
-    "sourceCommit": "051012cc864dfe08f03415b6a202f94a1127d222",
+    "confidence": "high",
+    "sourceCommit": "c0ae201e83dfaf26d1c683117105bcf73a3cc063",
     "maxStalenessDays": 14
   },
   "repositories": [
@@ -46,9 +46,7 @@
         "contractful-ts",
         "pine-ts",
         "ollama-sdk",
-        "ollama-client",
-        "agentic-runtime",
-        "agent-runtime"
+        "ollama-client"
       ],
       "dependencies": [],
       "releaseAuthority": "npm-release-kit",
@@ -63,7 +61,7 @@
         "https://github.com/shubhamtaywade82/agentic-sdlc-kit/blob/main/package.json"
       ],
       "confidence": "high",
-      "notes": "Owns lifecycle and verification authority. Its Claude Code marketplace scaffold (mods/, presets/, marketplace tooling) is deprecated in favour of the standalone agentic-mods marketplace per ADR-ECO-003 and is retained only as a migration source until MOD-001 completes. Kit-local tools/ci-agent is a migration source for the standalone ci-agent per ADR-ECO-002 and is removed after CI-006/CI-007."
+      "notes": "Owns lifecycle and verification authority. Its Claude Code marketplace scaffold (mods/, presets/, marketplace tooling) is deprecated in favour of the standalone agentic-mods marketplace per ADR-ECO-003 and is retained only as a migration source until MOD-001 completes. Kit-local tools/ci-agent is a migration source for the standalone ci-agent per ADR-ECO-002 and is removed after CI-006/CI-007. D4 (2026-12-24): agentic-runtime and agent-runtime are not Kit consumers (no Kit contract dependency); excluded from D5 by default pending role audit."
     },
     {
       "name": "ci-agent",
@@ -142,7 +140,7 @@
         {
           "name": "agentic-sdlc-kit",
           "integrationStatus": "verified",
-          "requirement": "Vendored plugins are pinned to an exact Kit commit in plugins/PROVENANCE.json; only the bridge package may coordinate Kit APIs."
+          "requirement": "Vendored plugins pinned to Kit v2.15.0 at commit 644c4e30e0d66bcdd2aa160d627f994445c44c4b (sdlc-guard, secret-guard, model-router, run-observer); packages/core depends on @agentic-sdlc-kit/contracts and @agentic-sdlc-kit/core 2.15.0; vendored-sync.yml verifies byte equality and runs Kit plugin tests."
         }
       ],
       "releaseAuthority": "self",
@@ -157,7 +155,7 @@
         "https://github.com/shubhamtaywade82/agentic-mods/blob/main/plugins/PROVENANCE.json"
       ],
       "confidence": "high",
-      "notes": "Owns the Claude Code marketplace, mod registry, presets and Claude-specific UX (ADR-ECO-003). Vendored Kit plugins are generated/synchronized artifacts, never hand edits."
+      "notes": "Owns the Claude Code marketplace, mod registry, presets and Claude-specific UX (ADR-ECO-003). Vendored Kit plugins are generated/synchronized artifacts, never hand edits. D4 (2026-12-24): real Kit consumer; provenance pin and contracts dependency verified against origin/main 43f01bb."
     },
     {
       "name": "engineering-workflows",
@@ -172,10 +170,7 @@
           "path": ".github/workflows/"
         }
       ],
-      "consumers": [
-        "local-workbench",
-        "rails-flow-explorer"
-      ],
+      "consumers": ["local-workbench", "rails-flow-explorer"],
       "dependencies": [
         {
           "name": "npm-release-kit",
@@ -209,18 +204,14 @@
       "distributions": [
         {
           "type": "npm",
-          "publicPackages": [
-            "@nemesis-oss/npm-release-kit"
-          ]
+          "publicPackages": ["@nemesis-oss/npm-release-kit"]
         },
         {
           "type": "reusable-workflow",
           "path": ".github/workflows/npm-publish.yml"
         }
       ],
-      "consumers": [
-        "engineering-workflows"
-      ],
+      "consumers": ["engineering-workflows"],
       "dependencies": [],
       "releaseAuthority": "self",
       "releaseAuthorityStatus": "verified",
@@ -247,15 +238,10 @@
       "distributions": [
         {
           "type": "npm",
-          "publicPackages": [
-            "@nemesis-oss/ollama-sdk"
-          ]
+          "publicPackages": ["@nemesis-oss/ollama-sdk"]
         }
       ],
-      "consumers": [
-        "ci-agent",
-        "agentic-runtime"
-      ],
+      "consumers": ["ci-agent", "agentic-runtime"],
       "dependencies": [
         {
           "name": "ci-agent",
@@ -290,9 +276,7 @@
           "type": "gem"
         }
       ],
-      "consumers": [
-        "agent-runtime"
-      ],
+      "consumers": ["agent-runtime"],
       "dependencies": [
         {
           "name": "ci-agent",
@@ -382,18 +366,18 @@
       ],
       "releaseAuthority": "self",
       "releaseAuthorityStatus": "verified",
-      "adoptionStatus": "adopted",
+      "adoptionStatus": "not-adopted",
       "audit": true,
       "visibility": "public",
       "archived": false,
-      "integrationStatus": "verified",
+      "integrationStatus": "unverified",
       "evidence": [
         "https://github.com/shubhamtaywade82/agentic-runtime/blob/main/README.md",
         "https://github.com/shubhamtaywade82/agentic-runtime/pull/3",
         "https://github.com/shubhamtaywade82/agentic-runtime/pull/4"
       ],
       "confidence": "high",
-      "notes": "Distinct from the Ruby agent-runtime (plan section A2/ECO-004). Onboarded .ai-kit/project.yml and SHA-pinned CI workflows. Added .nemesis/ci-agent.yml and SHA-pinned ci-agent review workflow."
+      "notes": "Distinct from the Ruby agent-runtime (plan section A2/ECO-004). No Kit contract dependency. Audit status Unaudited; role undetermined; excluded from D5 by default pending role audit. D4 (2026-12-24): registry corrected from verified to unverified; not a Kit consumer."
     },
     {
       "name": "nexum",
@@ -695,9 +679,7 @@
     },
     {
       "name": "agentic-rails-pack",
-      "aliases": [
-        "ruby-agent-skills"
-      ],
+      "aliases": ["ruby-agent-skills"],
       "role": "skill-pack",
       "ownership": "canonical",
       "repository": "shubhamtaywade82/agentic-rails-pack",
@@ -708,9 +690,7 @@
           "path": "skills/"
         }
       ],
-      "consumers": [
-        "agentic-sdlc-kit"
-      ],
+      "consumers": ["agentic-sdlc-kit"],
       "dependencies": [
         {
           "name": "agentic-sdlc-kit",
@@ -744,9 +724,7 @@
           "path": "skills/"
         }
       ],
-      "consumers": [
-        "agentic-sdlc-kit"
-      ],
+      "consumers": ["agentic-sdlc-kit"],
       "dependencies": [
         {
           "name": "agentic-sdlc-kit",
@@ -780,9 +758,7 @@
           "path": "skills/"
         }
       ],
-      "consumers": [
-        "agentic-sdlc-kit"
-      ],
+      "consumers": ["agentic-sdlc-kit"],
       "dependencies": [
         {
           "name": "agentic-sdlc-kit",
@@ -816,9 +792,7 @@
           "path": "skills/"
         }
       ],
-      "consumers": [
-        "agentic-sdlc-kit"
-      ],
+      "consumers": ["agentic-sdlc-kit"],
       "dependencies": [
         {
           "name": "agentic-sdlc-kit",
@@ -914,23 +888,24 @@
           "type": "npm"
         }
       ],
-      "consumers": [
-        "agentic-sdlc-kit",
-        "nexum"
+      "consumers": [],
+      "dependencies": [
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "unverified",
+          "requirement": "Contracts 2.15.0; AgentMemoryPort implements MemoryPort (src/adapters/memory-port.ts); MEM-018 implemented, MEM-019 partial (F16). Integration not built (docs/INTEGRATION.md); no release/tag; host .mcp.json trust boundary open."
+        }
       ],
-      "dependencies": [],
       "releaseAuthority": "self",
       "releaseAuthorityStatus": "unverified",
-      "adoptionStatus": "partially-adopted",
+      "adoptionStatus": "not-adopted",
       "audit": true,
       "visibility": "public",
       "archived": false,
       "integrationStatus": "unverified",
-      "evidence": [
-        "https://github.com/shubhamtaywade82/agent-memory-kit"
-      ],
+      "evidence": ["https://github.com/shubhamtaywade82/agent-memory-kit"],
       "confidence": "medium",
-      "notes": "Sole authority for shared memory per ADR-ECO-009. Kit and Nexum consume via MemoryPort."
+      "notes": "Sole authority for shared memory per ADR-ECO-009. AgentMemoryPort implements Kit MemoryPort against contracts 2.15.0; MEM-018 implemented, MEM-019 partial. No release/tag; no consumer; integration not built (docs/INTEGRATION.md); host .mcp.json trust boundary open; no encryption at rest. D4 (2026-12-24): no live consumer claimed."
     }
   ]
 }

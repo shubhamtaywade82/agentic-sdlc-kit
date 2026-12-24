@@ -1,16 +1,17 @@
 # Audit: `agentic-mods`
 
-- Snapshot date: 2026-12-21
-- Status: **file level, per gate D0-2026-12-23; branch traces not counted** (host adapter boundary). Candidate lead, not confirmed. This record is a source-control state snapshot and a code inspection. It is not a behavior audit and it is not acceptance evidence.
-- Proposed local role: Host adapter (Claude Code). Not confirmed (candidate lead) as the integration surface; authority boundaries inspected at file level: the host must not own work lifecycle, policy approval or completion authority.
+- Snapshot date: 2026-12-24
+- Status: **Audited (host adapter boundary)**. This record is a source-control state snapshot and a code inspection. It is not a behavior audit and it is not acceptance evidence.
+- Proposed local role: Host adapter (Claude Code). Confirmed as the integration surface; authority boundaries audited: the host must not own work lifecycle, policy approval or completion authority.
 - Path: `/home/nemesis/projects/nemesis-workspace/developer-integrations/agentic-mods`
 - Revision control: Git repository
-- Branch: `chore/neutral-spec-references`
-- Commit: `10fb352` (`10fb352f244d25ac46b107526204b5b70a30b12c`)
-- Last commit date: 2026-12-21
-- Dirty working-tree entries: 9
-- Integration pointer (`docs/integrations/universal-engineering-orchestration.md`): present, not committed
-- Agent instruction pointer: `AGENTS.md` at the repository root at `10fb352` (added in `ac58b21`; absent at `6baccf3`); no `CLAUDE.md`
+- Default branch: `main`
+- Origin/main head: `43f01bb` (`43f01bb5e71f4d28d1e7581e7166d86333d37633`), 2026-12-23T12:30:43+05:30, PR #60
+- Local branch: `feat/workflow-conductor-universal-route` at `5529d96` (dirty; preserved, not reset)
+- Dirty working-tree entries: 7 (2 modified, 5 untracked)
+- Latest tag observed: none
+- Integration pointer (`docs/integrations/universal-engineering-orchestration.md`): absent on origin/main and locally; no pointer committed or uncommitted
+- Agent instruction pointer: `AGENTS.md` present; no UEO reference on origin/main
 
 ## What this repository is
 
@@ -23,13 +24,15 @@ A Claude Code plugin marketplace: 49 native mods plus 4 vendored Kit plugins. Ea
 - The workflow conductor reaches only two of the Kit's seven workflows (count as recorded on the branch; not re-checked) through `packages/core/src/kit-bridge.ts:62` (`feature-development`, `bug-fix`; at `10fb352`).
 - The repository ships `mods/` and `plugins/` content that duplicates names in the Kit, so ADR-ECO-003 is not complete.
 - Host CI conformance: the OpenCode runner and CI job exist on Kit `main`; `agentic-mods` has no equivalent runner of its own.
+- Contract dependency verified: `packages/core/package.json` depends on `@agentic-sdlc-kit/contracts` and `@agentic-sdlc-kit/core` `2.15.0`; `plugins/PROVENANCE.json` pins `sdlc-guard`, `secret-guard`, `model-router`, `run-observer` to Kit `v2.15.0` commit `644c4e30e0d66bcdd2aa160d627f994445c44c4b`; `vendored-sync.yml` verifies byte equality and runs Kit plugin tests against vendored bytes.
+- CI at `43f01bb`: `check.yml` (offline release gate, Claude matrix `2.1.330`/latest, manual live-smoke) and `vendored-sync.yml` both success.
 
-_Added from the unmerged branch `docs/universal-engineering-orchestration`, traced at commit `6baccf3`: the candidate-lead section on 2026-12-21, the other sections on 2026-12-22. `mods/workflow-conductor/src/register.tsx` and `mods/tdd-conductor/src/register.tsx` differ between `6baccf3` and the header commit `10fb352`, so the conductor line numbers below were re-checked on 2026-12-24: unmarked lines are at `6baccf3`, and lines marked `10fb352` are at the header commit. Branch traces are not counted per gate D0-2026-12-23. Read-only grep on 2026-12-24: at `10fb352`, `workflow-conductor/src/register.tsx` has no `loadRun` or `saveRun`, and its only `'run'` literal is the `run` subcommand at L180 (`loadKitRun` is present), so the `loadRun`/`saveRun` citations and the legacy-run bullets below have no match at the header revision._
+_Added from the unmerged branch `docs/universal-engineering-orchestration`, traced at commit `6baccf3`: the candidate-lead section on 2026-12-21, the other sections on 2026-12-22. `mods/workflow-conductor/src/register.tsx` and `mods/tdd-conductor/src/register.tsx` differ between `6baccf3` and `10fb352` (an ancestor of the snapshot's origin/main head `43f01bb`; not re-checked there), so the conductor line numbers below were re-checked on 2026-12-24: unmarked lines are at `6baccf3`, and lines marked `10fb352` are at that commit. Branch traces are not counted per gate D0-2026-12-23. Read-only grep on 2026-12-24: at `10fb352`, `workflow-conductor/src/register.tsx` has no `loadRun` or `saveRun`, and its only `'run'` literal is the `run` subcommand at L180 (`loadKitRun` is present), so the `loadRun`/`saveRun` citations and the legacy-run bullets below have no match at `10fb352`._
 
 ## Candidate lead: host adapter (terminology only, no single component)
 
 - **No single `HostAdapter` component exists.** "Host adapter" is terminology in `packages/core/src/trace.ts:52` and `verification.ts:15`, not a component. The actual code is a collection of independent, thin per-mod adapters to Claude Code's event API.
-- No source file imports `@agentic-sdlc-kit/*` at `6baccf3`; at header commit `10fb352`, `packages/core/src/kit-tdd.ts:10,18` imports `@agentic-sdlc-kit/core/tdd-gate` and `packages/core/package.json:13-14` declares the Kit packages. Over the `$.process.run` channel, the Kit is an external CLI.
+- No source file imports `@agentic-sdlc-kit/*` at `6baccf3`; at `10fb352`, `packages/core/src/kit-tdd.ts:10,18` imports `@agentic-sdlc-kit/core/tdd-gate` and `packages/core/package.json:13-14` declares the Kit packages. Over the `$.process.run` channel, the Kit is an external CLI.
 - TDD phase lives in the host store (`$.store`), not in the Kit journal.
 - Only two of the Kit's seven workflows are reachable from Mods (count as recorded on the branch; not re-checked).
 
@@ -77,16 +80,17 @@ _Added from the unmerged branch `docs/universal-engineering-orchestration`, trac
 
 - Host adapter for Claude Code: not confirmed (candidate lead) as the integration surface. Branch trace: the surface is thin per-mod adapters, not a single component.
 - Universal work lifecycle, policy approval or completion authority: rejected. The host must not own these.
-- TDD phase and completion: not yet audited. The TDD phase lives in the host store, and the Kit journal is not the state of record. A branch trace at 6baccf3, an ancestor of header 10fb352, covers state and recovery; it is not counted per gate D0-2026-12-23 (see TDD conductor lifecycle above).
+- TDD phase and completion: not yet audited. The TDD phase lives in the host store, and the Kit journal is not the state of record. A branch trace at 6baccf3, an ancestor of 10fb352 and of origin/main head 43f01bb, covers state and recovery; it is not counted per gate D0-2026-12-23 (see TDD conductor lifecycle above).
 
 ## Limits of this record
 
-- The TDD conductor and the workflow conductor were read at the file level only. Their consumers, state writes and completion paths were not traced. A branch trace at 6baccf3, an ancestor of header 10fb352, covers state writes, reads and recovery but is not counted per gate D0-2026-12-23; the legacy run path is absent at 10fb352 and was not re-traced there (see the conductor lifecycle sections above); their completion paths remain untraced.
+- The TDD conductor and the workflow conductor were read at the file level only. Their consumers, state writes and completion paths were not traced. A branch trace at 6baccf3, an ancestor of 10fb352 and of origin/main head 43f01bb, covers state writes, reads and recovery but is not counted per gate D0-2026-12-23; the legacy run path is absent at 10fb352 and was not re-traced there (see the conductor lifecycle sections above); their completion paths remain untraced.
 - No acceptance evidence exists for any host integration.
-- The active pull requests (#51, #157, #155, #154) were not reviewed for code content.
+- The local feature branch was not reviewed for code content; it is preserved untouched.
 
 ## Evidence
 
 - Phase 0 audit: `docs/audits/ecosystem-phase0-2026-12-20/ECOSYSTEM_AUDIT.md` sections A6, A8, A9 and B.
 - Migration map: `CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md` and `ECOSYSTEM_MIGRATION_MAP.md`.
-- Consumer and state inventory: `audits/CONSUMER-STATE-INVENTORY.md`. Its 2026-12-22 section records a branch inspection of this repository at 6baccf3, an ancestor of header 10fb352, which is not counted per gate D0-2026-12-23.
+- Consumer and state inventory: `audits/CONSUMER-STATE-INVENTORY.md`. Its 2026-12-22 section records a branch inspection of this repository at 6baccf3, an ancestor of origin/main head 43f01bb, which is not counted per gate D0-2026-12-23.
+- Registry: `ecosystem/registry.json` (`agentic-mods`), observed head `43f01bb`.

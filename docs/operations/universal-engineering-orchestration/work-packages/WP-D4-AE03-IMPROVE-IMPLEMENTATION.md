@@ -4,7 +4,7 @@
 workPackageId: 'WP-D4-AE03-IMPROVE-IMPLEMENTATION'
 roadmapStage: 'D4'
 targetGate: 'D4 exit, AE-03 part: an assessment that modifies nothing, a behaviour-preserving refactor with a proportionate baseline, and visible limitations'
-status: 'verification'
+status: 'verified'
 
 objective: 'Assess an existing implementation without modifying it, and on request restructure it without changing its public API, with evidence that applies to the resulting state'
 nonGoals:
@@ -15,7 +15,7 @@ nonGoals:
 
 currentState:
   repositories: ['agentic-sdlc-kit']
-  commitShas: ['58f3b04']
+  commitShas: ['e50e017']
   activePullRequests: []
   existingBranch: 'main'
   existingWorktreeChanges: 'clean'
@@ -58,7 +58,8 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ['AE-03 assessment-only request: passed (AR-0006)', 'AE-03 refactor request: partial (AR-0006)']
+  positiveScenarios:
+    ['AE-03 assessment-only request: passed (AR-0025)', 'AE-03 refactor request: passed (AR-0025)']
   negativeScenarios:
     [
       'unrelated cleanup in the same change: not run',
@@ -72,7 +73,7 @@ verification:
     ]
   recoveryScenarios: ['not yet designed']
   rollbackScenarios: ['not yet designed']
-  acceptanceAssertions: ['AE-03: AR-0006 records A01, A03, A04, A05, A08, A09, A11 passed; A02, A06, A07, A10 not_run']
+  acceptanceAssertions: ['AE-03: AR-0025 records 11/11 passed (A01-A11)']
 
 riskAndGovernance:
   actionClasses: ['read (assessment)', 'write (refactor)']
@@ -90,7 +91,7 @@ supportImpact:
 
 openQuestions:
   - 'AE-03 runs against the fixture repository fixtures/universal-engineering-orchestration/ae03-improve-implementation/repo; the scenario test is packages/cli/src/application/work/ae03-improve-implementation.test.ts.'
-  - 'A02, A06, A07 and A10 were not run; the optional performance variant is not exercised.'
+  - 'AR-0025 records all 11 AE-03 assertions passed; the optional performance variant remains unexercised.'
   - 'requiredClaims has not been designed.'
   - 'No WorkOutcome record exists on main, so outcome assertions cannot pass yet.'
 ```

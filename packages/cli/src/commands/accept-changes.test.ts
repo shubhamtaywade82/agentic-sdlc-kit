@@ -194,6 +194,30 @@ describe('kit accept-changes', () => {
     expect(after?.entries[0]?.criteria).toEqual(['TASK-001 works', 'extra criterion']);
   });
 
+  it('spells out control characters that a plan parse error quotes', async () => {
+    const root = await setupProject();
+    await startRun(root);
+    await fs.writeFile(
+      path.join(root, 'docs', 'plans', 'FEATURE-001', 'plan.json'),
+      '{"tasks": \u001b}\n',
+    );
+    const ctx = makeCtx(['FEATURE-001', '--preview'], root);
+    const res = await acceptChangesCommand.run(ctx);
+    expect(res.exitCode).toBe(1);
+    expect(ctxErrText(ctx)).not.toContain('\u001b');
+    expect(ctxErrText(ctx)).toContain('\\u001b');
+  });
+
+  it('spells out control characters in the declared host of a HUMAN_ONLY refusal', async () => {
+    const root = await setupProject();
+    await startRun(root);
+    const ctx = makeCtx(['FEATURE-001', '--host', 'cur\u001b[2Jsor'], root);
+    const res = await acceptChangesCommand.run(ctx);
+    expect(res.exitCode).toBe(3);
+    expect(ctxErrText(ctx)).not.toContain('\u001b');
+    expect(ctxErrText(ctx)).toContain('cur\\u001b[2Jsor');
+  });
+
   it('a spec change outside the criteria moves only the spec pin, and the report says so', async () => {
     const root = await setupProject();
     await startRun(root);

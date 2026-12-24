@@ -7,7 +7,11 @@
 
 import { execFileSync } from 'node:child_process';
 import { DASHBOARD_SNAPSHOT_SCHEMA_VERSION, type DashboardSnapshot, type RepositorySnapshot } from '@agentic-sdlc-kit/contracts';
-import { collectReviewSnapshots, collectRunSnapshots } from '@agentic-sdlc-kit/core';
+import {
+  collectReviewSnapshots,
+  collectRunSnapshots,
+  escapeControls,
+} from '@agentic-sdlc-kit/core';
 import { resolveRepo } from './attach-git.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -79,7 +83,8 @@ export function formatHuman(snapshot: DashboardSnapshot): string {
     lines.push(`  next: ${run.nextInvocation}`);
   }
   lines.push(...formatReviews(snapshot));
-  return lines.join('\n') + '\n';
+  // Every line is spelled out: the reason and the repository root can carry repository text.
+  return lines.map(escapeControls).join('\n') + '\n';
 }
 
 function formatReviews(snapshot: DashboardSnapshot): string[] {

@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
+import { featureRunPath } from '@agentic-sdlc-kit/core';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
 import { createAgentToolServer, TOOLS } from './mcp-server.js';
@@ -107,6 +108,42 @@ describe('agent tool MCP server', () => {
       .callTool({ name: 'kit_status', arguments: { featureId: 'FEATURE-404' } })
       .then((r) => (r.isError ? 'error' : 'ok'), () => 'error');
     expect(outcome).toBe('error');
+  });
+
+  it('escapes control characters in an error that quotes a corrupted run state', async () => {
+    const client = await connectedClient();
+    const file = featureRunPath(dirs.at(-1)!, 'FEATURE-001');
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, '{"a":\u001b[2J}');
+    const result = await client.callTool({
+      name: 'kit_next',
+      arguments: { featureId: 'FEATURE-001' },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).not.toContain('\u001b');
+    expect(textOf(result)).toContain('\\u001b[2J');
+  });
+
+  it('escapes control characters in an approval-tool error that echoes the feature id', async () => {
+    const client = await connectedClient();
+    const result = await client.callTool({
+      name: 'kit_accept_changes',
+      arguments: { featureId: 'FEATURE-\u001b[2J' },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).not.toContain('\u001b');
+    expect(textOf(result)).toContain('FEATURE-\\u001b[2J');
+  });
+
+  it('escapes control characters in an error for a feature id that is not a plain identifier', async () => {
+    const client = await connectedClient();
+    const result = await client.callTool({
+      name: 'kit_elicit',
+      arguments: { featureId: 'A/\u202eB' },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).not.toContain('\u202e');
+    expect(textOf(result)).toContain('A/\\u202eB');
   });
 });
 

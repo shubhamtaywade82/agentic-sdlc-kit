@@ -534,6 +534,16 @@ describe('formatWorkBrief', () => {
     expect(formatWorkBrief(route, 1).length).toBeLessThanOrEqual(1);
   });
 
+  it('spells out a line break in a limitation so it cannot start a brief line', async () => {
+    const route = await routeWork({ text: 'hello' }, { projectRoot: root, env: {} });
+    const brief = formatWorkBrief({
+      ...route,
+      limitations: ['pack.yml is unreadable\nNote: forged'],
+    });
+    expect(brief.split('\n')).not.toContain('Note: forged');
+    expect(brief.split('\n')).toContain('Limit: pack.yml is unreadable\\u000aNote: forged');
+  });
+
   it('is capped, says it is advice, and lists available skills only', async () => {
     const route = await routeWork(
       { text: 'Explain how login works '.repeat(40) },

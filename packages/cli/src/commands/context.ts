@@ -17,6 +17,7 @@ import {
   cardFreshness,
   composeContextPack,
   composeSessionBrief,
+  escapeControls,
   listModuleCards,
   projectContext,
   renderContextPack,
@@ -26,6 +27,13 @@ import type { ProjectContext } from '@agentic-sdlc-kit/contracts';
 import { ProjectContextSchema } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
 import { constitutionAdapters } from '../application/rule-adapters/index.js';
+
+// The error quotes the text of the file it failed on, and this output reaches a terminal and an agent.
+function fail(ctx: CommandContext, message: string): CommandResult {
+  const shown = escapeControls(message);
+  ctx.stderr(`kit context: ${shown}\n`);
+  return { exitCode: 1, message: shown };
+}
 
 function flagList(argv: readonly string[], name: string): string[] | undefined {
   const i = argv.indexOf(name);
@@ -48,7 +56,7 @@ function renderContext(c: ProjectContext): string {
     `Patterns: ${c.patterns.length}   Decision records: ${c.decisions.length}`,
   ];
   for (const note of c.notes) lines.push(`note: ${note}`);
-  return `${lines.join('\n')}\n`;
+  return `${lines.map(escapeControls).join('\n')}\n`;
 }
 
 export const contextCommand: Command = {
@@ -80,10 +88,7 @@ export const contextCommand: Command = {
     // Cards mode (PORT-8): the module card store with honest verdicts.
     if (ctx.argv.includes('--cards')) {
       const cards = await listModuleCards(path.resolve(ctx.cwd));
-      if (!cards.ok) {
-        ctx.stderr(`kit context: ${cards.error.message}\n`);
-        return { exitCode: 1, message: cards.error.message };
-      }
+      if (!cards.ok) return fail(ctx, cards.error.message);
       const isJson = ctx.argv.includes('--json');
       if (isJson) {
         ctx.stdout(`${JSON.stringify(cards.value, null, 2)}\n`);
@@ -98,8 +103,12 @@ export const contextCommand: Command = {
       );
       for (const { packed } of withVerdicts) {
         const mark = packed.freshness === 'fresh' ? 'fresh' : `[${packed.freshness.toUpperCase()}]`;
-        ctx.stdout(`${mark.padEnd(16)} ${packed.module}  (${packed.files.length} files, written ${packed.writtenAt})\n`);
-        if (packed.changedFiles.length > 0) ctx.stdout(`                 changed: ${packed.changedFiles.slice(0, 5).join(', ')}\n`);
+        const header = `${mark.padEnd(16)} ${packed.module}  (${packed.files.length} files, written ${packed.writtenAt})`;
+        ctx.stdout(`${escapeControls(header)}\n`);
+        if (packed.changedFiles.length > 0) {
+          const changed = `                 changed: ${packed.changedFiles.slice(0, 5).join(', ')}`;
+          ctx.stdout(`${escapeControls(changed)}\n`);
+        }
       }
       return { exitCode: 0 };
     }
@@ -123,10 +132,7 @@ export const contextCommand: Command = {
         featureId,
         taskId,
       });
-      if (!res.ok) {
-        ctx.stderr(`kit context: ${res.error.message}\n`);
-        return { exitCode: 1, message: res.error.message };
-      }
+      if (!res.ok) return fail(ctx, res.error.message);
       const isJson = ctx.argv.includes('--json');
       ctx.stdout(isJson ? `${JSON.stringify(res.value, null, 2)}\n` : `${renderContextPack(res.value)}\n`);
       return { exitCode: 0 };
@@ -137,10 +143,7 @@ export const contextCommand: Command = {
     // session start is never blocked by state problems.
     if (ctx.argv.includes('--session')) {
       const res = await composeSessionBrief(path.resolve(ctx.cwd));
-      if (!res.ok) {
-        ctx.stderr(`kit context: ${res.error.message}\n`);
-        return { exitCode: 1, message: res.error.message };
-      }
+      if (!res.ok) return fail(ctx, res.error.message);
       const isJson = ctx.argv.includes('--json');
       ctx.stdout(
         isJson ? `${JSON.stringify(res.value, null, 2)}\n` : `${renderSessionBrief(res.value)}\n`,
@@ -153,10 +156,7 @@ export const contextCommand: Command = {
       stacks: flagList(ctx.argv, '--stack'),
       adapters: constitutionAdapters(),
     });
-    if (!result.ok) {
-      ctx.stderr(`kit context: ${result.error.message}\n`);
-      return { exitCode: 1, message: result.error.message };
-    }
+    if (!result.ok) return fail(ctx, result.error.message);
     const payload = ProjectContextSchema.parse(result.value);
     ctx.stdout(ctx.argv.includes('--json') ? `${JSON.stringify(payload, null, 2)}\n` : renderContext(payload));
     return { exitCode: 0 };

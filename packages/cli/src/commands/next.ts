@@ -18,9 +18,14 @@
 // guess.
 
 import path from 'node:path';
-import { computeNextAction, listFeatureRunStates, recordNextOffer } from '@agentic-sdlc-kit/core';
+import {
+  computeNextAction,
+  escapeControls,
+  escapeJsonFormatting,
+  listFeatureRunStates,
+  recordNextOffer,
+} from '@agentic-sdlc-kit/core';
 import { ECONOMY_MODE_INSTRUCTIONS, type NextAction } from '@agentic-sdlc-kit/contracts';
-import { escapeControls } from '../output/index.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 // A message can quote repository files (a corrupted run state's parse error quotes its text), and
@@ -87,15 +92,16 @@ export const nextCommand: Command = {
     await recordNextOffer(root, action);
 
     if (isJson) {
-      ctx.stdout(JSON.stringify(action, null, 2) + '\n');
+      ctx.stdout(formatNextJson(action));
       return { exitCode: 0 };
     }
-    ctx.stdout(formatHuman(action));
+    ctx.stdout(formatNextHuman(action));
     return { exitCode: 0 };
   },
 };
 
-function formatHuman(action: NextAction): string {
+// Every line is spelled out: the phase, task and questions come from repository files.
+export function formatNextHuman(action: NextAction): string {
   const lines: string[] = [
     `${action.featureId} (${action.status}): ${
       action.taskId ? `${action.taskId} ${action.phase}` : action.requiredAction
@@ -123,7 +129,12 @@ function formatHuman(action: NextAction): string {
     if (b.economy === 'economy') lines.push(ECONOMY_MODE_INSTRUCTIONS.economy);
     if (b.economy === 'final') lines.push(ECONOMY_MODE_INSTRUCTIONS.final);
   }
-  return lines.join('\n') + '\n';
+  return lines.map(escapeControls).join('\n') + '\n';
+}
+
+// JSON.stringify spells out C0 only; the C1, format and line-separator characters it leaves raw would reach a terminal.
+export function formatNextJson(action: NextAction): string {
+  return escapeJsonFormatting(JSON.stringify(action, null, 2)) + '\n';
 }
 
 function formatHelp(): string {

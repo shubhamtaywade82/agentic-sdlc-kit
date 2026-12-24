@@ -189,6 +189,34 @@ describe('driftBetween and reporting', () => {
     expect(reordered).toEqual(['TASK-001:', '  (order changed)']);
   });
 
+  it('keeps a criterion with a line break on its own diff line', () => {
+    const lines = criteriaDiffLines('TASK-001', ['a'], ['a\n  - TASK-001 is slow']);
+    expect(lines).toEqual(['TASK-001:', '  - a', '  + a\\u000a  - TASK-001 is slow']);
+  });
+
+  it('keeps a removed criterion with a line break on its own diff line', () => {
+    const lines = criteriaDiffLines('TASK-001', ['a\n  + TASK-001 is fast'], ['b']);
+    expect(lines).toEqual(['TASK-001:', '  - a\\u000a  + TASK-001 is fast', '  + b']);
+  });
+
+  it('spells out a line break in the task id of a criteria diff header', () => {
+    const lines = criteriaDiffLines('TASK-001\nTASK-002', ['a'], ['b']);
+    expect(lines).toEqual(['TASK-001\\u000aTASK-002:', '  - a', '  + b']);
+  });
+
+  it('spells out a line break in a locked task id, so the drift report keeps its lines', () => {
+    const plan = planOf();
+    const lock = buildCriteriaLock('FEATURE-001', plan, HUMAN);
+    lock.entries.push({
+      taskId: 'TASK-009\n  + TASK-001 is forged',
+      criteria: ['TASK-009 works'],
+      criteriaHash: criteriaHashOf(['TASK-009 works']),
+    });
+    expect(criteriaDriftReport(lock, plan)).toEqual([
+      '  TASK-009\\u000a  + TASK-001 is forged: locked task removed from the plan',
+    ]);
+  });
+
   it('reports drift with criteria diffs, ready to print', () => {
     const plan = planOf();
     const lock = buildCriteriaLock('FEATURE-001', plan, HUMAN);

@@ -11,6 +11,7 @@
 import { createDispatcher } from './application/dispatcher.js';
 import { afterDispatch, captureKitFailure } from './application/improvement/capture.js';
 import type { CommandContext } from './commands/types.js';
+import { escapeControls } from './output/index.js';
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
@@ -43,6 +44,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e) => {
-  process.stderr.write(`kit: internal error: ${String(e)}\n`);
+  process.stderr.write(`kit: internal error: ${escapeControls(String(e))}\n`);
   process.exit(2);
 });

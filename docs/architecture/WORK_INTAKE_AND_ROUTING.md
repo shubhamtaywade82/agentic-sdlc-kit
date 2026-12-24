@@ -79,16 +79,25 @@ A browser-UI repository (react or next) is labelled with its UI stacks only (ADR
 
 ### Strictness
 
-`posture.strictness` is the project's `strictness` in `.ai-kit/project.yml`: `advisory` (the default when the key is absent), `enforced` or `lockdown`, the vocabulary of the autonomy policy (`STRICTNESS_MODES`). One `routeRequest` serves `kit work route`, `kit work route --json`, the `--hook` brief and `kit_work_route`, so all four route with it. The report prints it as `Strictness:`.
+`posture.strictness` is `advisory`, `enforced` or `lockdown`, the vocabulary of the autonomy policy (`STRICTNESS_MODES`). Since UEO-G1 (owner decision Q2, 2026-12-21) it is resolved by `resolveStrictness` (`packages/contracts/src/control-plane/strictness-resolution.ts`):
+
+1. Trusted Kit config sets it: `strictness` in `$XDG_CONFIG_HOME/agentic-sdlc-kit/config.yml` (default `~/.config/agentic-sdlc-kit/config.yml`), outside every repository. It is the only input that may choose `advisory`.
+2. With no Kit setting it is `enforced` (`STRICTNESS_DEFAULT`), never `advisory`.
+3. The project's `strictness` in `.ai-kit/project.yml` may only tighten it. A looser value is ignored and the route lists it in `limitations` (for example `.ai-kit/project.yml asks for strictness advisory; ignored: …`).
+
+One `routeRequest` serves `kit work route`, `kit work route --json`, the `--hook` brief and `kit_work_route`, so all four route with it. The report prints it as `Strictness:`.
 
 - A profile that does not validate fails the route with the schema issue (for example `.ai-kit/project.yml is invalid: strictness: …`): exit 1 in report mode, silence in hook mode. A route never reports a posture the project did not declare.
-- The TDD write gate takes its strictness from its host. The agentic-mods `tdd-conductor` reads `.agentic-mods/tdd.json`, not the profile (ADR-0052; that host lives outside this repository). Until the follow-up in ADR-0052 moves that value into the profile, a route and a host gate can disagree. The table above describes the gate as the host configures it.
+- A Kit config that cannot be read, is not YAML, or does not validate (for example `strictness: relaxed`) fails the route the same way: the route is refused rather than reported at a looser strictness than the user chose.
+- Migration for projects that relied on the old `advisory` default: `docs/migration/UEO-G1-route-strictness.md`.
+- Hosts read strictness from `kit tdd-gate status`, sourced from trusted Kit config; the project profile and host config may only tighten it. The command also reports whether a Kit-governed run is active, failing closed on unreadable run state. Until the agentic-mods `tdd-conductor` reads it (MODS-B1), that host still takes `.agentic-mods/tdd.json`, so a route and a host gate can disagree.
 
 ## 6. Verification
 
 - `packages/core/src/work/route.test.ts`: the golden corpus (`fixtures/routing-cases.yaml`), recipe completeness, manifest forms, skill precision, seams, the read-only route.
 - `packages/core/src/tdd/host-gate.test.ts`, `packages/core/src/verification/stop-gate-baseline.test.ts`.
-- `packages/cli/src/commands/work.test.ts`: report, JSON, attachments, hook fail-open, project strictness (declared, default, invalid).
+- `packages/cli/src/commands/work.test.ts`: report, JSON, attachments, hook fail-open, strictness (Kit config sets it, enforced default, profile tightens only, invalid or unreadable Kit config refuses, invalid profile refuses).
+- `packages/contracts/src/control-plane/strictness-resolution.test.ts`: the tighten-only resolution.
 - `packages/core/src/work/tree-digest.test.ts`: the working-tree fingerprint, including an edit to a file that was already modified.
 - `packages/core/src/work/citations.test.ts`: which tokens count as a source reference, and the file and line checks.
 - `packages/cli/src/commands/work-readonly.test.ts`: `kit work readonly start` and `verify`, report, exit codes, citations.

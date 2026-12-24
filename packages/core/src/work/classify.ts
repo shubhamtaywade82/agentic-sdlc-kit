@@ -70,6 +70,12 @@ const TEXT_RULES: readonly Rule[] = [
     /\b(coupling|cohesion|layering|boundar(y|ies)|tech(nical)? debt|god (class|object))\b/i,
   ),
   r('architecture-review', /\barchitecture\b/i, 0.75),
+  // Anchored: "Implement X and evaluate whether its complexity is acceptable" stays a feature request.
+  r(
+    'architecture-review',
+    /^\s*(assess|evaluate|judge)\b[^.;]*\b(complex|complexity|over-?engineered|convoluted)\b/i,
+    1.5,
+  ),
   r(
     'feature',
     /\b(add|implement|build|create|introduce|support for|allow (users|admins|clients) to)\b(?!\s+(more\s+)?(unit |integration |e2e |system )?(tests?|specs?|docs|documentation|comments)\b)/i,
@@ -81,7 +87,12 @@ const TEXT_RULES: readonly Rule[] = [
     1.5,
   ),
   r('extend', /\bexisting (feature|implementation|endpoint|flow|work|code)\b/i),
-  r('fix', /\b(fix|bug|broken|regression|incorrect|wrong result|crash(es|ing)?)\b/i, 1.5),
+  // A typo or wording fix in the docs is documentation work, not a defect.
+  r(
+    'fix',
+    /\b(fix(?![^.,;]*\b(?:typos?|spelling|grammar|wording)\b[^.,;]*\b(?:readme|docs?|documentation|changelog)\b)|bug|broken|regression|incorrect|wrong result|crash(es|ing)?)\b/i,
+    1.5,
+  ),
   r('fix', /\b(does ?n[o']t work|not working|fails? (when|on|for)|error (when|on))\b/i),
   r(
     'debug',

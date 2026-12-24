@@ -8,7 +8,7 @@
 // nothing and starts nothing.
 
 import {
-  PROJECT_STRICTNESS_DEFAULT,
+  STRICTNESS_DEFAULT,
   WorkRouteSchema,
   type EcosystemStatus,
   type RiskBand,
@@ -19,7 +19,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { detectGitState } from '../discovery/git-scanner.js';
 import { detectStacks } from '../discovery/stack-detector.js';
-import { listFeatureRunStates } from '../workflows/next-action/list.js';
+import { governedRuns } from '../workflows/governed-run-active.js';
 import { promises as fs } from 'node:fs';
 import { createRepoView, type RepoView } from '../packs/evidence.js';
 import { platformCapabilities, packServes, selectSkills, servingPacks } from './capabilities.js';
@@ -29,7 +29,7 @@ import { discoverSkillPacks, type SkillPackDiscovery } from './skill-packs.js';
 
 export interface RouteWorkOptions {
   readonly projectRoot: string;
-  /** The project's declared strictness (`.ai-kit/project.yml`); omitted, advisory. */
+  /** The resolved strictness (`resolveStrictness`); omitted, `STRICTNESS_DEFAULT` (enforced), never advisory. */
   readonly strictness?: StrictnessMode;
   /** Home directory for installed packs; omitted, only project and env roots are searched. */
   readonly home?: string;
@@ -56,11 +56,8 @@ function highest(bands: readonly RiskBand[]): RiskBand {
 
 async function startingPoint(projectRoot: string): Promise<WorkStartingPoint> {
   const git = await detectGitState(projectRoot);
-  const runs = await listFeatureRunStates(projectRoot).catch(() => []);
-  const activeRuns = runs
-    .filter((r) => Object.values(r.state.tasks).some((t) => t.phase !== 'completed'))
-    .map((r) => r.featureId)
-    .sort();
+  const runs = await governedRuns(projectRoot);
+  const activeRuns = [...runs.active, ...runs.unreadable.map((id) => `${id} (unreadable)`)].sort();
   return { isRepo: git.isRepo, branch: git.branch, dirty: git.dirty, activeRuns };
 }
 
@@ -138,7 +135,7 @@ export async function routeWork(
     stacks,
     capabilities: [...skills, ...platform.capabilities],
     posture: {
-      strictness: opts.strictness ?? PROJECT_STRICTNESS_DEFAULT,
+      strictness: opts.strictness ?? STRICTNESS_DEFAULT,
       ceiling: highest(kinds.map((k) => WORK_RECIPES[k.kind].ceiling)),
       hardDenies: [...HARD_DENIES],
       advisories: advisoriesFor(kinds, start),

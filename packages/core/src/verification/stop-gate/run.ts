@@ -12,6 +12,7 @@ import { formatStopGateFeedback } from './feedback.js';
 import { fingerprintTree } from './fingerprint.js';
 import { stopGateCommands } from './plan.js';
 import {
+  failingCategories,
   newFailures,
   readStopGateBaseline,
   writeStopGateBaseline,
@@ -69,6 +70,15 @@ function buildRecord(
 }
 
 /**
+ * The same failure again, whatever was edited in between: the loop-breaker
+ * must not reset just because the tree fingerprint follows file content.
+ */
+function repeatsFailure(a: Attempt, passed: boolean, outputDigest: string): boolean {
+  const prev = a.previous;
+  return !passed && prev !== null && !prev.passed && prev.outputDigest === outputDigest;
+}
+
+/**
  * Progress against the previous attempt. Returns null for a first pass
  * (nothing to name). The same-tree-both-passed case never reaches here:
  * settleAttempt returns the skip first.
@@ -79,8 +89,9 @@ function decideProgress(
   outputDigest: string,
 ): StopGateProgress | null {
   const prev = a.previous;
+  if (repeatsFailure(a, passed, outputDigest)) return 'stuck';
   if (a.fingerprintUnchanged && prev !== null) {
-    if (!passed && !prev.passed) return outputDigest === prev.outputDigest ? 'stuck' : 'progress';
+    if (!passed && !prev.passed) return 'progress';
     if (!passed) return 'regressed';
     return 'progress'; // passed after failures: recovery is progress
   }
@@ -118,12 +129,6 @@ async function skipUnchanged(
   };
 }
 
-function failingCategories(
-  checks: readonly StopGateCheckResult[],
-): StopGateCheckResult['category'][] {
-  return [...new Set(checks.filter((c) => !c.passed).map((c) => c.category))];
-}
-
 /** True when the tree is still the one the session started on. */
 function onSessionTree(a: Attempt): boolean {
   return a.baseline !== null && a.fingerprint !== null && a.baseline.fingerprint === a.fingerprint;
@@ -141,9 +146,9 @@ function onlyPreexisting(a: Attempt, passed: boolean): boolean {
   return added !== null && added.length === 0;
 }
 
-/** A run on the session's starting tree tells us what already failed there. */
+/** The first run on the session's starting tree tells us what already failed there. */
 async function learnBaseline(a: Attempt): Promise<void> {
-  if (!onSessionTree(a) || a.baseline === null) return;
+  if (!onSessionTree(a) || a.baseline === null || a.baseline.failing !== null) return;
   const failing = failingCategories(a.checks);
   await writeStopGateBaseline(a.projectRoot, { ...a.baseline, failing }, a.env);
 }
@@ -184,7 +189,8 @@ function recordFailure(a: Attempt, cause: unknown): Result<StopGateOutcome> {
 async function settleAttempt(a: Attempt): Promise<Result<StopGateOutcome>> {
   const passed = a.checks.every((c) => c.passed);
   const outputDigest = sha256(a.checks.map((c) => c.digest).join('\u0001'));
-  const attempts = a.fingerprintUnchanged ? (a.previous?.attempts ?? 0) + 1 : 1;
+  const again = a.fingerprintUnchanged || repeatsFailure(a, passed, outputDigest);
+  const attempts = again ? (a.previous?.attempts ?? 0) + 1 : 1;
   if (a.fingerprintUnchanged && a.previous !== null && passed && a.previous.passed) {
     return skipUnchanged(a, attempts, outputDigest);
   }
@@ -211,7 +217,7 @@ async function settleAttempt(a: Attempt): Promise<Result<StopGateOutcome>> {
 export async function runStopGate(
   profile: ProjectProfile,
   projectRoot: string,
-  opts: { env?: NodeJS.ProcessEnv; timeoutMs?: number } = {},
+  opts: { env?: NodeJS.ProcessEnv; timeoutMs?: number; sessionId?: string } = {},
 ): Promise<Result<StopGateOutcome>> {
   const env = opts.env ?? process.env;
   const preexisting: StopGatePreexistingMode = profile.stopGate?.preexisting ?? 'advise';
@@ -239,52 +245,7 @@ export async function runStopGate(
     fingerprintUnchanged,
     previous,
     checks: checksRes.value,
-    baseline: await readStopGateBaseline(projectRoot, env),
+    baseline: await readStopGateBaseline(projectRoot, env, opts.sessionId),
     preexisting,
   });
-}
-
-/**
- * Record the tree a session starts on (the SessionStart hook, ADR-0052). Cheap
- * by default: only the fingerprint, so the first stop on an unchanged tree
- * learns which categories already failed. With `runChecks` (profile
- * `stopGate.baseline: checks`) the checks run now, so a session that edits
- * before its first stop still knows its starting point. Null when nothing is
- * configured or git is unavailable (no baseline: the stricter direction).
- */
-export async function recordStopGateSessionStart(
-  profile: ProjectProfile,
-  projectRoot: string,
-  opts: { env?: NodeJS.ProcessEnv; timeoutMs?: number; runChecks?: boolean } = {},
-): Promise<Result<StopGateBaseline | null>> {
-  const env = opts.env ?? process.env;
-  const planned = stopGateCommands(profile);
-  if (planned.length === 0) return { ok: true, value: null };
-  const fingerprint = await fingerprintTree(
-    projectRoot,
-    planned.map((p) => p.command),
-    env,
-  );
-  if (fingerprint === null) return { ok: true, value: null };
-  let failing: StopGateBaseline['failing'] = null;
-  if (opts.runChecks === true) {
-    const checksRes = await runPlannedChecks(planned, projectRoot, opts.timeoutMs);
-    if (!checksRes.ok) return checksRes;
-    failing = failingCategories(checksRes.value);
-  }
-  const baseline: StopGateBaseline = {
-    schemaVersion: 1,
-    fingerprint,
-    at: new Date().toISOString(),
-    failing,
-  };
-  try {
-    await writeStopGateBaseline(projectRoot, baseline, env);
-  } catch (cause) {
-    return {
-      ok: false,
-      error: Errors.internal('cannot record the stop-gate session baseline', {}, cause),
-    };
-  }
-  return { ok: true, value: baseline };
 }

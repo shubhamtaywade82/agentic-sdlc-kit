@@ -20,16 +20,21 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { formatWorkBrief } from '@agentic-sdlc-kit/core';
 import type { OrchestrationResult } from '@agentic-sdlc-kit/core';
-import type { WorkRoute, WorkContext } from '@agentic-sdlc-kit/contracts';
+import type { WorkRoute, WorkContext, WorkPosture } from '@agentic-sdlc-kit/contracts';
 import { routeRequest, routeAndBuildContext } from '../application/work/route-request.js';
 import { orchestrateRequest } from '../application/work/orchestrate-request.js';
 import {
   formatVerifyReport,
   readonlyPassed,
   startReadonly,
-  verifyReadonly,
   type VerifyReport,
 } from '../application/work/readonly.js';
+import {
+  READ_ONLY_KINDS,
+  forgetOutcomeRoute,
+  routeForOutcome,
+  verifyAndRecord,
+} from '../application/work/outcome.js';
 import { decideOperation } from '@agentic-sdlc-kit/core';
 import type { AutonomyContext, AutonomyOperation } from '@agentic-sdlc-kit/contracts/autonomy';
 import type { Command, CommandContext, CommandResult } from './types.js';
@@ -37,11 +42,15 @@ import type { Command, CommandContext, CommandResult } from './types.js';
 const USAGE = [
   'Usage: kit work route <request…> [--json] [--attach <file>]…',
   '       kit work route --hook   (UserPromptSubmit hook: prompt JSON on stdin)',
-  '       kit work readonly start [--json]',
+  '       kit work readonly start [--json] [--checks]',
   '       kit work readonly verify [--explanation <file>] [--json]',
-  '       kit work repair <request…> [--json]',
   '       kit work explain <request…> [--json]',
   '       kit work repair <request…> [--json]',
+  '       kit work improve <request…> [--json]',
+  '       kit work experiment <request…> [--json]',
+  '       kit work feature <request…> [--json]',
+  '       kit work review <request…> [--json]',
+  '       kit work orchestrate <request…> [--json] [--attach <file>]…',
   '',
   'Classifies an engineering request and prints the route: work kinds, how to verify,',
   'recipe, skills and Kit tools that apply, and what is unavailable. Read-only advice.',
@@ -205,7 +214,7 @@ async function runReport(ctx: CommandContext, argv: ReadonlyArray<string>): Prom
     route = result.route;
     context = result.context;
   } catch (err) {
-    // An unreadable profile is refused, not routed as advisory: see projectStrictness.
+    // An unreadable profile or Kit config is refused, not routed at a looser strictness: see routeRequest.
     // No `message`: the entrypoint prints it to stdout, where a --json reader would find it.
     const message = err instanceof Error ? err.message : String(err);
     ctx.stderr(`kit work route: ${message}\n`);
@@ -219,23 +228,26 @@ async function runReport(ctx: CommandContext, argv: ReadonlyArray<string>): Prom
   return { exitCode: 0 };
 }
 
-async function runOrchestrate(ctx: CommandContext, argv: ReadonlyArray<string>): Promise<CommandResult> {
+async function runOrchestrate(
+  ctx: CommandContext,
+  argv: ReadonlyArray<string>,
+): Promise<CommandResult> {
   const args = parseReportArgs(argv);
   if (typeof args === 'string') {
-    ctx.stderr(`kit work orchestrate: ${args}\\n${USAGE}\\n`);
+    ctx.stderr(`kit work orchestrate: ${args}\n${USAGE}\n`);
     return { exitCode: 2, message: args };
   }
   const attachments = await readAttachments(ctx.cwd, args.attachFiles);
   if (typeof attachments === 'string') {
-    ctx.stderr(`kit work orchestrate: ${attachments}\\n`);
+    ctx.stderr(`kit work orchestrate: ${attachments}\n`);
     return { exitCode: 1, message: attachments };
   }
   try {
     const result = await orchestrateRequest(args.text, ctx.cwd, attachments);
-    ctx.stdout(args.json ? `${JSON.stringify(result, null, 2)}\\n` : formatOrchestration(result));
+    ctx.stdout(args.json ? `${JSON.stringify(result, null, 2)}\n` : formatOrchestration(result));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    ctx.stderr(`kit work orchestrate: ${message}\\n`);
+    ctx.stderr(`kit work orchestrate: ${message}\n`);
     return { exitCode: 1 };
   }
   return { exitCode: 0 };
@@ -312,18 +324,33 @@ async function startReadonlyCommand(
   ctx: CommandContext,
   args: readonly string[],
 ): Promise<CommandResult> {
-  const bad = unknownReadonlyOption(args, ['--json']);
+  const bad = unknownReadonlyOption(args, ['--json', '--checks']);
   if (bad !== undefined) return readonlyUsageError(ctx, `unknown option ${bad}`);
-  const outcome = await startReadonly(path.resolve(ctx.cwd));
+  const outcome = await startReadonly(path.resolve(ctx.cwd), process.env, {
+    checks: args.includes('--checks'),
+  });
   if (!outcome.ok) {
     ctx.stderr(`kit work readonly: ${outcome.message}\n`);
     return { exitCode: 1, message: 'record failed' };
   }
-  const summary = { recorded: true, files: outcome.files };
+  const summary = {
+    recorded: true,
+    files: outcome.files,
+    branch: outcome.workingTree.branch,
+    changes: outcome.workingTree.changes,
+    ...(outcome.checks !== undefined ? { checks: outcome.checks } : {}),
+  };
+  const count = outcome.workingTree.changes.length;
+  const checksNote =
+    outcome.checks === undefined
+      ? ''
+      : outcome.checks.failed === null
+        ? `; baseline checks unavailable (${outcome.checks.limitation ?? 'unknown reason'})`
+        : `; ${outcome.checks.failed.length} pre-existing failing check(s)`;
   ctx.stdout(
     args.includes('--json')
       ? `${JSON.stringify(summary, null, 2)}\n`
-      : `Recorded the working tree: ${outcome.files} files.\n`,
+      : `Recorded the working tree: ${outcome.files} files on ${outcome.workingTree.branch}; ${count} existing change(s)${checksNote}.\n`,
   );
   return { exitCode: 0 };
 }
@@ -341,7 +368,7 @@ async function verifyReadonlyCommand(
   }
   let report: VerifyReport;
   try {
-    report = await verifyReadonly(
+    report = await verifyAndRecord(
       path.resolve(ctx.cwd),
       explanation.kind === 'text' ? explanation.text : undefined,
     );
@@ -361,15 +388,6 @@ async function runReadonly(ctx: CommandContext, args: readonly string[]): Promis
   if (action === 'verify') return verifyReadonlyCommand(ctx, rest);
   return readonlyUsageError(ctx, 'expected `start` or `verify`');
 }
-
-const READ_ONLY_KINDS = new Set([
-  'explore',
-  'explain',
-  'research',
-  'architecture-review',
-  'review',
-  'incident',
-]);
 
 function formatExplain(route: WorkRoute, files: number): string {
   return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\n\nProduce the explanation, then run:\n  kit work readonly verify --explanation <file>\n`;
@@ -400,7 +418,9 @@ async function runExplain(ctx: CommandContext, args: readonly string[]): Promise
   }
   const primary = route.kinds[0]?.kind ?? 'explore';
   if (READ_ONLY_KINDS.has(primary)) {
-    const outcome = await startReadonly(path.resolve(ctx.cwd));
+    const outcome = await startReadonly(path.resolve(ctx.cwd), process.env, {
+      route: routeForOutcome(route),
+    });
     if (!outcome.ok) {
       ctx.stderr(`kit work explain: ${outcome.message}\n`);
       return { exitCode: 1, message: 'record failed' };
@@ -412,6 +432,7 @@ async function runExplain(ctx: CommandContext, args: readonly string[]): Promise
     );
     return { exitCode: 0 };
   }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
   ctx.stdout(
     parsed.json
       ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
@@ -422,22 +443,25 @@ async function runExplain(ctx: CommandContext, args: readonly string[]): Promise
 
 const DEFECT_REPAIR_KINDS = new Set(['fix']);
 
-function checkGovernance(): { verdict: string; auditLine: string } {
+function checkGovernance(posture: WorkPosture): { verdict: string; auditLine: string } {
+  // No file is written by this command, and `kit fix` checks each write against its own contract.
   const op: AutonomyOperation = {
     kind: 'write',
     withinContractPaths: true,
-    evidenceFresh: true,
   };
   const ctx: AutonomyContext = {
-    ceiling: 'R1',
-    strictness: 'advisory',
-    readOnlyProfile: false,
+    ceiling: posture.ceiling,
+    strictness: posture.strictness,
   };
   return decideOperation(op, ctx);
 }
 
-function formatRepair(route: WorkRoute, files: number, governance: { verdict: string; auditLine: string }): string {
-  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\nGovernance: ${governance.verdict} (${governance.auditLine})\n\nDiagnose and repair the defect, then run:\n  kit fix <BUG-ID>\n  kit work readonly verify --explanation <file>\n`;
+function formatRepair(
+  route: WorkRoute,
+  files: number,
+  governance: { verdict: string; auditLine: string },
+): string {
+  return `${formatRoute(route)}\nRecorded the working tree: ${files} files.\nGovernance: ${governance.verdict} (${governance.auditLine})\n\nRun the governed defect repair:\n  kit fix <BUG-ID>\n`;
 }
 
 function formatRepairWrite(route: WorkRoute): string {
@@ -465,7 +489,7 @@ async function runRepair(ctx: CommandContext, args: readonly string[]): Promise<
   }
   const primary = route.kinds[0]?.kind ?? 'explore';
   if (DEFECT_REPAIR_KINDS.has(primary)) {
-    const governance = checkGovernance();
+    const governance = checkGovernance(route.posture);
     if (governance.verdict === 'DENY') {
       ctx.stderr(`kit work repair: governance denied: ${governance.auditLine}\n`);
       return { exitCode: 1, message: 'governance denied' };
@@ -482,11 +506,167 @@ async function runRepair(ctx: CommandContext, args: readonly string[]): Promise<
     );
     return { exitCode: 0 };
   }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
   ctx.stdout(
     parsed.json
       ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
       : formatRepairWrite(route),
   );
+  return { exitCode: 0 };
+}
+
+async function runImprove(ctx: CommandContext, args: readonly string[]): Promise<CommandResult> {
+  const parsed = parseReportArgs(args);
+  if (typeof parsed === 'string') {
+    ctx.stderr(`kit work improve: ${parsed}\n${USAGE}\n`);
+    return { exitCode: 2, message: parsed };
+  }
+  const attachments = await readAttachments(ctx.cwd, parsed.attachFiles);
+  if (typeof attachments === 'string') {
+    ctx.stderr(`kit work improve: ${attachments}\n`);
+    return { exitCode: 1, message: attachments };
+  }
+  let route: WorkRoute;
+  try {
+    route = await routeRequest({ text: parsed.text, attachments }, ctx.cwd);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work improve: ${message}\n`);
+    return { exitCode: 1 };
+  }
+  const primary = route.kinds[0]?.kind ?? 'explore';
+  if (primary === 'refactor') {
+    const outcome = await startReadonly(path.resolve(ctx.cwd));
+    if (!outcome.ok) {
+      ctx.stderr(`kit work improve: ${outcome.message}\n`);
+      return { exitCode: 1, message: 'record failed' };
+    }
+    ctx.stdout(
+      parsed.json
+        ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
+        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the improvement; run kit verify before and after the change:\n  kit verify\n`,
+    );
+    return { exitCode: 0 };
+  }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
+  ctx.stdout(
+    parsed.json
+      ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
+      : `${formatRoute(route)}\nreadonly start is not run: the primary kind is ${primary}, which is not an improvement.\n`,
+  );
+  return { exitCode: 0 };
+}
+
+async function runExperiment(ctx: CommandContext, args: readonly string[]): Promise<CommandResult> {
+  const parsed = parseReportArgs(args);
+  if (typeof parsed === 'string') {
+    ctx.stderr(`kit work experiment: ${parsed}\n${USAGE}\n`);
+    return { exitCode: 2, message: parsed };
+  }
+  const attachments = await readAttachments(ctx.cwd, parsed.attachFiles);
+  if (typeof attachments === 'string') {
+    ctx.stderr(`kit work experiment: ${attachments}\n`);
+    return { exitCode: 1, message: attachments };
+  }
+  let route: WorkRoute;
+  try {
+    route = await routeRequest({ text: parsed.text, attachments }, ctx.cwd);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work experiment: ${message}\n`);
+    return { exitCode: 1 };
+  }
+  const primary = route.kinds[0]?.kind ?? 'explore';
+  if (primary === 'poc' || primary === 'spike') {
+    ctx.stdout(
+      parsed.json
+        ? `${JSON.stringify({ route }, null, 2)}\n`
+        : `${formatRoute(route)}\nProduce the experiment and record its observations and result in its experiment notes.\n\nA proof of concept is verified by its own experiment notes; if it touches production code, run:\n  kit verify\n`,
+    );
+    return { exitCode: 0 };
+  }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
+  ctx.stdout(
+    parsed.json
+      ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
+      : `${formatRoute(route)}\nreadonly start is not run: the primary kind is ${primary}, which is not an experiment.\n`,
+  );
+  return { exitCode: 0 };
+}
+
+async function runFeature(ctx: CommandContext, args: readonly string[]): Promise<CommandResult> {
+  const parsed = parseReportArgs(args);
+  if (typeof parsed === 'string') {
+    ctx.stderr(`kit work feature: ${parsed}\n${USAGE}\n`);
+    return { exitCode: 2, message: parsed };
+  }
+  const attachments = await readAttachments(ctx.cwd, parsed.attachFiles);
+  if (typeof attachments === 'string') {
+    ctx.stderr(`kit work feature: ${attachments}\n`);
+    return { exitCode: 1, message: attachments };
+  }
+  let route: WorkRoute;
+  try {
+    route = await routeRequest({ text: parsed.text, attachments }, ctx.cwd);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work feature: ${message}\n`);
+    return { exitCode: 1 };
+  }
+  const primary = route.kinds[0]?.kind ?? 'explore';
+  if (primary === 'feature') {
+    const outcome = await startReadonly(path.resolve(ctx.cwd));
+    if (!outcome.ok) {
+      ctx.stderr(`kit work feature: ${outcome.message}\n`);
+      return { exitCode: 1, message: 'record failed' };
+    }
+    ctx.stdout(
+      parsed.json
+        ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n`
+        : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the feature through the governed run:\n  kit feature <FEATURE-ID> start\n`,
+    );
+    return { exitCode: 0 };
+  }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
+  ctx.stdout(
+    parsed.json
+      ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n`
+      : `${formatRoute(route)}\nreadonly start is not run: the primary kind is ${primary}, which is not a feature.\n`,
+  );
+  return { exitCode: 0 };
+}
+
+async function runReview(ctx: CommandContext, args: readonly string[]): Promise<CommandResult> {
+  const parsed = parseReportArgs(args);
+  if (typeof parsed === 'string') {
+    ctx.stderr(`kit work review: ${parsed}\n${USAGE}\n`);
+    return { exitCode: 2, message: parsed };
+  }
+  const attachments = await readAttachments(ctx.cwd, parsed.attachFiles);
+  if (typeof attachments === 'string') {
+    ctx.stderr(`kit work review: ${attachments}\n`);
+    return { exitCode: 1, message: attachments };
+  }
+  let route: WorkRoute;
+  try {
+    route = await routeRequest({ text: parsed.text, attachments }, ctx.cwd);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.stderr(`kit work review: ${message}\n`);
+    return { exitCode: 1 };
+  }
+  const primary = route.kinds[0]?.kind ?? 'explore';
+  if (primary === 'review') {
+    const outcome = await startReadonly(path.resolve(ctx.cwd));
+    if (!outcome.ok) {
+      ctx.stderr(`kit work review: ${outcome.message}\n`);
+      return { exitCode: 1, message: 'record failed' };
+    }
+    ctx.stdout(parsed.json ? `${JSON.stringify({ route, recorded: { files: outcome.files } }, null, 2)}\n` : `${formatRoute(route)}\nRecorded the working tree: ${outcome.files} files.\n\nProduce the review, then run:\n  kit work readonly verify --explanation <file>\n`);
+    return { exitCode: 0 };
+  }
+  await forgetOutcomeRoute(path.resolve(ctx.cwd));
+  ctx.stdout(parsed.json ? `${JSON.stringify({ route, recorded: null }, null, 2)}\n` : `${formatRoute(route)}\nreadonly start is not run: the primary kind is ${primary}, which is not a review.\n`);
   return { exitCode: 0 };
 }
 
@@ -501,6 +681,10 @@ export function createWorkCommand(readStdin: StdinReader = readProcessStdin): Co
       if (sub === 'orchestrate') return runOrchestrate(ctx, rest);
       if (sub === 'readonly') return runReadonly(ctx, rest);
       if (sub === 'repair') return runRepair(ctx, rest);
+      if (sub === 'improve') return runImprove(ctx, rest);
+      if (sub === 'experiment') return runExperiment(ctx, rest);
+      if (sub === 'feature') return runFeature(ctx, rest);
+      if (sub === 'review') return runReview(ctx, rest);
       if (sub === 'explain') return runExplain(ctx, rest);
       if (sub === '--help' || sub === '-h') {
         ctx.stdout(`${USAGE}\n`);

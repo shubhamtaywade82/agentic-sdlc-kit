@@ -18,7 +18,6 @@ import {
   WorkKindSchema,
   WorkMaturitySchema,
   VerificationProfileSchema,
-  AUTONOMY_CEILINGS,
 } from './vocabulary.js';
 
 // Universal work model (CT-10 through CT-14) — imported from sibling modules
@@ -63,6 +62,14 @@ import {
   type EvidenceEnvelope,
   type EvidenceRecord,
 } from './evidence-envelope.js';
+
+import {
+  WorkOutcomeSchema,
+  WorkOutcomeStatusSchema,
+  WORK_OUTCOME_STATUSES,
+  type WorkOutcome,
+  type WorkOutcomeStatus,
+} from './work-outcome.js';
 
 export const WORK_ROUTE_SCHEMA_VERSION = 1 as const;
 
@@ -136,12 +143,14 @@ export {
   WorkContextSchema,
   WorkPlanSchema,
   EvidenceEnvelopeSchema,
+  WorkOutcomeSchema,
+  WorkOutcomeStatusSchema,
+  WORK_OUTCOME_STATUSES,
   workRequestSchema,
   workIntentSchema,
   workContextSchema,
   workPlanSchema,
   evidenceEnvelopeSchema,
-  AUTONOMY_CEILINGS,
 };
 export type {
   WorkRequest,
@@ -163,6 +172,8 @@ export type {
   ExpectedArtifact,
   EvidenceEnvelope,
   EvidenceRecord,
+  WorkOutcome,
+  WorkOutcomeStatus,
 };
 
 

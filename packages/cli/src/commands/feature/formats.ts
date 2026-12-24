@@ -3,8 +3,9 @@
 // Human-readable text for the feature command's results. Pure functions: each
 // takes a report and returns the text, so the wording lives in one place.
 
-import type { FeatureRunReport } from '@agentic-sdlc-kit/core';
+import { checkKey, type BaselineComparison, type FeatureRunReport } from '@agentic-sdlc-kit/core';
 import type { OrchestrationReport } from '../../application/agent/index.js';
+import { escapeControls } from '../../output/index.js';
 import type { Phase, StrengthReport } from './types.js';
 
 export function formatPhaseMessage(featureId: string, taskId: string, phase: Phase): string {
@@ -84,7 +85,48 @@ export function strengthText(featureId: string, taskId: string, report: Strength
   ].join('\n');
 }
 
-export function formatSummary(report: FeatureRunReport): string {
+function failureLines(
+  report: FeatureRunReport,
+  comparison: BaselineComparison | undefined,
+): string[] {
+  const failed = report.verification.checks.filter((c) => c.status === 'failed');
+  if (failed.length === 0) return [];
+  const origins = new Map(
+    (comparison?.failures ?? []).map((f) => [`${f.id}|${f.command.join(' ')}`, f.origin]),
+  );
+  const lines = [
+    'Failed checks:',
+    ...failed.map((c) => {
+      const origin = origins.get(checkKey(c)) ?? 'unknown';
+      const cmd = c.command ? ` [${c.command.join(' ')}]` : '';
+      return `  ${c.id.padEnd(12)} ${c.status.toUpperCase()} (${origin})${cmd}`;
+    }),
+  ];
+  if (comparison?.baseline === 'recorded') {
+    const preexisting = comparison.failures.filter((f) => f.origin === 'preexisting').length;
+    const introduced = comparison.failures.filter((f) => f.origin === 'introduced').length;
+    lines.push(`Pre-existing failures: ${preexisting}; introduced failures: ${introduced}`);
+  } else if (comparison?.baseline === 'unavailable') {
+    lines.push(`Baseline checks unavailable: ${comparison.limitation ?? 'unknown reason'}`);
+  } else {
+    lines.push(
+      'Baseline checks: not recorded (failed checks cannot be classified as pre-existing)',
+    );
+  }
+  return lines;
+}
+
+/** Absent on a dry run, which never issues a verdict. */
+function signedVerdictLine({ completionVerdict }: FeatureRunReport): string[] {
+  if (completionVerdict === undefined) return [];
+  return [
+    `Signed Verdict:    ${completionVerdict.status} (${escapeControls(completionVerdict.reason)})`,
+  ];
+}
+
+export function formatSummary(
+  report: FeatureRunReport & { baselineComparison?: BaselineComparison },
+): string {
   const evidence = report.tddEvidence
     .map((t) => `${t.taskId} [${t.records.map((r) => `${r.phase}:${r.status}`).join(' ')}]`)
     .join('; ');
@@ -94,6 +136,8 @@ export function formatSummary(report: FeatureRunReport): string {
     `Tasks Executed:    ${report.tasksExecuted.length} tasks (${report.tasksExecuted.join(', ')})`,
     `TDD Evidence:      ${evidence}`,
     `Verification:      ${report.verification.status.toUpperCase()} (${report.verification.checks.length} checks)`,
+    ...failureLines(report, report.baselineComparison),
+    ...signedVerdictLine(report),
     `Total Duration:    ${report.durationMs}ms`,
   ];
   return lines.join('\n') + '\n';

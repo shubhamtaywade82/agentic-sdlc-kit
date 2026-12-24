@@ -7,12 +7,15 @@
 import {
   Errors,
   type ImplementationPlan,
+  type JournalEvent,
   type ProjectProfile,
   type Result,
   type VerificationReport,
 } from '@agentic-sdlc-kit/contracts';
+import { issueCompletionVerdict, recordPreVerificationState } from '../../work/issue-completion-verdict.js';
 import { enforceFeatureContracts } from '../../acceptance-contracts/gate.js';
 import { ProcessVerificationRunner } from '../../verification/process-runner.js';
+import { appendJournalEvent } from '../journal.js';
 import { refuseUnconfirmedEvidence } from '../journal-reconciliation.js';
 import { reviewGateStatus } from '../review/review-next-action.js';
 import {
@@ -22,8 +25,9 @@ import {
   type TaskRunState,
 } from '../tdd-run-store.js';
 import { hasCompleteChain, hasRedException, tddEvidenceMissing } from './chain.js';
-import { type FeatureContext, journal, loadFeatureContext } from './context.js';
+import { type FeatureContext, loadFeatureContext } from './context.js';
 import { auditStrengthEvidence, checkLockAndPins, findStaleTasks } from './gates.js';
+import { refuseScopeBoundary } from './scope-boundary.js';
 import type { FeatureRunReport, FeatureWorkflowOptions } from './types.js';
 
 /** The state of every task in execution order. The chain audit has already proven each one exists. */
@@ -144,6 +148,9 @@ async function proveCompletion(opts: FeatureWorkflowOptions, ctx: FeatureContext
   if (!stateRes.ok) return tddEvidenceMissing(opts.featureId, ctx.executionOrder);
   const state = stateRes.value;
 
+  const scopeRefusal = await refuseScopeBoundary(opts.featureId, opts.projectRoot, ctx.plan);
+  if (scopeRefusal) return scopeRefusal;
+
   const evidenceRefusal = await refuseUnprovenEvidence(opts, ctx.plan, state, ctx.executionOrder);
   if (evidenceRefusal) return evidenceRefusal;
   const gateRefusal = await refuseUnclearedGates(opts, ctx.profile, state, ctx.executionOrder);
@@ -156,9 +163,9 @@ async function journalFinalized(
   opts: FeatureWorkflowOptions,
   verification: VerificationReport,
   finalStatus: 'passed' | 'failed',
-): Promise<void> {
+): Promise<Result<JournalEvent>> {
   const isDryRun = opts.dryRun ?? false;
-  await journal(opts.projectRoot, {
+  return appendJournalEvent(opts.projectRoot, {
     featureId: opts.featureId,
     kind: 'workflow.finalized',
     actor: opts.actor ?? { kind: 'human' },
@@ -177,19 +184,26 @@ async function runVerification(opts: FeatureWorkflowOptions, profile: ProjectPro
   return runner.run(profile, { cwd: opts.projectRoot, dryRun: opts.dryRun ?? false });
 }
 
-/** Runs the full verification, journals completion, and builds the report. */
+interface ProvenRun {
+  readonly ctx: FeatureContext;
+  readonly state: FeatureRunState;
+  /** Absent on a dry run, which never issues a verdict. */
+  readonly before: Awaited<ReturnType<typeof recordPreVerificationState>> | undefined;
+  readonly start: number;
+}
+
+/** Runs the full verification, journals completion, issues the signed verdict, and builds the report. */
 async function runAndReport(
   opts: FeatureWorkflowOptions,
-  ctx: FeatureContext,
-  state: FeatureRunState,
-  start: number,
+  { ctx, state, before, start }: ProvenRun,
 ): Promise<Result<FeatureRunReport>> {
   const verifyRes = await runVerification(opts, ctx.profile);
   if (!verifyRes.ok) return verifyRes;
   const verification = verifyRes.value;
 
   const finalStatus = verification.status === 'passed' ? 'passed' : 'failed';
-  await journalFinalized(opts, verification, finalStatus);
+  const finalized = await journalFinalized(opts, verification, finalStatus);
+  const completionVerdict = before && (await issueCompletionVerdict(opts, { before, finalized, verification }));
 
   return {
     ok: true,
@@ -201,6 +215,7 @@ async function runAndReport(
       tasksExecuted: [...ctx.executionOrder],
       tddEvidence: tddEvidenceOf(state, ctx.executionOrder),
       verification,
+      completionVerdict,
       durationMs: Date.now() - start,
     },
   };
@@ -211,12 +226,14 @@ export async function finalizeFeatureRun(opts: FeatureWorkflowOptions): Promise<
   const idCheck = validateFeatureId(opts.featureId);
   if (!idCheck.ok) return idCheck;
 
+  // Before the gates: an edit after a gate judged the tree must show as a change, not as the starting state.
+  const before = opts.dryRun ? undefined : await recordPreVerificationState(opts);
   const ctxRes = await loadFeatureContext(opts);
   if (!ctxRes.ok) return ctxRes;
 
   const proof = await proveCompletion(opts, ctxRes.value);
   if (!proof.ok) return proof;
-  return runAndReport(opts, ctxRes.value, proof.value, start);
+  return runAndReport(opts, { ctx: ctxRes.value, state: proof.value, before, start });
 }
 
 /**

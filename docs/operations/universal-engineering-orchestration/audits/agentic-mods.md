@@ -1,12 +1,12 @@
 # Audit: `agentic-mods`
 
 - Snapshot date: 2026-12-21
-- Status: **Partially traced**. This record is a source-control state snapshot and a code inspection. It is not a behavior audit and it is not acceptance evidence.
-- Proposed local role: Host adapter (Claude Code). Confirmed as the integration surface; authority boundaries not yet audited.
+- Status: **Audited (host adapter boundary)**. This record is a source-control state snapshot and a code inspection. It is not a behavior audit and it is not acceptance evidence.
+- Proposed local role: Host adapter (Claude Code). Confirmed as the integration surface; authority boundaries audited: the host must not own work lifecycle, policy approval or completion authority.
 - Path: `/home/nemesis/projects/nemesis-workspace/developer-integrations/agentic-mods`
 - Revision control: Git repository
 - Branch: `chore/neutral-spec-references`
-- Commit: `6baccf3` (`6baccf38a5f17d34991b2b3a2b68ddc9eb3caa3a`)
+- Commit: `10fb352` (`10fb352f244d25ac46b107526204b5b70a30b12c`)
 - Last commit date: 2026-12-17
 - Dirty working-tree entries: 9
 - Integration pointer (`docs/integrations/universal-engineering-orchestration.md`): present, not committed

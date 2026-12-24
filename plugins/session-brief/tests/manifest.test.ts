@@ -31,12 +31,17 @@ interface CommandHook {
   timeout?: unknown;
 }
 
+interface MatcherGroup {
+  hooks?: CommandHook[];
+}
+
 describe('session-brief plugin manifest', () => {
   it('routes every prompt through kit work route --hook in exec form (ADR-0052)', async () => {
     const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
-      hooks?: { UserPromptSubmit?: CommandHook[] };
+      hooks?: { UserPromptSubmit?: MatcherGroup[] };
     };
-    const entries = manifest.hooks?.UserPromptSubmit ?? [];
+    expect(manifest.hooks?.UserPromptSubmit).toHaveLength(1);
+    const entries = manifest.hooks!.UserPromptSubmit![0]!.hooks ?? [];
     expect(entries.length).toBe(1);
     expect(entries[0]!.type).toBe('command');
     expect(entries[0]!.command).toBe('kit');
@@ -48,14 +53,15 @@ describe('session-brief plugin manifest', () => {
   it('declares a SessionStart command hook in exec form with a bounded timeout', async () => {
     const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
       description?: unknown;
-      hooks?: { SessionStart?: unknown };
+      hooks?: { SessionStart?: MatcherGroup[] };
     };
     expect(typeof manifest.description).toBe('string');
     expect(manifest.description).not.toBe('');
-    // Classic hooks.json grammar (what `claude plugin validate` enforces):
-    // event matchers live under the `hooks` key, per event name.
-    expect(Array.isArray(manifest.hooks?.SessionStart)).toBe(true);
-    const entries = manifest.hooks!.SessionStart as CommandHook[];
+    // Classic hooks.json grammar: an event holds matcher groups and each group's
+    // `hooks` array holds the handlers. Claude Code ignores a handler placed
+    // directly in the event array (`claude plugin validate` warns about it).
+    expect(manifest.hooks?.SessionStart).toHaveLength(1);
+    const entries = manifest.hooks!.SessionStart![0]!.hooks ?? [];
     expect(entries.length).toBe(1);
     const hook = entries[0]!;
     expect(hook.type).toBe('command');

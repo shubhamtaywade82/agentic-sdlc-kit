@@ -257,12 +257,12 @@ setResult(
   `readonly start exit ${startRun.exit} (${startReport?.files ?? '?'} files); verify exit ${verifyRun.exit}${verifyReport ? `; report: ${JSON.stringify(verifyReport).slice(0, 500)}` : ''}`,
 );
 
-// The route only predicts maturity. A12 needs a recorded outcome, and the Kit has no
-// outcome record for read-only work yet (CODE_BASELINE.md section 4, WorkOutcome).
+// The route only predicts maturity. A12 needs a recorded WorkOutcome (ADR-0058), which
+// `kit work explain` + `verify --explanation` produce; this run uses `readonly start`.
 setResult(
   'AE-01-A12',
   'not_run',
-  'No outcome record exists for read-only work; the route reports maturity but records no outcome.',
+  'This run starts with `kit work readonly start`, which stores no route, so verify records no outcome.',
   `route maturity: ${route?.maturity ?? 'n/a'}`,
 );
 

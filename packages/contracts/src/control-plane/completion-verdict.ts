@@ -47,6 +47,7 @@ export const CompletionVerdictClaimsSchema = z
   .object({
     /** The Kit feature run (== journal featureId). */
     runId: NonBlankSchema,
+    /** Kit decides completion per run, so the verdict it issues sets taskId = runId to cover every task. */
     taskId: NonBlankSchema,
     workflow: WorkflowModeSchema,
     /** `fail` is a genuine Kit verdict that refuses completion; it is never upgraded. */

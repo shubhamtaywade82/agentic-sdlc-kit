@@ -63,34 +63,10 @@ export const AUTONOMY_OPERATION_KINDS = [
 ] as const;
 export type AutonomyOperationKind = (typeof AUTONOMY_OPERATION_KINDS)[number];
 
-// --- Autonomy ceiling (A0-A4) ---
-// Maps capability ceilings to risk bands. The A-level describes what the
-// environment may do without asking; the R-level is the actual risk band
-// used by the policy engine for enforcement.
-
-export const AUTONOMY_CEILINGS = ['A0', 'A1', 'A2', 'A3', 'A4'] as const;
-export type AutonomyCeiling = (typeof AUTONOMY_CEILINGS)[number];
-
-/** Map from autonomy ceiling (A-level) to risk band (R-level). */
-export const AUTONOMY_CEILING_TO_RISK_BAND: Readonly<Record<AutonomyCeiling, RiskBand>> = {
-  A0: 'R0',
-  A1: 'R1',
-  A2: 'R2',
-  A3: 'R3',
-  A4: 'R4',
-};
-
-export function autonomyCeilingToRiskBand(ceiling: AutonomyCeiling): RiskBand {
-  return AUTONOMY_CEILING_TO_RISK_BAND[ceiling];
-}
-
 export interface AutonomyContext {
   readonly strictness: StrictnessMode;
   /** From the task contract; the ceiling bounds autonomy (POL-09). */
   readonly ceiling: RiskBand;
-  /** Autonomy ceiling (A0-A4) from work intent. Maps to a risk band
-   *  ceiling; the effective ceiling is the lower of the two. */
-  readonly autonomyCeiling?: AutonomyCeiling;
   /** Read-only profile strips mutation tools (POL-07). */
   readonly readOnlyProfile?: boolean;
 }

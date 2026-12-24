@@ -6,7 +6,7 @@ import type { CapabilityDescriptor, WorkIntent } from '@agentic-sdlc-kit/contrac
 
 describe('discoverCapabilities', () => {
   const caps = [
-    { schemaVersion: 1 as const, id: 'rails-perf', version: '1.0.0', kind: 'skill' as const, description: 'Rails performance', intent: { workKinds: ['optimize', 'architecture-review'], taskTypes: [] }, stack: { stacks: ['ruby-rails'], requires: [] }, io: { inputs: [], outputs: [] }, permissions: { filesystemRead: ['repository'], filesystemWrite: ['none'], processExecution: false, networkAccess: false }, trust: 'reviewed' as const, evidence: { required: [], limitations: [] }, available: true },
+    { schemaVersion: 1 as const, id: 'rails-perf', version: '1.0.0', kind: 'skill' as const, description: 'Rails performance', intent: { workKinds: ['optimize', 'architecture-review'], taskTypes: [] }, stack: { stacks: ['ruby-rails'], requires: [] }, io: { inputs: [], outputs: [] }, permissions: { filesystemRead: ['repository'], filesystemWrite: ['none'], processExecution: false, networkAccess: false }, trust: 'reviewed' as const, evidence: { required: [], limitations: [] }, available: true, provenance: { repository: 'rails-perf' } },
     { schemaVersion: 1 as const, id: 'kit-verify', version: '1.0.0', kind: 'command' as const, description: 'Verify', intent: { workKinds: ['feature', 'fix', 'optimize'], taskTypes: [] }, stack: { stacks: [], requires: [] }, io: { inputs: [], outputs: [] }, permissions: { filesystemRead: ['repository'], filesystemWrite: ['none'], processExecution: true, networkAccess: false }, trust: 'trusted' as const, evidence: { required: ['check'], limitations: [] }, available: true },
     { schemaVersion: 1 as const, id: 'secret-scanner', version: '1.0.0', kind: 'tool' as const, description: 'Scan secrets', intent: { workKinds: ['feature', 'fix', 'review'], taskTypes: [] }, stack: { stacks: [], requires: [] }, io: { inputs: [], outputs: [] }, permissions: { filesystemRead: ['repository'], filesystemWrite: ['none'], processExecution: true, networkAccess: false }, trust: 'trusted' as const, evidence: { required: [], limitations: [] }, available: false },
   ];
@@ -17,7 +17,6 @@ describe('discoverCapabilities', () => {
     secondary: [],
     confidence: 0.9,
     explanation: 'feature',
-    autonomyCeiling: 'A2' as const,
     riskCeiling: 'R2' as const,
   };
 

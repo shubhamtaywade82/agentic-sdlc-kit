@@ -7,7 +7,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { VerificationReport } from '@agentic-sdlc-kit/contracts';
-import { kitStateRoot } from '@agentic-sdlc-kit/core';
+import { assertSafeIdSegment, kitStateRoot } from '@agentic-sdlc-kit/core';
 
 type VerificationCheck = VerificationReport['checks'][number];
 
@@ -25,6 +25,7 @@ export async function writeFailureLogs(
   projectRoot: string,
   report: VerificationReport,
 ): Promise<Map<number, string>> {
+  assertSafeIdSegment(report.runId, 'run id');
   const logs = new Map<number, string>();
   const dir = path.join(kitStateRoot(projectRoot), 'state', 'verify-failures');
   for (const [index, check] of report.checks.entries()) {

@@ -75,7 +75,7 @@ true` stays on either way: it refuses answers for a revision the index no longer
 Run `kit host install <host>` so the assistant has both the kit's standing protocol and `kit mcp` wired with the paths to `kit`, `rfe-mcp`, `node`, and `rails-ai-context`:
 
 - **Cursor:** `kit host install cursor --dir .` writes `.cursor/rules/sdlc.mdc` and the `kit` server in `.cursor/mcp.json`.
-- **Claude Code:** `kit host install claude-code --scope project --dir .` writes slash commands/skill and the `kit` server in `.mcp.json` (plus `kit install` links runtime plugins into `.claude/plugins/`).
+- **Claude Code:** `kit host install claude-code --scope project --dir .` writes slash commands/skill and the `kit` server in `.mcp.json` (plus `kit install` links runtime plugins into `.claude/plugins/`, which Claude Code does not load by itself: see [HOST_INTEGRATIONS.md](../HOST_INTEGRATIONS.md), Step 1).
 - **Antigravity (AGY):** `kit host install agy` writes `~/.gemini/skills/agentic-sdlc-kit/SKILL.md` and registers `kit` in `~/.gemini/antigravity-cli/mcp_config.json` and `~/.gemini/config/mcp_config.json`.
 - **Gemini CLI:** `kit host install gemini` writes `~/.gemini/GEMINI.md` and registers `kit` in `~/.gemini/settings.json`.
 - **Codex / OpenCode / Aider:** `kit host install codex`, `kit host install opencode`, or `kit host install aider --dir .` installs the standing protocol into `AGENTS.md` / `CONVENTIONS.md`; point their MCP config at `kit mcp`.

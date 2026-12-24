@@ -1,0 +1,7506 @@
+{
+  "schemaVersion": 1,
+  "description": "React/frontend skill pack capabilities \u2014 one descriptor per skill from react-agent-skills.",
+  "source": {
+    "manifest": "react-agent-skills/skill-manifest.yml",
+    "manifestSha256": "c0a4df647c0592ea34b714a6beabfd56d74028237594e894516e5dd8cd2839da"
+  },
+  "capabilities": [
+    {
+      "id": "react-agent-skills/agent-workflow",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Agent workflow: agent workflow, repository change, implementation, refactor, verification",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/agent-tool-capabilities",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Agent tool capabilities: agent tools, tool capabilities, agent runtime, capability manifest",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-repository-archetypes",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend repository archetypes: repository archetype, repo classification, monorepo detection",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-risk-classification",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend risk classification: risk classification, blast radius, change risk, verification level",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-debugging",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend debugging: debugging, browser debugging, console error, hydration bug, network bug, runtime regression",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-architecture",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React architecture: react architecture, feature architecture, composition",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-architecture",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend architecture: frontend architecture, module boundaries, dependency direction, feature boundaries",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-browser-platform",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend browser platform: browser api, dom, events, url, workers, lifecycle",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-component-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React component engineering: props, reusable component, component API",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-hooks-effects",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React hooks effects: hook, useEffect, useMemo, useCallback, synchronization",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-state-management",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React state management: context, reducer, state management",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-data-fetching",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React data fetching: server state",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-async-ui",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React async ui: async ui, refresh, mutation state, empty state",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-forms-validation",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React forms validation: field, submit, wizard",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-routing",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React routing: routing, route, navigation, url state, deep link",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-testing-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React testing engineering: integration test",
+      "intent": {
+        "workKinds": [
+          "test-improve",
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-e2e",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend e2e: e2e, end to end, user journey",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-accessibility",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React accessibility: accessibility, a11y, keyboard, focus, screen reader, aria",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-performance",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React performance: performance, memoization, virtualization, profiling, bundle",
+      "intent": {
+        "workKinds": [
+          "optimize",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-security",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React security: react security, csrf, token, authorization, html",
+      "intent": {
+        "workKinds": [
+          "review",
+          "fix",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-security",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend security: frontend security, security review, supply chain, third party scripts",
+      "intent": {
+        "workKinds": [
+          "review",
+          "fix",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/browser-security-dom-safety",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Browser security dom safety: dom security, innerHTML, postMessage, iframe, unsafe url, browser sink",
+      "intent": {
+        "workKinds": [
+          "review",
+          "fix",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/auth-session-boundaries",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Auth session boundaries: authentication, login, logout, refresh token",
+      "intent": {
+        "workKinds": [
+          "review",
+          "fix",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-modern-rendering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React modern rendering: suspense, transition, hydration, react compiler, concurrent rendering",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-server-components",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React server components: server components, rsc, server client boundary, server action, streamed rendering",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-error-resilience",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React error resilience: error boundary, error state, resilience",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-design-system",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React design system: design system, ui library, component library, theming, tokens",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-styling-layout",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend styling layout: styling, layout, responsive, theme, animation",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-toolchain",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React toolchain: vite, bundler, typescript config, eslint, tooling, ci",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-environment-configuration",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend environment configuration: environment variables, env, feature flags, runtime config, build config",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-dependency-management",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend dependency management: dependency, npm, pnpm, yarn, lockfile, upgrade",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-production",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend production: production, cdn, caching, service worker, release, rollback",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-observability",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React observability: observability, logging, telemetry, metrics, tracing, frontend monitoring",
+      "intent": {
+        "workKinds": [
+          "incident",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-review",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React review: code review, audit, cleanup, technical debt",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-core-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript core engineering: compiler, tsconfig, narrowing, generics, modules",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-type-design",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript type design: type design, union, generic, branded type, public API",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-runtime-contracts",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript runtime contracts: json, runtime validation, environment, external input",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-async-error-modeling",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript async error modeling: async errors, cancellation, promise state, error normalization",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-public-api-design",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript public api design: exported type, library api, package boundary, semver",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-api-contracts",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript api contracts: api contract, graphql, rpc, client contract, pagination, error envelope",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-module-design",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript module design: module design, exports, import graph, dependency cycles",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-configuration",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript configuration: compiler options, module resolution, jsx, project references",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-migration",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript migration: javascript migration, typescript migration, strictness migration, type migration",
+      "intent": {
+        "workKinds": [
+          "migrate",
+          "feature",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/vite",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Vite: vite config, vite plugin, vite env, vite build",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/nextjs",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Nextjs: nextjs, next config, app router, pages router",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/remix",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Remix: remix, loader, fetcher, remix route",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-router",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React router: react router, route params, search params",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/tanstack-query",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Tanstack query: tanstack query, query client, query key, invalidation",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/redux",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Redux: redux, redux toolkit, slice, selector, middleware",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/zustand",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Zustand: zustand, persistence",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/vitest",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Vitest: vitest config, fake timers, mocks, coverage",
+      "intent": {
+        "workKinds": [
+          "test-improve",
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/testing-library",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Testing library: user-event, accessible query, react testing",
+      "intent": {
+        "workKinds": [
+          "test-improve",
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/playwright",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Playwright: browser automation, trace, locator",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/cypress",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Cypress: cy, intercept",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/storybook",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Storybook: storybook, stories, component story, interaction test, visual regression",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/msw",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Msw: msw, mock service worker, network handler, request mock",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-19-modern-apis",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React 19 modern apis: react 19, viewtransition, fragment refs, activity, browser, cacheSignal",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-actions-forms",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React actions forms: useActionState, useFormStatus, useOptimistic, form action, react actions",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-compiler",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React compiler: use memo, use no memo, compiler diagnostics",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-server-security",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React server security: rsc security, server component security, server functions, react server security",
+      "intent": {
+        "workKinds": [
+          "review",
+          "fix",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-version-migration",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript version migration: typescript 6, typescript 7, ts migration, compiler upgrade",
+      "intent": {
+        "workKinds": [
+          "migrate",
+          "feature",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-build-architecture",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript build architecture: tsc build, incremental build, declaration build",
+      "intent": {
+        "workKinds": [
+          "architecture-review",
+          "design",
+          "refactor"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/eslint",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Eslint: eslint 10, flat config, lint configuration",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-eslint",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript eslint: typescript eslint, typed linting, projectService, parser",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-formatting",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend formatting: prettier, biome, formatter",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-monorepo",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend monorepo: frontend monorepo, workspaces, nx, turborepo, package graph",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/typescript-package-publishing",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Typescript package publishing: package publishing, declarations, esm, cjs",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-generated-code",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend generated code: generated code, SDK generation, codegen",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-internationalization",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend internationalization: i18n, localization, pluralization, RTL, timezone, currency",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-offline-pwa",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend offline pwa: offline, PWA, background sync, offline queue",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-realtime",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend realtime: WebSocket, SSE, realtime, reconnect",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-web-performance",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend web performance: web vitals, LCP, INP, CLS, performance trace",
+      "intent": {
+        "workKinds": [
+          "optimize",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-test-reliability",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend test reliability: flaky tests, test reliability, retries, sharding, determinism",
+      "intent": {
+        "workKinds": [
+          "test-improve",
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-visual-testing",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend visual testing: screenshot baseline, visual testing",
+      "intent": {
+        "workKinds": [
+          "test-improve",
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-rendering-strategies",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend rendering strategies: CSR, SSR, SSG, ISR, prerendering",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-supply-chain",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend supply chain: SBOM, provenance, dependency security",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-documentation",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend documentation: frontend documentation, README, ADR, changelog, Storybook docs",
+      "intent": {
+        "workKinds": [
+          "document"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-codemod-migration",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend codemod migration: codemod, migration, large refactor, automated transform",
+      "intent": {
+        "workKinds": [
+          "migrate",
+          "feature",
+          "debug"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-accessibility-widgets",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React accessibility widgets: ARIA widget, dialog, menu, combobox, tabs, listbox",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-storage",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend storage: localStorage, IndexedDB, Cache Storage, storage migration",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-messaging",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend messaging: BroadcastChannel, MessageChannel, iframe messaging",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-workers",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend workers: Web Worker, SharedWorker, worker messages, worker lifecycle",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/frontend-networking",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Frontend networking: HTTP, CORS, timeout, request cancellation",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/browser-authentication",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Browser authentication: browser authentication, MFA",
+      "intent": {
+        "workKinds": [
+          "review",
+          "fix",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/browser-media",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Browser media: camera, microphone, MediaDevices, MediaRecorder, autoplay",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/apollo",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Apollo: apollo, GraphQL client, Apollo cache",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/urql",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Urql: urql, GraphQL exchange, urql cache",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/swr",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Swr: SWR, cache key, revalidation",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/rtk-query",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rtk query: RTK Query, endpoint, tags, Redux Toolkit Query",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/trpc",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Trpc: tRPC, typed procedures, transformer",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/graphql-codegen",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Graphql codegen: GraphQL Code Generator, generated types",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/openapi-tooling",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Openapi tooling: generated client, OpenAPI generator",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/jotai",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Jotai: Jotai, atoms, derived atom",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/mobx",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Mobx: MobX, observable, computed",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/xstate",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Xstate: XState, state machine, actor, event",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-hook-form",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React hook form: React Hook Form, form resolver, register",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/tanstack-form",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Tanstack form: TanStack Form, field validation",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/zod",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Zod: Zod, parse, safeParse",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/valibot",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Valibot: Valibot, runtime schema",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/arktype",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Arktype: ArkType, types",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/yup",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Yup: Yup, resolver",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/vitest-browser",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Vitest browser: Vitest Browser Mode, browser tests, provider",
+      "intent": {
+        "workKinds": [
+          "test-improve",
+          "review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/biome",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Biome: format, linter, biome.json",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/vercel",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Vercel: Vercel, preview, vercel.json",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/netlify",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Netlify: Netlify, redirects, netlify.toml",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/cloudflare",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Cloudflare: Cloudflare Workers, Cloudflare Pages, wrangler, edge",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/aws-frontend",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Aws frontend: AWS frontend, S3, CloudFront, Lambda",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/docker-kubernetes-frontend",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Docker kubernetes frontend: Docker, Kubernetes, frontend container, rollout",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/github-pages",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Github pages: GitHub Pages, static deployment, base path",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/sentry",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Sentry: Sentry, source maps, PII",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/opentelemetry-frontend",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Opentelemetry frontend: OpenTelemetry, browser tracing, spans",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/datadog-frontend",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Datadog frontend: Datadog RUM, browser monitoring, privacy",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/new-relic-frontend",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "New relic frontend: New Relic, SPA telemetry",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/tailwindcss",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Tailwindcss: tailwindcss, Tailwind CSS, utility classes",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/css-modules",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Css modules: CSS Modules, module css, scoped styles",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/styled-components",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Styled components: styled-components, ThemeProvider, styled",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/emotion",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Emotion: Emotion, CSS-in-JS",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/vanilla-extract",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Vanilla extract: vanilla-extract, typed CSS, style recipes",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/tanstack-start",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Tanstack start: TanStack Start, route server function",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/astro-react",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Astro react: Astro React, islands, client directive",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/rsbuild",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rsbuild: Rsbuild, rsbuild config",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/rspack",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Rspack: Rspack, rspack config",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/prettier",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Prettier: prettier config",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/agent-evaluation-engineering",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Agent evaluation engineering: agent evaluation, fixture evaluation, evaluation harness, benchmark design",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/agent-behavior-scoring",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Agent behavior scoring: agent scoring, behavior scoring, evaluation score, quality gate",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/agent-multi-turn-evaluations",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Agent multi turn evaluations: multi turn evaluation, agent recovery, review feedback, iterative benchmark",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/agent-adversarial-evaluations",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "Agent adversarial evaluations: adversarial evaluation, prompt injection, scope creep, test cheating, security benchmark",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-rails-integration",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React rails integration: react rails integration, rails backend, csrf token, inertia, rails 422 errors, same-origin credentials",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    },
+    {
+      "id": "react-agent-skills/react-node-integration",
+      "version": "unknown",
+      "kind": "skill",
+      "description": "React node integration: react node integration, node backend, problem details, bff topology, eventsource, live updates",
+      "intent": {
+        "workKinds": [
+          "explore",
+          "explain",
+          "feature",
+          "extend",
+          "fix",
+          "refactor",
+          "architecture-review"
+        ],
+        "taskTypes": []
+      },
+      "stack": {
+        "stacks": [
+          "react",
+          "react-typescript"
+        ],
+        "requires": [
+          "react-agent-skills"
+        ]
+      },
+      "io": {
+        "inputs": [
+          "repository",
+          "source-path"
+        ],
+        "outputs": [
+          "explanation",
+          "pattern"
+        ]
+      },
+      "permissions": {
+        "filesystemRead": [
+          "repository"
+        ],
+        "filesystemWrite": [
+          "none"
+        ],
+        "processExecution": false,
+        "networkAccess": false
+      },
+      "trust": "reviewed",
+      "evidence": {
+        "required": [
+          "source-location"
+        ],
+        "limitations": []
+      },
+      "available": false,
+      "provenance": {
+        "repository": "react-agent-skills",
+        "commitSha": "95a747f21f143543a0e922d84bb4adfa7f4bada9"
+      }
+    }
+  ]
+}

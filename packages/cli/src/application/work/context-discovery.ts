@@ -18,7 +18,7 @@ import {
   discoverMemory,
   adoptExistingWork,
 } from '@agentic-sdlc-kit/core';
-import type { WorkContext, WorkRoute } from '@agentic-sdlc-kit/contracts';
+import type { MemoryPort, WorkContext, WorkRoute } from '@agentic-sdlc-kit/contracts';
 import { createMemoryPort } from './memory-port.js';
 import { buildWorkContext } from '@agentic-sdlc-kit/core';
 
@@ -35,6 +35,7 @@ function buildLimitations(route: WorkRoute): { id: string; type: 'incomplete-con
 export async function buildContextFromRoute(
   route: WorkRoute,
   projectRoot: string,
+  memoryPort: MemoryPort | null = null,
 ): Promise<WorkContext> {
   const git = await detectGitState(projectRoot);
   const stacks = await detectStacks(projectRoot).catch(() => ({
@@ -61,7 +62,7 @@ export async function buildContextFromRoute(
 
   // Discover capabilities from the registry + project-local capability files
   const intent = inferWorkIntent(
-    { schemaVersion: 1, id: `work-${Date.now()}`, text: '', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { autonomyCeiling: 'A2', requiredStandards: [] }, recordedAt: new Date().toISOString() },
+    { schemaVersion: 1, id: `work-${Date.now()}`, text: '', attachments: [], scope: { repositories: [], paths: [], workItemIds: [] }, constraints: { requiredStandards: [] }, recordedAt: new Date().toISOString() },
     route,
   );
 
@@ -93,8 +94,9 @@ export async function buildContextFromRoute(
   const selectedCapabilities = [...routeCaps, ...capDiscovery.selected]
     .filter((c, i, arr) => arr.findIndex((x) => x.id === c.id) === i); // dedup
 
-  // Discover memory (graceful degradation when port unavailable)
-  const memDiscovery = await discoverMemory(await createMemoryPort(projectRoot), route.kinds.map((k) => k.kind).join(' '));
+  // Use a host-supplied port when present, otherwise create one from the project marker.
+  const resolvedMemoryPort = memoryPort ?? await createMemoryPort(projectRoot);
+  const memDiscovery = await discoverMemory(resolvedMemoryPort, route.kinds.map((k) => k.kind).join(' '));
 
   // Build limitations from route + memory discovery
   const limitations = [...buildLimitations(route), ...memDiscovery.limitations];

@@ -62,10 +62,3 @@ export const VERIFICATION_PROFILES = [
 export const VerificationProfileSchema = z.enum(VERIFICATION_PROFILES);
 export type VerificationProfile = z.infer<typeof VerificationProfileSchema>;
 
-// The autonomy ceiling (A0-A4) const and type are defined in
-// control-plane/autonomy-vocabulary.ts (canonical source, zod-free).
-// The zod schema is defined here since this module imports zod.
-import { AUTONOMY_CEILINGS } from '../control-plane/autonomy-vocabulary.js';
-export { AUTONOMY_CEILINGS } from '../control-plane/autonomy-vocabulary.js';
-export { type AutonomyCeiling } from '../control-plane/autonomy-vocabulary.js';
-export const AutonomyCeilingSchema = z.enum(AUTONOMY_CEILINGS);

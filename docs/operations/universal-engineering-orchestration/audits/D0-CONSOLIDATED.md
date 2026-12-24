@@ -82,7 +82,7 @@ PRs were listed, not reviewed for code content. Active-PR separation requirement
 - `agentic-runtime`: role still undetermined. It has its own orchestration module; overlap with `nexum` is unverified. Audit record: `audits/agentic-runtime.md`.
 - `AE-01` repository selected: `agentic-sdlc-kit` at `9e26fa8`. Rationale: `audits/AE01-SELECTION.md`.
 - `agent-memory-kit`: role confirmed as the intended memory provider, but not consumable today (no release, no consumer, three open blockers on review storage). Audit record: `audits/agent-memory-kit.md`.
-- D0 gate decision recorded: `audits/gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction", because the fixture is not runnable and only one repository has been traced deeply.
+- D0 gate decision recorded: `gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction", because the fixture is not runnable and only one repository has been traced deeply. `gate-decisions/D0-2026-12-23.md` records "proceed with preview restrictions" after `AR-0004` to `AR-0007`.
 - The audit has been compared with the Phase 0 audit. See `audits/PHASE0-RECONCILIATION.md`.
 
 ## 7. Risks

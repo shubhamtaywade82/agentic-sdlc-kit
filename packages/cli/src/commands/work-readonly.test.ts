@@ -195,6 +195,10 @@ describe('kit work readonly', () => {
       const res = await run(root, 'readonly', 'verify');
       expect(res.exitCode).toBe(0);
       expect(res.out).toContain('Citations: not checked');
+      expect(res.out).toContain(
+        'Read-only verification: INCOMPLETE (no change found; citations not checked)',
+      );
+      expect(res.out).not.toContain('PASSED');
     });
 
     it('fails when the explanation file cannot be read', async () => {

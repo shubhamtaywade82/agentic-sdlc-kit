@@ -13,8 +13,74 @@ export {
 export { MAX_SKILLS, packServes, platformCapabilities, selectSkills } from './capabilities.js';
 export { HARD_DENIES, routeWork, type RouteWorkOptions } from './route.js';
 export { WORK_BRIEF_CAP, formatWorkBrief } from './brief.js';
-export { diffTreeDigests, recordTreeDigest } from './tree-digest.js';
-export type { TreeChange, TreeChangeKind, TreeDiff, TreeDigest } from './tree-digest.js';
+export { diffTreeDigests, recordTreeDigest, recordWorkingTreeState } from './tree-digest.js';
+export type {
+  TreeChange,
+  TreeChangeKind,
+  TreeDiff,
+  TreeDigest,
+  WorkingTreeArea,
+  WorkingTreeChange,
+  WorkingTreeClassification,
+  WorkingTreeState,
+} from './tree-digest.js';
+export { checkKey, compareVerificationToBaseline, runBaselineChecks } from './baseline-checks.js';
+export {
+  assessRetry,
+  classifyRetryFailure,
+  type FailureKind,
+  type RetryAssessment,
+  type SideEffectCertainty as RetrySideEffectCertainty,
+} from './retry-identity.js';
+export {
+  reconcileCheckpoint,
+  type CheckpointReconciliationAction,
+  type CheckpointReconciliationInput,
+  type CheckpointReconciliationResult,
+} from './checkpoint-reconciliation.js';
+export {
+  classifyTimeout,
+  mayCancel,
+  newAttemptId,
+  reconcileInterruption,
+  type AttemptStatus,
+  type ReconciliationDecision,
+  type SideEffectCertainty,
+  type TimeoutClassification,
+  type TimeoutKind,
+} from './cancellation.js';
+export {
+  evaluateExecutionEffects,
+  type EffectVerdict,
+  type ExecutionEffectEvaluation,
+  type ExecutionEffectInput,
+} from './effect-evaluation.js';
+export {
+  canonicalizeWithinRoot,
+  checkPathScope,
+  normalizeScopedPath,
+  DEFAULT_PROTECTED_PATHS,
+  type PathScopeDenial,
+  type PathScopeReport,
+} from './path-scope.js';
+export {
+  actionDigest,
+  authorizeAction,
+  type ActionAuthorizationAccess,
+  type ActionAuthorizationApproval,
+  type ActionAuthorizationDecision,
+  type ActionAuthorizationEffects,
+  type ActionAuthorizationRequest,
+  type ActionAuthorizationReversibility,
+  type ActionAuthorizationVerdict,
+} from './action-authorization.js';
+export type {
+  BaselineChecks,
+  BaselineComparison,
+  BaselineFailure,
+  BaselineFailureOrigin,
+} from './baseline-checks.js';
+export { changedWorkingTreePaths } from './tree-digest.js';
 export { checkSourceReferences, findSourceReferences } from './citations.js';
 export type {
   CitationReport,
@@ -30,6 +96,7 @@ export { buildWorkPlan } from './work-plan.js';
 export { createEvidenceEnvelope, appendEvidence, finalizeEvidence } from './evidence.js';
 export { orchestrateWork } from './orchestrate.js';
 export { discoverCapabilities } from './capability-discovery.js';
+export { enforceCapability, enforceCapabilities } from './capability-enforcement.js';
 export { allKnownCapabilities, availableCapabilities } from './capability-registry.js';
 export { discoverArtifacts } from './artifact-discovery.js';
 export { discoverExistingWork, hasAdoptableWork, summarizeExistingWork } from './existing-work.js';
@@ -45,7 +112,8 @@ export type { CiFinding, CiRunResult } from './ci-integration.js';
 export { loadCapabilities, loadCapabilitiesFromFile, loadCapabilitiesFromDirectory } from './capability-loader.js';
 export { discoverMemory } from './memory-discovery.js';
 export { queryMemory } from './memory-provider.js';
-export { computeKitCompletionVerdict } from './completion-verdict.js';
+export { codeStateFingerprint, computeKitCompletionVerdict } from './completion-verdict.js';
+export { completionVerdictPath } from './issue-completion-verdict.js';
 export type { CompletionVerdictInput } from './completion-verdict.js';
 export type { CapabilityLoadResult } from './capability-loader.js';
 export type { MemoryDiscoveryResult } from './memory-discovery.js';
@@ -55,7 +123,16 @@ export type { PlanConstructionInput } from './work-plan.js';
 export type { EvidenceUpdateInput } from './evidence.js';
 export type { OrchestrationInput, OrchestrationResult } from './orchestrate.js';
 export type { CapabilityDiscoveryInput, CapabilityResolution } from './capability-discovery.js';
+export type { CapabilityEnforcementResult } from './capability-enforcement.js';
 export { evaluateScenario, runEvaluation } from './evaluation.js';
 export type { EvaluationInput } from './evaluation.js';
 export { createMetricsTracker, recordObservation, computePlatformMetrics, recordWorkCompletion, recordRoutingObservation } from './success-metrics.js';
 export type { MetricsTracker } from './success-metrics.js';
+
+export {
+  executionRequestDigest,
+  executionResultMatches,
+  repositoryScopeStale,
+  type ExecutionRequestInput,
+  type ExecutionResultInput,
+} from './execution-request.js';

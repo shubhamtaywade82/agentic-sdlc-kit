@@ -4,6 +4,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { assertSafeIdSegment } from '../workflows/tdd-run-store.js';
 
 export interface ScaffoldOptions {
   readonly id: string;
@@ -78,6 +79,7 @@ export function generateScenariosMarkdown(title: string): string {
 }
 
 export async function scaffoldSpecification(options: ScaffoldOptions): Promise<string> {
+  assertSafeIdSegment(options.id);
   const featureDir = path.join(options.targetDir, options.id);
   await fs.mkdir(featureDir, { recursive: true });
 

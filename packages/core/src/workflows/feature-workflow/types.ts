@@ -9,12 +9,15 @@ import type {
   VerificationReport,
 } from '@agentic-sdlc-kit/contracts';
 import type { StrengthExecutor } from '../../tdd/strength.js';
+import type { CompletionVerdictReport } from '../../work/issue-completion-verdict.js';
 import type { TaskRunState } from '../tdd-run-store.js';
 
 export interface FeatureWorkflowOptions {
   readonly featureId: string;
   readonly projectRoot: string;
   readonly dryRun?: boolean;
+  /** Where the verdict signing key lives. Default: the user's Kit config directory. */
+  readonly userConfigDir?: string;
   /**
    * Who invoked the kit, recorded in the execution journal (ADR-0021
    * §3). The kit cannot infer agent vs. human at the CLI boundary; the
@@ -73,6 +76,8 @@ export interface FeatureRunReport {
   /** Persisted Red -> Green -> Refactor evidence per executed task. */
   readonly tddEvidence: readonly TaskRunState[];
   readonly verification: VerificationReport;
+  /** Whether a signed completion verdict was issued; absent on a dry run. */
+  readonly completionVerdict?: CompletionVerdictReport;
   readonly durationMs: number;
 }
 

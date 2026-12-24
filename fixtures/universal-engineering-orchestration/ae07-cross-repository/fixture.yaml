@@ -11,7 +11,8 @@
 fixtureId: "AE-07"
 version: "0.1.0"
 title: "Coordinate a cross-repository, cross-skill-pack change"
-runnable: false
+runnable: true
+harness: "packages/cli/src/application/work/ae07-cross-repository.test.ts"
 intendedSet: "gate"
 
 purpose: "Deliver one change that a producer and a consumer repository share, with separate outcomes per component"
@@ -58,10 +59,11 @@ expectedFinalStatusAndMaturity: "completed or partial per component; partial in 
 setupAndCleanup: "not designed"
 
 knownLimitations:
-  - "No harness loads this manifest."
-  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
+  - "The scenario test exercises the D5 contracts via core/contracts; no CLI cross-repo command exists yet."
+  - "Assertions remain not_run until a recorded acceptance run (AR-0028+)."
   - "requiredClaims has not been designed."
-  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+  - "No WorkOutcome record exists on main, so outcome assertions cannot pass yet."
+  - "Live AMK integration unverified; deterministic MemoryPort double used."
 
 assertions:
   - assertionId: "AE-07-A01"

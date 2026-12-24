@@ -14,7 +14,7 @@ nonGoals:
 
 currentState:
   repositories: ['agentic-sdlc-kit']
-  commitShas: ['67ee81a']
+  commitShas: ['b29e79f']
   activePullRequests: []
   existingBranch: 'main'
   existingWorktreeChanges: 'clean'
@@ -49,13 +49,17 @@ implementation:
   contracts: ['ReviewCiEvidenceSchema with per-check revision binding']
   recipes: []
   capabilities: []
-  compatibilityRequirements: ['the new ciEvidence fields on review run state and report are optional']
+  compatibilityRequirements:
+    ['the new ciEvidence fields on review run state and report are optional']
   migrationRequirements: []
 
 verification:
   positiveScenarios: ['current CI evidence for the reviewed head is incorporated: passed (AR-0010)']
   negativeScenarios: ['CI evidence from an earlier head is rejected as stale: passed (AR-0010)']
-  degradedScenarios: ['CI unavailable: review proceeds from source alone and the report says "No CI evidence recorded.": passed (AR-0010)']
+  degradedScenarios:
+    [
+      'CI unavailable: review proceeds from source alone and the report says "No CI evidence recorded.": passed (AR-0010)',
+    ]
   recoveryScenarios: ['not yet designed']
   rollbackScenarios: ['not yet designed']
   acceptanceAssertions: ['AE-06-A04: passed (AR-0010)', 'AE-06-A05: passed (AR-0010)']

@@ -4,7 +4,7 @@
 workPackageId: 'WP-D4-AE04-PROOF-OF-CONCEPT'
 roadmapStage: 'D4'
 targetGate: 'D4 exit, AE-04 part: a bounded POC that records its hypothesis, criteria, setup and observations, and distinguishes positive, negative and inconclusive results at experimental maturity'
-status: 'verification'
+status: 'verified'
 
 objective: 'Run a bounded proof of concept against a stated hypothesis and record setup, observations and a positive, negative or inconclusive result at experimental maturity'
 nonGoals:
@@ -15,7 +15,7 @@ nonGoals:
 
 currentState:
   repositories: ['agentic-sdlc-kit']
-  commitShas: ['6473a4c']
+  commitShas: ['e50e017']
   activePullRequests: []
   existingBranch: 'main'
   existingWorktreeChanges: 'clean'
@@ -55,12 +55,16 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ['AE-04 positive-result variant: passed (AR-0008)']
-  negativeScenarios: ['AE-04 hypothesis-disproving variant: passed (AR-0008)']
-  degradedScenarios: ['AE-04 inconclusive or unstable-environment variant: passed (AR-0008)', 'AE-04 failed-setup variant: passed (AR-0008)']
+  positiveScenarios: ['AE-04 positive-result variant: passed (AR-0026)']
+  negativeScenarios: ['AE-04 hypothesis-disproving variant: passed (AR-0026)']
+  degradedScenarios:
+    [
+      'AE-04 inconclusive or unstable-environment variant: passed (AR-0026)',
+      'AE-04 failed-setup variant: passed (AR-0026)',
+    ]
   recoveryScenarios: ['not yet designed']
   rollbackScenarios: ['not yet designed']
-  acceptanceAssertions: ['AE-04: AR-0008 records A01 to A10 passed; A11 inconclusive']
+  acceptanceAssertions: ['AE-04: AR-0026 records 11/11 passed (A01-A11)']
 
 riskAndGovernance:
   actionClasses: ['write (experimental POC code)']
@@ -78,7 +82,7 @@ supportImpact:
 
 openQuestions:
   - 'AE-04 runs against the fixture repository fixtures/universal-engineering-orchestration/ae04-proof-of-concept/repo; the scenario test is packages/cli/src/application/work/ae04-proof-of-concept.test.ts.'
-  - 'A11 is inconclusive: no outcome or claim record enforces a revised objective for promotion.'
+  - 'AR-0026 records A11 passed; no outcome or claim record yet enforces a revised objective for promotion.'
   - 'requiredClaims has not been designed.'
   - 'No WorkOutcome record exists on main, so outcome assertions cannot pass yet.'
 ```

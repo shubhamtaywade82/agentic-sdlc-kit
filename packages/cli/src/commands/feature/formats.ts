@@ -68,7 +68,7 @@ export function statusText(
   } else {
     lines.push(`All tasks complete. Next action: kit feature ${featureId} verify`);
   }
-  return lines.join('\n') + '\n';
+  return lines.map((line) => escapeControls(line)).join('\n') + '\n';
 }
 
 export function strengthText(featureId: string, taskId: string, report: StrengthReport): string {
@@ -140,7 +140,7 @@ export function formatSummary(
     ...signedVerdictLine(report),
     `Total Duration:    ${report.durationMs}ms`,
   ];
-  return lines.join('\n') + '\n';
+  return lines.map((line) => escapeControls(line)).join('\n') + '\n';
 }
 
 export function formatOrchestrationReport(report: OrchestrationReport): string {

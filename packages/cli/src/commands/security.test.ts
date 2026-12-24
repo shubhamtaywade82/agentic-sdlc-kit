@@ -3,13 +3,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { securityCommand } from './security.js';
+import type { CommandContext } from './types.js';
 
 const dirs: string[] = [];
 afterEach(() => {
   while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
 });
 
-function ctx(root: string, argv: string[]) {
+function ctx(root: string, argv: string[]): CommandContext & { output: string } {
   const lines: string[] = [];
   return {
     argv,
@@ -24,7 +25,7 @@ describe('security command', () => {
   it('fails when config is missing', async () => {
     const root = mkdtempSync(path.join(tmpdir(), 'kit-sec-'));
     dirs.push(root);
-    const c = ctx(root, ['check']) as any;
+    const c = ctx(root, ['check']);
     const result = await securityCommand.run(c);
     expect(result.exitCode).toBe(1);
     expect(c.output).toContain('[FAIL] config');
@@ -42,7 +43,7 @@ describe('security command', () => {
       architecture: { mode: 'warn', layers: [] },
       firewall: { mode: 'warn', allowHosts: [], allowProcesses: [] },
     }));
-    const c = ctx(root, ['check']) as any;
+    const c = ctx(root, ['check']);
     const result = await securityCommand.run(c);
     expect(result.exitCode).toBe(0);
     expect(c.output).toContain('[ok] secrets');
@@ -61,7 +62,7 @@ describe('security command', () => {
       firewall: { mode: 'warn', allowHosts: [], allowProcesses: [] },
     }));
     writeFileSync(path.join(root, '.mcp.json'), JSON.stringify({ token: 'ghp_abcdefghijklmnopqrstuvwxyz0123456789' }));
-    const c = ctx(root, ['check']) as any;
+    const c = ctx(root, ['check']);
     const result = await securityCommand.run(c);
     expect(result.exitCode).toBe(1);
     expect(c.output).toContain('[FAIL] secrets');

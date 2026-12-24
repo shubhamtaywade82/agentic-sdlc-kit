@@ -19,7 +19,7 @@ describe('host capabilities command', () => {
       cwd: root,
       stdout: (s: string) => lines.push(s),
       stderr: (s: string) => lines.push(`ERR: ${s}`),
-    } as any);
+    });
     expect(result.exitCode).toBe(0);
     expect(lines.join('\n')).toContain('Capability');
     expect(lines.join('\n')).toContain('Claude');
@@ -34,7 +34,7 @@ describe('host capabilities command', () => {
       cwd: root,
       stdout: (s: string) => lines.push(s),
       stderr: (s: string) => lines.push(`ERR: ${s}`),
-    } as any);
+    });
     expect(result.exitCode).toBe(0);
     const parsed = JSON.parse(lines.join('\n'));
     expect(parsed).toHaveLength(8);

@@ -27,7 +27,8 @@
     "dist",
     "src",
     "packs",
-    "!src/**/*.test.ts"
+    "!src/**/*.test.ts",
+    "mod-profiles"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node ../../scripts/sync-cli-plugins.mjs",

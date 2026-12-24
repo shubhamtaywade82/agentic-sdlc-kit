@@ -7,7 +7,7 @@ import path from 'node:path';
 
 import { FileSystemRepositoryScanner } from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
-import { detectHost } from '../application/bootstrap/host-detection.js';
+import { detectHost, type HostId } from '../application/bootstrap/host-detection.js';
 import { applyModProfile } from '../application/bootstrap/mod-profile.js';
 import { generateConfig } from '../application/bootstrap/config-generator.js';
 import { detectRepoProfile } from '../application/bootstrap/repo-detection.js';
@@ -74,7 +74,7 @@ export const bootstrapCommand: Command = {
     }
 
     const repoProfile = detectRepoProfile(targetRoot);
-    const profile = selectProfile(host as any, repoProfile, args.profile);
+    const profile = selectProfile(host as HostId, repoProfile, args.profile);
 
     const lines: string[] = [
       `Host:     ${host}`,

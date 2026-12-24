@@ -12,7 +12,7 @@ interface ProfileManifest {
 }
 
 function profilePath(profile: string): string {
-  return path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'packs', 'mod-profiles', `${profile}.json`);
+  return path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'mod-profiles', `${profile}.json`);
 }
 
 export function loadProfile(profile: string): ProfileManifest {

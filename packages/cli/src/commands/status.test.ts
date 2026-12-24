@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { statusCommand } from './status.js';
-import type { Command, CommandContext, CommandResult } from './types.js';
+import type { CommandContext } from './types.js';
 
 const dirs: string[] = [];
 afterEach(() => {

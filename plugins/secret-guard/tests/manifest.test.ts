@@ -112,7 +112,7 @@ describe('hooks manifest', () => {
     expect(eventNames).toContain('tool.call');
     // One registration per event+matcher (a repeated identical matcher
     // fails the load). secret-guard registers tool.call with the
-    // Write/NotebookEdit matcher, the Edit matcher, the Bash matcher, and
+    // Write/NotebookEdit matcher, the Edit matcher, the Bash/Monitor matcher, and
     // once with no matcher (the result redactor) — four distinct
     // registrations of the same event.
     const gated = [...source.matchAll(/\bon\(\s*'tool\.call',\s*\{/g)];

@@ -348,6 +348,52 @@ jobs:
           name: codex-conformance
           path: ${{ runner.temp }}/codex-conformance
 
+  gemini-conformance:
+    # Real Gemini CLI host, real kit, scripted model (tooling/host-conformance/gemini/run.mjs).
+    # A local replay of the Gemini API (including the router classifier) answers with a fixed
+    # script, so this needs no API key and proves host + kit behaviour for that trace only:
+    # level 0 (the ~/.gemini/GEMINI.md block reaches the model's system instruction) and
+    # level 2 (the kit MCP server connects, its tools are advertised and a scripted kit tool
+    # call answers). Gemini CLI gets no kit-installed commands or skills (level 1) and no hook
+    # surface (level 3). It is not evidence about a real model.
+    name: gemini conformance (real host, scripted model)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GEMINI_VERSION: 0.45.2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.21.0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Install the pinned Gemini CLI
+        run: npm install -g "@google/gemini-cli@${GEMINI_VERSION}" && gemini --version
+
+      - name: Run the Gemini CLI conformance trace
+        run: node tooling/host-conformance/gemini/run.mjs --kit packages/cli/dist/index.js --gemini-version "$GEMINI_VERSION" --out "$RUNNER_TEMP/gemini-conformance"
+
+      - name: Upload the session files when a check fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: gemini-conformance
+          path: ${{ runner.temp }}/gemini-conformance
+
   fixture-ruby:
     # Exercises the `ruby` stack pack end to end against a real `bundle exec
     # rspec` run, proving the verification classifier recognizes RSpec output

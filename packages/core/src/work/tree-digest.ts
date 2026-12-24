@@ -98,6 +98,8 @@ function sha256Of(bytes: Buffer): string {
 async function contentDigest(projectRoot: string, relPath: string): Promise<string> {
   // Bytes that are not UTF-8 decode to U+FFFD, which names no file: it would pass for a deleted one.
   if (relPath.includes('\uFFFD')) return 'unreadable:name is not valid UTF-8';
+  // The code state hash joins one line per path, so one such name could spell the lines of two other files.
+  if (relPath.includes('\n')) return 'unreadable:name contains a newline';
   const file = path.join(projectRoot, relPath);
   try {
     const stat = await fs.lstat(file);
@@ -146,25 +148,30 @@ export async function changedWorkingTreePaths(projectRoot: string): Promise<Resu
 export async function recordTreeDigest(projectRoot: string): Promise<Result<TreeDigest>> {
   const listed = await listFiles(projectRoot);
   if (!listed.ok) return listed;
-  const files: Record<string, string> = {};
+  const files: [string, string][] = [];
   for (const relPath of listed.value.sort()) {
     const digest = await contentDigest(projectRoot, relPath);
     // Git still lists a tracked file deleted from the working tree; leaving it
     // out is what makes the deletion show as removed rather than changed.
-    if (digest !== 'deleted') files[relPath] = digest;
+    if (digest !== 'deleted') files.push([relPath, digest]);
   }
-  return { ok: true, value: { head: await resolveHeadSha(projectRoot), files } };
+  const head = await resolveHeadSha(projectRoot);
+  // fromEntries makes own properties; assigning to `{}` would silently drop a file named `__proto__`.
+  return { ok: true, value: { head, files: Object.fromEntries(files) } };
 }
 
 function changesBetween(before: TreeDigest, after: TreeDigest): TreeChange[] {
   const changes: TreeChange[] = [];
-  for (const [file, hash] of Object.entries(after.files)) {
-    const was = before.files[file];
+  // Maps: a file named like an Object.prototype member would read as present when it is not.
+  const recorded = new Map(Object.entries(before.files));
+  const current = new Map(Object.entries(after.files));
+  for (const [file, hash] of current) {
+    const was = recorded.get(file);
     if (was === undefined) changes.push({ path: file, kind: 'added' });
     else if (was !== hash) changes.push({ path: file, kind: 'changed' });
   }
-  for (const file of Object.keys(before.files)) {
-    if (after.files[file] === undefined) changes.push({ path: file, kind: 'removed' });
+  for (const file of recorded.keys()) {
+    if (!current.has(file)) changes.push({ path: file, kind: 'removed' });
   }
   return changes.sort((a, b) => a.path.localeCompare(b.path));
 }

@@ -10,6 +10,7 @@ One record per roadmap gate decision. No roadmap stage exit gate has been met; t
 | [D0-2026-12-23](D0-2026-12-23.md)                 | D0    | Proceed with preview restrictions |
 | [D3-2026-12-23](D3-2026-12-23.md)                 | D3    | Proceed with preview restrictions |
 | [D4-2026-12-24](D4-2026-12-24.md)                 | D4    | Proceed with preview restrictions |
+| [D5-2026-12-24](D5-2026-12-24.md) | D5 | Proceed with preview restrictions |
 
 `D0-2026-12-23` is the governing D0 record. `D0-2026-12-21` is kept as history. `D0-2026-12-21-revised` and `D0-2026-12-22` are kept as history too; each carries a dated note that lists the points `D0-2026-12-23` supersedes, and neither its decision nor its evidence is rewritten.
 

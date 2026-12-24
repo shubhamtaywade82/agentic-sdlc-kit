@@ -209,6 +209,7 @@ describe('recording a red exception', () => {
         taskId: 'TASK-001',
         approvedBy: 'maintainer',
         reason: 'why',
+        actor: HUMAN,
       });
       expect(missingRun.ok).toBe(false);
 
@@ -219,9 +220,34 @@ describe('recording a red exception', () => {
         taskId: 'TASK-404',
         approvedBy: 'maintainer',
         reason: 'why',
+        actor: HUMAN,
       });
-      expect(missingTask.ok).toBe(false);
+      expect(missingTask).toMatchObject({ ok: false, error: { message: "Unknown task 'TASK-404' in feature run FEATURE-001" } });
     } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses inherited keys as task ids and leaves Object.prototype alone', async () => {
+    const root = await setupProject();
+    try {
+      await startFeatureRun({ featureId: 'FEATURE-001', projectRoot: root });
+      for (const taskId of ['__proto__', 'constructor', 'toString']) {
+        const r = await recordRedException({
+          featureId: 'FEATURE-001',
+          projectRoot: root,
+          taskId,
+          approvedBy: 'maintainer',
+          reason: 'why',
+          actor: HUMAN,
+        });
+        expect(r).toMatchObject({ ok: false, error: { message: `Unknown task '${taskId}' in feature run FEATURE-001` } });
+      }
+      expect(Object.hasOwn(Object.prototype, 'redExceptions')).toBe(false);
+      const journal = await readJournal(root, 'FEATURE-001');
+      expect(journal.ok && journal.value.some((e) => e.kind === 'red.exception')).toBe(false);
+    } finally {
+      delete (Object.prototype as { redExceptions?: unknown }).redExceptions;
       await fs.rm(root, { recursive: true, force: true });
     }
   });

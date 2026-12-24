@@ -6,6 +6,7 @@
 import { Errors, type JournalActor, type Result } from '@agentic-sdlc-kit/contracts';
 import {
   loadFeatureRunState,
+  ownTask,
   saveFeatureRunState,
   type FeatureRunState,
   type RedException,
@@ -70,7 +71,7 @@ export async function recordRedException(opts: RedExceptionRequest): Promise<Res
   if (!stateRes.ok) return stateRes;
   const state = stateRes.value;
 
-  const task = state.tasks[opts.taskId];
+  const task = ownTask(state, opts.taskId);
   if (!task) return unknownTaskRefusal(opts.featureId, opts.taskId);
 
   const exception = appendRedException(state, task, opts);

@@ -14,7 +14,7 @@ import {
   readFileSync,
   type Stats,
 } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 
 /** Lives in `<configDir>/keys/`: a JSON object of keyId → SPKI PEM. */
 export const COMPLETION_VERDICT_TRUST_FILE = 'completion-verdict.trusted.json';
@@ -31,6 +31,8 @@ export function verdictKeyId(publicKey: KeyObject): string {
 
 /** The `trustedKeys` for verifyCompletionVerdict; `{}` (refused as `no_trusted_key`) when the file is absent or unsafe. */
 export function readTrustedVerdictKeys(configDir: string): Record<string, string> {
+  // Relative means the current project, where an agent can plant a trust file.
+  if (!isAbsolute(configDir)) return {};
   let parsed: unknown;
   try {
     parsed = JSON.parse(readUnsharedFile(join(configDir, 'keys', COMPLETION_VERDICT_TRUST_FILE)));

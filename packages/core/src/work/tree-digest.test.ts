@@ -34,6 +34,16 @@ function linkHash(target: string, body = ''): string {
   return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 }
 
+interface GoldenTree {
+  readonly entries: readonly { path: string; content?: string; link?: string; excluded?: string }[];
+  readonly expectedLines: readonly string[];
+  readonly expectedCodeStateHash: string;
+}
+const GOLDEN_TREE = new URL(
+  '../../test-fixtures/code-state-hash.cross-repo-contract.json',
+  import.meta.url,
+);
+
 describe('working-tree digest', () => {
   let root: string;
 
@@ -148,6 +158,26 @@ describe('working-tree digest', () => {
     expect(diffTreeDigests(before, await digest(root)).changes).toEqual([{ path: 'app.ts', kind: 'changed' }]);
   });
 
+  // Nexum computes this hash with its own code: a change here breaks every gate until it changes too.
+  it.skipIf(process.platform === 'win32')('matches the golden tree shared with other repositories', async () => {
+    const golden = JSON.parse(await fs.readFile(GOLDEN_TREE, 'utf8')) as GoldenTree;
+    git(root, ['rm', '-q', 'app.ts']);
+    for (const entry of golden.entries) {
+      const file = path.join(root, entry.path);
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      if (entry.link === undefined) await fs.writeFile(file, entry.content ?? '');
+      else await fs.symlink(entry.link, file);
+    }
+    git(root, ['add', '-A']);
+    for (const entry of golden.entries) {
+      if (entry.excluded === 'deleted') await fs.rm(path.join(root, entry.path));
+    }
+    const { files } = await digest(root);
+    const lines = Object.entries(files).map(([file, hash]) => `${file}:${hash.replace('sha256:', '')}`);
+    expect(lines.sort()).toEqual(golden.expectedLines);
+    expect(await codeStateFingerprint(root)).toEqual({ ok: true, value: golden.expectedCodeStateHash });
+  });
+
   it('reports a tracked file whose directory became a file as deleted, not unreadable', async () => {
     await fs.mkdir(path.join(root, 'd'));
     await fs.writeFile(path.join(root, 'd', 'a.ts'), 'a');
@@ -174,6 +204,24 @@ describe('working-tree digest', () => {
       ok: false,
       error: { message: expect.stringMatching(/vendor.*submodule/) },
     });
+  });
+
+  it('counts files named like Object.prototype members', async () => {
+    const before = await digest(root);
+    for (const name of ['__proto__', 'toString']) await fs.writeFile(path.join(root, name), 'work');
+    const after = await digest(root);
+    const both = (kind: string) => ['__proto__', 'toString'].map((name) => ({ path: name, kind }));
+    expect(Object.keys(after.files)).toEqual(['__proto__', 'app.ts', 'toString']);
+    expect(diffTreeDigests(before, after).changes).toEqual(both('added'));
+    expect(diffTreeDigests(after, before).changes).toEqual(both('removed'));
+  });
+
+  // Unrefused, the one name below would spell the two digest lines of a tree holding a.ts and b.ts.
+  it.skipIf(process.platform === 'win32')('reports a name with a newline as unreadable', async () => {
+    const name = `a.ts:${'0'.repeat(64)}\nb.ts`;
+    await fs.writeFile(path.join(root, name), 'work');
+    expect((await digest(root)).files[name]).toMatch(/^unreadable:.*newline/);
+    expect(await codeStateFingerprint(root)).toMatchObject({ ok: false });
   });
 
   // Only Linux file systems store a name that is not UTF-8.

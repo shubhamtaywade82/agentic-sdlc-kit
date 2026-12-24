@@ -164,6 +164,23 @@ describe('runTierCConformanceTrace', () => {
     expect(journalStep?.actual).toContain('hash mismatch');
   });
 
+  it.each([
+    ['right after final verification', -1, true],
+    ['before final verification', -2, false],
+  ])('judges a signed completion verdict recorded %s', async (_where, at, passed) => {
+    const kinds = expectedJournalKinds(TASKS);
+    kinds.splice(at, 0, 'completion.verdict');
+    const report = await runTierCConformanceTrace(
+      {
+        ...conformingDriver(),
+        journal: async () => kinds.map((kind, i) => journalEvent(kind, i)),
+        verifyJournal: async () => ({ valid: true, eventCount: kinds.length }),
+      },
+      { featureId: FEATURE, taskIds: TASKS },
+    );
+    expect(report.passed).toBe(passed);
+  });
+
   it('exposes the golden trace for documentation and adapters', async () => {
     expect(TIER_C_GOLDEN_TRACE.length).toBeGreaterThan(0);
     expect(TIER_C_GOLDEN_TRACE[0]).toBe('next -> feature.start');

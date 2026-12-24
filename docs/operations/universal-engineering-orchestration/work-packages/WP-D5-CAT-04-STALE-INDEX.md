@@ -4,7 +4,7 @@
 workPackageId: 'WP-D5-CAT-04-STALE-INDEX'
 roadmapStage: 'D5'
 targetGate: 'D5 exit: stale catalog and repository differences detected and reported'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Handle stale indexes and current local repository differences: detect changed head, tree or dirty state; refresh explicitly or report a stale-catalog limitation'
 nonGoals:
@@ -49,12 +49,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
+  positiveScenarios: ['detectCatalogStaleness reports not stale when recorded matches current (packages/core/src/work/stale-catalog.test.ts)']
+  negativeScenarios: ['detectCatalogStaleness reports stale when HEAD changes', 'unbound when no recorded evidence']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D5-CAT-04: CatalogStaleness schema added; detectCatalogStaleness implemented and tested']
 
 riskAndGovernance:
   actionClasses: ['read (staleness detection)']

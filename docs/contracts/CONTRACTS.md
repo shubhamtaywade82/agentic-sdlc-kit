@@ -420,14 +420,80 @@ applyCompletionGateMode(check, mode): CompletionGateDecision;
   `next.offered`) or a run reset (`workflow.started`, `criteria.locked`,
   `criteria.accepted`, `control.pinned`, `control.accepted`) supersedes the
   verdict.
+- A run-scoped verdict has `taskId === runId` and speaks for every task, so
+  every later event except `next.offered` supersedes it, whatever its task.
+  This is the only scope Kit issues (ADR-0059).
+- `trustedKeys` comes from `readTrustedVerdictKeys(configDir)`. A relative
+  directory, or a trust file that is missing, malformed, a symlink, owned by
+  someone else or writable by others, trusts nobody (`no_trusted_key`).
 - Blank, missing or extra fields are refused; nothing is inferred.
 - Mode (D5): trusted Kit config sets `enforce` or `warn`, default `enforce`;
   task and repo config may only tighten it. Warn refuses exactly what enforce
   refuses and only reports the refusal at warning level; `kit_unreachable` and
   every other refusal are refused in both modes.
 
-Issuing the verdict is TK-02 (core); consuming it in Nexum's completion gate
-is TK-04.
+**Where the verdict is.** Final verification (`kit feature|fix <ID> verify`)
+issues it when the user has a trusted signing key. Kit stores the latest one at
+`<state root>/state/verdicts/<ID>.json` and reports it from
+`kit journal <ID> --verify --json`, which only reads. The unsigned
+`completionVerdict` stays beside it:
+
+```ts
+signedCompletion: {
+  verdict: unknown; // the file's JSON, not validated; null when there is none
+  journal: KitJournalRead;
+  check: CompletionVerdictCheck; // for the operator; a gate must run its own
+}
+```
+
+- `verdict` can be any JSON value, because anyone with file access can write that
+  file. `verifyCompletionVerdict` parses it. It is `null` when the path is
+  missing, not a regular file or not JSON, and when the journal is unreachable.
+- `journal` is `{ status: 'available', events, anchorHash }`, where `anchorHash`
+  is `''` when the run has no tail anchor (refused as `journal_truncated`). It is
+  `{ status: 'unreachable', reason }` when the journal cannot be read again after
+  the chain check. A journal that fails the chain check, or does not exist, makes
+  the command exit 1 without a report.
+- Strings in `check.detail` can come from the verdict file: escape control
+  characters before printing them, as the text output does.
+
+The gate observes `expected` itself: `runId` and `taskId` are the run id,
+`workflow` is `feature` (also for `kit fix`), `acceptanceCriteriaHash` is
+`lockHash` in `docs/plans/<ID>/criteria-lock.json`, `evidenceLedgerHash` is the
+hash of the last `workflow.finalized` event whose `payload.dryRun` is not
+`true`, and `codeStateHash` is computed as below.
+
+**Code state digest.** Every gate must reproduce this exactly. The golden tree
+is `packages/core/test-fixtures/code-state-hash.cross-repo-contract.json`.
+
+1. List `git ls-files -z --cached --others --exclude-standard` at the project
+   root and drop duplicates. Files Git ignores are therefore not covered.
+   `--exclude-standard` reads `.gitignore`, `.git/info/exclude` and the user's
+   global excludes file (`core.excludesFile`, by default `git/ignore` below
+   `$XDG_CONFIG_HOME` or `~/.config`). A gate that runs with another home or Git
+   configuration can list other files and refuse the verdict as stale.
+2. Drop paths under `.ai-kit/state/`, `.ai-kit/journal/`, `.ai-kit/reports/`
+   and `.ai-kit/worktrees/`, and the one file Kit writes after signing:
+   `.ai-kit/runs/<one segment>/code-intelligence/impact-analysis.json`. Nothing
+   else under `.ai-kit/runs/` is dropped.
+3. Hash each path's content in the working tree, never the index or `HEAD`, with
+   SHA-256 as lowercase hex, after an `lstat`:
+   - a regular file: its bytes;
+   - a symlink: `link\0`, the link text, `\0`, then the target's bytes only when
+     it resolves to a regular file that can be opened (otherwise nothing);
+   - missing (`ENOENT`), or below a path that is now a file (`ENOTDIR`):
+     deleted, so leave it out.
+4. Refuse, with no hash at all, when Git fails, or when any path is a directory
+   (a submodule or nested repository), another kind of file (FIFO, socket,
+   device), unreadable, or has in its decoded name U+FFFD (not valid UTF-8) or a
+   newline (it could spell the lines of other files in step 5).
+5. Write one `<path>:<hex>` line per path, also for a file named `__proto__`,
+   which a plain JavaScript object would drop. Sort the lines by UTF-16 code unit
+   (JavaScript's default `sort()`), join them with `\n` without a trailing one,
+   and hash the UTF-8 text: `sha256:<hex>` (`computeFingerprint`).
+
+What the signature does not prove is listed in ADR-0059. Consuming the verdict
+in Nexum's completion gate is TK-04.
 
 ## 7. Policy (M10)
 

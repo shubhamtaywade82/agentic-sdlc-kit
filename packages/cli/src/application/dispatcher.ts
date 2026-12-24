@@ -54,6 +54,7 @@ import { workCommand } from '../commands/work.js';
 import { catalogCommand } from '../commands/catalog.js';
 import { packsCommand } from '../commands/packs.js';
 import { lockCommand } from '../commands/lock.js';
+import { verdictKeyCommand } from '../commands/verdict-key.js';
 import { codeIntelCommand } from '../commands/code-intelligence.js';
 import { journalCommand } from '../commands/journal.js';
 import { skillsCommand } from '../commands/skills.js';
@@ -125,6 +126,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('catalog')) registry.register(catalogCommand);
   if (!registry.get('packs')) registry.register(packsCommand);
   if (!registry.get('lock')) registry.register(lockCommand);
+  if (!registry.get('verdict-key')) registry.register(verdictKeyCommand);
   if (!registry.get('codeintel')) registry.register(codeIntelCommand);
   if (!registry.get('skills')) registry.register(skillsCommand);
   if (!registry.get('attach')) registry.register(attachCommand);

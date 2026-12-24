@@ -28,6 +28,10 @@ refusal at exit 3.
    positional is not always a subcommand: `elicit <ID> --exempt` has the
    feature id there, so a `sub` row could never see the flag. `elicit`
    `--exempt` is the first flag row; sdlc-guard mirrors it.
+   *Dated note (2026-12-24):* the registry listed `lesson deactivate`,
+   which the CLI never had, and omitted `lesson encode` and `lesson
+   reject`, which are human-only (ADR-0038). Both tables now carry the
+   two real rows.
 
 2. **The dispatcher enforces it before dispatch**: a declared agent
    host never reaches a human-only command; the refusal (exit 3, the

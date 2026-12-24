@@ -1,0 +1,73 @@
+{
+  "about": "Cross-repo contract for the completion verdict's codeStateHash (docs/contracts/CONTRACTS.md section 6.4). Build the tree in an empty Git repository, run `git add -A`, then remove every entry whose `excluded` is `deleted`. Kit and every gate must compute exactly this hash; Nexum copies this file.",
+  "entries": [
+    {
+      "path": ".gitignore",
+      "content": "ignored.txt\n"
+    },
+    {
+      "path": "README.md",
+      "content": "# Golden tree\n"
+    },
+    {
+      "path": "src/nested/value.ts",
+      "content": "export const value = 1;\n"
+    },
+    {
+      "path": "src/link-to-file",
+      "link": "nested/value.ts"
+    },
+    {
+      "path": "src/link-to-directory",
+      "link": "nested"
+    },
+    {
+      "path": "link-dangling",
+      "link": "no/such/target"
+    },
+    {
+      "path": "text-of-a-link",
+      "content": "no/such/target"
+    },
+    {
+      "path": "__proto__",
+      "content": "counted, although a plain JavaScript object drops this key\n"
+    },
+    {
+      "path": ".ai-kit/runs/FEATURE-001/notes.txt",
+      "content": "counted\n"
+    },
+    {
+      "path": "deleted.ts",
+      "content": "gone\n",
+      "excluded": "deleted"
+    },
+    {
+      "path": "ignored.txt",
+      "content": "ignored\n",
+      "excluded": "ignored by Git"
+    },
+    {
+      "path": ".ai-kit/state/run.json",
+      "content": "{}\n",
+      "excluded": "Kit runtime state"
+    },
+    {
+      "path": ".ai-kit/runs/FEATURE-001/code-intelligence/impact-analysis.json",
+      "content": "{}\n",
+      "excluded": "written by Kit after it signs"
+    }
+  ],
+  "expectedLines": [
+    ".ai-kit/runs/FEATURE-001/notes.txt:26e17c36b07bd90c184ba3514dfe8cfa51002404c9b8fc28801f307971b8418d",
+    ".gitignore:7d8bf54db0e090506421e6057a4020f598538b9ecc134a87376e4596309634b8",
+    "README.md:c31a76654ec2ee148ba7ed34be78f28d10cc13d6cd1e912cd5425f5a3f3a9e2a",
+    "__proto__:dd691a4c481d4692607ce47278d41958bba344cf7fae535703eb9d3d066658a5",
+    "link-dangling:343a6a123e4c9b4801d4fdcd74bd87ec32795100d6c46f99bc78cfa9918a5a29",
+    "src/link-to-directory:a0668c6aaf5912249e13810c60211b10773bebf477c6464c161b076510853ead",
+    "src/link-to-file:a7f3e8381b41301e053ebba788d26dbd632fb9490c47720103a4372e97bf424c",
+    "src/nested/value.ts:5d8f65d2774e206bc9f7a7a4ad39ca2dc563b5c31e46ab57ef4874961237ce29",
+    "text-of-a-link:9d4de5b13e7fc794810ae3f94af047e257966e291523671c9e8e1b494a83d9c5"
+  ],
+  "expectedCodeStateHash": "sha256:ed1366dccf06a8f5988b2ee8ad6574f208e226bdc3b7992ff615d4783279fe85"
+}

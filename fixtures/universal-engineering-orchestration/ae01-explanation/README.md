@@ -33,7 +33,7 @@ Options:
 
 ## What the harness does not do
 
-A09, A10 and A13 are judged on the explanation artifact by an evaluator; A12 needs an outcome record, which the Kit does not have for read-only work yet; A14 needs an unavailable-analyzer variant that a plain run does not configure. They stay `not_run`. `not_run` is not a pass: the harness does not complete the scenario by itself, and a run with only the automated assertions is a partial record.
+A09, A10 and A13 are judged on the explanation artifact by an evaluator; A12 needs a recorded run that starts with `kit work explain`, so that `kit work readonly verify` records its outcome; A14 needs an unavailable-analyzer variant that a plain run does not configure. They stay `not_run`. `not_run` is not a pass: the harness does not complete the scenario by itself, and a run with only the automated assertions is a partial record.
 
 ## Recording a run
 

@@ -6,7 +6,7 @@
 // file and every untracked file Git does not ignore, so that edit shows too.
 
 import { createHash } from 'node:crypto';
-import { promises as fs } from 'node:fs';
+import { constants as fsConstants, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 import { runToSettlement } from '../verification/process-run.js';
@@ -22,6 +22,9 @@ const RUNTIME_PREFIXES = [
   '.ai-kit/reports/',
   '.ai-kit/worktrees/',
 ];
+// `kit verify` writes this file after the completion verdict is signed. Only this file: excluding all
+// of `.ai-kit/runs/` would let work hide there.
+const IMPACT_SNAPSHOT = /^\.ai-kit\/runs\/[^/]+\/code-intelligence\/impact-analysis\.json$/;
 
 export interface TreeDigest {
   /** HEAD as a 40-hex SHA, or `UNBORN` or `NO_GIT`. */
@@ -77,54 +80,66 @@ async function listFiles(projectRoot: string): Promise<Result<string[]>> {
 }
 
 function isWorkFile(relPath: string): boolean {
-  return relPath.length > 0 && !RUNTIME_PREFIXES.some((prefix) => relPath.startsWith(prefix));
+  return (
+    relPath.length > 0 &&
+    !RUNTIME_PREFIXES.some((prefix) => relPath.startsWith(prefix)) &&
+    !IMPACT_SNAPSHOT.test(relPath)
+  );
 }
 
-async function contentDigest(projectRoot: string, relPath: string): Promise<string> {
+function sha256Of(bytes: Buffer): string {
+  return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+}
+
+/**
+ * A file's bytes, or a symlink's target text plus the bytes of a regular-file target. Special files are
+ * never opened: reading a FIFO can block for ever.
+ */
+export async function contentDigest(projectRoot: string, relPath: string): Promise<string> {
+  // Bytes that are not UTF-8 decode to U+FFFD, which names no file: it would pass for a deleted one.
+  if (relPath.includes('\uFFFD')) return 'unreadable:name is not valid UTF-8';
+  // The code state hash joins one line per path, so one such name could spell the lines of two other files.
+  if (relPath.includes('\n')) return 'unreadable:name contains a newline';
+  const file = path.join(projectRoot, relPath);
   try {
-    const bytes = await fs.readFile(path.join(projectRoot, relPath));
-    return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+    const stat = await fs.lstat(file);
+    if (stat.isSymbolicLink()) return await linkDigest(file);
+    // The commit Git records for a submodule says nothing about edits inside it (ADR-0058).
+    if (stat.isDirectory()) return 'unreadable:directory, such as a submodule or nested repository';
+    if (!stat.isFile()) return 'unreadable:not a regular file';
+    return sha256Of(await fs.readFile(file));
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
-    return code === 'ENOENT' ? 'deleted' : `unreadable:${code ?? 'error'}`;
+    // ENOTDIR: a directory on the path became a file, so the tracked file is gone.
+    return code === 'ENOENT' || code === 'ENOTDIR' ? 'deleted' : `unreadable:${code ?? 'error'}`;
   }
+}
+
+/** A link is tagged as one, so a file holding its target text differs; a regular-file target's bytes count too. */
+async function linkDigest(file: string): Promise<string> {
+  const target = await fs.readlink(file, { encoding: 'buffer' });
+  let body = Buffer.alloc(0);
+  // stat opens nothing, and O_NONBLOCK with fstat keeps a FIFO swapped in afterwards from blocking.
+  if ((await fs.stat(file).catch(() => undefined))?.isFile()) {
+    const handle = await fs.open(file, fsConstants.O_RDONLY | fsConstants.O_NONBLOCK).catch(() => undefined);
+    if (handle) body = await handle.stat().then((s) => (s.isFile() ? handle.readFile() : body)).finally(() => handle.close());
+  }
+  return sha256Of(Buffer.concat([Buffer.from('link\0'), target, Buffer.from('\0'), body]));
 }
 
 /** Paths changed in the working tree relative to HEAD, excluding Kit runtime state. */
 export async function changedWorkingTreePaths(projectRoot: string): Promise<Result<readonly string[]>> {
-  const tracked = await runToSettlement(
-    'git',
-    ['-C', projectRoot, 'diff', '--name-only', 'HEAD'],
-    projectRoot,
-    GIT_TIMEOUT_MS,
-    GIT_MAX_BYTES,
-  );
-  if (tracked.spawnError !== undefined || tracked.exitCode !== 0 || tracked.timedOut || tracked.truncated) {
-    const reason =
-      tracked.spawnError ??
-      (tracked.timedOut ? 'timed out' : tracked.truncated ? 'output truncated' : tracked.stderr.trim());
-    return { ok: false, error: Errors.contractInvalid(`git diff failed: ${reason}`) };
-  }
-  const untracked = await runToSettlement(
-    'git',
-    ['-C', projectRoot, 'ls-files', '-z', '--others', '--exclude-standard'],
-    projectRoot,
-    GIT_TIMEOUT_MS,
-    GIT_MAX_BYTES,
-  );
-  if (untracked.spawnError !== undefined || untracked.exitCode !== 0 || untracked.timedOut || untracked.truncated) {
-    const reason =
-      untracked.spawnError ??
-      (untracked.timedOut ? 'timed out' : untracked.truncated ? 'output truncated' : untracked.stderr.trim());
-    return { ok: false, error: Errors.contractInvalid(`git ls-files failed: ${reason}`) };
-  }
+  const tracked = await gitOutput(projectRoot, ['diff', '--name-only', 'HEAD']);
+  if (!tracked.ok) return tracked;
+  const untracked = await gitOutput(projectRoot, ['ls-files', '-z', '--others', '--exclude-standard']);
+  if (!untracked.ok) return untracked;
   const paths = new Set<string>();
-  for (const line of tracked.stdout.split('\n')) {
+  for (const line of tracked.value.split('\n')) {
     const rel = line.trim();
-    if (rel.length > 0 && !RUNTIME_PREFIXES.some((prefix) => rel.startsWith(prefix))) paths.add(rel);
+    if (isWorkFile(rel)) paths.add(rel);
   }
-  for (const rel of untracked.stdout.split('\0')) {
-    if (rel.length > 0 && !RUNTIME_PREFIXES.some((prefix) => rel.startsWith(prefix))) paths.add(rel);
+  for (const rel of untracked.value.split('\0')) {
+    if (isWorkFile(rel)) paths.add(rel);
   }
   return { ok: true, value: [...paths].sort() };
 }
@@ -133,25 +148,30 @@ export async function changedWorkingTreePaths(projectRoot: string): Promise<Resu
 export async function recordTreeDigest(projectRoot: string): Promise<Result<TreeDigest>> {
   const listed = await listFiles(projectRoot);
   if (!listed.ok) return listed;
-  const files: Record<string, string> = {};
+  const files: [string, string][] = [];
   for (const relPath of listed.value.sort()) {
     const digest = await contentDigest(projectRoot, relPath);
     // Git still lists a tracked file deleted from the working tree; leaving it
     // out is what makes the deletion show as removed rather than changed.
-    if (digest !== 'deleted') files[relPath] = digest;
+    if (digest !== 'deleted') files.push([relPath, digest]);
   }
-  return { ok: true, value: { head: await resolveHeadSha(projectRoot), files } };
+  const head = await resolveHeadSha(projectRoot);
+  // fromEntries makes own properties; assigning to `{}` would silently drop a file named `__proto__`.
+  return { ok: true, value: { head, files: Object.fromEntries(files) } };
 }
 
 function changesBetween(before: TreeDigest, after: TreeDigest): TreeChange[] {
   const changes: TreeChange[] = [];
-  for (const [file, hash] of Object.entries(after.files)) {
-    const was = before.files[file];
+  // Maps: a file named like an Object.prototype member would read as present when it is not.
+  const recorded = new Map(Object.entries(before.files));
+  const current = new Map(Object.entries(after.files));
+  for (const [file, hash] of current) {
+    const was = recorded.get(file);
     if (was === undefined) changes.push({ path: file, kind: 'added' });
     else if (was !== hash) changes.push({ path: file, kind: 'changed' });
   }
-  for (const file of Object.keys(before.files)) {
-    if (after.files[file] === undefined) changes.push({ path: file, kind: 'removed' });
+  for (const file of recorded.keys()) {
+    if (!current.has(file)) changes.push({ path: file, kind: 'removed' });
   }
   return changes.sort((a, b) => a.path.localeCompare(b.path));
 }

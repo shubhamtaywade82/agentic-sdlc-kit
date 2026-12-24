@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/plugin-sdlc-guard",
-  "version": "0.10.6",
+  "version": "0.10.8",
   "private": true,
   "description": "sdlc-guard runtime governance Mod.",
   "license": "MIT",

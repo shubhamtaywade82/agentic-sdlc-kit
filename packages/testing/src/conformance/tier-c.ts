@@ -225,7 +225,8 @@ export async function runTierCConformanceTrace(
   // journal -> the executed record, chain-valid, with the golden event kinds
   const journalVerify = await driver.verifyJournal(featureId);
   const events = await driver.journal(featureId);
-  const expectedKinds = expectedJournalKinds(taskIds);
+  const hasVerdict = events.some((e) => e.kind === 'completion.verdict');
+  const expectedKinds = expectedJournalKinds(taskIds, hasVerdict);
   const expectedKindsText = expectedKinds.join(',');
   const actualKinds = events.map((e) => e.kind).join(',');
   const journalOk =
@@ -262,8 +263,12 @@ export async function runTierCConformanceTrace(
  * Rejected/failed attempts are legal in real runs (they are auditable
  * evidence); the golden trace is the happy path a host must reproduce
  * exactly.
+ *
+ * `hasVerdict`: Kit adds one signed verdict (ADR-0059) right after final
+ * verification, but only where the user has a signing key and the run could
+ * be signed, so a host is conforming with or without it.
  */
-export function expectedJournalKinds(taskIds: readonly string[]): string[] {
+export function expectedJournalKinds(taskIds: readonly string[], hasVerdict = false): string[] {
   const kinds: string[] = ['control.pinned', 'workflow.started', 'criteria.locked'];
   for (const _taskId of taskIds) {
     // red, green and refactor are each offered, then answered by a verdict.
@@ -277,6 +282,8 @@ export function expectedJournalKinds(taskIds: readonly string[]): string[] {
     );
   }
   // feature.verify is offered, the final verdict is recorded, then run.completed is offered.
-  kinds.push('next.offered', 'workflow.finalized', 'next.offered');
+  kinds.push('next.offered', 'workflow.finalized');
+  if (hasVerdict) kinds.push('completion.verdict');
+  kinds.push('next.offered');
   return kinds;
 }

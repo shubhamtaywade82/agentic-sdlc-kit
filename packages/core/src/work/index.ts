@@ -112,6 +112,8 @@ export { detectCatalogStaleness } from './stale-catalog.js';
 export type { DetectStalenessInput } from './stale-catalog.js';
 export { buildCrossRepoPlan, replanOnNewConsumer } from './cross-repo-plan.js';
 export type { WorkstreamInput, BuildPlanInput } from './cross-repo-plan.js';
+export { evaluateClaims, isComponentClaimVerified } from './verification-claim.js';
+export type { EvaluateClaimsInput } from './verification-claim.js';
 export { buildMultiRepoContext, summarizeMultiRepoContext } from './multi-repo.js';
 export type { AdoptedWork } from './adopt-existing-work.js';
 export { ciFindingsToEvidence, mergeCiIntoEvidence, ciFindingsToLimitations } from './ci-integration.js';

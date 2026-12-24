@@ -19,6 +19,8 @@ Audit records for the Universal Engineering Orchestration programme. Every recor
 | `AGENTIC-RUNTIME-ROLE-DECISION.md`  | Recorded decision that agentic-runtime is excluded from D5 by default, with basis and consequences                                                                                                                         | Behavior audit, acceptance evidence, implementation claims                             |
 | `TEMPLATE.md`                       | Starting layout for a full repository audit                                                                                                                                                                                | —                                                                                      |
 
+Salvaged on 2026-12-24 from the unmerged branch `docs/universal-engineering-orchestration`: file-level sections for `agentic-mods`, `agentic-runtime` and `agent-memory-kit` in `CONSUMER-STATE-INVENTORY.md`, and file-level inspection sections in `agentic-mods.md` and `agentic-runtime.md`. Per gate D0-2026-12-23 these are inspections, not counted traces.
+
 ## Rules
 
 1. A snapshot is **Unaudited** until the paths it lists as not inspected have been traced.

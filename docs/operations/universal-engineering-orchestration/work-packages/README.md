@@ -34,6 +34,8 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D5-POL-01-PERMISSIONS](WP-D5-POL-01-PERMISSIONS.md)                                     | D5    | Implemented. Independent per-repository permissions and path scopes.                                                                                                                                                       |
 | [WP-D5-EXE-01-COMPONENT-TASKS](WP-D5-EXE-01-COMPONENT-TASKS.md)                             | D5    | Implemented. Bounded component tasks with dependency ordering and stale-precondition refusal.                                                                                                                              |
 | [WP-D5-OUT-01-OUTCOMES](WP-D5-OUT-01-OUTCOMES.md) | D5 | Implemented. Per-component and aggregate outcome evaluation. |
+| [WP-D5-REC-01-RECOVERY](WP-D5-REC-01-RECOVERY.md) | D5 | Implemented. Cross-workstream interruption and recovery. |
+| [WP-D5-SKP-01-CAPABILITY-SELECTION](WP-D5-SKP-01-CAPABILITY-SELECTION.md) | D5 | Implemented. Granular capability selection from relevant domain packs. |
 
 ## Rules
 

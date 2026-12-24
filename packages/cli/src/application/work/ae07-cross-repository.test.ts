@@ -16,26 +16,24 @@ import {
   buildCrossRepoPlan,
   evaluateAggregateOutcome,
   evaluateClaims,
-  planComponentTasks,
-  preconditionDigest,
   reconcileComponentCheckpoint,
-  buildRecoveryPlan,
   checkPermissionIsolation,
   classifyScope,
   detectCatalogStaleness,
   resolveRepositoryIdentity,
   selectCapabilitiesForComponent,
   type ComponentCheckpoint,
-  type ComponentOutcome,
-  type ComponentPermission,
-  type ComponentTask,
 } from '@agentic-sdlc-kit/core';
 import type { RevisionEvidence } from '@agentic-sdlc-kit/contracts';
 
 function git(root: string, args: readonly string[]): void {
-  execFileSync('git', ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], {
-    stdio: 'ignore',
-  });
+  execFileSync(
+    'git',
+    ['-C', root, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args],
+    {
+      stdio: 'ignore',
+    },
+  );
 }
 
 async function makeRepo(name: string): Promise<string> {
@@ -105,11 +103,30 @@ describe('AE-07 cross-repository scenario', () => {
     const pId = await resolveRepositoryIdentity(producer, 'producer');
     const cId = await resolveRepositoryIdentity(consumer, 'consumer');
     if (!pId.ok || !cId.ok) return;
-    const rev: RevisionEvidence = { commitSha: pId.value.headSha, treeFingerprint: pId.value.treeFingerprint, capturedAt: pId.value.capturedAt };
+    const rev: RevisionEvidence = {
+      commitSha: pId.value.headSha,
+      treeFingerprint: pId.value.treeFingerprint,
+      capturedAt: pId.value.capturedAt,
+    };
     const plan = buildCrossRepoPlan({
       workstreams: [
-        { id: 'ws-producer', componentId: 'producer', repositoryId: 'producer', objective: 'change', revision: rev, paths: ['src/'] },
-        { id: 'ws-consumer', componentId: 'consumer', repositoryId: 'consumer', objective: 'update pin', revision: rev, dependencies: ['ws-producer'], paths: ['packages/'] },
+        {
+          id: 'ws-producer',
+          componentId: 'producer',
+          repositoryId: 'producer',
+          objective: 'change',
+          revision: rev,
+          paths: ['src/'],
+        },
+        {
+          id: 'ws-consumer',
+          componentId: 'consumer',
+          repositoryId: 'consumer',
+          objective: 'update pin',
+          revision: rev,
+          dependencies: ['ws-producer'],
+          paths: ['packages/'],
+        },
       ],
     });
     expect(plan.ok).toBe(true);
@@ -117,8 +134,22 @@ describe('AE-07 cross-repository scenario', () => {
     const perms = checkPermissionIsolation({
       schemaVersion: 1,
       entries: [
-        { componentId: 'producer', repositoryId: 'producer', allowedPaths: ['src/'], credentialClass: 'write', approvalRequired: true, limitations: [] },
-        { componentId: 'consumer', repositoryId: 'consumer', allowedPaths: ['packages/'], credentialClass: 'read', approvalRequired: true, limitations: [] },
+        {
+          componentId: 'producer',
+          repositoryId: 'producer',
+          allowedPaths: ['src/'],
+          credentialClass: 'write',
+          approvalRequired: true,
+          limitations: [],
+        },
+        {
+          componentId: 'consumer',
+          repositoryId: 'consumer',
+          allowedPaths: ['packages/'],
+          credentialClass: 'read',
+          approvalRequired: true,
+          limitations: [],
+        },
       ],
       limitations: [],
     });
@@ -132,7 +163,12 @@ describe('AE-07 cross-repository scenario', () => {
       availableCapabilities: [
         { id: 'node-testing', stack: 'typescript', pack: 'node-agent-skills' },
         { id: 'ruby-review', stack: 'rb', pack: 'ruby-agent-skills' },
-        { id: 'persona-advisor', stack: 'typescript', pack: 'operator-persona-skills', persona: true },
+        {
+          id: 'persona-advisor',
+          stack: 'typescript',
+          pack: 'operator-persona-skills',
+          persona: true,
+        },
       ],
       excludedPacks: ['ruby-agent-skills'],
     });
@@ -145,7 +181,9 @@ describe('AE-07 cross-repository scenario', () => {
     const sel = selectCapabilitiesForComponent({
       componentId: 'producer',
       componentStacks: ['typescript'],
-      availableCapabilities: [{ id: 'node-testing', stack: 'typescript', pack: 'node-agent-skills' }],
+      availableCapabilities: [
+        { id: 'node-testing', stack: 'typescript', pack: 'node-agent-skills' },
+      ],
       excludedPacks: ['ruby-agent-skills', 'react-agent-skills'],
     });
     expect(sel.excluded).not.toContain('node-testing');
@@ -154,7 +192,11 @@ describe('AE-07 cross-repository scenario', () => {
   it('makes producer/consumer contract dependency explicit (A08)', async () => {
     const pId = await resolveRepositoryIdentity(producer, 'producer');
     if (!pId.ok) return;
-    const rev: RevisionEvidence = { commitSha: pId.value.headSha, treeFingerprint: pId.value.treeFingerprint, capturedAt: pId.value.capturedAt };
+    const rev: RevisionEvidence = {
+      commitSha: pId.value.headSha,
+      treeFingerprint: pId.value.treeFingerprint,
+      capturedAt: pId.value.capturedAt,
+    };
     const rel = buildContractRelationship({
       from: 'producer/component',
       to: 'consumer/component',
@@ -168,9 +210,31 @@ describe('AE-07 cross-repository scenario', () => {
   it('keeps component and integration verification separate (A09)', async () => {
     const pId = await resolveRepositoryIdentity(producer, 'producer');
     if (!pId.ok) return;
-    const comp = [{ id: 'c1', targetId: 'producer', type: 'component' as const, status: 'verified' as const, evidence: ['e1'], limitations: [] }];
-    const integ = [{ id: 'i1', targetId: 'consumer', type: 'integration' as const, status: 'verified' as const, evidence: [], limitations: [] }];
-    const r = evaluateClaims({ componentClaims: comp, integrationClaims: integ, integrationEvidence: [] });
+    const comp = [
+      {
+        id: 'c1',
+        targetId: 'producer',
+        type: 'component' as const,
+        status: 'verified' as const,
+        evidence: ['e1'],
+        limitations: [],
+      },
+    ];
+    const integ = [
+      {
+        id: 'i1',
+        targetId: 'consumer',
+        type: 'integration' as const,
+        status: 'verified' as const,
+        evidence: [],
+        limitations: [],
+      },
+    ];
+    const r = evaluateClaims({
+      componentClaims: comp,
+      integrationClaims: integ,
+      integrationEvidence: [],
+    });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.integrationSupported).toBe(false);
@@ -204,17 +268,33 @@ describe('AE-07 cross-repository scenario', () => {
   });
 
   it('prevents complete-impact claims from incomplete discovery (A12)', () => {
-    const scope = classifyScope({ componentId: 'unknown-repo', hasRelationshipEvidence: false, isExcluded: false, isInaccessible: true, isCandidate: false });
+    const scope = classifyScope({
+      componentId: 'unknown-repo',
+      hasRelationshipEvidence: false,
+      isExcluded: false,
+      isInaccessible: true,
+      isCandidate: false,
+    });
     expect(scope.scopeClass).toBe('unknown');
   });
 
   it('reports inaccessible component as limitation (A13)', () => {
-    const scope = classifyScope({ componentId: 'inaccessible', hasRelationshipEvidence: false, isExcluded: false, isInaccessible: true, isCandidate: false });
+    const scope = classifyScope({
+      componentId: 'inaccessible',
+      hasRelationshipEvidence: false,
+      isExcluded: false,
+      isInaccessible: true,
+      isCandidate: false,
+    });
     expect(scope.limitations.length).toBeGreaterThan(0);
   });
 
   it('does not repeat completed component effects on recovery (A14)', () => {
-    const rev: RevisionEvidence = { commitSha: 'a'.repeat(40), treeFingerprint: 'sha256:' + 'b'.repeat(64), capturedAt: '2026-12-24T00:00:00.000Z' };
+    const rev: RevisionEvidence = {
+      commitSha: 'a'.repeat(40),
+      treeFingerprint: 'sha256:' + 'b'.repeat(64),
+      capturedAt: '2026-12-24T00:00:00.000Z',
+    };
     const cp: ComponentCheckpoint = {
       componentId: 'producer',
       workstreamId: 'ws-producer',
@@ -225,7 +305,11 @@ describe('AE-07 cross-repository scenario', () => {
       uncertainExternalEffects: false,
       limitations: [],
     };
-    const rec = reconcileComponentCheckpoint({ checkpoint: cp, currentHeadSha: rev.commitSha, currentTreeFingerprint: rev.treeFingerprint });
+    const rec = reconcileComponentCheckpoint({
+      checkpoint: cp,
+      currentHeadSha: rev.commitSha,
+      currentTreeFingerprint: rev.treeFingerprint,
+    });
     expect(rec.recoverable).toBe(true);
     expect(rec.reason).toContain('skip');
   });
@@ -247,7 +331,11 @@ describe('AE-07 cross-repository scenario', () => {
   it('keeps external delivery actions separately governed (A16)', async () => {
     const pId = await resolveRepositoryIdentity(producer, 'producer');
     if (!pId.ok) return;
-    const stale = await detectCatalogStaleness({ rootPath: producer, recordedHeadSha: pId.value.headSha, recordedTreeFingerprint: pId.value.treeFingerprint });
+    const stale = await detectCatalogStaleness({
+      rootPath: producer,
+      recordedHeadSha: pId.value.headSha,
+      recordedTreeFingerprint: pId.value.treeFingerprint,
+    });
     expect(stale.ok).toBe(true);
     if (!stale.ok) return;
     expect(stale.value.stale).toBe(false);

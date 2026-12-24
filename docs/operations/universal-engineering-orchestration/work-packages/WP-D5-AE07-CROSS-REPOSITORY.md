@@ -49,7 +49,10 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ['AE-07 harness runs 16 assertions (packages/cli/src/application/work/ae07-cross-repository.test.ts)']
+  positiveScenarios:
+    [
+      'AE-07 harness runs 16 assertions (packages/cli/src/application/work/ae07-cross-repository.test.ts)',
+    ]
   negativeScenarios: []
   degradedScenarios: []
   recoveryScenarios: []

@@ -37,6 +37,8 @@ async function main(): Promise<void> {
     process.stdout.write(result.message + '\n');
   }
   await afterDispatch(ctx.cwd, argv, result, isKnown);
+  // A pipe drains asynchronously: exiting first cuts large output (such as journal --verify --json) at 64 KiB.
+  await new Promise<void>((resolve) => process.stdout.write('', () => resolve()));
   process.exit(result.exitCode);
 }
 

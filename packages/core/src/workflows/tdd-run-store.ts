@@ -77,6 +77,14 @@ export interface FeatureRunState {
 
 const RUN_DIR = 'state/feature-runs';
 
+/**
+ * The run's own task with this id. A plain `state.tasks[id]` also finds inherited keys: '__proto__'
+ * returns Object.prototype, and writing a Red exception onto it waived the Red gate for every task.
+ */
+export function ownTask(state: FeatureRunState, taskId: string): TaskRunState | undefined {
+  return Object.hasOwn(state.tasks, taskId) ? state.tasks[taskId] : undefined;
+}
+
 /** Feature ids become file names: keep them to safe identifier characters. */
 const FEATURE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 

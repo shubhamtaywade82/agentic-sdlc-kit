@@ -16,7 +16,7 @@ import {
 import type { AgentProvider } from '@agentic-sdlc-kit/contracts';
 import type { CommandContext, CommandResult } from '../types.js';
 import { formatOrchestrationReport } from './formats.js';
-import { blocked, fail } from './output.js';
+import { blocked, fail, printable } from './output.js';
 import type { FeatureCommandOptions, Invocation, OrchestrationPlan } from './types.js';
 
 type OrchestrationOutcome = Awaited<ReturnType<typeof runFeatureOrchestration>>;
@@ -64,7 +64,7 @@ function orchestrationRequest(inv: Invocation, plan: OrchestrationPlan, signal: 
       ? { maxDurationMs: Math.max(1, Math.floor(Number(duration))) }
       : {}),
     signal,
-    ...(isJson ? {} : { onProgress: (line: string) => ctx.stdout(line) }),
+    ...(isJson ? {} : { onProgress: (line: string) => ctx.stdout(printable(line)) }),
   };
 }
 
@@ -82,7 +82,7 @@ function finishOrchestration(ctx: CommandContext, res: OrchestrationOutcome, isJ
   }
   if (report.status === 'completed') return { exitCode: 0 };
   if (report.status === 'needs_approval') return blocked(ctx, report.message);
-  return { exitCode: 1, message: report.message };
+  return { exitCode: 1, message: printable(report.message) };
 }
 
 /** Runs the orchestration with a SIGINT listener that aborts it, and removes the listener however it settles. */

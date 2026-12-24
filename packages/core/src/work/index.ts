@@ -124,6 +124,8 @@ export { reconcileComponentCheckpoint, buildRecoveryPlan } from './recovery-chec
 export type { ReconcileInput, ReconcileResult, BuildRecoveryPlanInput } from './recovery-checkpoint.js';
 export { assertSingleWriter } from './work-projection.js';
 export type { SingleWriterInput } from './work-projection.js';
+export { evaluateRoutingComparison } from './routing-comparison.js';
+export type { EvaluateRoutingComparisonInput } from './routing-comparison.js';
 export { selectCapabilitiesForComponent, buildCapabilitySelectionSet } from './capability-selection.js';
 export type { AvailableCapability, SelectCapabilitiesInput, BuildSelectionSetInput } from './capability-selection.js';
 export { evaluateClaims, isComponentClaimVerified } from './verification-claim.js';

@@ -19,9 +19,10 @@ import { PROFILE_PATH, fail, type Check, type Contribution, type ContributingPac
 type EffectiveServerConfig = Awaited<ReturnType<typeof loadEffectiveServerConfig>>;
 
 async function onPath(command: string): Promise<string | undefined> {
-  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
-    if (!dir) continue;
-    const candidate = path.join(dir, command);
+  const candidates = path.isAbsolute(command)
+    ? [command]
+    : (process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((dir) => path.join(dir, command));
+  for (const candidate of candidates) {
     try {
       await fs.access(candidate, fsConstants.X_OK);
       return candidate;

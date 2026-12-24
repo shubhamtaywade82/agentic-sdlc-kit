@@ -49,9 +49,11 @@ describe('sdlc-guard approval dialog', () => {
     const [ask] = runtime.getAsks();
     expect(ask?.options).toEqual(['Allow once', 'Deny']);
     expect(ask?.question.split('\n')).toEqual([
-      'Approve destructive command? (sdlc-guard)',
+      'Allow this destructive command? (sdlc-guard)',
+      '',
       'Why: Deletes files (file.delete)',
       'Target: /tmp/sdlc-guard-dialog',
+      '',
       'Command:',
       `    ${command}`,
     ]);
@@ -81,7 +83,7 @@ describe('sdlc-guard approval dialog', () => {
 
     expect(result.forwarded).toBe(false);
     const lines = runtime.getAsks()[0]?.question.split('\n');
-    expect(lines?.[0]).toBe('Approve write to protected state? (sdlc-guard)');
+    expect(lines?.[0]).toBe('Allow this write to protected state? (sdlc-guard)');
     expect(lines).toContain('Target: /project/.ai-kit/journal/F-1.jsonl');
   });
 });

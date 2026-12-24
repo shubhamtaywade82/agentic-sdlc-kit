@@ -13,6 +13,9 @@ import { stateRootCommand } from '../commands/state-root.js';
 import { tddGateCommand } from '../commands/tdd-gate.js';
 import { inspectCommand } from '../commands/inspect.js';
 import { initCommand } from '../commands/init.js';
+import { modProfileCommand } from '../commands/mod-profile.js';
+import { configCommand } from '../commands/config.js';
+import { bootstrapCommand } from '../commands/bootstrap.js';
 import { validateSpecCommand } from '../commands/validate-spec.js';
 import { elicitCommand } from '../commands/elicit.js';
 import { validatePlanCommand } from '../commands/validate-plan.js';
@@ -41,6 +44,8 @@ import { evolveCommand } from '../commands/evolve.js';
 import { refactorCommand } from '../commands/refactor.js';
 import { importCommand } from '../commands/import.js';
 import { startCommand } from '../commands/start.js';
+import { securityCommand } from '../commands/security.js';
+import { statusCommand } from '../commands/status.js';
 import { optimizeCommand } from '../commands/optimize.js';
 import { nextCommand } from '../commands/next.js';
 import { dashboardCommand } from '../commands/dashboard.js';
@@ -83,6 +88,9 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('tdd-gate')) registry.register(tddGateCommand);
   if (!registry.get('inspect')) registry.register(inspectCommand);
   if (!registry.get('init')) registry.register(initCommand);
+  if (!registry.get('mod-profile')) registry.register(modProfileCommand);
+  if (!registry.get('config')) registry.register(configCommand);
+  if (!registry.get('bootstrap')) registry.register(bootstrapCommand);
   if (!registry.get('validate-spec')) registry.register(validateSpecCommand);
   if (!registry.get('elicit')) registry.register(elicitCommand);
   if (!registry.get('validate-plan')) registry.register(validatePlanCommand);
@@ -126,6 +134,8 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('attach')) registry.register(attachCommand);
   if (!registry.get('host')) registry.register(hostCommand);
   if (!registry.get('start')) registry.register(startCommand);
+  if (!registry.get('security')) registry.register(securityCommand);
+  if (!registry.get('status')) registry.register(statusCommand);
   if (!registry.get('import')) registry.register(importCommand);
   if (!registry.get('help')) registry.register(makeHelpCommand(registry));
 

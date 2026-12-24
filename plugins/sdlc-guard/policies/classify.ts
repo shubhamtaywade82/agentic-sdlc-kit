@@ -94,7 +94,7 @@ function shortFlagLetters(args: string[]): Set<string> {
 
 // Mirrors HUMAN_ONLY_REGISTRY in packages/cli/src/application/human-only.ts.
 // The sync test (plugins/sdlc-guard/tests) fails when they drift.
-const KIT_HUMAN_ONLY_COMMANDS = new Set(['accept-changes']);
+const KIT_HUMAN_ONLY_COMMANDS = new Set(['accept-changes', 'bootstrap', 'mod-profile']);
 const KIT_HUMAN_ONLY: ReadonlyArray<readonly [string, string | null]> = [
   ['feature', 'accept'],
   ['lesson', 'activate'],
@@ -111,6 +111,7 @@ const KIT_HUMAN_ONLY: ReadonlyArray<readonly [string, string | null]> = [
 const KIT_HUMAN_ONLY_FLAGS: ReadonlyArray<readonly [string, string]> = [
   ['elicit', '--exempt'],
   ['verdict-key', 'rotate'],
+  ['config', 'init'],
 ];
 
 /** Picks words as the CLI dispatcher does, so every spelling the CLI would run is seen. */

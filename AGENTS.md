@@ -9,7 +9,11 @@
 - **Architecture:** Modular monorepo under `packages/` and `plugins/`:
   - `packages/contracts`: shared types and zod schemas (depends on nothing).
   - `packages/core`: runtime-independent workflow engine, planning DAG, TDD machine, CLSE engine.
+<<<<<<< HEAD
   - `packages/cli`: `kit` executable CLI commands (53 commands).
+=======
+  - `packages/cli`: `kit` executable CLI commands (57 commands).
+>>>>>>> 11f580c8 (Add status, security, and host-capability commands)
   - `packages/claude-code-adapter`: adapter boundary separating host runtime from core.
   - `packages/mod-sdk`: mod development framework (MockRuntime, capabilities, middleware).
   - `packages/testing`: shared fixtures, assertions, and contract validators.

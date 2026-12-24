@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 53 commands covering the complete SDLC:
+The kit provides 57 commands covering the complete SDLC:
 
 ### 0. Any engineering request (`kit work route`)
 
@@ -368,7 +368,7 @@ quality guardrails can veto an "improvement" that costs first-pass
 success or review cycles.
 
 Human-only commands are one registry (ADR-0040): accept-changes,
-feature accept, lesson activate/encode/reject, and tune
+feature accept, lesson activate/deactivate, and tune
 apply/reject/keep/revert are refused with exit 3 when the invocation
 is declared as an agent host (--host/KIT_HOST) — the dispatcher
 enforces it before dispatch, and the sdlc-guard plugin asks the human
@@ -626,7 +626,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (53 commands)
+│   ├── cli/                  # `kit` command-line interface (57 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

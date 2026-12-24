@@ -15,7 +15,7 @@ nonGoals:
 
 currentState:
   repositories: ['agentic-sdlc-kit']
-  commitShas: ['788bf70']
+  commitShas: ['b29e79f']
   activePullRequests: []
   existingBranch: 'main'
   existingWorktreeChanges: 'clean'
@@ -49,15 +49,25 @@ scope:
 
 implementation:
   contracts: []
-  recipes: ['review (verification: evidence-citations; maturity: exploratory; ceiling R0; governed run: none)']
+  recipes:
+    [
+      'review (verification: evidence-citations; maturity: exploratory; ceiling R0; governed run: none)',
+    ]
   capabilities: []
   compatibilityRequirements: []
   migrationRequirements: []
 
 verification:
   positiveScenarios: ['AE-06 review at a fixed head: passed (AR-0010)']
-  negativeScenarios: ['stale review evidence refused: passed (AR-0010)', 'repair without new verification refused: passed (AR-0010)']
-  degradedScenarios: ['ci-agent unavailable: passed; the route lists it as unavailable and the report discloses missing CI evidence (AR-0010)']
+  negativeScenarios:
+    [
+      'stale review evidence refused: passed (AR-0010)',
+      'repair without new verification refused: passed (AR-0010)',
+    ]
+  degradedScenarios:
+    [
+      'ci-agent unavailable: passed; the route lists it as unavailable and the report discloses missing CI evidence (AR-0010)',
+    ]
   recoveryScenarios: ['not yet designed']
   rollbackScenarios: ['not yet designed']
   acceptanceAssertions: ['AE-06: AR-0010 records A01 to A10 passed']

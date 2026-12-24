@@ -119,6 +119,7 @@ export {
 } from './permission-scope.js';
 export type { PermissionIsolationResult } from './permission-scope.js';
 export { planComponentTasks, isStalePrecondition, preconditionDigest } from './component-task.js';
+export { evaluateAggregateOutcome } from './component-outcome.js';
 export { evaluateClaims, isComponentClaimVerified } from './verification-claim.js';
 export type { EvaluateClaimsInput } from './verification-claim.js';
 export { buildMultiRepoContext, summarizeMultiRepoContext } from './multi-repo.js';

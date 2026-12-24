@@ -4,7 +4,7 @@
 workPackageId: 'WP-D5-CAT-02-CONTRACT-RELATIONSHIP'
 roadmapStage: 'D5'
 targetGate: 'D5 exit: one revision-bound producer/consumer contract relationship with evidence'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Implement one revision-bound contract relationship type (producer to consumer contract consumption) with evidence (file, commit or pin, provenance); unknown relationships are rejected safely'
 nonGoals:
@@ -50,12 +50,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
+  positiveScenarios: ['buildContractRelationship builds a valid revision-bound relationship (packages/core/src/work/contract-relationship.test.ts)']
+  negativeScenarios: ['stale evidence commit rejected', 'self-relationship rejected', 'missing evidence file rejected']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D5-CAT-02: ContractRelationship schema added (contracts); buildContractRelationship + isRevisionBound implemented and tested (core)']
 
 riskAndGovernance:
   actionClasses: ['read (relationship evidence)']

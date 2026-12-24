@@ -43,6 +43,9 @@ import { evolveCommand } from '../commands/evolve.js';
 import { refactorCommand } from '../commands/refactor.js';
 import { importCommand } from '../commands/import.js';
 import { startCommand } from '../commands/start.js';
+import { securityCommand } from '../commands/security.js';
+import { hostCapabilitiesCommand } from '../commands/host-capabilities.js';
+import { statusCommand } from '../commands/status.js';
 import { optimizeCommand } from '../commands/optimize.js';
 import { nextCommand } from '../commands/next.js';
 import { dashboardCommand } from '../commands/dashboard.js';
@@ -128,6 +131,9 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('attach')) registry.register(attachCommand);
   if (!registry.get('host')) registry.register(hostCommand);
   if (!registry.get('start')) registry.register(startCommand);
+  if (!registry.get('security')) registry.register(securityCommand);
+  if (!registry.get('host-capabilities')) registry.register(hostCapabilitiesCommand);
+  if (!registry.get('status')) registry.register(statusCommand);
   if (!registry.get('import')) registry.register(importCommand);
   if (!registry.get('help')) registry.register(makeHelpCommand(registry));
 

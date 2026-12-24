@@ -38,6 +38,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D5-SKP-01-CAPABILITY-SELECTION](WP-D5-SKP-01-CAPABILITY-SELECTION.md)                   | D5    | Implemented. Granular capability selection from relevant domain packs.                                                                                                                                                     |
 | [WP-D5-AE07-CROSS-REPOSITORY](WP-D5-AE07-CROSS-REPOSITORY.md)                               | D5    | Implemented. AE-07 harness passes all 16 assertions.                                                                                                                                                                       |
 | [WP-D6-LIFECYCLE-01-SINGLE-WRITER](WP-D6-LIFECYCLE-01-SINGLE-WRITER.md) | D6 | Implemented (Kit side). assertSingleWriter contract + core helper; Mods migration remains. |
+| [WP-D6-ROUTING-01-ROUTING-COMPARISON](WP-D6-ROUTING-01-ROUTING-COMPARISON.md) | D6 | Proposed. Routing comparison audit; no comparison harness yet. |
 
 ## Rules
 

@@ -10,6 +10,7 @@ import type {
   CapabilityReference,
   WorkIntent,
 } from '@agentic-sdlc-kit/contracts';
+import { enforceCapability } from './capability-enforcement.js';
 
 export interface CapabilityDiscoveryInput {
   readonly availableCapabilities: CapabilityDescriptor[];
@@ -41,6 +42,8 @@ export function discoverCapabilities(
   const primaryKind = input.intent.primary.kind;
 
   const scored: { descriptor: CapabilityDescriptor; score: number }[] = [];
+  const unavailable: CapabilityReference[] = [];
+  const limitations: string[] = [];
 
   for (const cap of input.availableCapabilities) {
     let score = 0;
@@ -52,15 +55,25 @@ export function discoverCapabilities(
     if (cap.available) score += 1;
 
     if (score > 0) {
-      scored.push({ descriptor: cap, score });
+      const enforcement = enforceCapability(cap);
+      if (enforcement.ok) {
+        scored.push({ descriptor: cap, score });
+      } else {
+        unavailable.push({
+          id: cap.id,
+          source: mapSource(cap.kind),
+          kind: mapKind(cap.kind),
+          reason: `refused: ${enforcement.reason ?? 'untrusted'}`,
+          available: false,
+        });
+        limitations.push(`${cap.id} refused: ${enforcement.reason ?? 'untrusted'}`);
+      }
     }
   }
 
   scored.sort((a, b) => b.score - a.score);
 
   const selected: CapabilityReference[] = [];
-  const unavailable: CapabilityReference[] = [];
-  const limitations: string[] = [];
 
   for (const { descriptor: cap } of scored.slice(0, max)) {
     const ref: CapabilityReference = {

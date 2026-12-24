@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDispatcher } from './dispatcher.js';
+import { ClaudeCodeProvider, OpenCodeProvider } from './agent/index.js';
 import { VERSION } from './version.js';
 import type { CommandContext } from '../commands/types.js';
 
@@ -162,7 +163,7 @@ describe('documented command count', () => {
 });
 
 describe('human-only registry (PORT-10, ADR-0040)', () => {
-  afterEach(() => { delete process.env['KIT_HOST']; });
+  afterEach(() => { delete process.env['KIT_HOST']; vi.restoreAllMocks(); });
 
   it('refuses a declared agent host before dispatch, exit 3, touching nothing', async () => {
     const d = createDispatcher();
@@ -248,6 +249,52 @@ describe('human-only registry (PORT-10, ADR-0040)', () => {
       const res = await d.dispatch(ctx);
       expect(res.exitCode).not.toBe(3);
       expect(ctx.err.join('')).not.toContain('HUMAN_ONLY');
+    });
+  });
+
+  describe('flag-gated entry: --provider on a feature or fix run', () => {
+    // A stub health check ends the run at the provider gate, so no OpenCode process can start.
+    const stubOpenCodeHealth = () =>
+      vi.spyOn(OpenCodeProvider.prototype, 'healthCheck').mockResolvedValue({ available: false, message: 'stubbed' });
+
+    it('refuses an agent declared with --host before any provider starts', async () => {
+      const healthCheck = stubOpenCodeHealth();
+      const ctx = makeCtx(['feature', 'FEATURE-001', 'run', '--provider', 'opencode', '--host', 'claude-code']);
+      const res = await createDispatcher().dispatch(ctx);
+      expect(res.exitCode).toBe(3);
+      expect(ctx.err.join('')).toMatch(/^kit: HUMAN_ONLY/);
+      expect(healthCheck).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['feature', 'FEATURE-001'],
+      ['fix', 'BUG-1'],
+    ])('refuses `kit %s %s run --provider` from a declared agent before any provider starts', async (command, id) => {
+      process.env['KIT_HOST'] = 'claude-code';
+      const healthCheck = stubOpenCodeHealth();
+      const ctx = makeCtx([command, id, 'run', '--provider', 'opencode']);
+      const res = await createDispatcher().dispatch(ctx);
+      expect(res.exitCode).toBe(3);
+      expect(ctx.err.join('')).toMatch(/^kit: HUMAN_ONLY/);
+      expect(healthCheck).not.toHaveBeenCalled();
+    });
+
+    it('lets a human reach the provider gate', async () => {
+      delete process.env['KIT_HOST'];
+      const healthCheck = stubOpenCodeHealth();
+      const ctx = makeCtx(['feature', 'FEATURE-001', 'run', '--provider', 'opencode']);
+      await createDispatcher().dispatch(ctx);
+      expect(ctx.err.join('')).not.toContain('HUMAN_ONLY');
+      expect(healthCheck).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves a run on the default provider to a declared agent', async () => {
+      process.env['KIT_HOST'] = 'claude-code';
+      const healthCheck = vi.spyOn(ClaudeCodeProvider.prototype, 'healthCheck').mockResolvedValue({ available: false, message: 'stubbed' });
+      const ctx = makeCtx(['feature', 'FEATURE-001', 'run']);
+      await createDispatcher().dispatch(ctx);
+      expect(ctx.err.join('')).not.toContain('HUMAN_ONLY');
+      expect(healthCheck).toHaveBeenCalledTimes(1);
     });
   });
 });

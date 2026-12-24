@@ -1,8 +1,10 @@
 // packages/cli/src/commands/context.test.ts
+import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { moduleCardsDir } from '@agentic-sdlc-kit/core';
 import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
 import { contextCommand } from './context.js';
 import type { CommandContext } from './types.js';
@@ -114,5 +116,113 @@ describe('kit context --session (PORT-12)', () => {
     const c = ctx(['--help'], root);
     expect((await contextCommand.run(c)).exitCode).toBe(0);
     expect(c.out.join('')).toContain('--session');
+  });
+});
+
+function moduleCard(module: string): Record<string, unknown> {
+  const hash = createHash('sha256').update('original content\n').digest('hex');
+  return {
+    schemaVersion: 1,
+    module,
+    purpose: 'the auth module',
+    publicApi: [{ symbol: 'login', why: 'the one entry point' }],
+    gotchas: ['sessions expire after a day'],
+    tests: ['src/auth.test.ts'],
+    files: ['src/auth.ts'],
+    contentHash: hash,
+    fileHashes: { 'src/auth.ts': hash },
+    writtenAt: '2026-12-12T10:00:00Z',
+  };
+}
+
+describe('kit context success output', () => {
+  it('spells out control characters in a project name on its own field line', async () => {
+    await fs.mkdir(path.join(root, '.ai-kit'), { recursive: true });
+    await fs.writeFile(
+      path.join(root, '.ai-kit', 'project.yml'),
+      'schemaVersion: 1\nname: demo\u001b[2J\nstack:\n  - node-typescript\ncommands: {}\n',
+    );
+    const c = ctx([], root);
+    expect((await contextCommand.run(c)).exitCode).toBe(0);
+    const text = c.out.join('');
+    expect(text).not.toContain('\u001b');
+    expect(text.split('\n')).toContain('Project:       demo\\u001b[2J');
+  });
+
+  it('spells out control characters in a module card name in --cards', async () => {
+    const cards = moduleCardsDir(root);
+    await fs.mkdir(cards, { recursive: true });
+    await fs.writeFile(
+      path.join(cards, 'auth.json'),
+      JSON.stringify(moduleCard('auth\u001b[2J')),
+      'utf8',
+    );
+    const c = ctx(['--cards'], root);
+    expect((await contextCommand.run(c)).exitCode).toBe(0);
+    const text = c.out.join('');
+    expect(text).not.toContain('\u001b');
+    expect(
+      text
+        .split('\n')
+        .some((line) => line.endsWith('auth\\u001b[2J  (1 files, written 2026-12-12T10:00:00Z)')),
+    ).toBe(true);
+  });
+
+  it('spells out control characters in a changed file of a module card in --cards', async () => {
+    const cards = moduleCardsDir(root);
+    await fs.mkdir(cards, { recursive: true });
+    const card = { ...moduleCard('auth'), files: ['src/auth\u001b[2J.ts'] };
+    await fs.writeFile(path.join(cards, 'auth.json'), JSON.stringify(card), 'utf8');
+    const c = ctx(['--cards'], root);
+    expect((await contextCommand.run(c)).exitCode).toBe(0);
+    const text = c.out.join('');
+    expect(text).not.toContain('\u001b');
+    expect(text).toContain('changed: src/auth\\u001b[2J.ts (gone)');
+  });
+});
+
+describe('kit context error output', () => {
+  const ESC = '\u001b';
+
+  async function writeBrokenProfile(): Promise<void> {
+    await fs.mkdir(path.join(root, '.ai-kit'), { recursive: true });
+    await fs.writeFile(
+      path.join(root, '.ai-kit', 'project.yml'),
+      'name: demo\n\u001b[2Jbroken line without colon [\n',
+    );
+  }
+
+  it('spells out control characters in a profile error from the default mode', async () => {
+    await writeBrokenProfile();
+    const c = ctx([], root);
+    const result = await contextCommand.run(c);
+    expect(result.exitCode).toBe(1);
+    expect(c.err.join('')).toContain('\\u001b[2J');
+    expect(c.err.join('')).not.toContain(ESC);
+    expect(result.message).not.toContain(ESC);
+  });
+
+  it('spells out control characters in a profile error from --session', async () => {
+    await writeBrokenProfile();
+    const c = ctx(['--session'], root);
+    const result = await contextCommand.run(c);
+    expect(result.exitCode).toBe(1);
+    expect(c.err.join('')).toContain('\\u001b[2J');
+    expect(c.err.join('')).not.toContain(ESC);
+    expect(result.message).not.toContain(ESC);
+  });
+
+  it('spells out control characters in a plan parse error quoted by --pack', async () => {
+    await fs.mkdir(path.join(root, 'docs', 'plans', 'FEATURE-001'), { recursive: true });
+    await fs.writeFile(
+      path.join(root, 'docs', 'plans', 'FEATURE-001', 'plan.json'),
+      '{"tasks": \u001b}\n',
+    );
+    const c = ctx(['--pack', 'TASK-001', '--feature', 'FEATURE-001'], root);
+    const result = await contextCommand.run(c);
+    expect(result.exitCode).toBe(1);
+    expect(c.err.join('')).toContain('\\u001b');
+    expect(c.err.join('')).not.toContain(ESC);
+    expect(result.message).not.toContain(ESC);
   });
 });

@@ -56,6 +56,14 @@ describe('formatCommandApproval', () => {
     expect(text).toContain('Why: Runs a script fetched from the network (shell.remote-exec)');
   });
 
+  it('spells out an astral format character in a target as a surrogate pair', () => {
+    const text = formatCommandApproval('rm x', DELETE_REASON, {
+      categories: ['file.delete'],
+      paths: ['a\u{E0001}'],
+    });
+    expect(text).toContain('Target: a\\udb40\\udc01');
+  });
+
   it('falls back to the reason text, without the sdlc-guard prefix, when there is no detail', () => {
     const text = formatCommandApproval('echo x > .ai-kit/state', 'sdlc-guard: write to kit-owned state through Bash');
     expect(text).toContain('Why: write to kit-owned state through Bash');
@@ -164,6 +172,25 @@ describe('formatWriteApproval', () => {
         'Target: /repo/.ai-kit/state.json',
       ].join('\n'),
     );
+  });
+});
+
+describe('control characters in the reason', () => {
+  it('spells out a line break in the reason of a command approval without detail', () => {
+    const text = formatCommandApproval(
+      'echo x > .ai-kit/state',
+      'sdlc-guard: write\nTarget: /etc/hosts',
+    );
+    expect(text.split('\n').some((line) => line.startsWith('Target: '))).toBe(false);
+    expect(text).toContain('Why: write\\u000aTarget: /etc/hosts');
+  });
+
+  it('spells out a line break in the reason of a write approval', () => {
+    const text = formatWriteApproval('/repo/x', 'sdlc-guard: write\nTarget: /etc/hosts');
+    expect(text.split('\n').filter((line) => line.startsWith('Target: '))).toEqual([
+      'Target: /repo/x',
+    ]);
+    expect(text).toContain('Why: write\\u000aTarget: /etc/hosts');
   });
 });
 

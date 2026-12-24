@@ -461,4 +461,34 @@ describe('the tuning nudge in the brief (PORT-7)', () => {
       await fs.rm(root, { recursive: true, force: true });
     }
   });
+
+  it('escapes control characters in a note before the brief is rendered', async () => {
+    const root = await setupProject();
+    try {
+      // An ESC byte makes computeNextAction reject the id as invalid, so the run becomes a note.
+      const featureId = 'FEATURE-\u001b[2J';
+      const state = {
+        schemaVersion: 2,
+        featureId,
+        createdAt: '2026-12-11T10:00:00.000Z',
+        updatedAt: '2026-12-11T10:00:00.000Z',
+        tasks: { 'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] } },
+      };
+      await fs.writeFile(
+        path.join(root, '.ai-kit', 'state', 'feature-runs', `${featureId}.json`),
+        JSON.stringify(state),
+      );
+      const brief = (await composeSessionBrief(root)).value!;
+      expect(brief.notes.some((n) => n.includes('could not be computed'))).toBe(true);
+      const text = renderSessionBrief(brief);
+      expect(text).not.toContain('\u001b');
+      // The note must keep its own line: a brief that escapes the joined text would pass a substring check.
+      const noteLines = text.split('\n').filter((line) => line.startsWith('note: '));
+      expect(
+        noteLines.some((line) => line.includes('feature run FEATURE-\\u001b[2J is active')),
+      ).toBe(true);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
 });

@@ -4,6 +4,7 @@
 // a few lines a model can act on, capped so it never crowds the context.
 
 import type { WorkRoute } from '@agentic-sdlc-kit/contracts';
+import { escapeControls } from '../text/escape-controls.js';
 
 export const WORK_BRIEF_CAP = 1200;
 
@@ -30,7 +31,8 @@ export function formatWorkBrief(route: WorkRoute, cap = WORK_BRIEF_CAP): string 
     ...route.posture.advisories.map((a) => `Note: ${a}`),
     ...route.limitations.slice(0, 2).map((l) => `Limit: ${l}`),
   ];
-  const text = lines.join('\n');
+  // A skill or limitation can quote a manifest's text, so each line is spelled out before the join.
+  const text = lines.map(escapeControls).join('\n');
   if (cap < 1) return '';
   return text.length <= cap ? text : `${text.slice(0, cap - 1)}…`;
 }

@@ -14,6 +14,7 @@
 import path from 'node:path';
 import {
   acceptFeatureChanges,
+  escapeControls,
   type AcceptCriteriaReport,
   type ControlPinsReport,
   type FeatureAcceptanceReport,
@@ -23,14 +24,15 @@ import { resolveDeclaredActor } from '../application/human-only.js';
 
 /** Mirrors feature.ts: the host DECLARES itself; undeclared is human. */
 
+// The message can quote a plan file's parse error or a declared host, and it reaches the terminal.
 function fail(ctx: CommandContext, message: string): CommandResult {
-  ctx.stderr(`kit accept-changes: ${message}\n`);
-  return { exitCode: 1, message };
+  const shown = escapeControls(message);
+  ctx.stderr(`kit accept-changes: ${shown}\n`);
+  return { exitCode: 1, message: shown };
 }
 
 function blocked(ctx: CommandContext, message: string): CommandResult {
-  ctx.stderr(`kit accept-changes: ${message}\n`);
-  return { exitCode: 3, message };
+  return { ...fail(ctx, message), exitCode: 3 };
 }
 
 function short(hash: string | null): string {

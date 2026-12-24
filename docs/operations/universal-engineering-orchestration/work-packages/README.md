@@ -31,6 +31,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D5-CAT-04-STALE-INDEX](WP-D5-CAT-04-STALE-INDEX.md)                                     | D5    | Proposed. Stale catalog and repository differences detected and reported.                                                                                                                                                  |
 | [WP-D5-PLN-01-COMPONENT-WORKSTREAMS](WP-D5-PLN-01-COMPONENT-WORKSTREAMS.md)                 | D5    | Implemented. Component workstreams and dependency edges with replan support.                                                                                                                                               |
 | [WP-D5-PLN-02-CLAIMS](WP-D5-PLN-02-CLAIMS.md) | D5 | Implemented. Contract and integration claims evaluated separately. |
+| [WP-D5-POL-01-PERMISSIONS](WP-D5-POL-01-PERMISSIONS.md) | D5 | Implemented. Independent per-repository permissions and path scopes. |
 
 ## Rules
 

@@ -2,6 +2,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { featureRunsDir, reviewRunPath } from '@agentic-sdlc-kit/core';
 import { makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
 import {
   runKitAcceptChanges,
@@ -9,6 +10,36 @@ import {
   runKitElicit,
   runKitReviewWaive,
 } from './human-approval-tools.js';
+
+/** A feature run whose only task is TASK-001, so a write path gets past loading the run. */
+async function seedFeatureRun(root: string): Promise<void> {
+  const state = {
+    schemaVersion: 2,
+    featureId: 'FEATURE-001',
+    createdAt: '2026-12-11T10:00:00.000Z',
+    updatedAt: '2026-12-11T10:00:00.000Z',
+    tasks: { 'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] } },
+  };
+  await fs.mkdir(featureRunsDir(root), { recursive: true });
+  await fs.writeFile(path.join(featureRunsDir(root), 'FEATURE-001.json'), JSON.stringify(state));
+}
+
+/** A review run with no findings, so a waiver gets past loading the run. */
+async function seedReviewRun(root: string): Promise<void> {
+  const state = {
+    schemaVersion: 1,
+    runId: 'RUN-001',
+    stage: 'resolve',
+    baseRef: 'main',
+    headRef: 'HEAD',
+    revision: 'abc123',
+    files: [],
+    createdAt: '2026-12-11T10:00:00.000Z',
+    updatedAt: '2026-12-11T10:00:00.000Z',
+  };
+  await fs.mkdir(path.dirname(reviewRunPath(root, 'RUN-001')), { recursive: true });
+  await fs.writeFile(reviewRunPath(root, 'RUN-001'), JSON.stringify(state));
+}
 
 const recordFile = (root: string) =>
   path.join(root, 'docs', 'specifications', 'features', 'FEATURE-001', 'ELICITATION.json');
@@ -122,15 +153,22 @@ describe('approval prompts spell out ids that carry control characters', () => {
     expect(host.messages).toEqual([]);
   });
 
-  it('spells out control characters in a review waiver run and finding id', async () => {
+  it('spells out control characters in a review waiver finding id', async () => {
     const host = decliningHost();
     const r = await runKitReviewWaive(
-      { runId: 'RUN\u2028', findingId: 'F-1\u202e' },
+      { runId: 'RUN-001', findingId: 'F-1\u202e' },
       host.ctx,
       dir.path,
     );
     expect(r).toMatchObject({ needsHuman: true });
-    expect(host.messages).toEqual(['Waive review finding F-1\\u202e in run RUN\\u2028?']);
+    expect(host.messages).toEqual(['Waive review finding F-1\\u202e in run RUN-001?']);
+  });
+
+  it('refuses a review waiver for a run id that is not a plain identifier, before asking', async () => {
+    const host = decliningHost();
+    const r = await runKitReviewWaive({ runId: 'RUN\u2028', findingId: 'F-1' }, host.ctx, dir.path);
+    expect(r).toMatchObject({ ok: false });
+    expect(host.messages).toEqual([]);
   });
 });
 
@@ -143,6 +181,7 @@ describe('approval tools with hostile ids return results, not throws', () => {
   afterEach(async () => dir.cleanup());
 
   it('returns a result for an accepted Red exception whose task id has a bidi override', async () => {
+    await seedFeatureRun(dir.path);
     const host = acceptingHost({ approvedBy: 'Ana', reason: 'legacy fixture' });
     const r = await runKitApproveRedException(
       { featureId: 'FEATURE-001', taskId: 'A/\u202eB' },
@@ -150,17 +189,18 @@ describe('approval tools with hostile ids return results, not throws', () => {
       dir.path,
     );
     expect(host.asked).toBe(1);
-    expect(r).toMatchObject({ ok: false });
+    expect(r).toEqual({ ok: false, error: "Unknown task 'A/\u202eB' in feature run FEATURE-001" });
   });
 
-  it('returns a result for an accepted waiver whose run id has a line separator', async () => {
+  it('refuses an accepted waiver whose run id has a line separator, before asking', async () => {
     const host = acceptingHost({ waiverReason: 'accepted risk' });
     const r = await runKitReviewWaive({ runId: 'RUN\u2028', findingId: 'F-1' }, host.ctx, dir.path);
-    expect(host.asked).toBe(1);
+    expect(host.asked).toBe(0);
     expect(r).toMatchObject({ ok: false });
   });
 
   it('returns a result for an accepted waiver whose finding id has a bidi override', async () => {
+    await seedReviewRun(dir.path);
     const host = acceptingHost({ waiverReason: 'accepted risk' });
     const r = await runKitReviewWaive(
       { runId: 'RUN-001', findingId: 'F-1\u202e' },
@@ -168,7 +208,7 @@ describe('approval tools with hostile ids return results, not throws', () => {
       dir.path,
     );
     expect(host.asked).toBe(1);
-    expect(r).toMatchObject({ ok: false });
+    expect(r).toEqual({ ok: false, error: "Finding 'F-1\u202e' not found" });
   });
 
   it('refuses an accept-changes feature id that is not a plain identifier, before asking', async () => {

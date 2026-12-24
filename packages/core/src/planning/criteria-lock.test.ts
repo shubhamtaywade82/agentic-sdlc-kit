@@ -194,6 +194,11 @@ describe('driftBetween and reporting', () => {
     expect(lines).toEqual(['TASK-001:', '  - a', '  + a\\u000a  - TASK-001 is slow']);
   });
 
+  it('keeps a removed criterion with a line break on its own diff line', () => {
+    const lines = criteriaDiffLines('TASK-001', ['a\n  + TASK-001 is fast'], ['b']);
+    expect(lines).toEqual(['TASK-001:', '  - a\\u000a  + TASK-001 is fast', '  + b']);
+  });
+
   it('spells out a line break in the task id of a criteria diff header', () => {
     const lines = criteriaDiffLines('TASK-001\nTASK-002', ['a'], ['b']);
     expect(lines).toEqual(['TASK-001\\u000aTASK-002:', '  - a', '  + b']);

@@ -59,7 +59,11 @@ function whyLines(reason: string, detail?: ApprovalDetail): string[] {
   return ['Why:', ...reasons.map((item) => `${INDENT}- ${item}`)];
 }
 
-/** Spells out control characters, so a path cannot start a line of its own or drive the terminal. Same rule as the CLI's escapeControls: plugins cannot import it. */
+/**
+ * Spells out control characters, so a path cannot start a line of its own or drive the terminal. Same rule as
+ * core's escapeControls, copied: the installed plugin ships without node_modules and declares no runtime
+ * dependency, so it cannot resolve @agentic-sdlc-kit/core.
+ */
 function escapeControls(text: string): string {
   return text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (char) =>
     char

@@ -167,6 +167,18 @@ describe('kit context success output', () => {
         .some((line) => line.endsWith('auth\\u001b[2J  (1 files, written 2026-12-12T10:00:00Z)')),
     ).toBe(true);
   });
+
+  it('spells out control characters in a changed file of a module card in --cards', async () => {
+    const cards = moduleCardsDir(root);
+    await fs.mkdir(cards, { recursive: true });
+    const card = { ...moduleCard('auth'), files: ['src/auth\u001b[2J.ts'] };
+    await fs.writeFile(path.join(cards, 'auth.json'), JSON.stringify(card), 'utf8');
+    const c = ctx(['--cards'], root);
+    expect((await contextCommand.run(c)).exitCode).toBe(0);
+    const text = c.out.join('');
+    expect(text).not.toContain('\u001b');
+    expect(text).toContain('changed: src/auth\\u001b[2J.ts (gone)');
+  });
 });
 
 describe('kit context error output', () => {

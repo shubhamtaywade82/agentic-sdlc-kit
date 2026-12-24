@@ -171,6 +171,9 @@ function redExceptionForm(input: { featureId: string; taskId: string }): ElicitF
 }
 
 export async function runKitReviewWaive(input: { runId: string; findingId: string }, ctx: ToolContextLike, projectRoot: string): Promise<ApprovalToolResult> {
+  // Refused before the human is asked: the review store refuses this run id anyway, so the answer could not be used.
+  const idCheck = validateFeatureId(input.runId);
+  if (!idCheck.ok) return fail(idCheck.error.message);
   const response = await elicit(ctx, {
     message: `Waive review finding ${escapeControls(input.findingId)} in run ${escapeControls(input.runId)}?`,
     requestedSchema: {

@@ -144,11 +144,11 @@ describe('control characters in paths and targets', () => {
 
   it('escapes a write target', () => {
     const text = formatWriteApproval(
-      '/repo/x\nTarget: /etc/passwd',
+      '/repo/x\nTarget: /etc/hosts',
       'sdlc-guard: write to kit-owned state',
     );
     expect(text.split('\n').filter((line) => line.startsWith('Target: '))).toEqual([
-      'Target: /repo/x\\u000aTarget: /etc/passwd',
+      'Target: /repo/x\\u000aTarget: /etc/hosts',
     ]);
   });
 });

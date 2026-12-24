@@ -40,7 +40,9 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D6-LIFECYCLE-01-SINGLE-WRITER](WP-D6-LIFECYCLE-01-SINGLE-WRITER.md) | D6 | Implemented (Kit side). assertSingleWriter contract + core helper; Mods migration remains. |
 | [WP-D6-ROUTING-01-ROUTING-COMPARISON](WP-D6-ROUTING-01-ROUTING-COMPARISON.md) | D6 | Proposed. Routing comparison audit; no comparison harness yet. |
 | [WP-D6-MIGRATION-01-CONTRACT-PERSISTENCE](WP-D6-MIGRATION-01-CONTRACT-PERSISTENCE.md) | D6 | Proposed. Contract/persistence migration audit; no harness yet. |
-
+| [WP-D6-PORTABILITY-01-HOST-RUNTIME](WP-D6-PORTABILITY-01-HOST-RUNTIME.md) | D6 | Proposed. Portability audit; no runtime tests yet. |
+| [WP-D6-HARDENING-01-PRODUCTION-READINESS](WP-D6-HARDENING-01-PRODUCTION-READINESS.md) | D6 | Proposed. Hardening audit; no tests yet. |
+| [WP-D6-SUPPORT-01-SUPPORT-PROMOTION](WP-D6-SUPPORT-01-SUPPORT-PROMOTION.md) | D6 | Proposed. Support promotion audit; nothing advertised. |
 ## Rules
 
 1. Create the record from [TEMPLATE.md](TEMPLATE.md) before modifying code. The template shape is defined in section 9 of the [architecture README](../../../architecture/universal-engineering-orchestration/README.md).

@@ -200,6 +200,15 @@ describe('human-only registry (PORT-10, ADR-0040)', () => {
     expect(res.exitCode).toBe(3);
   });
 
+  // Without --by the command itself exits 2, so exit 3 proves the dispatcher refused first.
+  it.each(['activate', 'encode', 'reject'])('refuses lesson %s from a declared agent before dispatch', async (sub) => {
+    process.env['KIT_HOST'] = 'claude-code';
+    const ctx = makeCtx(['lesson', sub, 'L-1']);
+    const res = await createDispatcher().dispatch(ctx);
+    expect(res.exitCode).toBe(3);
+    expect(ctx.err.join('')).toContain('HUMAN_ONLY');
+  });
+
   describe('flag-gated entry: elicit --exempt', () => {
     // `--exempt` is not the first positional: the feature id is. The
     // registry must match on the flag itself, or the outer belt never fires.

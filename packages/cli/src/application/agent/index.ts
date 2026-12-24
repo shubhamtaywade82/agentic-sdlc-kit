@@ -16,3 +16,4 @@ export * from './gateway.js';
 export * from './workspace.js';
 export * from './orchestrator.js';
 export * from './providers/claude-code/index.js';
+export * from './providers/opencode/index.js';

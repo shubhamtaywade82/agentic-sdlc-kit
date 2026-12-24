@@ -72,6 +72,43 @@ describe('computeReviewContentFingerprint', () => {
     expect(await fingerprint(root, pinned)).toBe(before);
   });
 
+  it('changes when a tracked symlink is retargeted to a file with the same bytes', async () => {
+    await fs.copyFile(path.join(root, 'app.rb'), path.join(root, 'copy.rb'));
+    await fs.symlink('app.rb', path.join(root, 'link.rb'));
+    git(root, ['add', 'link.rb']);
+    const before = await fingerprint(root, pinned);
+    await fs.rm(path.join(root, 'link.rb'));
+    await fs.symlink('copy.rb', path.join(root, 'link.rb'));
+    expect(await fingerprint(root, pinned)).not.toBe(before);
+  });
+
+  it('changes when a tracked symlink is left dangling instead of deleted', async () => {
+    await fs.rm(path.join(root, 'app.rb'));
+    const deleted = await fingerprint(root, pinned);
+    await fs.symlink('missing.rb', path.join(root, 'app.rb'));
+    expect(await fingerprint(root, pinned)).not.toBe(deleted);
+  });
+
+  it('tells a symlink from a regular file with the same bytes', async () => {
+    await fs.symlink('app.rb', path.join(root, 'link.rb'));
+    const linked = await fingerprint(root, pinned);
+    await fs.rm(path.join(root, 'link.rb'));
+    await fs.copyFile(path.join(root, 'app.rb'), path.join(root, 'link.rb'));
+    expect(await fingerprint(root, pinned)).not.toBe(linked);
+  });
+
+  it.skipIf(process.platform === 'win32')('finishes when a tracked file became a FIFO', async () => {
+    await fs.rm(path.join(root, 'app.rb'));
+    execFileSync('mkfifo', [path.join(root, 'app.rb')]);
+    expect(await fingerprint(root, pinned)).toMatch(/^[0-9a-f]{64}$/);
+  }, 5000);
+
+  it.skipIf(process.platform === 'win32')('finishes when a symlink points to a FIFO', async () => {
+    execFileSync('mkfifo', [path.join(root, 'pipe')]);
+    await fs.symlink('pipe', path.join(root, 'link.rb'));
+    expect(await fingerprint(root, pinned)).toMatch(/^[0-9a-f]{64}$/);
+  }, 5000);
+
   it('fails closed when the pinned revision does not exist', async () => {
     const res = await computeReviewContentFingerprint(root, 'NO_GIT_HEAD');
     expect(res.ok).toBe(false);

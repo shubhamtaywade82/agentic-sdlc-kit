@@ -9,6 +9,7 @@
 import {
   AgentGateway,
   ClaudeCodeProvider,
+  OpenCodeProvider,
   runFeatureOrchestration,
   type OrchestrationReport,
 } from '../../application/agent/index.js';
@@ -101,12 +102,13 @@ export async function runOrchestrated(inv: Invocation, opts: FeatureCommandOptio
   const { ctx, root } = inv;
   const providerId = parseFlagValue(ctx.argv, '--provider') ?? 'claude-code';
   const maxDurationMs = parseFlagValue(ctx.argv, '--max-duration-ms');
-  // PR4: the shipped CLI registers claude-code against the resolved root
-  // (the provider roots its encrypted resume store there). Explicitly
-  // injected providers override the default entirely.
-  const providers: ReadonlyArray<AgentProvider> = opts.agentProviders ?? [
-    new ClaudeCodeProvider({ projectRoot: root }),
-  ];
+  // PR4: the shipped CLI registers the requested provider against the resolved root.
+  // Explicitly injected providers override the default entirely.
+  const providers: ReadonlyArray<AgentProvider> =
+    opts.agentProviders ??
+    (providerId === 'opencode'
+      ? [new OpenCodeProvider({ projectRoot: root })]
+      : [new ClaudeCodeProvider({ projectRoot: root })]);
   const gateway = new AgentGateway({ providers, projectRoot: root });
   const refusal = await providerRefusal(ctx, gateway, providers, providerId);
   if (refusal !== undefined) return refusal;

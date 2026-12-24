@@ -92,10 +92,10 @@ function sha256Of(bytes: Buffer): string {
 }
 
 /**
- * A file's bytes, or a symlink's target text as Git stores it. A link is never followed: its target may
- * be a FIFO that blocks for ever, and a target inside the repository is listed under its own path.
+ * A file's bytes, or a symlink's target text plus the bytes of a regular-file target. Special files are
+ * never opened: reading a FIFO can block for ever.
  */
-async function contentDigest(projectRoot: string, relPath: string): Promise<string> {
+export async function contentDigest(projectRoot: string, relPath: string): Promise<string> {
   // Bytes that are not UTF-8 decode to U+FFFD, which names no file: it would pass for a deleted one.
   if (relPath.includes('\uFFFD')) return 'unreadable:name is not valid UTF-8';
   // The code state hash joins one line per path, so one such name could spell the lines of two other files.

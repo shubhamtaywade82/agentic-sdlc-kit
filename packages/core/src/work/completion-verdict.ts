@@ -59,7 +59,7 @@ function buildVerdict(
   };
 }
 
-function refused(reason: string): Result<never> {
+export function refused(reason: string): Result<never> {
   return { ok: false, error: Errors.verificationFailed(reason) };
 }
 
@@ -79,7 +79,7 @@ async function runRefusal(projectRoot: string, featureId: string): Promise<Refus
 }
 
 /** Steps 3-4: the last journal event's hash, once the chain verifies and its tail anchor matches. */
-async function ledgerHash(projectRoot: string, featureId: string): Promise<Result<string>> {
+export async function ledgerHash(projectRoot: string, featureId: string): Promise<Result<string>> {
   const journalResult = await verifyJournal(projectRoot, featureId);
   if (!journalResult.ok) {
     return refused(`journal verification failed: ${journalResult.error.message}`);
@@ -95,7 +95,7 @@ async function ledgerHash(projectRoot: string, featureId: string): Promise<Resul
 }
 
 /** Step 5: the hash Kit locked for the acceptance criteria. */
-async function criteriaHash(projectRoot: string, featureId: string): Promise<Result<string>> {
+export async function criteriaHash(projectRoot: string, featureId: string): Promise<Result<string>> {
   const lockResult = await readCriteriaLock(projectRoot, featureId);
   if (!lockResult.ok) {
     return refused(`criteria lock unreadable: ${lockResult.error.message}`);
@@ -107,13 +107,14 @@ async function criteriaHash(projectRoot: string, featureId: string): Promise<Res
 }
 
 /** Canonical fingerprint (ADR-0047) of every work file; fails when one cannot be read. */
-async function codeStateFingerprint(projectRoot: string): Promise<Result<string>> {
+export async function codeStateFingerprint(projectRoot: string): Promise<Result<string>> {
   const tree = await recordTreeDigest(path.resolve(projectRoot));
   if (!tree.ok) return tree;
   const entries = Object.entries(tree.value.files);
   const unreadable = entries.find(([, digest]) => !digest.startsWith('sha256:'));
   if (unreadable !== undefined) {
-    return { ok: false, error: Errors.verificationFailed(`unreadable file ${unreadable[0]}`) };
+    const [file, digest] = unreadable;
+    return refused(`unreadable file ${file} (${digest.slice('unreadable:'.length)})`);
   }
   return computeFingerprint(
     entries.map(([file]) => file),

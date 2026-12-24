@@ -61,6 +61,8 @@ export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
   { command: 'tune', sub: 'keep', what: 'keeping a tuning change is a human decision (ADR-0039)' },
   { command: 'tune', sub: 'revert', what: 'reverting a tuning change is a human decision (ADR-0039)' },
   { command: 'elicit', sub: null, flag: '--exempt', what: 'exempting a feature from clarification' },
+  // Matched like a flag: as a `sub`, `verdict-key --host x rotate` would pass, because `x` is the first positional.
+  { command: 'verdict-key', sub: null, flag: 'rotate', what: 'rotating the completion-verdict signing key' },
 ];
 
 /** The exit-3 refusal message for a human-only decision by an agent host. */

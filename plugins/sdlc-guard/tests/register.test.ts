@@ -19,11 +19,11 @@ const load =
     rt.load(fn as RegisterFn);
 
 describe('sdlc-guard register', () => {
-  it('registers the Bash handlers plus the Edit and Write/NotebookEdit write handlers on tool.call', () => {
+  it('registers one tool.call handler per tool group and one tool.check handler', () => {
     const runtime = new MockRuntime();
     load(runtime)(register);
-    // Bash (1) + Edit (1) + Write/NotebookEdit (1); tool.check stays Bash-only.
-    expect(runtime.registrationCount('tool.call')).toBe(3);
+    // Bash/Monitor (1) + Edit (1) + Write/NotebookEdit (1) + Read/Grep/Glob (1); tool.check is Bash/Monitor.
+    expect(runtime.registrationCount('tool.call')).toBe(4);
     expect(runtime.registrationCount('tool.check')).toBe(1);
   });
 
@@ -104,6 +104,18 @@ describe('sdlc-guard register', () => {
     expect(result.forwarded).toBe(true);
     expect(result.answered).toBe(false);
     expect(runtime.getLogs()).toEqual([]);
+  });
+
+  it('governs a Monitor command like a Bash command, on tool.call and tool.check', async () => {
+    for (const command of ['kit accept-changes X-001', 'git push origin main --force']) {
+      const runtime = new MockRuntime();
+      runtime.setState({ plugin: 'sdlc-guard', key: 'context' }, { interactive: false });
+      load(runtime)(register);
+      const call = await runtime.fire('tool.call', { tool: 'Monitor', command });
+      expect((call.value as { deny?: string }).deny, command).toMatch(/sdlc-guard/);
+      const check = await runtime.fire('tool.check', { tool: 'Monitor', input: { command } });
+      expect(check.value, command).toMatchObject({ decision: 'deny' });
+    }
   });
 
   it('forwards non-Bash tools without inspection', async () => {

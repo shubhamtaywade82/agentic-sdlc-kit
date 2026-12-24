@@ -107,7 +107,10 @@ const KIT_HUMAN_ONLY: ReadonlyArray<readonly [string, string | null]> = [
 // Flag-gated entries (the `flag` field in the CLI registry): human-only only
 // when the flag appears anywhere in the argv, because the positional after
 // `elicit` is a feature id, not a subcommand.
-const KIT_HUMAN_ONLY_FLAGS: ReadonlyArray<readonly [string, string]> = [['elicit', '--exempt']];
+const KIT_HUMAN_ONLY_FLAGS: ReadonlyArray<readonly [string, string]> = [
+  ['elicit', '--exempt'],
+  ['verdict-key', 'rotate'],
+];
 
 /** args[0] is the kit command; args[1], when a bare word, narrows it to a subcommand. */
 function isKitHumanOnly(args: string[]): boolean {

@@ -25,10 +25,11 @@
 //
 // The official engine generates ~100 tool.call variants from the live
 // tool schemas; this vendored subset covers the tools this kit's mods
-// hook (Bash / Edit / Write / NotebookEdit) and is shared verbatim by the
-// kit's four plugins. The plugin's own state keys merge in via
-// contract.d.ts (interface PluginState), per the official types-contract
-// grammar.
+// hook (Bash / Edit / Write / NotebookEdit) and is shared by the kit's
+// plugins. This copy adds Read / Grep / Glob / Monitor, which only
+// sdlc-guard hooks (field names probed the same way on 2.1.357, only the
+// fields it reads). The plugin's own state keys merge in via contract.d.ts
+// (interface PluginState), per the official types-contract grammar.
 
 declare module 'claude-code' {
   // ─── State ─────────────────────────────────────────────────────────
@@ -104,6 +105,14 @@ declare module 'claude-code' {
     readonly agentId?: string | undefined;
     readonly requestMeta?: RequestMeta | undefined;
   }
+  interface MonitorVariant {
+    readonly tool: 'Monitor';
+    readonly tool_use_id: string;
+    // Absent when the monitor watches a websocket instead of a command.
+    readonly command?: string | undefined;
+    readonly agentId?: string | undefined;
+    readonly requestMeta?: RequestMeta | undefined;
+  }
   interface EditVariant {
     readonly tool: 'Edit';
     readonly tool_use_id: string;
@@ -133,7 +142,39 @@ declare module 'claude-code' {
     readonly agentId?: string | undefined;
     readonly requestMeta?: RequestMeta | undefined;
   }
-  export type ToolCallInput = BashVariant | EditVariant | WriteVariant | NotebookEditVariant;
+  interface ReadVariant {
+    readonly tool: 'Read';
+    readonly tool_use_id: string;
+    readonly file_path: string;
+    readonly agentId?: string | undefined;
+    readonly requestMeta?: RequestMeta | undefined;
+  }
+  interface GrepVariant {
+    readonly tool: 'Grep';
+    readonly tool_use_id: string;
+    readonly pattern: string;
+    readonly path?: string | undefined;
+    readonly glob?: string | undefined;
+    readonly agentId?: string | undefined;
+    readonly requestMeta?: RequestMeta | undefined;
+  }
+  interface GlobVariant {
+    readonly tool: 'Glob';
+    readonly tool_use_id: string;
+    readonly pattern: string;
+    readonly path?: string | undefined;
+    readonly agentId?: string | undefined;
+    readonly requestMeta?: RequestMeta | undefined;
+  }
+  export type ToolCallInput =
+    | BashVariant
+    | MonitorVariant
+    | EditVariant
+    | WriteVariant
+    | NotebookEditVariant
+    | ReadVariant
+    | GrepVariant
+    | GlobVariant;
 
   export interface ToolCallResult<T = string> {
     // Returning { deny } cancels the call (pre-execution) or withholds
@@ -242,6 +283,15 @@ declare module 'claude-code' {
     ): Registration;
     (
       event: 'tool.call',
+      matcher: { tool: ReadonlyArray<'Bash' | 'Monitor'> },
+      handler: (
+        $: EngineInterface,
+        e: BashVariant | MonitorVariant,
+        next: (e: ToolCallInput) => Promise<ToolCallResult<string>>,
+      ) => ToolCallResult<string> | Promise<ToolCallResult<string>>,
+    ): Registration;
+    (
+      event: 'tool.call',
       matcher: { tool: 'Edit' },
       handler: (
         $: EngineInterface,
@@ -268,6 +318,15 @@ declare module 'claude-code' {
       ) => ToolCallResult<string> | Promise<ToolCallResult<string>>,
     ): Registration;
     (
+      event: 'tool.call',
+      matcher: { tool: ReadonlyArray<'Read' | 'Grep' | 'Glob'> },
+      handler: (
+        $: EngineInterface,
+        e: ReadVariant | GrepVariant | GlobVariant,
+        next: (e: ToolCallInput) => Promise<ToolCallResult<string>>,
+      ) => ToolCallResult<string> | Promise<ToolCallResult<string>>,
+    ): Registration;
+    (
       event: 'tool.check',
       handler: (
         $: EngineInterface,
@@ -278,6 +337,15 @@ declare module 'claude-code' {
     (
       event: 'tool.check',
       matcher: { tool: 'Bash' },
+      handler: (
+        $: EngineInterface,
+        e: ToolCheckInput,
+        next: (e: ToolCheckInput) => Promise<ToolCheckResult>,
+      ) => ToolCheckResult | Promise<ToolCheckResult>,
+    ): Registration;
+    (
+      event: 'tool.check',
+      matcher: { tool: ReadonlyArray<'Bash' | 'Monitor'> },
       handler: (
         $: EngineInterface,
         e: ToolCheckInput,

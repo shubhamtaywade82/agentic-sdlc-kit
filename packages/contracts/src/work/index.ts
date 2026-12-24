@@ -63,6 +63,14 @@ import {
   type EvidenceRecord,
 } from './evidence-envelope.js';
 
+import {
+  WorkOutcomeSchema,
+  WorkOutcomeStatusSchema,
+  WORK_OUTCOME_STATUSES,
+  type WorkOutcome,
+  type WorkOutcomeStatus,
+} from './work-outcome.js';
+
 export const WORK_ROUTE_SCHEMA_VERSION = 1 as const;
 
 export const GovernedRunKindSchema = z.enum(['feature', 'fix']);
@@ -135,6 +143,9 @@ export {
   WorkContextSchema,
   WorkPlanSchema,
   EvidenceEnvelopeSchema,
+  WorkOutcomeSchema,
+  WorkOutcomeStatusSchema,
+  WORK_OUTCOME_STATUSES,
   workRequestSchema,
   workIntentSchema,
   workContextSchema,
@@ -161,6 +172,8 @@ export type {
   ExpectedArtifact,
   EvidenceEnvelope,
   EvidenceRecord,
+  WorkOutcome,
+  WorkOutcomeStatus,
 };
 
 

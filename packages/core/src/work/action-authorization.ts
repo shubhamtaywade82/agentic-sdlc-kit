@@ -20,6 +20,8 @@ import type {
 } from '@agentic-sdlc-kit/contracts';
 import { decideOperation } from '../autonomy/decide.js';
 import { canonicalize } from '../workflows/journal.js';
+import { checkPathScope } from './path-scope.js';
+import { evaluateExecutionEffects, type ExecutionEffectEvaluation } from './effect-evaluation.js';
 
 export type ActionAuthorizationVerdict = 'ALLOW' | 'ASK' | 'DENY';
 
@@ -41,6 +43,8 @@ export interface ActionAuthorizationAccess {
   readonly networkDestinations?: readonly string[];
   readonly credentialClasses?: readonly string[];
   readonly subprocess?: boolean;
+  readonly allowedNetworkDestinations?: readonly string[];
+  readonly allowedCredentialClasses?: readonly string[];
 }
 
 export interface ActionAuthorizationApproval {
@@ -91,6 +95,13 @@ export interface ActionAuthorizationRequest {
   readonly strictness?: StrictnessMode;
   readonly ceiling?: RiskBand;
   readonly readOnlyProfile?: boolean;
+  readonly allowedPaths?: readonly string[];
+  readonly protectedPaths?: readonly string[];
+  readonly execution?: {
+    readonly command?: readonly string[];
+    readonly env?: readonly string[];
+    readonly workingDirectory?: string;
+  };
   readonly withinContractPaths?: boolean;
   readonly privileged?: boolean;
   readonly guardFailed?: boolean;
@@ -212,7 +223,44 @@ function autonomyOperation(request: ActionAuthorizationRequest): AutonomyOperati
 /** Evaluate and bind. Pure. */
 export function authorizeAction(request: ActionAuthorizationRequest): ActionAuthorizationDecision {
   const digest = actionDigest(request);
-  const op = autonomyOperation(request);
+  if (request.withinContractPaths === false) {
+    return {
+      verdict: 'DENY',
+      risk: request.riskBand ?? 'R1',
+      ruleIds: ['POL-02'],
+      auditLine: `verdict=DENY risk=${request.riskBand ?? 'R1'} rules=POL-02 kind=${request.actionType} — action is outside contract paths`,
+      actionDigest: digest,
+    };
+  }
+  const scope = checkPathScope({
+    root: request.repositoryId,
+    paths: request.targetPaths ?? [],
+    allowedPaths: request.allowedPaths,
+    protectedPaths: request.protectedPaths,
+  });
+  if (!scope.ok) {
+    return {
+      verdict: 'DENY',
+      risk: request.riskBand ?? 'R1',
+      ruleIds: ['POL-02'],
+      auditLine: `verdict=DENY risk=${request.riskBand ?? 'R1'} rules=POL-02 kind=${request.actionType} — path outside repository scope: ${scope.denied.map((d) => d.path).join(', ')}`,
+      actionDigest: digest,
+    };
+  }
+  const scopedRequest = { ...request, withinContractPaths: true };
+  const effectEvaluation: ExecutionEffectEvaluation = evaluateExecutionEffects(scopedRequest);
+  if (effectEvaluation.verdict === 'DENY') {
+    return {
+      verdict: 'DENY',
+      risk: request.riskBand ?? 'R1',
+      ruleIds: ['POL-02'],
+      auditLine: `verdict=DENY risk=${request.riskBand ?? 'R1'} rules=POL-02 kind=${request.actionType} — execution effect denied: ${effectEvaluation.reasons.join('; ')}`,
+      actionDigest: digest,
+    };
+  }
+  const privileged = request.privileged === true || effectEvaluation.verdict === 'ASK';
+  const effectiveRequest = { ...scopedRequest, privileged };
+  const op = autonomyOperation(effectiveRequest);
   const ctx = decisionContext(request);
   const policy: AutonomyDecision = decideOperation(op, ctx);
   const now = request.now ?? new Date().toISOString();

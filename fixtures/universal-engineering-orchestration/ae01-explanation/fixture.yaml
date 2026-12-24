@@ -64,7 +64,7 @@ setupAndCleanup: >-
 
 knownLimitations:
   - "The harness automates A01 through A08 (A08 only with --explanation) and A11 structurally."
-  - "A09, A10, A13 and A14 need the explanation artifact and an evaluator, or an unavailable-analyzer variant; A12 needs an outcome record that does not exist for read-only work; they stay not_run."
+  - "A09, A10, A13 and A14 need the explanation artifact and an evaluator, or an unavailable-analyzer variant; A12 needs a recorded run that starts with kit work explain; they stay not_run."
   - "AR-0004 records a harness run at 826ebe9: 8 passed, 0 failed, 6 not_run; the harness has been executed."
   - "requiredClaims has not been designed."
   - "The failure variants below are not covered by the harness."
@@ -106,6 +106,7 @@ assertions:
   - assertionId: "AE-01-A12"
     requirement: "The outcome may be completed at exploratory maturity."
     state: "not_run"
+    onMain: "kit work explain then kit work readonly verify --explanation records a WorkOutcome (ADR-0058); not_run until a recorded run"
   - assertionId: "AE-01-A13"
     requirement: "Tests, implementation, merge, release, and deployment are reported as not performed where relevant."
     state: "not_run"

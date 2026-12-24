@@ -112,7 +112,7 @@ afterEach(async () => {
 });
 
 describe('AE-04: create and validate a proof of concept', () => {
-  it('routes the POC request to the experimental recipe and records a fingerprint (A01, A02, A04)', async () => {
+  it('routes the POC request to the experimental recipe without recording a read-only baseline (A01, A02, A04)', async () => {
     const hypothesis = await fs.readFile(path.join(repo, 'docs/experiments/POC-001.md'), 'utf8');
     expect(hypothesis).toMatch(
       /## Hypothesis\n\nA cache in front of the price table removes at least 80%/,
@@ -137,9 +137,9 @@ describe('AE-04: create and validate a proof of concept', () => {
 
     const started = await run(createWorkCommand(), ['experiment', REQUEST, '--json']);
     expect(started.exitCode).toBe(0);
-    const parsed = JSON.parse(started.out) as { route: WorkRoute; recorded: { files: number } };
+    const parsed = JSON.parse(started.out) as { route: WorkRoute; recorded?: unknown };
     expect(parsed.route.kinds[0]?.kind).toBe(route.kinds[0]?.kind);
-    expect(parsed.recorded.files).toBeGreaterThan(0);
+    expect(parsed).not.toHaveProperty('recorded');
     expect(parsed.route.startingPoint.activeRuns).toEqual([]);
   });
 

@@ -9,7 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
+import { WorkOutcomeSchema, WorkRouteSchema } from '@agentic-sdlc-kit/contracts';
+import { readonlyBaselinePath } from '../application/work/readonly.js';
 import { createWorkCommand } from './work.js';
 import type { CommandContext } from './types.js';
 
@@ -315,6 +316,76 @@ describe('kit work explain', () => {
     expect(r.exitCode).toBe(1);
     expect(err.join('')).toMatch(/cannot read|unreadable/i);
   });
+
+  describe('outcome record', () => {
+    const storedRoute = async (): Promise<{ requestId: string }> =>
+      (JSON.parse(await fs.readFile(readonlyBaselinePath(root), 'utf8')) as {
+        route: { requestId: string };
+      }).route;
+
+    const recordedOutcome = async (): Promise<unknown> => {
+      const { requestId } = await storedRoute();
+      const dir = path.join(path.dirname(readonlyBaselinePath(root)), 'work-outcomes');
+      return JSON.parse(await fs.readFile(path.join(dir, `${requestId}.json`), 'utf8'));
+    };
+
+    beforeEach(async () => {
+      await createWorkCommand().run(ctx(['explain', 'Explain how authentication works.']));
+      out = [];
+    });
+
+    it('kit work explain stores the route in the baseline', async () => {
+      expect(await storedRoute()).toEqual({
+        requestId: expect.stringMatching(/^work-\d+$/),
+        kind: 'explain',
+        maturity: 'exploratory',
+        verification: 'evidence-citations',
+      });
+    });
+
+    it('kit work readonly verify --explanation writes state/work-outcomes/<requestId>.json', async () => {
+      const explanation = path.join(kitConfigHome, 'explanation.md');
+      await fs.writeFile(explanation, 'Authentication is in auth.ts:2.');
+      const r = await createWorkCommand().run(
+        ctx(['readonly', 'verify', '--explanation', explanation, '--json']),
+      );
+      expect(r.exitCode).toBe(0);
+      const outcome = WorkOutcomeSchema.parse(await recordedOutcome());
+      expect(outcome).toMatchObject({ status: 'completed', kind: 'explain', maturity: 'exploratory' });
+      expect((JSON.parse(out.join('')) as { outcome: unknown }).outcome).toEqual(outcome);
+    });
+
+    it('verify without --explanation still exits 0 and records partially-completed', async () => {
+      const r = await createWorkCommand().run(ctx(['readonly', 'verify']));
+      expect(r.exitCode).toBe(0);
+      expect(out.join('')).toContain('Outcome: partially-completed');
+      expect(await recordedOutcome()).toMatchObject({ status: 'partially-completed' });
+    });
+
+    it('a governed repair leaves no route, so verify records no outcome', async () => {
+      await createWorkCommand().run(ctx(['repair', 'Fix the bug in the login form.']));
+      out = [];
+      const r = await createWorkCommand().run(ctx(['readonly', 'verify', '--json']));
+      expect(r.exitCode).toBe(0);
+      expect((JSON.parse(out.join('')) as { outcome: unknown }).outcome).toBeNull();
+      expect(await storedRoute()).toBeUndefined();
+    });
+
+    it.each([
+      ['explain', 'Fix the bug in the login form.'],
+      ['improve', 'Fix the bug in the login form.'],
+    ])(
+      'a later %s request that is not read-only clears the stored route',
+      async (subcommand, text) => {
+        await createWorkCommand().run(ctx([subcommand, text]));
+        out = [];
+        const r = await createWorkCommand().run(ctx(['readonly', 'verify', '--json']));
+        expect(r.exitCode).toBe(0);
+        expect((JSON.parse(out.join('')) as { outcome: unknown }).outcome).toBeNull();
+        expect(await storedRoute()).toBeUndefined();
+      },
+    );
+  });
 });
 
 describe('kit work orchestrate', () => {
@@ -402,6 +473,15 @@ describe('kit work repair', () => {
     const text = out.join('');
     expect(text).toMatch(/Work kinds: feature/);
     expect(text).toMatch(/readonly start is not run/);
+  });
+
+  it('should print a next step that can pass after a real change when repair', async () => {
+    const r = await createWorkCommand().run(ctx(['repair', 'Fix', 'this', 'defect.']));
+    expect(r.exitCode).toBe(0);
+    await fs.appendFile(path.join(root, 'app.ts'), '// changed after the route\n');
+    const text = out.join('');
+    expect(text).toContain('kit fix <BUG-ID>');
+    expect(text).not.toContain('kit work readonly verify');
   });
 
   it('prints the usage text and exits 2 when no request is given', async () => {
@@ -551,6 +631,28 @@ describe('kit work improve', () => {
     expect(text).toMatch(/readonly start is not run/);
   });
 
+  it('should print a next step that can pass after a real change when improve', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'improve',
+        'Refactor',
+        'this',
+        'module',
+        'without',
+        'changing',
+        'its',
+        'public',
+        'API.',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    await fs.appendFile(path.join(root, 'app.ts'), '// changed after the route\n');
+    const text = out.join('');
+    expect(text).toContain('run kit verify before and after the change');
+    expect(text).toContain('kit verify');
+    expect(text).not.toContain('kit work readonly verify');
+  });
+
   it('prints the usage text and exits 2 when no request is given', async () => {
     const r = await createWorkCommand().run(ctx(['improve']));
     expect(r.exitCode).toBe(2);
@@ -595,7 +697,7 @@ describe('kit work experiment', () => {
     ]);
   });
 
-  it('prints a route whose primary kind is poc and records a fingerprint', async () => {
+  it('prints a route whose primary kind is poc without recording a read-only baseline', async () => {
     const r = await createWorkCommand().run(
       ctx([
         'experiment',
@@ -617,7 +719,7 @@ describe('kit work experiment', () => {
     expect(r.exitCode).toBe(0);
     const text = out.join('');
     expect(text).toMatch(/Work kinds: poc/);
-    expect(text).toMatch(/Recorded the working tree:/);
+    expect(text).not.toMatch(/Recorded the working tree:/);
   });
 
   it('with --json prints the route and the fingerprint count', async () => {
@@ -643,10 +745,38 @@ describe('kit work experiment', () => {
     expect(r.exitCode).toBe(0);
     const parsed = JSON.parse(out.join('')) as {
       route: { kinds: { kind: string }[] };
-      recorded: { files: number };
+      recorded?: unknown;
     };
     expect(parsed.route.kinds[0]?.kind).toBe('poc');
-    expect(parsed.recorded.files).toBeGreaterThan(0);
+    expect(parsed).not.toHaveProperty('recorded');
+  });
+
+  it('should print a next step that can pass after a real change when experiment', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'experiment',
+        'Create',
+        'a',
+        'bounded',
+        'POC',
+        'to',
+        'test',
+        'whether',
+        'this',
+        'approach',
+        'satisfies',
+        'the',
+        'stated',
+        'hypothesis.',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    await fs.appendFile(path.join(root, 'app.ts'), '// changed after the route\n');
+    const text = out.join('');
+    expect(text).toContain('experiment notes');
+    expect(text).toContain('kit verify');
+    expect(text).not.toContain('kit work readonly verify');
+    await expect(fs.access(readonlyBaselinePath(root))).rejects.toThrow();
   });
 
   it('prints the route and states that readonly start is not run for a non-experiment request', async () => {
@@ -765,6 +895,27 @@ describe('kit work feature', () => {
     const text = out.join('');
     expect(text).toMatch(/Work kinds: refactor/);
     expect(text).toMatch(/readonly start is not run/);
+  });
+
+  it('should print a next step that can pass after a real change when feature', async () => {
+    const r = await createWorkCommand().run(
+      ctx([
+        'feature',
+        'Implement',
+        'this',
+        'feature',
+        'using',
+        'the',
+        'repository’s',
+        'existing',
+        'conventions.',
+      ]),
+    );
+    expect(r.exitCode).toBe(0);
+    await fs.appendFile(path.join(root, 'app.ts'), '// changed after the route\n');
+    const text = out.join('');
+    expect(text).toContain('kit feature <FEATURE-ID> start');
+    expect(text).not.toContain('kit work readonly verify');
   });
 
   it('prints the usage text and exits 2 when no request is given', async () => {

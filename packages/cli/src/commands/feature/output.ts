@@ -7,8 +7,11 @@
 import { escapeControls } from '../../output/index.js';
 import type { CommandContext, CommandResult } from '../types.js';
 
-/** Refusals may span lines; an indented continuation cannot pass for a report line of its own. */
-function printable(message: string): string {
+/**
+ * Multi-line text (refusals, progress, run messages): an indented continuation cannot pass for a
+ * line of its own.
+ */
+export function printable(message: string): string {
   return message
     .split('\n')
     .map((line, index) =>

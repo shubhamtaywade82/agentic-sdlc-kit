@@ -32,6 +32,11 @@ refusal at exit 3.
    which the CLI never had, and omitted `lesson encode` and `lesson
    reject`, which are human-only (ADR-0038). Both tables now carry the
    two real rows.
+   *Dated note (2026-12-24):* `feature run --provider` and
+   `fix run --provider` are flag rows too. The provider decides which
+   process does the work, and OpenCode's own permission system, not the
+   sdlc-guard, decides its tool calls, so the choice is a human decision.
+   A run without `--provider` (claude-code) stays open to agents.
 
 2. **The dispatcher enforces it before dispatch**: a declared agent
    host never reaches a human-only command; the refusal (exit 3, the

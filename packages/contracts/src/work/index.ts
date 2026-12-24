@@ -186,5 +186,6 @@ export * from './permission-scope.js';
 export * from './component-task.js';
 export * from './component-outcome.js';
 export * from './recovery-checkpoint.js';
+export * from './capability-selection.js';
 export * from './evaluation.js';
 export * from './success-metrics.js';

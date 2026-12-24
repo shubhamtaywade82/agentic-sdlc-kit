@@ -190,7 +190,7 @@ export const register: Register = (on) => {
     return next(e);
   });
 
-  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+  on('tool.call', { tool: ['Bash', 'Monitor'] }, async ($, e, next) => {
     const result = await next(e);
     if (isKitCommand(e.command)) await logged($, () => refreshIfOpen($));
     return result;

@@ -4,13 +4,14 @@
 // from the revision the review pinned. It covers tracked changes (staged or not) and untracked files.
 // Editing, adding or deleting a reviewed file after collection changes it, so a verdict can only
 // stand for the content that was actually reviewed. A commit does not change it: the bytes are the
-// same. Kit runtime state is excluded, because the review itself writes under it.
+// same. A link is hashed as its target text plus the bytes of a regular-file target, so retargeting it
+// shows. Special files such as FIFOs are never opened, because reading one can block for ever.
+// Kit runtime state is excluded, because the review itself writes under it.
 
 import { createHash } from 'node:crypto';
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 import { runToSettlement } from '../../verification/process-run.js';
+import { contentDigest } from '../../work/tree-digest.js';
 
 const RUNTIME_PREFIXES = ['.ai-kit/state/', '.ai-kit/journal/', '.ai-kit/reports/', '.ai-kit/worktrees/'];
 const GIT_TIMEOUT_MS = 30_000;
@@ -27,16 +28,6 @@ async function git(root: string, args: readonly string[]): Promise<Result<string
 
 function isReviewable(filePath: string): boolean {
   return !RUNTIME_PREFIXES.some((prefix) => filePath.startsWith(prefix));
-}
-
-async function contentDigest(root: string, relPath: string): Promise<string> {
-  try {
-    const bytes = await fs.readFile(path.join(root, relPath));
-    return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    return code === 'ENOENT' ? 'deleted' : `unreadable:${code ?? 'error'}`;
-  }
 }
 
 /**

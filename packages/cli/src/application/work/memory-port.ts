@@ -13,11 +13,13 @@ import path from 'node:path';
 import { promises as fs } from 'node:fs';
 import type { MemoryPort } from '@agentic-sdlc-kit/contracts';
 
+const PROJECT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 async function readProjectId(projectRoot: string): Promise<string | null> {
   try {
     const raw = await fs.readFile(path.join(projectRoot, '.amk-project.json'), 'utf8');
     const parsed = JSON.parse(raw) as { projectId?: unknown };
-    return typeof parsed.projectId === 'string' && parsed.projectId.trim() !== ''
+    return typeof parsed.projectId === 'string' && PROJECT_ID.test(parsed.projectId)
       ? parsed.projectId
       : null;
   } catch {

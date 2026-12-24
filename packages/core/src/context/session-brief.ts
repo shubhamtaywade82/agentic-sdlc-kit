@@ -41,6 +41,7 @@ import { activeProtectedLessons } from '../learning/lesson-store.js';
 import { readTuningProposals } from '../learning/tuning-store.js';
 import { readStopGateRecord } from '../verification/stop-gate.js';
 import { computeNextAction, listFeatureRunStates } from '../workflows/next-action.js';
+import { escapeControls } from '../text/escape-controls.js';
 
 /** The rendered brief is capped: the session-start context is a budget. */
 export const SESSION_BRIEF_CHAR_CAP = 4000;
@@ -120,7 +121,9 @@ export function renderSessionBrief(brief: SessionBrief): string {
 
   for (const note of brief.notes) lines.push(`note: ${note}`);
 
-  const text = lines.join('\n');
+  // Each line is escaped before the join: a newline inside a note or lesson would otherwise forge
+  // a brief line, and escaping the joined text would also spell out the structural newlines.
+  const text = lines.map(escapeControls).join('\n');
   if (text.length <= SESSION_BRIEF_CHAR_CAP) return text;
   // Cap the tail: the runs are first (most important); notes are the
   // natural thing to lose.

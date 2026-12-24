@@ -27,6 +27,7 @@ import {
   KitApproveRedExceptionInputSchema,
   KitReviewWaiveInputSchema,
 } from '@agentic-sdlc-kit/contracts';
+import { escapeControls } from '@agentic-sdlc-kit/core';
 import { VERSION } from '../version.js';
 import { callAgentTool, type AgentToolContext } from './dispatch.js';
 import { CODE_TOOL_DEFINITIONS } from './code-tool-definitions.js';
@@ -136,8 +137,10 @@ export const TOOLS = [
   ...WORK_TOOL_DEFINITIONS,
 ] as const;
 
+// Only errors are spelled out: success text is JSON, whose structural newlines must stay raw.
 function textResult(text: string, isError: boolean) {
-  return { content: [{ type: 'text' as const, text }], isError };
+  const shown = isError ? escapeControls(text) : text;
+  return { content: [{ type: 'text' as const, text: shown }], isError };
 }
 
 export function createAgentToolServer(ctx: AgentToolContext): McpServer {

@@ -42,6 +42,7 @@ export * from './elicitation/index.js';
 export * from './constitution/index.js';
 export * from './onboard/index.js';
 export * from './context/index.js';
+export * from './text/escape-controls.js';
 export * from './bench/index.js';
 export * from './measured-routing/index.js';
 export * from './execution/index.js';

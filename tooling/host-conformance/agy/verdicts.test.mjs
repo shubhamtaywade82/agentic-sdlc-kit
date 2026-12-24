@@ -144,7 +144,7 @@ test('sessionVerdicts fails the baseline when the install leaked into it', () =>
     baseline: true,
   });
   assert.equal(verdicts.find((v) => v.id === 'baseline.no-skill-catalog').ok, false);
-  assert.equal(verdicts.find((v) => v.id === 'replay.all-steps').ok, false);
+  assert.equal(verdicts.find((v) => v.id === 'baseline.replay.all-steps')?.ok, false);
 });
 
 test('scriptFor reads the installed skill then calls the kit MCP tool lazily', () => {

@@ -36,13 +36,18 @@ function allToolResults(turns) {
 function replayChecks(entries, turns, baseline) {
   const unserved = entries.filter((entry) => !SERVED_KINDS.has(entry.kind));
   const expectedTurns = baseline ? 1 : 3;
+  const prefix = baseline ? 'baseline.' : '';
   return [
     verdict(
-      'replay.served-every-request',
+      `${prefix}replay.served-every-request`,
       unserved.length === 0,
       unserved.map((entry) => `${entry.kind} ${entry.method} ${entry.path}`).join('; '),
     ),
-    verdict('replay.all-steps', turns.length === expectedTurns, `${turns.length} model requests`),
+    verdict(
+      `${prefix}replay.all-steps`,
+      turns.length === expectedTurns,
+      `${turns.length} model requests`,
+    ),
   ];
 }
 

@@ -62,6 +62,8 @@ export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
   { command: 'tune', sub: 'keep', what: 'keeping a tuning change is a human decision (ADR-0039)' },
   { command: 'tune', sub: 'revert', what: 'reverting a tuning change is a human decision (ADR-0039)' },
   { command: 'elicit', sub: null, flag: '--exempt', what: 'exempting a feature from clarification' },
+  { command: 'feature', sub: null, flag: '--provider', what: 'choosing the execution provider of a feature run' },
+  { command: 'fix', sub: null, flag: '--provider', what: 'choosing the execution provider of a fix run' },
   // Matched like a flag: as a `sub`, `verdict-key --host x rotate` would pass, because `x` is the first positional.
   { command: 'verdict-key', sub: null, flag: 'rotate', what: 'rotating the completion-verdict signing key' },
   { command: 'bootstrap', sub: null, what: 'bootstrapping the gates and mods of a repository' },

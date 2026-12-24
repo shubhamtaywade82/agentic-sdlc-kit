@@ -245,7 +245,8 @@ jobs:
 
 `kit host install <host>` writes the files below (from `planHostTargets`). "Install tested" means the
 kit's own CLI tests cover writing, idempotence and refusing to overwrite edits. "Driven by the real
-host in CI" is claimed only with a scripted model, for OpenCode and Claude Code: those jobs start the
+host in CI" is claimed only with a scripted model, for Claude Code, OpenCode, Codex, Antigravity, Gemini CLI
+and Aider: those jobs start the
 vendor's CLI against the installed files and replay fixed tool calls, so they prove the host and the
 kit, not each vendor's model following the procedure. The Tier C conformance suite runs the golden
 trace through the kit's own CLI driver, so it proves the protocol.
@@ -255,10 +256,10 @@ trace through the kit's own CLI driver, so it proves the protocol.
 | Claude Code | `.claude/commands/kit-*.md`, `.claude/skills/agentic-sdlc-kit/` (user) | project `.mcp.json` | Yes (Mods: `sdlc-guard`, `secret-guard`, `model-router`, `run-observer`; classic hooks: `stop-gate`, `session-brief`) | Yes | Scripted model only (`claude-code conformance` job: real Claude Code and kit, replayed tool calls, all six plugins activated by `kit host install claude-code`) |
 | Codex | `~/.codex/AGENTS.md` block (user) | No | No | Yes | Scripted model only (`codex conformance` job: real Codex and kit, replayed Responses API tool calls, installs the managed block and confirms it reaches the model) |
 | Cursor | `.cursor/rules/sdlc.mdc` (project) | `.cursor/mcp.json` | No | Yes | No |
-| Antigravity (AGY) | `~/.gemini/skills/agentic-sdlc-kit/` (user) | Yes | No | Yes | No |
-| Gemini CLI | `~/.gemini/GEMINI.md` block (user) | `.gemini/settings.json` | No | Yes | No |
+| Antigravity (AGY) | `~/.gemini/skills/agentic-sdlc-kit/` (user) | Yes | No | Yes | Scripted model only (`agy conformance` job: real agy and kit, the skill loads and the kit MCP server answers a tool call) |
+| Gemini CLI | `~/.gemini/GEMINI.md` block (user) | `.gemini/settings.json` | No | Yes | Scripted model only (`gemini conformance` job: real Gemini CLI and kit, the block reaches the model and the kit MCP server answers a tool call) |
 | OpenCode | `~/.config/opencode/AGENTS.md` block + `commands/kit-*.md` (user) | project `opencode.json` | Yes (`sdlc-guard` as an OpenCode plugin, `.opencode/plugin/kit-guard.ts`; refuses what Claude Code would ask about) | Yes | Scripted model only (`opencode conformance` job: real OpenCode and kit, replayed tool calls) |
-| Aider | `CONVENTIONS.md` block (project) | No | No | Yes | No |
+| Aider | `CONVENTIONS.md` block (project) | No | No | Yes | Scripted model only (`aider conformance` job: real Aider, confirms the `CONVENTIONS.md` block reaches the model) |
 
 Without hooks the kit cannot stop an agent editing files outside the loop. It can still refuse a
 `completed` feature without a valid evidence chain (ADR-0021).

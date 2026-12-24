@@ -200,7 +200,7 @@ An external agent or developer does each step and calls the phase gates between 
 ### Mode 1 — Kit-orchestrated
 
 ```
-kit feature FEATURE-001 run [--provider <id>]   # default provider: claude-code
+kit feature FEATURE-001 run [--provider <id>]   # default provider: claude-code; --provider is human-only (ADR-0040)
 ```
 
 For every pending task phase (red, then green, then refactor, in the plan's order) the

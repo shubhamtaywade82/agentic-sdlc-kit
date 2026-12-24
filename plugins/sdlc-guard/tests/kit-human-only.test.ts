@@ -121,6 +121,44 @@ describe('kit human-only classification (PORT-10)', () => {
     expect(decideBash('kit verdict-key', { interactive: true }).kind).toBe('allow');
   });
 
+  it('sees the subcommand the CLI would run, past flags and repeated command names', () => {
+    for (const cmd of [
+      'kit tune --json apply T-1 --by me',
+      'kit --json tune apply T-1 --by me',
+      'kit tune --host=claude-code apply T-1 --by me',
+      'kit tune tune apply T-1 --by me',
+      'npx kit --json tune apply T-1 --by me',
+      'kit lesson --json activate L-1 --by me',
+      'kit --json accept-changes F-1',
+      'kit --json elicit F-1 --exempt --reason "predates the gate"',
+    ]) {
+      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('deny');
+    }
+    for (const cmd of ['kit --json tune analyze', 'kit tune show apply', 'kit tune list --status applied']) {
+      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('allow');
+    }
+  });
+
+  it('recognises the npm package name as the kit binary, with or without a version', () => {
+    for (const cmd of [
+      'npx @agentic-sdlc-kit/cli tune apply P-1 --by me',
+      'npx agentic-sdlc-kit@2 tune apply P-1 --by me',
+      'npx kit@latest tune apply P-1 --by me',
+      'node node_modules/@agentic-sdlc-kit/cli/dist/index.js tune apply P-1 --by me',
+      'npx @agentic-sdlc-kit/cli@2.15.0 tune apply P-1 --by me',
+      'pnpm dlx @agentic-sdlc-kit/cli@latest tune apply P-1 --by me',
+    ]) {
+      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('deny');
+    }
+    expect(decideBash('npx @agentic-sdlc-kit/cli tune analyze', { interactive: true }).kind).toBe('allow');
+  });
+
+  it('denies every human-only lesson transition', () => {
+    for (const cmd of ['kit lesson encode L-1 --by me --ref r', 'kit lesson reject L-1 --by me --reason r']) {
+      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('deny');
+    }
+  });
+
   it('the refusal names the MCP operations and the terminal, for commands without one', () => {
     const decision = decideBash('kit verdict-key rotate', { interactive: true });
     const reason = decision.kind === 'deny' ? decision.reason : '';

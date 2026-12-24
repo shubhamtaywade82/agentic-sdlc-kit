@@ -2,10 +2,12 @@
 
 One record per roadmap gate decision. No roadmap stage exit gate has been met; the decisions below advance or repeat a stage with restrictions.
 
-| Record | Stage | Decision |
-|---|---|---|
-| [D0-2026-12-21](D0-2026-12-21.md) | D0 | Repeat the stage after correction |
-| [D0-2026-12-23](D0-2026-12-23.md) | D0 | Proceed with preview restrictions |
+| Record                            | Stage | Decision                          |
+| --------------------------------- | ----- | --------------------------------- |
+| [D0-2026-12-21](D0-2026-12-21.md) | D0    | Repeat the stage after correction |
+| [D0-2026-12-23](D0-2026-12-23.md) | D0    | Proceed with preview restrictions |
+| [D3-2026-12-23](D3-2026-12-23.md) | D3    | Proceed with preview restrictions |
+| [D4-2026-12-24](D4-2026-12-24.md) | D4    | Proceed with preview restrictions |
 
 ## Record
 

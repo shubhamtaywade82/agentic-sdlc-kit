@@ -4,7 +4,7 @@
 workPackageId: 'WP-D6-LIFECYCLE-01-SINGLE-WRITER'
 roadmapStage: 'D6'
 targetGate: 'D6 exit for lifecycle: consumers no longer require the superseded authority; stored work readable and continuable; duplicate writers removed or non-authoritative'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Confirm one work-projection writer: trace host TDD/workflow conductor state, separate host presentation state from authoritative Kit work state, migrate consumers or render host state non-authoritative, preserve historical continuation, test rollback'
 nonGoals:
@@ -58,12 +58,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
+  positiveScenarios: ['assertSingleWriter passes with one authoritative writer per scope (packages/core/src/work/work-projection.test.ts)']
+  negativeScenarios: ['two authoritative writers for same scope detected', 'duplicate authority across scopes detected']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D6-LIFECYCLE-01: WorkProjection/SingleWriterAssertion contracts + assertSingleWriter implemented and tested (Kit side); Mods migration remains']
 
 riskAndGovernance:
   actionClasses: ['read (audit)', 'write (migration)']

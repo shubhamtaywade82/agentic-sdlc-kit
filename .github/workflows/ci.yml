@@ -348,6 +348,60 @@ jobs:
           name: codex-conformance
           path: ${{ runner.temp }}/codex-conformance
 
+  aider-conformance:
+    # Real Aider host, real kit, scripted model (tooling/host-conformance/aider/run.mjs).
+    # A local replay of the OpenAI Chat Completions API answers with a fixed script, so this
+    # needs no API key and proves host + kit behaviour for that trace only: level 0 (the project
+    # CONVENTIONS.md block reaches the request messages through aider --read). Aider gets no
+    # kit-installed commands, skills, MCP server or guard, so levels 1-3 are not claimed. It is
+    # not evidence about a real model.
+    name: aider conformance (real host, scripted model)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AIDER_VERSION: 0.86.2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.21.0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Install the pinned Aider CLI
+        run: |
+          python3 -m venv "$RUNNER_TEMP/aider-venv"
+          "$RUNNER_TEMP/aider-venv/bin/pip" install --disable-pip-version-check "aider-chat==${AIDER_VERSION}"
+          echo "$RUNNER_TEMP/aider-venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/aider-venv/bin/aider" --version
+
+      - name: Run the Aider conformance trace
+        run: node tooling/host-conformance/aider/run.mjs --kit packages/cli/dist/index.js --aider-version "$AIDER_VERSION" --out "$RUNNER_TEMP/aider-conformance"
+
+      - name: Upload the session files when a check fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: aider-conformance
+          path: ${{ runner.temp }}/aider-conformance
+
   agy-conformance:
     # Real Antigravity CLI host, real kit, scripted model (tooling/host-conformance/agy/run.mjs).
     # A local replay of agy's Gemini-format gateway answers with fixed tool calls, so this needs

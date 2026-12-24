@@ -14,7 +14,7 @@ import { fail } from './output.js';
 import type { Invocation } from './types.js';
 
 /** One status line for the run's code-intelligence snapshot; null when the profile has none. */
-async function impactLine(root: string, featureId: string): Promise<string | null> {
+export async function impactLine(root: string, featureId: string): Promise<string | null> {
   const impact = await collectFeatureImpactForRun(root, featureId);
   if (!impact) return null;
   return impact.status === 'collected'

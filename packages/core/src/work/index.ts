@@ -120,6 +120,10 @@ export {
 export type { PermissionIsolationResult } from './permission-scope.js';
 export { planComponentTasks, isStalePrecondition, preconditionDigest } from './component-task.js';
 export { evaluateAggregateOutcome } from './component-outcome.js';
+export { reconcileComponentCheckpoint, buildRecoveryPlan } from './recovery-checkpoint.js';
+export type { ReconcileInput, ReconcileResult, BuildRecoveryPlanInput } from './recovery-checkpoint.js';
+export { selectCapabilitiesForComponent, buildCapabilitySelectionSet } from './capability-selection.js';
+export type { AvailableCapability, SelectCapabilitiesInput, BuildSelectionSetInput } from './capability-selection.js';
 export { evaluateClaims, isComponentClaimVerified } from './verification-claim.js';
 export type { EvaluateClaimsInput } from './verification-claim.js';
 export { buildMultiRepoContext, summarizeMultiRepoContext } from './multi-repo.js';

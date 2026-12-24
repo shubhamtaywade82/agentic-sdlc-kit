@@ -6,9 +6,11 @@
 import { checkKey, type BaselineComparison, type FeatureRunReport } from '@agentic-sdlc-kit/core';
 import type { OrchestrationReport } from '../../application/agent/index.js';
 import { escapeControls } from '../../output/index.js';
+import { printable } from './output.js';
 import type { Phase, StrengthReport } from './types.js';
 
-export function formatPhaseMessage(featureId: string, taskId: string, phase: Phase): string {
+export function formatPhaseMessage(featureId: string, rawTaskId: string, phase: Phase): string {
+  const taskId = escapeControls(rawTaskId);
   if (phase === 'red') {
     return [
       `${taskId} red recorded: verification failed as expected.`,
@@ -35,7 +37,7 @@ export function formatPhaseMessage(featureId: string, taskId: string, phase: Pha
 
 /** The `start` message: the task count, the optional criteria-lock line, and the first red step. */
 export function startMessage(featureId: string, taskIds: string[], lockLine: string): string {
-  const first = taskIds[0] ?? 'none';
+  const first = escapeControls(taskIds[0] ?? 'none');
   const lines = [`TDD run started for ${featureId} (${taskIds.length} task(s)).`];
   if (lockLine) lines.push(lockLine);
   lines.push(
@@ -82,7 +84,9 @@ export function strengthText(featureId: string, taskId: string, report: Strength
       ? `Strength gate: BLOCKED (enforce) — \`kit feature ${featureId} verify\` will refuse until the suite clears ${e.threshold}%.`
       : `Strength gate: not blocking (warn mode).`,
     '',
-  ].join('\n');
+  ]
+    .map((line) => escapeControls(line))
+    .join('\n');
 }
 
 function failureLines(
@@ -163,6 +167,7 @@ export function formatOrchestrationReport(report: OrchestrationReport): string {
       `Final verification:   ${report.verification.status.toUpperCase()} (${report.verification.checks.length} checks)`,
     );
   }
-  lines.push(report.message);
-  return lines.join('\n') + '\n';
+  // Refusal messages span lines by design (a criteria list), so they keep their breaks.
+  const message = printable(report.message);
+  return [...lines.map((line) => escapeControls(line)), message].join('\n') + '\n';
 }

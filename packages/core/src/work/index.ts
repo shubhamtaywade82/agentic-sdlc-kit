@@ -108,6 +108,8 @@ export { buildContractRelationship, isRevisionBound } from './contract-relations
 export type { ContractRelationshipInput } from './contract-relationship.js';
 export { classifyScope, buildScopeAssessment } from './scope-class.js';
 export type { ScopeClassificationInput, ScopeEntryInput } from './scope-class.js';
+export { detectCatalogStaleness } from './stale-catalog.js';
+export type { DetectStalenessInput } from './stale-catalog.js';
 export { buildMultiRepoContext, summarizeMultiRepoContext } from './multi-repo.js';
 export type { AdoptedWork } from './adopt-existing-work.js';
 export { ciFindingsToEvidence, mergeCiIntoEvidence, ciFindingsToLimitations } from './ci-integration.js';

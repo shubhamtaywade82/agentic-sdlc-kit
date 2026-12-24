@@ -1,6 +1,6 @@
 # Host Conformance Levels
 
-Status: current as of v2.7.1 (2026-12-17); Claude Code verified level corrected 2026-12-18; OpenCode raised to 3 (scripted model) 2026-12-19; Claude Code raised to 3 (scripted model) 2026-12-23; Gemini CLI and Antigravity raised to 2 (scripted model) 2026-12-24; Aider verified level 0 (runtime instruction delivery) 2026-12-24. Companion to `HOST_INTEGRATIONS.md`.
+Status: current as of v2.7.1 (2026-12-17); Claude Code verified level corrected 2026-12-18; OpenCode raised to 3 (scripted model) 2026-12-19; Claude Code raised to 3 (scripted model) 2026-12-23; Gemini CLI raised to 2 (scripted model) 2026-12-24; Aider verified level 0 (runtime instruction delivery) 2026-12-24. Companion to `HOST_INTEGRATIONS.md`.
 
 A host-specific instruction file or MCP configuration is not a verified integration. Every
 supported host must be assigned one of the following conformance levels, backed by a real

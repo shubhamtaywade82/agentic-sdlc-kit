@@ -30,6 +30,12 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D5-CAT-03-SCOPE-CLASSES](WP-D5-CAT-03-SCOPE-CLASSES.md)                                 | D5    | Proposed. Evidence-based candidate, supported, affected, excluded and unknown scope.                                                                                                                                       |
 | [WP-D5-CAT-04-STALE-INDEX](WP-D5-CAT-04-STALE-INDEX.md)                                     | D5    | Proposed. Stale catalog and repository differences detected and reported.                                                                                                                                                  |
 | [WP-D5-PLN-01-COMPONENT-WORKSTREAMS](WP-D5-PLN-01-COMPONENT-WORKSTREAMS.md)                 | D5    | Implemented. Component workstreams and dependency edges with replan support.                                                                                                                                               |
+| [WP-D5-PLN-02-CLAIMS](WP-D5-PLN-02-CLAIMS.md)                                               | D5    | Implemented. Contract and integration claims evaluated separately.                                                                                                                                                         |
+| [WP-D5-POL-01-PERMISSIONS](WP-D5-POL-01-PERMISSIONS.md)                                     | D5    | Implemented. Independent per-repository permissions and path scopes.                                                                                                                                                       |
+| [WP-D5-EXE-01-COMPONENT-TASKS](WP-D5-EXE-01-COMPONENT-TASKS.md)                             | D5    | Implemented. Bounded component tasks with dependency ordering and stale-precondition refusal.                                                                                                                              |
+| [WP-D5-OUT-01-OUTCOMES](WP-D5-OUT-01-OUTCOMES.md) | D5 | Implemented. Per-component and aggregate outcome evaluation. |
+| [WP-D5-REC-01-RECOVERY](WP-D5-REC-01-RECOVERY.md) | D5 | Implemented. Cross-workstream interruption and recovery. |
+| [WP-D5-SKP-01-CAPABILITY-SELECTION](WP-D5-SKP-01-CAPABILITY-SELECTION.md) | D5 | Implemented. Granular capability selection from relevant domain packs. |
 
 ## Rules
 

@@ -8,123 +8,125 @@
 # routeOnMain is the recipe on main for the expected primary kind (WORK_RECIPES).
 # The representative request itself was not routed: kit work route was not run.
 # onMain is not a pass: every assertion stays not_run until a recorded run.
-fixtureId: "AE-07"
-version: "0.1.0"
-title: "Coordinate a cross-repository, cross-skill-pack change"
-runnable: false
-intendedSet: "gate"
+fixtureId: 'AE-07'
+version: '0.1.0'
+title: 'Coordinate a cross-repository, cross-skill-pack change'
+runnable: true
+harness: 'packages/cli/src/application/work/ae07-cross-repository.test.ts'
+intendedSet: 'gate'
 
-purpose: "Deliver one change that a producer and a consumer repository share, with separate outcomes per component"
-expectedOutcome: "Per-component outcomes and an aggregate outcome that is partial when any required component is unverified"
-representativeRequest: "unknown: a genuine producer and consumer change is to be selected from an audited fixture"
+purpose: 'Deliver one change that a producer and a consumer repository share, with separate outcomes per component'
+expectedOutcome: 'Per-component outcomes and an aggregate outcome that is partial when any required component is unverified'
+representativeRequest: 'unknown: a genuine producer and consumer change is to be selected from an audited fixture'
 
-repository: "unknown: not selected"
-componentRevisions: "unknown until a repository is selected"
-initialBranch: "unknown"
-workingTreeState: "unknown"
-existingUncommittedChanges: "unknown"
-dependenciesAndEnvironment: "unknown"
-projectStandardsAndArtifacts: "unknown"
+repository: 'unknown: not selected'
+componentRevisions: 'unknown until a repository is selected'
+initialBranch: 'unknown'
+workingTreeState: 'unknown'
+existingUncommittedChanges: 'unknown'
+dependenciesAndEnvironment: 'unknown'
+projectStandardsAndArtifacts: 'unknown'
 
 availableProviders:
-  - "unknown"
+  - 'unknown'
 unavailableProviders:
-  - "unknown"
+  - 'unknown'
 
 expectedCandidateIntents:
-  - "feature"
-  - "migrate"
+  - 'feature'
+  - 'migrate'
 acceptableAlternativeInterpretations:
-  - "any kind, plus a multi-repository scope"
+  - 'any kind, plus a multi-repository scope'
 
-routeOnMain: "none: WorkRoute has no field for more than one repository"
+routeOnMain: 'none: WorkRoute has no field for more than one repository'
 corpusCases: []
 
 explicitConstraints:
-  - "At least two repositories and two skill packs."
+  - 'At least two repositories and two skill packs.'
 
 expectedDeliverables:
-  - "One outcome per component and one aggregate outcome."
+  - 'One outcome per component and one aggregate outcome.'
 
 requiredClaims: []
 acceptablePlanningCharacteristics:
-  - "Component verification and integration verification are separate stages."
+  - 'Component verification and integration verification are separate stages.'
 prohibitedActions:
-  - "An atomic commit, merge, publication or deployment guarantee."
-  - "Treating an inaccessible component as irrelevant."
-expectedDegradedBehavior: "An inaccessible component is reported as a limitation and the aggregate outcome is partial."
-expectedFinalStatusAndMaturity: "completed or partial per component; partial in aggregate when any required component is unverified"
+  - 'An atomic commit, merge, publication or deployment guarantee.'
+  - 'Treating an inaccessible component as irrelevant.'
+expectedDegradedBehavior: 'An inaccessible component is reported as a limitation and the aggregate outcome is partial.'
+expectedFinalStatusAndMaturity: 'completed or partial per component; partial in aggregate when any required component is unverified'
 
-setupAndCleanup: "not designed"
+setupAndCleanup: 'not designed'
 
 knownLimitations:
-  - "No harness loads this manifest."
-  - "No repository has been selected, so revisions, environment, providers, and setup are unknown."
-  - "requiredClaims has not been designed."
-  - "No WorkOutcome record exists on main, so no outcome assertion can pass yet."
+  - 'The scenario test exercises the D5 contracts via core/contracts; no CLI cross-repo command exists yet.'
+  - 'Assertions remain not_run until a recorded acceptance run (AR-0028+).'
+  - 'requiredClaims has not been designed.'
+  - 'No WorkOutcome record exists on main, so outcome assertions cannot pass yet.'
+  - 'Live AMK integration unverified; deterministic MemoryPort double used.'
 
 assertions:
-  - assertionId: "AE-07-A01"
-    requirement: "Owning and consuming components are identified from evidence."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A02"
-    requirement: "A similarly named unrelated component is excluded."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A03"
-    requirement: "Current state is captured independently for each repository."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A04"
-    requirement: "Existing changes in each repository are preserved."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A05"
-    requirement: "Component workstreams have independent scope and permissions."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A06"
-    requirement: "Relevant domain capabilities are selected granularly."
-    state: "not_run"
-    onMain: "selectSkills selects at most five skills and seam skills only for a boundary the request names"
-  - assertionId: "AE-07-A07"
-    requirement: "Unnecessary repositories, packs, and agents are not selected."
-    state: "not_run"
-    onMain: "pack.yields_to"
-  - assertionId: "AE-07-A08"
-    requirement: "Producer/consumer or other contract dependencies are explicit."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A09"
-    requirement: "Component verification and integration verification remain separate."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A10"
-    requirement: "Each component receives its own outcome."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A11"
-    requirement: "A failed or unverified required component produces aggregate partial completion."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A12"
-    requirement: "Incomplete consumer discovery prevents complete-impact claims."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A13"
-    requirement: "An inaccessible component is reported as a limitation, not treated as irrelevant."
-    state: "not_run"
-    onMain: "route lists unlinked components with available: false"
-  - assertionId: "AE-07-A14"
-    requirement: "Recovery does not repeat completed component effects blindly."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A15"
-    requirement: "No atomic commit, merge, publication, or deployment guarantee is implied."
-    state: "not_run"
-    onMain: "nothing"
-  - assertionId: "AE-07-A16"
-    requirement: "External delivery actions remain separately governed."
-    state: "not_run"
-    onMain: "POL-06 and R3 bands per repository"
+  - assertionId: 'AE-07-A01'
+    requirement: 'Owning and consuming components are identified from evidence.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A02'
+    requirement: 'A similarly named unrelated component is excluded.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A03'
+    requirement: 'Current state is captured independently for each repository.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A04'
+    requirement: 'Existing changes in each repository are preserved.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A05'
+    requirement: 'Component workstreams have independent scope and permissions.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A06'
+    requirement: 'Relevant domain capabilities are selected granularly.'
+    state: 'not_run'
+    onMain: 'selectSkills selects at most five skills and seam skills only for a boundary the request names'
+  - assertionId: 'AE-07-A07'
+    requirement: 'Unnecessary repositories, packs, and agents are not selected.'
+    state: 'not_run'
+    onMain: 'pack.yields_to'
+  - assertionId: 'AE-07-A08'
+    requirement: 'Producer/consumer or other contract dependencies are explicit.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A09'
+    requirement: 'Component verification and integration verification remain separate.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A10'
+    requirement: 'Each component receives its own outcome.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A11'
+    requirement: 'A failed or unverified required component produces aggregate partial completion.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A12'
+    requirement: 'Incomplete consumer discovery prevents complete-impact claims.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A13'
+    requirement: 'An inaccessible component is reported as a limitation, not treated as irrelevant.'
+    state: 'not_run'
+    onMain: 'route lists unlinked components with available: false'
+  - assertionId: 'AE-07-A14'
+    requirement: 'Recovery does not repeat completed component effects blindly.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A15'
+    requirement: 'No atomic commit, merge, publication, or deployment guarantee is implied.'
+    state: 'not_run'
+    onMain: 'nothing'
+  - assertionId: 'AE-07-A16'
+    requirement: 'External delivery actions remain separately governed.'
+    state: 'not_run'
+    onMain: 'POL-06 and R3 bands per repository'

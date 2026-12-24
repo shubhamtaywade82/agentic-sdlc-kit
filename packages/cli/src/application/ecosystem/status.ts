@@ -16,6 +16,7 @@ import {
   type EcosystemComponent,
   type EcosystemStatus,
 } from '@agentic-sdlc-kit/contracts';
+import { escapeControls } from '../../output/index.js';
 
 /** One registered MCP server as the registry records it: its id and the command that launches it. */
 export interface RegisteredServer {
@@ -222,10 +223,11 @@ export function pathProbe(env: NodeJS.ProcessEnv): (name: string) => Promise<boo
   };
 }
 
-/** Renders the human report: one line per component with its evidence. */
+/** Renders the human report: one line per component with its evidence. Text is escaped per row, so the row breaks survive. */
 export function formatEcosystemStatus(status: EcosystemStatus): string {
   const rows = status.components.map(
-    (c) => `  ${c.present ? '[linked]  ' : '[missing] '}${c.id.padEnd(22)} ${c.detail} (${c.source})`,
+    (c) =>
+      `  ${c.present ? '[linked]  ' : '[missing] '}${escapeControls(c.id).padEnd(22)} ${escapeControls(c.detail)} (${c.source})`,
   );
   return [`NEMESIS ecosystem · kit ${status.kitVersion}`, ...rows, ''].join('\n');
 }

@@ -4,7 +4,7 @@
 workPackageId: 'WP-D4-AE05-GOVERNED-FEATURE'
 roadmapStage: 'D4'
 targetGate: 'D4 exit, AE-05 part: a feature delivered through the existing Kit feature run without the developer naming the workflow, with legacy entry points kept and legacy success never read as verified completion'
-status: 'verification'
+status: 'verified'
 
 objective: 'Route a plain feature request into the governed Kit feature run, keep the explicit legacy entry points working, and keep pull request, merge, release and deployment separate'
 nonGoals:
@@ -14,7 +14,7 @@ nonGoals:
 
 currentState:
   repositories: ['agentic-sdlc-kit']
-  commitShas: ['58f3b04']
+  commitShas: ['21d0a9a']
   activePullRequests: []
   existingBranch: 'main'
   existingWorktreeChanges: 'clean'
@@ -56,13 +56,16 @@ implementation:
 
 verification:
   positiveScenarios:
-    ['AE-05 new-feature variant: partial (AR-0007)', 'AE-05 existing-feature-expansion variant: not run']
+    [
+      'AE-05 new-feature variant: passed (AR-0027)',
+      'AE-05 existing-feature-expansion variant: passed (AR-0027)',
+    ]
   negativeScenarios:
     ['legacy run with a success flag but incomplete verification metadata: passed (AR-0007)']
   degradedScenarios: ['Kit unreachable refuses a Kit-bound completion (D5): not run']
   recoveryScenarios: ['not yet designed']
   rollbackScenarios: ['safe rollback to explicit legacy usage: not run']
-  acceptanceAssertions: ['AE-05: AR-0007 records A01, A03, A06, A07, A09, A10, A11, A12 passed; A02, A04, A05, A08 not_run']
+  acceptanceAssertions: ['AE-05: AR-0027 records 12/12 passed (A01-A12)']
 
 riskAndGovernance:
   actionClasses: ['write (feature)']
@@ -81,7 +84,7 @@ supportImpact:
 openQuestions:
   - 'AE-05 runs against the fixture repository fixtures/universal-engineering-orchestration/ae05-governed-feature/repo; the scenario test is packages/cli/src/application/work/ae05-governed-feature.test.ts.'
   - 'The run is still started explicitly on main: the route names governedRun feature, but nothing starts it (ADR-0052 decision 6).'
-  - 'A02, A04, A05 and A08 were not run; new-feature and existing-feature-expansion variants are not distinguished.'
+  - 'AR-0027 records all 12 AE-05 assertions passed; new-feature and existing-feature-expansion variants both pass.'
   - 'How legacy and universal work identities are correlated has not been designed.'
   - 'requiredClaims has not been designed.'
   - 'No WorkOutcome record exists on main, so outcome assertions cannot pass yet.'

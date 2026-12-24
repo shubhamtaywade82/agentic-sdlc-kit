@@ -9,7 +9,7 @@ This plan turns roadmap stages D5–D8 into a sequenced, multi-repository progra
 
 **Baseline inspected (origin/main, 2026-12-24):**
 
-- `agentic-sdlc-kit` `422f448` (merge of #512). CI: `.github/workflows/ci.yml`, Ubuntu and macOS Node 22/24; Ubuntu Node 22/24 checks are the code signal.
+- `agentic-sdlc-kit` `c0ae201` (origin/main, merge of #508). CI: `.github/workflows/ci.yml`, Ubuntu and macOS Node 22/24; Ubuntu Node 22/24 checks are the code signal. Refreshed from stale `422f448` baseline during D4 closure (2026-12-24).
 - `agentic-mods` `43f01bb`. CI: `.github/workflows/check.yml` (offline release gate, Claude Code 2.1.330/latest, manual live-smoke) and `.github/workflows/vendored-sync.yml` (provenance and Kit plugin tests on vendored bytes). `@agentic-sdlc-kit/contracts` and `@agentic-sdlc-kit/core` pinned `2.15.0`; vendored plugins pinned to Kit `v2.15.0` at `644c4e30e0d66bcdd2aa160d627f994445c44c4b`.
 - `agent-memory-kit` `d2f71e7`. CI: `.github/workflows/ci.yml`, Ubuntu and Windows Node 22.16/24. `@agentic-sdlc-kit/contracts` pinned `2.15.0`; `AgentMemoryPort` implements the Kit `MemoryPort` (`src/adapters/memory-port.ts`).
 - `agentic-runtime` `7f3b8f1`. CI: `.github/workflows/ci.yml` (lint/build/test Node 22/24, zod compatibility, package verification) and advisory `ai-review.yml`. Package `@nemesis-oss/agentic-runtime` `0.2.1`; no Kit contract dependency; audit status **Unaudited** and role undetermined.

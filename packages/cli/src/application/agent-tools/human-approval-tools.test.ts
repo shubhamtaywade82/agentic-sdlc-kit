@@ -131,15 +131,24 @@ describe('approval prompts spell out ids that carry control characters', () => {
   });
   afterEach(async () => dir.cleanup());
 
-  it('spells out a control character in a Red exception task id', async () => {
+  it('asks about a task the run has', async () => {
+    await seedFeatureRun(dir.path);
+    const host = decliningHost();
+    const r = await runKitApproveRedException({ featureId: 'FEATURE-001', taskId: 'TASK-001' }, host.ctx, dir.path);
+    expect(r).toMatchObject({ needsHuman: true });
+    expect(host.messages).toEqual(['Approve a Red exception for FEATURE-001/TASK-001?']);
+  });
+
+  it('refuses a Red exception for a task the run does not have, before asking, with its id spelled out', async () => {
+    await seedFeatureRun(dir.path);
     const host = decliningHost();
     const r = await runKitApproveRedException(
       { featureId: 'FEATURE-001', taskId: 'TASK-\u202e001' },
       host.ctx,
       dir.path,
     );
-    expect(r).toMatchObject({ needsHuman: true });
-    expect(host.messages).toEqual(['Approve a Red exception for FEATURE-001/TASK-\\u202e001?']);
+    expect(r).toEqual({ ok: false, error: "Unknown task 'TASK-\\u202e001' in feature run FEATURE-001" });
+    expect(host.messages).toEqual([]);
   });
 
   it('refuses a Red exception for a feature id that is not a plain identifier, before asking', async () => {
@@ -180,16 +189,15 @@ describe('approval tools with hostile ids return results, not throws', () => {
   });
   afterEach(async () => dir.cleanup());
 
-  it('returns a result for an accepted Red exception whose task id has a bidi override', async () => {
+  it('refuses a Red exception for a hostile or inherited task id before asking, and writes nothing', async () => {
     await seedFeatureRun(dir.path);
-    const host = acceptingHost({ approvedBy: 'Ana', reason: 'legacy fixture' });
-    const r = await runKitApproveRedException(
-      { featureId: 'FEATURE-001', taskId: 'A/\u202eB' },
-      host.ctx,
-      dir.path,
-    );
-    expect(host.asked).toBe(1);
-    expect(r).toEqual({ ok: false, error: "Unknown task 'A/\u202eB' in feature run FEATURE-001" });
+    for (const taskId of ['A/\u202eB', '__proto__', 'constructor']) {
+      const host = acceptingHost({ approvedBy: 'Ana', reason: 'legacy fixture' });
+      const r = await runKitApproveRedException({ featureId: 'FEATURE-001', taskId }, host.ctx, dir.path);
+      expect(host.asked).toBe(0);
+      expect(r).toMatchObject({ ok: false });
+    }
+    expect(Object.hasOwn(Object.prototype, 'redExceptions')).toBe(false);
   });
 
   it('refuses an accepted waiver whose run id has a line separator, before asking', async () => {

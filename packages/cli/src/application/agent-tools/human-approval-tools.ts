@@ -14,6 +14,8 @@ import {
   escapeControls,
   gateStatus,
   loadElicitationRecord,
+  loadFeatureRunState,
+  ownTask,
   QUESTION_BANK,
   readQuestionStacks,
   recordAnswer,
@@ -135,6 +137,12 @@ export async function runKitApproveRedException(input: { featureId: string; task
   // Refused before the human is asked: the write path throws on an id it cannot turn into a file path, after the answer.
   const idCheck = validateFeatureId(input.featureId);
   if (!idCheck.ok) return fail(idCheck.error.message);
+  // A task the run does not have can never take the exception, so the human is not asked about it.
+  const run = await loadFeatureRunState(projectRoot, input.featureId);
+  if (!run.ok) return fail(run.error.message);
+  if (ownTask(run.value, input.taskId) === undefined) {
+    return fail(`Unknown task '${escapeControls(input.taskId)}' in feature run ${input.featureId}`);
+  }
   const response = await elicit(ctx, redExceptionForm(input));
   if (response === null) return needsHuman('elicitation is not supported by this client');
   if (response.action !== 'accept' || !response.content) return needsHuman('elicitation was declined or cancelled');

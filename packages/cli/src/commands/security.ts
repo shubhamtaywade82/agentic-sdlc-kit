@@ -7,6 +7,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { improvement } from '@agentic-sdlc-kit/core';
+import { escapeControls } from '../output/index.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 interface Check {
@@ -39,11 +40,11 @@ async function configChecks(root: string): Promise<Check[]> {
   const mode = config?.firewall?.mode;
   return [
     { name: 'config', ok: true, detail: 'config present' },
-    // JSON-quoted: the value comes from the repository and must not reach the terminal raw.
+    // JSON-quoted and escaped: the value comes from the repository, and JSON.stringify leaves C1 and DEL raw.
     {
       name: 'firewall',
       ok: mode === 'warn' || mode === 'enforce',
-      detail: `firewall mode: ${mode === undefined ? 'unset' : JSON.stringify(mode)}`,
+      detail: `firewall mode: ${mode === undefined ? 'unset' : escapeControls(JSON.stringify(mode))}`,
     },
   ];
 }

@@ -95,4 +95,18 @@ describe('security command: unreadable config', () => {
     await securityCommand.run(odd);
     expect(odd.output).toContain('[FAIL] firewall: firewall mode: "off\\u001b[2J"');
   });
+
+  it('escapes C1 and DEL characters in a firewall mode, which JSON.stringify leaves raw', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'kit-sec-'));
+    dirs.push(root);
+    mkdirSync(path.join(root, '.agentic-mods'), { recursive: true });
+    writeFileSync(
+      path.join(root, '.agentic-mods', 'config.json'),
+      JSON.stringify({ firewall: { mode: '\u009b\u007f' } }),
+    );
+    const c = ctx(root, ['check']);
+    await securityCommand.run(c);
+    expect(c.output).toContain('[FAIL] firewall: firewall mode: "\\u009b\\u007f"');
+    expect(c.output).not.toMatch(/[\u007f\u0080-\u009f]/);
+  });
 });

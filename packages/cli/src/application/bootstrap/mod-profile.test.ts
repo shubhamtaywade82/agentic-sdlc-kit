@@ -57,6 +57,19 @@ describe('presetsDir', () => {
     expect(() => presetsDir(run)).toThrow(/marketplace add shubhamtaywade82\/agentic-mods/);
   });
 
+  it('refuses a marketplace location that is not absolute', () => {
+    const { run } = fakeClaude({
+      marketplaces: [{ name: 'agentic-mods', installLocation: 'relative/mods' }],
+    });
+    expect(() => presetsDir(run)).toThrow(ModProfileError);
+    expect(() => presetsDir(run)).toThrow(/not absolute/);
+  });
+
+  it('refuses an empty marketplace location', () => {
+    const { run } = fakeClaude({ marketplaces: [{ name: 'agentic-mods', installLocation: '' }] });
+    expect(() => presetsDir(run)).toThrow(/not absolute/);
+  });
+
   it('refuses output that is not a JSON list', () => {
     expect(() => presetsDir(() => 'not json')).toThrow(ModProfileError);
     expect(() => presetsDir(() => '{}')).toThrow(/JSON list/);
@@ -148,5 +161,34 @@ describe('applyModProfile', () => {
       'evidence-gate@agentic-mods',
     ]);
     expect(calls).toEqual(['plugin list --json']);
+  });
+});
+
+/** The message a call throws, or '' when it does not throw. */
+function messageOf(call: () => unknown): string {
+  try {
+    call();
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return '';
+}
+
+describe('loadPreset error text from marketplace files', () => {
+  it('escapes control characters in a preset parse error', () => {
+    const dir = path.join(marketplace({}), 'presets');
+    writeFileSync(path.join(dir, 'bad.json'), '\u001b{');
+    const message = messageOf(() => loadPreset(dir, 'bad'));
+    expect(message).toMatch(/^cannot read preset/);
+    expect(message).not.toContain('\u001b');
+    expect(message).toContain('\\u001b');
+  });
+
+  it('escapes control characters in the names it offers', () => {
+    const dir = path.join(marketplace({ 'a\u001bb': { mods: [] } }), 'presets');
+    const message = messageOf(() => loadPreset(dir, 'nope'));
+    expect(message).toMatch(/offers: /);
+    expect(message).not.toContain('\u001b');
+    expect(message).toContain('\\u001b');
   });
 });

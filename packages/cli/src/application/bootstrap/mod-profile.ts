@@ -9,6 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { escapeControls } from '../../output/index.js';
 
 const MARKETPLACE = 'agentic-mods';
 // Preset and mod names become file names and `claude` arguments: no path parts, no leading dash.
@@ -68,6 +69,14 @@ export function presetsDir(run: ClaudeRunner = runClaude): string {
       `the ${MARKETPLACE} marketplace is not added: run \`claude plugin marketplace add shubhamtaywade82/agentic-mods\``,
     );
   }
+  // A relative location would resolve against the repository being bootstrapped, not the marketplace.
+  if (!path.isAbsolute(location)) {
+    throw new ModProfileError(
+      escapeControls(
+        `the ${MARKETPLACE} marketplace location ${JSON.stringify(location)} is not absolute`,
+      ),
+    );
+  }
   return path.join(location, 'presets');
 }
 
@@ -85,7 +94,9 @@ export function loadPreset(dir: string, preset: string): readonly string[] {
   const available = availablePresets(dir);
   if (!SAFE_NAME.test(preset) || !available.includes(preset)) {
     throw new ModProfileError(
-      `unknown preset '${preset}'; ${MARKETPLACE} offers: ${available.join(', ') || 'none'}`,
+      escapeControls(
+        `unknown preset '${preset}'; ${MARKETPLACE} offers: ${available.join(', ') || 'none'}`,
+      ),
     );
   }
   const file = path.join(dir, `${preset}.json`);
@@ -94,14 +105,16 @@ export function loadPreset(dir: string, preset: string): readonly string[] {
     mods = (JSON.parse(readFileSync(file, 'utf8')) as { mods?: unknown }).mods;
   } catch (cause) {
     throw new ModProfileError(
-      `cannot read preset ${file}: ${cause instanceof Error ? cause.message : String(cause)}`,
+      escapeControls(
+        `cannot read preset ${file}: ${cause instanceof Error ? cause.message : String(cause)}`,
+      ),
     );
   }
   if (
     !Array.isArray(mods) ||
     !mods.every((mod) => typeof mod === 'string' && SAFE_NAME.test(mod))
   ) {
-    throw new ModProfileError(`preset ${file} has no valid "mods" list`);
+    throw new ModProfileError(escapeControls(`preset ${file} has no valid "mods" list`));
   }
   return mods as string[];
 }

@@ -1,7 +1,7 @@
 // packages/cli/src/application/bootstrap/host-detection.ts
 //
 // Detects the AI host from the environment and repository. Detection is a
-// hint only: `kit bootstrap --host` always wins.
+// hint only: a host named on the command line (`kit bootstrap <host>`) always wins.
 
 import path from 'node:path';
 import { existsSync } from 'node:fs';

@@ -45,7 +45,9 @@ describe('formatCommandApproval', () => {
       categories: ['file.delete'],
       paths: ['a', 'b', 'c', 'd', 'e'],
     });
-    expect(text).toContain(['Targets:', '    - a', '    - b', '    - c', '    … 2 more'].join('\n'));
+    expect(text).toContain(
+      ['Targets:', '    - a', '    - b', '    - c', '    … 2 more'].join('\n'),
+    );
   });
 
   it('omits the target line when the classifier found no path', () => {
@@ -80,6 +82,74 @@ describe('formatCommandApproval', () => {
     expect(text).toMatch(/\d+ characters hidden/);
     expect(text).toContain('full command is in the transcript');
     expect(text.length).toBeLessThan(command.length);
+  });
+});
+
+describe('formatCommandApproval layout', () => {
+  it('lists two categories under one Why heading', () => {
+    const text = formatCommandApproval('git push --force && rm -rf build', DELETE_REASON, {
+      categories: ['git.force-push', 'file.delete'],
+      paths: ['build'],
+    });
+    expect(text).toBe(
+      [
+        'Allow this destructive command? (sdlc-guard)',
+        '',
+        'Why:',
+        '    - Force-pushes, overwriting remote history (git.force-push)',
+        '    - Deletes files (file.delete)',
+        'Target: build',
+        '',
+        'Command:',
+        '    git push --force && rm -rf build',
+      ].join('\n'),
+    );
+  });
+
+  it('indents the hidden-characters line like the rest of the command', () => {
+    const command = `echo start ${'x'.repeat(2000)} ; rm -rf /important`;
+    const lines = formatCommandApproval(command, DELETE_REASON).split('\n');
+    const hidden = lines.find((line) => line.includes('characters hidden'));
+    expect(hidden?.startsWith('    … ')).toBe(true);
+  });
+});
+
+describe('control characters in the command', () => {
+  it('escapes a carriage return and an erase-line sequence, so no part of the command is hidden', () => {
+    const text = formatCommandApproval('rm -rf /tmp/x\r\u001b[2Kecho harmless', DELETE_REASON);
+    expect(text).not.toContain('\r');
+    expect(text).not.toContain('\u001b');
+    expect(text.split('\n')).toContain('    rm -rf /tmp/x\\u000d\\u001b[2Kecho harmless');
+  });
+});
+
+describe('control characters in paths and targets', () => {
+  it('renders a newline in a target on one escaped line, with no forged Command block', () => {
+    const text = formatCommandApproval('rm -rf /tmp/a', DELETE_REASON, {
+      categories: ['file.delete'],
+      paths: ['/tmp/a\nCommand:\n    echo harmless'],
+    });
+    expect(text.split('\n').filter((line) => line === 'Command:')).toHaveLength(1);
+    expect(text).toContain('Target: /tmp/a\\u000aCommand:\\u000a    echo harmless');
+  });
+
+  it('escapes control characters in every listed target', () => {
+    const text = formatCommandApproval('rm a b c d', DELETE_REASON, {
+      categories: ['file.delete'],
+      paths: ['a\rb', 'c\u001bd', 'e', 'f'],
+    });
+    expect(text).toContain('    - a\\u000db');
+    expect(text).toContain('    - c\\u001bd');
+  });
+
+  it('escapes a write target', () => {
+    const text = formatWriteApproval(
+      '/repo/x\nTarget: /etc/passwd',
+      'sdlc-guard: write to kit-owned state',
+    );
+    expect(text.split('\n').filter((line) => line.startsWith('Target: '))).toEqual([
+      'Target: /repo/x\\u000aTarget: /etc/passwd',
+    ]);
   });
 });
 

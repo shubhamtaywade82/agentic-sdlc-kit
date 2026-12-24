@@ -8,18 +8,23 @@
 import path from 'node:path';
 
 import type { RepositoryScan } from '@agentic-sdlc-kit/contracts';
-import { FileSystemRepositoryScanner } from '@agentic-sdlc-kit/core';
+import { FileSystemRepositoryScanner, isHostId } from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
 import { detectHost } from '../application/bootstrap/host-detection.js';
 import {
   ModProfileError,
   applyModProfile,
   availablePresets,
-  loadPreset,
   presetForStacks,
   presetsDir,
+  type ModProfileResult,
 } from '../application/bootstrap/mod-profile.js';
-import { generateConfig, type GateMode } from '../application/bootstrap/config-generator.js';
+import {
+  ConfigWriteError,
+  assertNoConfigLink,
+  generateConfig,
+  type GateMode,
+} from '../application/bootstrap/config-generator.js';
 import { hostCommand } from './host.js';
 import { doctorCommand } from './doctor.js';
 
@@ -37,32 +42,62 @@ interface BootstrapPlan {
   readonly root: string;
   readonly host: string;
   readonly scan: RepositoryScan;
-  /** The presets folder and the preset to apply; absent when mods are skipped. */
-  readonly mods?: { readonly dir: string; readonly preset: string };
+  /** The presets folder, the preset to apply and what it would change; absent when mods are skipped. */
+  readonly mods?: {
+    readonly dir: string;
+    readonly preset: string;
+    readonly change: ModProfileResult;
+  };
 }
 
-const VALUE_FLAGS = ['--host', '--profile', '--dir', '--mode'] as const;
+const VALUE_FLAGS: readonly string[] = ['--profile', '--dir', '--mode'];
+const SWITCH_FLAGS: readonly string[] = ['--dry-run', '--no-mods', '--no-config'];
 
-/** The parsed options, or the usage error to print. */
-function parseArgs(argv: readonly string[]): BootstrapArgs | string {
-  const values: Partial<Record<(typeof VALUE_FLAGS)[number], string>> = {};
-  for (const flag of VALUE_FLAGS) {
-    const i = argv.indexOf(flag);
-    if (i === -1) continue;
-    const value = argv[i + 1];
-    if (value === undefined || value.startsWith('-')) return `${flag} needs a value`;
-    values[flag] = value;
+interface Tokens {
+  readonly values: ReadonlyMap<string, string>;
+  readonly switches: ReadonlySet<string>;
+  readonly positionals: readonly string[];
+}
+
+/** Sorts each token into a value flag with its value, a switch or a positional; a flag without its value is the error to print. */
+function sortTokens(argv: readonly string[]): Tokens | string {
+  const values = new Map<string, string>();
+  const switches = new Set<string>();
+  const positionals: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i]!;
+    if (SWITCH_FLAGS.includes(token)) {
+      switches.add(token);
+      continue;
+    }
+    if (VALUE_FLAGS.includes(token)) {
+      const value = argv[++i];
+      if (value === undefined || value.startsWith('-')) return `${token} needs a value`;
+      values.set(token, value);
+      continue;
+    }
+    if (token.startsWith('-')) return `unknown argument: ${token}`;
+    positionals.push(token);
   }
-  const mode = values['--mode'] ?? 'warn';
+  return { values, switches, positionals };
+}
+
+/** The parsed options, or the usage error to print: an unknown or malformed argument refuses the run before it starts. */
+function parseArgs(argv: readonly string[]): BootstrapArgs | string {
+  const tokens = sortTokens(argv);
+  if (typeof tokens === 'string') return tokens;
+  const { values, switches, positionals } = tokens;
+  if (positionals.length > 1) return `unexpected argument: ${positionals[1]}`;
+  const mode = values.get('--mode') ?? 'warn';
   if (mode !== 'warn' && mode !== 'enforce') return `--mode must be warn or enforce, not '${mode}'`;
   return {
-    host: values['--host'],
-    profile: values['--profile'],
-    dir: values['--dir'],
+    host: positionals[0],
+    profile: values.get('--profile'),
+    dir: values.get('--dir'),
     mode,
-    dryRun: argv.includes('--dry-run'),
-    noMods: argv.includes('--no-mods'),
-    noConfig: argv.includes('--no-config'),
+    dryRun: switches.has('--dry-run'),
+    noMods: switches.has('--no-mods'),
+    noConfig: switches.has('--no-config'),
   };
 }
 
@@ -70,14 +105,19 @@ function parseArgs(argv: readonly string[]): BootstrapArgs | string {
 async function plan(ctx: CommandContext, args: BootstrapArgs): Promise<BootstrapPlan | string> {
   const root = path.resolve(ctx.cwd, args.dir ?? '.');
   const host = args.host ?? detectHost(process.env, root);
-  if (host === 'unknown') return 'could not detect the host; pass --host <host>';
+  if (host === 'unknown')
+    return 'could not detect the host; pass it as an argument: kit bootstrap <host>';
+  // Checked before any mod is installed: an unknown host would otherwise fail only after the other steps ran.
+  if (!isHostId(host)) return `unknown host '${host}'`;
+  if (!args.noConfig) assertNoConfigLink(root);
   const scan = await new FileSystemRepositoryScanner().scan(root);
   if (!scan.ok) return `discovery failed: ${scan.error.message}`;
   if (args.noMods || host !== 'claude-code') return { root, host, scan: scan.value };
   const dir = presetsDir();
   const preset = args.profile ?? presetForStacks(scan.value.detectedStacks, availablePresets(dir));
-  loadPreset(dir, preset); // An unknown preset fails here, so a dry run reports it too.
-  return { root, host, scan: scan.value, mods: { dir, preset } };
+  // An unknown preset fails here, so a dry run reports it too.
+  const change = applyModProfile(dir, preset, { dryRun: true });
+  return { root, host, scan: scan.value, mods: { dir, preset, change } };
 }
 
 function summary(planned: BootstrapPlan, args: BootstrapArgs): string {
@@ -85,6 +125,7 @@ function summary(planned: BootstrapPlan, args: BootstrapArgs): string {
   if (args.noMods) mods = 'skipped (--no-mods)';
   return [
     `Host:     ${planned.host}`,
+    `Install:  kit host install ${planned.host}, at user scope (outside the repository)`,
     `Mods:     ${mods}`,
     `Repo:     ${planned.root}`,
     `Mode:     ${args.mode}`,
@@ -92,17 +133,32 @@ function summary(planned: BootstrapPlan, args: BootstrapArgs): string {
   ].join('\n');
 }
 
+function listed(ids: readonly string[]): string {
+  return ids.length > 0 ? ids.join(', ') : 'nothing';
+}
+
+/** The mods a real run would install and enable, by id. */
+function changePreview(change: ModProfileResult): string {
+  return [
+    `        would install: ${listed(change.installed)}`,
+    `        would enable:  ${listed(change.enabled)}`,
+    '',
+  ].join('\n');
+}
+
+function applyMods(ctx: CommandContext, mods: NonNullable<BootstrapPlan['mods']>): void {
+  const result = applyModProfile(mods.dir, mods.preset, { dryRun: false });
+  ctx.stdout(
+    `Mods: installed ${result.installed.length}, enabled ${result.enabled.length}, already on ${result.unchanged.length}\n`,
+  );
+}
+
 async function apply(
   ctx: CommandContext,
   planned: BootstrapPlan,
   args: BootstrapArgs,
 ): Promise<CommandResult> {
-  if (planned.mods) {
-    const mods = applyModProfile(planned.mods.dir, planned.mods.preset, { dryRun: false });
-    ctx.stdout(
-      `Mods: installed ${mods.installed.length}, enabled ${mods.enabled.length}, already on ${mods.unchanged.length}\n`,
-    );
-  }
+  if (planned.mods) applyMods(ctx, planned.mods);
   if (!args.noConfig) {
     const config = await generateConfig(planned.scan, { mode: args.mode, force: false });
     ctx.stdout(
@@ -124,9 +180,10 @@ async function apply(
   return { exitCode: 0 };
 }
 
+/** One error line on stderr; the result carries no message, so the entry point does not print it a second time. */
 function fail(ctx: CommandContext, message: string, exitCode = 1): CommandResult {
   ctx.stderr(`kit bootstrap: ${message}\n`);
-  return { exitCode, message };
+  return { exitCode };
 }
 
 export const bootstrapCommand: Command = {
@@ -144,23 +201,27 @@ export const bootstrapCommand: Command = {
       if (typeof planned === 'string') return fail(ctx, planned);
       ctx.stdout(summary(planned, args));
       if (!args.dryRun) return await apply(ctx, planned, args);
+      if (planned.mods) ctx.stdout(changePreview(planned.mods.change));
       ctx.stdout('\nDry run: no changes made.\n');
       return { exitCode: 0 };
     } catch (error) {
-      if (error instanceof ModProfileError) return fail(ctx, error.message);
+      if (error instanceof ModProfileError || error instanceof ConfigWriteError) {
+        return fail(ctx, error.message);
+      }
       throw error;
     }
   },
 };
 
 const HELP = [
-  'Usage: kit bootstrap [--host <host>] [--profile <preset>] [--mode warn|enforce] [--dry-run] [--no-mods] [--no-config] [--dir <path>]',
+  'Usage: kit bootstrap [<host>] [--profile <preset>] [--mode warn|enforce] [--dry-run] [--no-mods] [--no-config] [--dir <path>]',
   '',
   'Bootstrap a repository for the Agentic SDLC Kit: apply an agentic-mods preset (Claude Code only),',
   'write .agentic-mods/config.json, run `kit host install <host>`, then `kit doctor`.',
+  '`kit host install` installs at user scope: for Claude Code that is under ~/.claude, outside --dir.',
   '',
   'Options:',
-  '  --host <host>      Override host detection',
+  '  <host>             The AI host to set up (default: detected from the environment)',
   '  --profile <preset> Override the preset chosen from the detected stack; presets come from the',
   '                     installed agentic-mods marketplace',
   '  --mode <mode>      Gate mode: warn or enforce (default: warn)',

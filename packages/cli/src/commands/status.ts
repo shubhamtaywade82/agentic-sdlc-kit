@@ -7,6 +7,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { ecosystemSnapshot } from '../application/ecosystem/snapshot.js';
 import { formatEcosystemStatus } from '../application/ecosystem/status.js';
+import { escapeControls } from '../output/index.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 interface ConfigSummary {
@@ -16,30 +17,61 @@ interface ConfigSummary {
   readonly firewallMode?: string;
 }
 
-async function readConfigSummary(root: string): Promise<ConfigSummary | null> {
+/** The gate config as the repository has it: absent, present but unusable (with a fixed reason), or read. */
+type ConfigRead =
+  | { readonly state: 'missing' }
+  | { readonly state: 'unreadable'; readonly reason: string }
+  | ({ readonly state: 'parsed' } & ConfigSummary);
+
+/** Parses the config's text. The parser's own message quotes a piece of the file, so the reason is fixed text instead. */
+function parseConfig(raw: string): ConfigRead {
+  let config: unknown;
   try {
-    const raw = await fs.readFile(path.join(root, '.agentic-mods', 'config.json'), 'utf8');
-    const config = JSON.parse(raw) as {
-      evidence?: { gateMode?: string };
-      contract?: { mode?: string };
-      architecture?: { mode?: string };
-      firewall?: { mode?: string };
-    };
-    return {
-      gateMode: config.evidence?.gateMode,
-      contractMode: config.contract?.mode,
-      architectureMode: config.architecture?.mode,
-      firewallMode: config.firewall?.mode,
-    };
+    config = JSON.parse(raw);
   } catch {
-    return null;
+    return { state: 'unreadable', reason: 'is not valid JSON' };
   }
+  if (typeof config !== 'object' || config === null || Array.isArray(config)) {
+    return { state: 'unreadable', reason: 'is not a JSON object' };
+  }
+  const parsed = config as {
+    evidence?: { gateMode?: string };
+    contract?: { mode?: string };
+    architecture?: { mode?: string };
+    firewall?: { mode?: string };
+  };
+  return {
+    state: 'parsed',
+    gateMode: parsed.evidence?.gateMode,
+    contractMode: parsed.contract?.mode,
+    architectureMode: parsed.architecture?.mode,
+    firewallMode: parsed.firewall?.mode,
+  };
 }
 
-/** A mode read from the repository: plain names as they are, anything else JSON-quoted so it cannot reach the terminal raw. */
+async function readConfig(root: string): Promise<ConfigRead> {
+  let raw: string;
+  try {
+    raw = await fs.readFile(path.join(root, '.agentic-mods', 'config.json'), 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { state: 'missing' };
+    return { state: 'unreadable', reason: 'cannot be read' };
+  }
+  return parseConfig(raw);
+}
+
+/** A mode read from the repository: plain names as they are, anything else JSON-quoted and escaped so it cannot reach the terminal raw. */
 function shown(mode: unknown): string {
   if (mode === undefined) return 'unset';
-  return typeof mode === 'string' && /^[a-z-]+$/.test(mode) ? mode : JSON.stringify(mode);
+  return typeof mode === 'string' && /^[a-z-]+$/.test(mode)
+    ? mode
+    : escapeControls(JSON.stringify(mode));
+}
+
+function gatesLine(config: ConfigRead): string {
+  if (config.state === 'missing') return 'Gates:     no .agentic-mods/config.json';
+  if (config.state === 'unreadable') return `Gates:     .agentic-mods/config.json ${config.reason}`;
+  return `Gates:     evidence=${shown(config.gateMode)} contract=${shown(config.contractMode)} architecture=${shown(config.architectureMode)} firewall=${shown(config.firewallMode)}`;
 }
 
 export const statusCommand: Command = {
@@ -53,7 +85,7 @@ export const statusCommand: Command = {
 
     const isJson = ctx.argv.includes('--json');
     const status = await ecosystemSnapshot(ctx.cwd);
-    const config = await readConfigSummary(ctx.cwd);
+    const config = await readConfig(ctx.cwd);
 
     if (isJson) {
       ctx.stdout(
@@ -62,14 +94,7 @@ export const statusCommand: Command = {
       return { exitCode: 0 };
     }
 
-    const lines = [`Repository: ${ctx.cwd}`];
-    if (config) {
-      lines.push(
-        `Gates:     evidence=${shown(config.gateMode)} contract=${shown(config.contractMode)} architecture=${shown(config.architectureMode)} firewall=${shown(config.firewallMode)}`,
-      );
-    } else {
-      lines.push('Gates:     no .agentic-mods/config.json');
-    }
+    const lines = [`Repository: ${ctx.cwd}`, gatesLine(config)];
     lines.push('', formatEcosystemStatus(status).trimEnd());
     ctx.stdout(lines.join('\n') + '\n');
     return { exitCode: 0 };

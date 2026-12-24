@@ -6,21 +6,60 @@
 import path from 'node:path';
 import { FileSystemRepositoryScanner } from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
-import { generateConfig } from '../application/bootstrap/config-generator.js';
+import {
+  ConfigWriteError,
+  generateConfig,
+  type GateMode,
+} from '../application/bootstrap/config-generator.js';
 
-const USAGE = 'Usage: kit config init [--mode warn|enforce] [--force] [--dry-run] [--dir <path>]\n';
+const USAGE = 'Usage: kit config init [--mode warn|enforce] [--force] [--dry-run] [--dir <path>]';
+const VALUE_FLAGS: readonly string[] = ['--mode', '--dir'];
+const SWITCH_FLAGS: readonly string[] = ['--force', '--dry-run'];
 
-/** The value after `flag`, undefined when the flag is absent, or null when it has no value. */
-function valueOf(argv: readonly string[], flag: string): string | undefined | null {
-  const i = argv.indexOf(flag);
-  if (i === -1) return undefined;
-  const value = argv[i + 1];
-  return value === undefined || value.startsWith('-') ? null : value;
+interface InitArgs {
+  readonly mode: GateMode;
+  readonly dir: string | undefined;
+  readonly force: boolean;
+  readonly dryRun: boolean;
+}
+
+/** The options after `init`, or the usage error: an unknown or malformed argument is refused before anything is written. */
+function parseInitArgs(argv: readonly string[]): InitArgs | string {
+  const values = new Map<string, string>();
+  const switches = new Set<string>();
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i]!;
+    if (SWITCH_FLAGS.includes(token)) {
+      switches.add(token);
+      continue;
+    }
+    if (!VALUE_FLAGS.includes(token)) {
+      return token.startsWith('-') ? `unknown argument: ${token}` : `unexpected argument: ${token}`;
+    }
+    const value = argv[++i];
+    if (value === undefined || value.startsWith('-')) return `${token} needs a value`;
+    values.set(token, value);
+  }
+  const mode = values.get('--mode') ?? 'warn';
+  if (mode !== 'warn' && mode !== 'enforce') return '--mode must be warn or enforce';
+  return {
+    mode,
+    dir: values.get('--dir'),
+    force: switches.has('--force'),
+    dryRun: switches.has('--dry-run'),
+  };
 }
 
 function fail(ctx: CommandContext, message: string): CommandResult {
-  ctx.stderr(`kit config: ${message}\n${USAGE}`);
-  return { exitCode: 1, message };
+  ctx.stderr(`kit config: ${message}\n`);
+  return { exitCode: 1 };
+}
+
+async function writeConfig(ctx: CommandContext, args: InitArgs): Promise<CommandResult> {
+  const scan = await new FileSystemRepositoryScanner().scan(path.resolve(ctx.cwd, args.dir ?? '.'));
+  if (!scan.ok) return fail(ctx, `discovery failed: ${scan.error.message}`);
+  ctx.stdout(JSON.stringify(await generateConfig(scan.value, args), null, 2) + '\n');
+  return { exitCode: 0 };
 }
 
 export const configCommand: Command = {
@@ -28,22 +67,17 @@ export const configCommand: Command = {
   summary: 'Write the agentic-mods gate configuration.',
   async run(ctx: CommandContext): Promise<CommandResult> {
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
-      ctx.stdout(USAGE);
+      ctx.stdout(`${USAGE}\n`);
       return { exitCode: 0 };
     }
-    if (ctx.argv[0] !== 'init') return fail(ctx, 'unknown config subcommand');
-    const dir = valueOf(ctx.argv, '--dir');
-    const mode = valueOf(ctx.argv, '--mode') ?? 'warn';
-    if (dir === null) return fail(ctx, '--dir needs a value');
-    if (mode !== 'warn' && mode !== 'enforce') return fail(ctx, '--mode must be warn or enforce');
-    const scan = await new FileSystemRepositoryScanner().scan(path.resolve(ctx.cwd, dir ?? '.'));
-    if (!scan.ok) return fail(ctx, `discovery failed: ${scan.error.message}`);
-    const options = {
-      mode,
-      force: ctx.argv.includes('--force'),
-      dryRun: ctx.argv.includes('--dry-run'),
-    } as const;
-    ctx.stdout(JSON.stringify(await generateConfig(scan.value, options), null, 2) + '\n');
-    return { exitCode: 0 };
+    if (ctx.argv[0] !== 'init') return fail(ctx, `unknown config subcommand\n${USAGE}`);
+    const args = parseInitArgs(ctx.argv.slice(1));
+    if (typeof args === 'string') return fail(ctx, `${args}\n${USAGE}`);
+    try {
+      return await writeConfig(ctx, args);
+    } catch (error) {
+      if (error instanceof ConfigWriteError) return fail(ctx, error.message);
+      throw error;
+    }
   },
 };

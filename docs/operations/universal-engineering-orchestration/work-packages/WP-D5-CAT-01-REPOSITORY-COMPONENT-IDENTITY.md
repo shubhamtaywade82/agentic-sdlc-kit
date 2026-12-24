@@ -4,7 +4,7 @@
 workPackageId: 'WP-D5-CAT-01-REPOSITORY-COMPONENT-IDENTITY'
 roadmapStage: 'D5'
 targetGate: 'D5 exit: stable repository and component identity with revision evidence'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Resolve stable repository and component identities for the AE-07 fixture: repo id, component id and path, base commit and tree fingerprint, with revision evidence'
 nonGoals:
@@ -53,12 +53,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
+  positiveScenarios: ['resolveRepositoryIdentity captures head SHA, tree fingerprint and identity (packages/core/src/work/repository-identity.test.ts)']
+  negativeScenarios: ['resolveRepositoryIdentity fails closed on non-git directory']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D5-CAT-01: contracts RepositoryIdentity/RevisionEvidence schemas added; core resolveRepositoryIdentity + attachRepositoryIdentity implemented and tested']
 
 riskAndGovernance:
   actionClasses: ['read (identity discovery)']

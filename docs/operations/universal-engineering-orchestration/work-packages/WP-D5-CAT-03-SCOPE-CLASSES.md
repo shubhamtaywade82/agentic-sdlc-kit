@@ -4,7 +4,7 @@
 workPackageId: 'WP-D5-CAT-03-SCOPE-CLASSES'
 roadmapStage: 'D5'
 targetGate: 'D5 exit: evidence-based candidate, supported, affected, excluded and unknown scope'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Distinguish candidate, supported, affected, excluded and unknown scope with rationale and limitations; no complete-impact claim from incomplete discovery'
 nonGoals:
@@ -52,12 +52,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
-  degradedScenarios: []
+  positiveScenarios: ['classifyScope returns supported/candidate/excluded/unknown per evidence (packages/core/src/work/scope-class.test.ts)']
+  negativeScenarios: ['buildScopeAssessment rejects empty rationale']
+  degradedScenarios: ['inaccessible component classified unknown with limitation']
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D5-CAT-03: ScopeClass/ScopeEntry/ScopeAssessment schemas added; classifyScope + buildScopeAssessment implemented and tested']
 
 riskAndGovernance:
   actionClasses: ['read (scope assessment)']

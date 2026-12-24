@@ -41,9 +41,9 @@ Notes:
 
 ## 3. Candidate audit leads
 
-1. **nexum execution adapter** — Claimed role: execution runtime/delegation/sandboxing/recovery. Evidence inspected: `src/domains/agentic-sdlc-kit/adapter.ts` is a typed, deny-by-default client to the Kit CLI, not a generic UEO execution adapter. It proves a Kit-specific bridge exists; it does not by itself prove governed execution-runtime interoperability with UEO work packages. Status: **partially evidenced; needs deeper contract/execution-path audit.**
-2. **agentic-mods host adapter** — Claimed role: host integration, controls, interaction, approval presentation. Evidence inspected: host-adapter terminology appears in `packages/core/src/trace.ts` and `verification.ts`, plus `mods/trace`. No single "host adapter" implementation was identified as a UEO host adapter. Status: **terminology present; concrete adapter boundary unverified.**
-3. **agentic-runtime** — Migration map lists role as "Undetermined pending audit." No UEO-specific code found beyond the integration pointer. Status: **unverified; overlap with nexum/kit unassessed.**
+1. **nexum execution adapter** — Claimed role: execution runtime/delegation/sandboxing/recovery. Evidence inspected: `src/domains/agentic-sdlc-kit/adapter.ts` is a typed, deny-by-default client to the Kit CLI, not a generic UEO execution adapter. It proves a Kit-specific bridge exists; it does not by itself prove governed execution-runtime interoperability with UEO work packages. Status: **partially evidenced; needs deeper contract/execution-path audit.** Branch trace (2026-12-21, `audits/nexum.md`): the adapter is constructed in `src/cli/mission-cli.ts` only for `--kit`-bound missions; `src/governance/kit-completion-gate.ts` is imported by no file in `src` (only its own unit test imports it), so the mission completion path does not call it, which matches `audits/PHASE0-RECONCILIATION.md`.
+2. **agentic-mods host adapter** — Claimed role: host integration, controls, interaction, approval presentation. Evidence inspected: host-adapter terminology appears in `packages/core/src/trace.ts` and `verification.ts`, plus `mods/trace`. No single "host adapter" implementation was identified as a UEO host adapter. Status: **terminology present; concrete adapter boundary unverified.** Branch trace (2026-12-21, `audits/agentic-mods.md`, at commit `6baccf3`; deeper traces 2026-12-22): there is no single host-adapter component; the code is thin per-mod adapters to Claude Code's event API; the TDD phase lives in the host store (`$.store`); only two of the Kit's seven workflows are reachable from Mods. No source file imports `@agentic-sdlc-kit/*` at `6baccf3`; at header commit `10fb352`, `packages/core/src/kit-tdd.ts:10,18` imports `@agentic-sdlc-kit/core/tdd-gate` and `packages/core/package.json:13-14` declares the Kit packages.
+3. **agentic-runtime** — Migration map lists role as "Undetermined pending audit." No UEO-specific code found beyond the integration pointer. Status: **unverified; overlap with nexum/kit unassessed.** Branch trace (2026-12-22, `audits/agentic-runtime.md`): in-memory state only; no `@agentic-sdlc-kit/*` import and no Kit CLI call; no package dependency on nexum in either direction.
 4. **claude-config / local-workbench** — Roles "Undetermined pending audit." Only configuration/workbench artifacts observed. Status: **unverified.**
 
 ## 4. UEO/orchestration/workflow-related code and docs (search results)
@@ -68,21 +68,24 @@ Notes:
 
 PRs were listed, not reviewed for code content. Active-PR separation requirement remains open.
 
+Merged since listing (checked with `gh` on 2026-12-24): #377, #378 and #379 were all merged on 2026-12-20. #379 is reconciled in `audits/PHASE0-RECONCILIATION.md`.
+
 ## 6. Key findings
 
 1. All 23 non-canonical repositories in the ecosystem registry carry a UEO integration pointer of some form; none has implementation evidence beyond documentation and (in nexum) a Kit-specific adapter.
-2. Per-repo audit docs exist but are placeholders ("Unaudited (D0 placeholder)").
+2. Per-repo audit docs exist. `agentic-mods`, `agentic-runtime` and `agent-memory-kit` have file-level inspection sections (file level, per gate D0-2026-12-23; branch traces not counted); `nexum` is partially traced; the other per-repo docs are recorded as Unaudited (state snapshots only).
 3. Dirty working trees are widespread and include unrelated developer changes; must be preserved.
 4. Candidate leads (nexum execution adapter, agentic-mods host adapter) are at most partially evidenced; no governed interoperability proof found.
-5. No D0 exit evidence (source-linked audits with consumer/state inventory, runnable fixtures) exists yet beyond these placeholders.
+5. D0 exit evidence is partial: only `nexum` is traced for consumers and state, and the runnable fixture has an acceptance run (`AR-0004`: 8 passed, 0 failed, 6 not_run).
 
 ## 6.1 D0 audit progress (2026-12-21)
 
-- `agentic-mods`: host adapter for Claude Code confirmed as the integration surface. TDD phase and completion remain in the host store. Only two of the Kit's seven workflows are reachable from it. Duplicate mods remain. Audit record: `audits/agentic-mods.md`.
+- `agentic-mods`: host adapter for Claude Code not confirmed (candidate lead) as the integration surface. TDD phase and completion remain in the host store. Only two of the Kit's seven workflows are reachable from it (count as recorded on the branch; not re-checked). Duplicate mods remain. Audit record: `audits/agentic-mods.md`.
 - `agentic-runtime`: role still undetermined. It has its own orchestration module; overlap with `nexum` is unverified. Audit record: `audits/agentic-runtime.md`.
 - `AE-01` repository selected: `agentic-sdlc-kit` at `9e26fa8`. Rationale: `audits/AE01-SELECTION.md`.
 - `agent-memory-kit`: role confirmed as the intended memory provider, but not consumable today (no release, no consumer, three open blockers on review storage). Audit record: `audits/agent-memory-kit.md`.
-- D0 gate decision recorded: `gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction", because the fixture is not runnable and only one repository has been traced deeply. `gate-decisions/D0-2026-12-23.md` records "proceed with preview restrictions" after `AR-0004` to `AR-0007`.
+- File-level inspection added on 2026-12-22 (recorded on the unmerged branch `docs/universal-engineering-orchestration`; file level, per gate D0-2026-12-23; branch traces not counted) for `agentic-mods` (state writes, consumers, approval flow, TDD and workflow conductor lifecycles; `audits/agentic-mods.md`), `agentic-runtime` (in-memory state only; external consumers as recorded on the branch; overlap with nexum unverified; `audits/agentic-runtime.md`) and `agent-memory-kit` (SQLite storage, identity migration, transactional recovery; no consumers found in the workspace, unverified). The consumer and state inventory carries file-level sections for all three. `gate-decisions/D0-2026-12-23.md`, the governing D0 record, counts these as file-level inspections only and was not revised.
+- D0 gate decision recorded: `gate-decisions/D0-2026-12-21.md` records "repeat the stage after correction", because the fixture is not runnable and only one repository has been traced deeply. `gate-decisions/D0-2026-12-23.md` (the governing D0 record) records "proceed with preview restrictions" after `AR-0004` to `AR-0007`.
 - The audit has been compared with the Phase 0 audit. See `audits/PHASE0-RECONCILIATION.md`.
 
 ## 7. Risks
@@ -95,8 +98,8 @@ PRs were listed, not reviewed for code content. Active-PR separation requirement
 
 ## 8. Next actions (D0)
 
-1. Reconcile with PR #379 (Phase 0 ecosystem audit) to avoid duplicate/conflicting audit records.
-2. Deepen audit of nexum `src/domains/agentic-sdlc-kit/adapter.ts` execution paths and agentic-mods host-adapter boundaries; produce source-linked evidence.
+1. Done, see §10.3: reconciled with PR #379 (Phase 0 ecosystem audit) to avoid duplicate/conflicting audit records.
+2. Deepen audit of nexum `src/domains/agentic-sdlc-kit/adapter.ts` execution paths; the agentic-mods host-adapter boundary is still unverified after the 2026-12-22 traces. Produce source-linked evidence.
 3. Establish consumer/state inventory and runnable fixtures for the first read-only slice (AE-01).
 4. Keep all repos in read-only/audit mode; no implementation until D0 exit evidence is recorded.
 5. Preserve all existing dirty changes; do not stash or clean.
@@ -128,4 +131,4 @@ PRs were listed, not reviewed for code content. Active-PR separation requirement
 
 - agentic-sdlc-kit: #379 (Phase 0 ecosystem audit, overlaps D0), #378 (work intake router, ADR-0052), #377 (file splits).
 - nexum: no open PRs.
-- See `CONTAINMENT-DECISIONS.md` active-PR reconciliation notes. PR #379 may supersede/duplicate this consolidated audit; reconcile before disposition. No source modified.
+- See `CONTAINMENT-DECISIONS.md` active-PR reconciliation notes. PR #379 may supersede/duplicate this consolidated audit; reconcile before disposition. No source modified. Checked 2026-12-24 with `gh`: #379 is merged and reconciled in `PHASE0-RECONCILIATION.md`; #378 and #377 are also merged (2026-12-20).

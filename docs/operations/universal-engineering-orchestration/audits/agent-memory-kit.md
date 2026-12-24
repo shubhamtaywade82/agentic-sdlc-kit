@@ -42,5 +42,5 @@ A local-first TypeScript memory engine for coding agents. It converts tool activ
 
 - Phase 0 audit: `docs/audits/ecosystem-phase0-2026-12-20/ECOSYSTEM_AUDIT.md` sections E and C4.
 - Migration map: `ECOSYSTEM_MIGRATION_MAP.md` and `CROSS_REPOSITORY_INTEGRATION_ARCHITECTURE.md`.
-- Consumer and state inventory: `audits/CONSUMER-STATE-INVENTORY.md` (nexum only; this repository not yet traced).
+- Consumer and state inventory: `audits/CONSUMER-STATE-INVENTORY.md` (file-level section, 2026-12-22; branch traces not counted).
 - Registry: `ecosystem/registry.json` (`agent-memory-kit`), observed head `d2f71e7`.

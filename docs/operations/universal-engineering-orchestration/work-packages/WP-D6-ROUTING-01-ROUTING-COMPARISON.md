@@ -54,7 +54,7 @@ verification:
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-ROUTING-01: RoutingMetrics/RoutingComparison contracts + evaluateRoutingComparison implemented and tested (Kit side); comparison harness with labeled fixtures remains']
+  acceptanceAssertions: ['D6-ROUTING-01: RoutingMetrics/RoutingComparison contracts + evaluateRoutingComparison + baseline harness on golden corpus implemented and tested']
 
 riskAndGovernance:
   actionClasses: ['read (comparison)']

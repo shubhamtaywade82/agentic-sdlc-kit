@@ -112,6 +112,8 @@ const KIT_HUMAN_ONLY_FLAGS: ReadonlyArray<readonly [string, string]> = [
   ['elicit', '--exempt'],
   ['verdict-key', 'rotate'],
   ['config', 'init'],
+  ['feature', '--provider'],
+  ['fix', '--provider'],
 ];
 
 /** Picks words as the CLI dispatcher does, so every spelling the CLI would run is seen. */

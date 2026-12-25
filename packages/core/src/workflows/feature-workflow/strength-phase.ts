@@ -17,6 +17,7 @@ import { TddSession } from '../../tdd/cycle.js';
 import { loadPlan } from '../../planning/parser.js';
 import {
   loadFeatureRunState,
+  ownTask,
   saveFeatureRunState,
   type FeatureRunState,
   type TaskRunState,
@@ -67,7 +68,7 @@ async function loadStrengthTarget(opts: StrengthPhaseRequest): Promise<Result<St
   if (!stateRes.ok) return stateRes;
   const state = stateRes.value;
 
-  const task = state.tasks[opts.taskId];
+  const task = ownTask(state, opts.taskId);
   if (!task) return unknownTaskRefusal(opts.featureId, opts.taskId);
 
   const planRes = await loadPlan(featurePlanDir(opts.projectRoot, opts.featureId));

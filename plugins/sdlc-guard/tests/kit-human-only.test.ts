@@ -108,6 +108,16 @@ describe('kit human-only classification (PORT-10)', () => {
     expect(headless.kind).toBe('deny');
   });
 
+  it('run --provider is human-only for feature and fix; a run on the default provider is not', () => {
+    for (const cmd of ['kit feature F-1 run --provider opencode', 'kit fix B-1 run --provider opencode']) {
+      expect(classifyCommand(cmd).some((a) => a.category === 'kit.human-only'), cmd).toBe(true);
+      expect(decideBash(cmd, { interactive: true }).kind, cmd).toBe('deny');
+    }
+    for (const cmd of ['kit feature F-1 run', 'kit fix B-1 run']) {
+      expect(classifyCommand(cmd).some((a) => a.category === 'kit.human-only'), cmd).toBe(false);
+    }
+  });
+
   it('verdict-key rotate is human-only wherever the word sits, and the status is not', () => {
     for (const cmd of [
       'kit verdict-key rotate',

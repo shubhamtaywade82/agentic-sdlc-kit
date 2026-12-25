@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DashboardSnapshotSchema } from '@agentic-sdlc-kit/contracts';
-import { dashboardCommand } from './dashboard.js';
+import { buildDashboardSnapshot, dashboardCommand, formatHuman } from './dashboard.js';
 import type { CommandContext } from './types.js';
 
 let dir: string;
@@ -68,5 +68,16 @@ describe('kit dashboard snapshot', () => {
     await dashboardCommand.run(c);
     expect(c.out.join('')).toMatch(/^repository: /);
     expect(c.out.join('')).toContain('runs: none');
+  });
+
+  it('escapes control characters in a runs reason before printing it', async () => {
+    const snapshot = await buildDashboardSnapshot(dir, new Date());
+    const text = formatHuman({
+      ...snapshot,
+      runs: { status: 'unavailable', reason: 'bad\u202e\nNext: forged', items: [] },
+    });
+    expect(text).not.toContain('\u202e');
+    expect(text).not.toMatch(/^Next: forged$/m);
+    expect(text.split('\n')).toContain('runs: unavailable — bad\\u202e\\u000aNext: forged');
   });
 });

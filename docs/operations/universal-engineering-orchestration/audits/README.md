@@ -19,6 +19,7 @@ Audit records for the Universal Engineering Orchestration programme. Every recor
 | `HOST-STATE-TRACE.md` | Host TDD/workflow conductor state trace: atoms, authority split, migration requirement | Behavior audit, acceptance evidence, implementation claims |
 | `ROUTING-COMPARISON-AUDIT.md` | Routing comparison audit: existing router surfaces, comparison requirement, current state | Behavior audit, acceptance evidence, implementation claims |
 | `MIGRATION-AUDIT.md` | Contract and persistence migration audit: current state, migration requirement | Behavior audit, acceptance evidence, implementation claims |
+| `D6-REMAINING-SLICES.md` | D6 remaining slices audit: portability, hardening, support promotion | Behavior audit, acceptance evidence, implementation claims |
 | `AGENTIC-RUNTIME-ROLE-DECISION.md`  | Recorded decision that agentic-runtime is excluded from D5 by default, with basis and consequences                                                                                                                         | Behavior audit, acceptance evidence, implementation claims                             |
 | `TEMPLATE.md`                       | Starting layout for a full repository audit                                                                                                                                                                                | —                                                                                      |
 

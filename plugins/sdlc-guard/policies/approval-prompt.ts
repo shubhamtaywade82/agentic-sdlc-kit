@@ -50,7 +50,7 @@ function withoutPrefix(reason: string): string {
 /** The "why" block: one line for one category, a short list for several. */
 function whyLines(reason: string, detail?: ApprovalDetail): string[] {
   if (detail === undefined || detail.categories.length === 0) {
-    return [`Why: ${withoutPrefix(reason)}`];
+    return [`Why: ${escapeControls(withoutPrefix(reason))}`];
   }
   const reasons = detail.categories.map(
     (category) => `${CATEGORY_WORDING[category]} (${category})`,
@@ -59,11 +59,17 @@ function whyLines(reason: string, detail?: ApprovalDetail): string[] {
   return ['Why:', ...reasons.map((item) => `${INDENT}- ${item}`)];
 }
 
-/** Spells out control characters, so a path cannot start a line of its own or drive the terminal. Same rule as the CLI's escapeControls: plugins cannot import it. */
+/**
+ * Spells out control characters, so a path cannot start a line of its own or drive the terminal. Same rule as
+ * core's escapeControls, copied: the installed plugin ships without node_modules and declares no runtime
+ * dependency, so it cannot resolve @agentic-sdlc-kit/core.
+ */
 function escapeControls(text: string): string {
-  return text.replace(
-    /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,
-    (char) => `\\u${char.codePointAt(0)!.toString(16).padStart(4, '0')}`,
+  return text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (char) =>
+    char
+      .split('')
+      .map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`)
+      .join(''),
   );
 }
 
@@ -127,7 +133,7 @@ export function formatWriteApproval(target: string, reason: string): string {
   return [
     `Allow this write to protected state? ${SOURCE_TAG}`,
     '',
-    `Why: ${withoutPrefix(reason)}`,
+    `Why: ${escapeControls(withoutPrefix(reason))}`,
     `Target: ${escapeControls(target)}`,
   ].join('\n');
 }

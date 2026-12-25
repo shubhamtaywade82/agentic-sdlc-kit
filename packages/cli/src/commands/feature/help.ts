@@ -35,7 +35,7 @@ const HELP_ACTIONS = [
 const HELP_OPTIONS = [
   'Options:',
   '  --dry-run            (verify only) simulate the final verification',
-  '  --provider <id>      (run only) agent provider to orchestrate through (default: claude-code)',
+  '  --provider <id>      (run only, human-only) agent provider to orchestrate through (default: claude-code)',
   '  --max-duration-ms N  (run only) per-execution duration budget',
   '  --host <id>          declare the invoking host for the execution journal',
   '                       (ADR-0021; also read from KIT_HOST)',
@@ -50,6 +50,7 @@ const HELP_EXIT = [
   '  1  verification or orchestration failed',
   '  3  blocked: no agent provider configured (AGENT_PROVIDER_NOT_CONFIGURED)',
   '     or the run is waiting for a required approval',
+  '  3  HUMAN_ONLY: an agent host declared with --host or KIT_HOST passed --provider',
   '',
 ];
 

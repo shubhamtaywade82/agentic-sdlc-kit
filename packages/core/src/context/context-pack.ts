@@ -29,6 +29,7 @@ import {
 import { kitStateRoot } from '../workflows/state-root.js';
 import { assertSafeIdSegment } from '../workflows/tdd-run-store.js';
 import { loadPlan } from '../planning/parser.js';
+import { escapeControls } from '../text/escape-controls.js';
 
 const CARDS_DIR = ['state', 'context-pack', 'cards'];
 
@@ -241,5 +242,6 @@ export function renderContextPack(pack: ContextPack): string {
     lines.push(`  card written ${card.writtenAt}${card.writtenBy ? ` by ${card.writtenBy}` : ''} — ${card.freshness === 'fresh' ? 'fresh against current file contents' : 're-verify before trusting the details'}`);
   }
   for (const note of pack.notes) lines.push(`note: ${note}`);
-  return lines.join('\n');
+  // Per line, so the structural newlines stay raw while repository text cannot start a line.
+  return lines.map(escapeControls).join('\n');
 }

@@ -4,7 +4,7 @@
 
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 import { loadPlan } from '../../../planning/parser.js';
-import { loadFeatureRunState } from '../../tdd-run-store.js';
+import { loadFeatureRunState, ownTask } from '../../tdd-run-store.js';
 import { featurePlanDir, unknownTaskRefusal } from '../context.js';
 import type { TddPhaseRequest } from '../types.js';
 import type { PhaseTarget, PlannedTask } from './shapes.js';
@@ -22,7 +22,7 @@ export async function loadPhaseTarget(opts: TddPhaseRequest): Promise<Result<Pha
   if (!stateRes.ok) return stateRes;
   const state = stateRes.value;
 
-  const task = state.tasks[opts.taskId];
+  const task = ownTask(state, opts.taskId);
   if (!task) return unknownTaskRefusal(opts.featureId, opts.taskId);
   if (task.phase !== opts.phase && !isFinalCheckRerun(task.phase, opts.phase)) {
     return {

@@ -204,6 +204,22 @@ describe('composeContextPack', () => {
   });
 });
 
+describe('renderContextPack', () => {
+  it('spells out a line break in a criterion so it cannot start a line of its own', async () => {
+    await writePlan(['src/parser.ts'], ['the parser handles empty input\nForged: yes']);
+    const result = await composeContextPack({
+      projectRoot: root,
+      featureId: 'FEATURE-001',
+      taskId: 'TASK-001',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const lines = renderContextPack(result.value).split('\n');
+    expect(lines).toContain('- the parser handles empty input\\u000aForged: yes');
+    expect(lines).not.toContain('Forged: yes');
+  });
+});
+
 describe('listModuleCards', () => {
   it('rejects a card that does not satisfy the module-card contract', async () => {
     const dir = moduleCardsDir(root);

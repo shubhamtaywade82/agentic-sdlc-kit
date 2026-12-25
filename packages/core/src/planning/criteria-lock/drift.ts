@@ -5,6 +5,7 @@
 
 import type { CriteriaDrift, CriteriaLock, ImplementationPlan } from '@agentic-sdlc-kit/contracts';
 import { criteriaHashOf } from './model.js';
+import { escapeControls } from '../../text/escape-controls.js';
 
 /**
  * Drift between a lock and the current plan. Pure — callers decide what
@@ -35,29 +36,31 @@ export function driftBetween(lock: CriteriaLock, plan: ImplementationPlan): Crit
 
 /** One human-readable line per drift, for refusal and preview output. */
 export function describeCriteriaDrift(d: CriteriaDrift): string {
+  // Lock entries' task ids are not format-checked, unlike plan ids, so they are spelled out too.
+  const taskId = escapeControls(d.taskId);
   switch (d.kind) {
     case 'criteria-changed':
-      return `${d.taskId}: acceptance criteria changed since the run locked them`;
+      return `${taskId}: acceptance criteria changed since the run locked them`;
     case 'task-added':
-      return `${d.taskId}: task added after the run's gate set was locked`;
+      return `${taskId}: task added after the run's gate set was locked`;
     case 'task-removed':
-      return `${d.taskId}: locked task removed from the plan`;
+      return `${taskId}: locked task removed from the plan`;
   }
 }
 
 /**
  * Line-rendered criteria diff for a task (human preview; never journaled —
  * payloads stay bounded). `- ` marks criteria that left, `+ ` criteria
- * that arrived.
+ * that arrived. Text is spelled out only when rendered: comparisons stay raw.
  */
 export function criteriaDiffLines(
   taskId: string,
   oldCriteria: readonly string[],
   newCriteria: readonly string[],
 ): string[] {
-  const lines = [`${taskId}:`];
-  for (const c of oldCriteria) if (!newCriteria.includes(c)) lines.push(`  - ${c}`);
-  for (const c of newCriteria) if (!oldCriteria.includes(c)) lines.push(`  + ${c}`);
+  const lines = [`${escapeControls(taskId)}:`];
+  for (const c of oldCriteria) if (!newCriteria.includes(c)) lines.push(`  - ${escapeControls(c)}`);
+  for (const c of newCriteria) if (!oldCriteria.includes(c)) lines.push(`  + ${escapeControls(c)}`);
   if (lines.length === 1) lines.push('  (order changed)');
   return lines;
 }

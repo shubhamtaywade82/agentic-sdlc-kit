@@ -40,6 +40,12 @@ on Ubuntu and the Claude Code conformance job passes. CI also runs `verify`
 on macOS; those jobs report but do not block a merge, because hosted macOS
 runners can queue for over an hour.
 
+Branch protection applies to administrators too, so `gh pr merge --admin`
+cannot skip these checks. Release Please opens its release PR with the
+workflow token, and events from that token start no workflows, so CI does
+not run on the release PR by itself: once `main` is quiet, close and reopen
+the PR from your own account, wait for the checks, then merge.
+
 ## Architectural invariants (read this before editing imports)
 
 These are enforced by `scripts/check-architecture.ts` and are

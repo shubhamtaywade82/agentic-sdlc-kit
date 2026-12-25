@@ -4,7 +4,7 @@
 workPackageId: 'WP-D6-ROUTING-01-ROUTING-COMPARISON'
 roadmapStage: 'D6'
 targetGate: 'D6 exit for routing: routing changes backed by comparison evidence; no retirement until all gates pass'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Choose one target router/authority after audit; compare existing vs replacement on identical versioned fixtures (candidate recall, selection quality, prohibited selections, context size, latency, fallback correctness); shadow decisions do no writes'
 nonGoals:
@@ -49,12 +49,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
+  positiveScenarios: ['evaluateRoutingComparison passes when candidate beats baseline (packages/core/src/work/routing-comparison.test.ts)']
+  negativeScenarios: ['prohibited selections fail', 'recall drop fails', 'context size growth fails']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D6-ROUTING-01: RoutingMetrics/RoutingComparison contracts + evaluateRoutingComparison implemented and tested (Kit side); comparison harness with labeled fixtures remains']
 
 riskAndGovernance:
   actionClasses: ['read (comparison)']

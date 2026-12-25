@@ -11,13 +11,17 @@ import {
   applicableQuestions,
   acceptCriteriaChanges,
   elicitationRecordPath,
+  escapeControls,
   gateStatus,
   loadElicitationRecord,
+  loadFeatureRunState,
+  ownTask,
   QUESTION_BANK,
   readQuestionStacks,
   recordAnswer,
   recordRedException,
   resolveReviewFinding,
+  validateFeatureId,
 } from '@agentic-sdlc-kit/core';
 
 interface ElicitForm {
@@ -63,6 +67,9 @@ async function elicit(ctx: ToolContextLike, form: ElicitForm): Promise<ElicitRes
 }
 
 export async function runKitElicit(input: { featureId: string }, ctx: ToolContextLike, projectRoot: string): Promise<ApprovalToolResult> {
+  // The id names the record's directory, so it is refused before anything is asked or written.
+  const idCheck = validateFeatureId(input.featureId);
+  if (!idCheck.ok) return fail(idCheck.error.message);
   const stacksRes = await readQuestionStacks(projectRoot);
   if (!stacksRes.ok) return fail(stacksRes.error.message);
   const applicable = applicableQuestions(QUESTION_BANK, stacksRes.value);
@@ -127,17 +134,16 @@ export async function runKitAcceptChanges(input: { featureId: string }, ctx: Too
 }
 
 export async function runKitApproveRedException(input: { featureId: string; taskId: string }, ctx: ToolContextLike, projectRoot: string): Promise<ApprovalToolResult> {
-  const response = await elicit(ctx, {
-    message: `Approve a Red exception for ${input.featureId}/${input.taskId}?`,
-    requestedSchema: {
-      type: 'object',
-      properties: {
-        approvedBy: { type: 'string', title: 'Approver' },
-        reason: { type: 'string', title: 'Reason' },
-      },
-      required: ['approvedBy', 'reason'],
-    },
-  });
+  // Refused before the human is asked: the write path throws on an id it cannot turn into a file path, after the answer.
+  const idCheck = validateFeatureId(input.featureId);
+  if (!idCheck.ok) return fail(idCheck.error.message);
+  // A task the run does not have can never take the exception, so the human is not asked about it.
+  const run = await loadFeatureRunState(projectRoot, input.featureId);
+  if (!run.ok) return fail(run.error.message);
+  if (ownTask(run.value, input.taskId) === undefined) {
+    return fail(`Unknown task '${escapeControls(input.taskId)}' in feature run ${input.featureId}`);
+  }
+  const response = await elicit(ctx, redExceptionForm(input));
   if (response === null) return needsHuman('elicitation is not supported by this client');
   if (response.action !== 'accept' || !response.content) return needsHuman('elicitation was declined or cancelled');
   const approvedBy = String(response.content.approvedBy ?? '').trim();
@@ -157,9 +163,27 @@ export async function runKitApproveRedException(input: { featureId: string; task
   return { ok: true, value: { featureId: input.featureId, taskId: input.taskId } };
 }
 
+/** The Red-exception question. The task id is spelled out: nothing checks it before the human reads it. */
+function redExceptionForm(input: { featureId: string; taskId: string }): ElicitForm {
+  return {
+    message: `Approve a Red exception for ${input.featureId}/${escapeControls(input.taskId)}?`,
+    requestedSchema: {
+      type: 'object',
+      properties: {
+        approvedBy: { type: 'string', title: 'Approver' },
+        reason: { type: 'string', title: 'Reason' },
+      },
+      required: ['approvedBy', 'reason'],
+    },
+  };
+}
+
 export async function runKitReviewWaive(input: { runId: string; findingId: string }, ctx: ToolContextLike, projectRoot: string): Promise<ApprovalToolResult> {
+  // Refused before the human is asked: the review store refuses this run id anyway, so the answer could not be used.
+  const idCheck = validateFeatureId(input.runId);
+  if (!idCheck.ok) return fail(idCheck.error.message);
   const response = await elicit(ctx, {
-    message: `Waive review finding ${input.findingId} in run ${input.runId}?`,
+    message: `Waive review finding ${escapeControls(input.findingId)} in run ${escapeControls(input.runId)}?`,
     requestedSchema: {
       type: 'object',
       properties: { waiverReason: { type: 'string', title: 'Waiver reason' } },

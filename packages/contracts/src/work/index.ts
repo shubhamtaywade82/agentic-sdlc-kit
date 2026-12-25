@@ -190,5 +190,6 @@ export * from './capability-selection.js';
 export * from './work-projection.js';
 export * from './routing-comparison.js';
 export * from './migration-record.js';
+export * from './portability-profile.js';
 export * from './evaluation.js';
 export * from './success-metrics.js';

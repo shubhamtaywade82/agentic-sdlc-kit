@@ -53,7 +53,7 @@ verification:
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-MIGRATION-01: MigrationRecord contract + migrateRecord helper implemented and tested (Kit side); migration fixtures and read-compat remain']
+  acceptanceAssertions: ['D6-MIGRATION-01: MigrationRecord contract + migrateRecord helper implemented and tested (Kit side); read-compat and unknown-value preservation verified']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

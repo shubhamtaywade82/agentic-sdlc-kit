@@ -47,7 +47,7 @@ verification:
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-PORTABILITY-01: PortabilityProfile/PortabilityAssessment contracts + assessPortability implemented and tested (Kit side); host runtime tests remain']
+  acceptanceAssertions: ['D6-PORTABILITY-01: PortabilityProfile/PortabilityAssessment contracts + assessPortability + portability assessment harness implemented and tested']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

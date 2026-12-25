@@ -42,7 +42,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D6-MIGRATION-01-CONTRACT-PERSISTENCE](WP-D6-MIGRATION-01-CONTRACT-PERSISTENCE.md) | D6 | Implemented (Kit side). MigrationRecord contract + migrateRecord helper. |
 | [WP-D6-PORTABILITY-01-HOST-RUNTIME](WP-D6-PORTABILITY-01-HOST-RUNTIME.md) | D6 | Implemented (Kit side). PortabilityProfile/PortabilityAssessment + assessPortability. |
 | [WP-D6-HARDENING-01-PRODUCTION-READINESS](WP-D6-HARDENING-01-PRODUCTION-READINESS.md) | D6 | Implemented (Kit side). HardeningCheck/HardeningAssessment + assessHardening. |
-| [WP-D6-SUPPORT-01-SUPPORT-PROMOTION](WP-D6-SUPPORT-01-SUPPORT-PROMOTION.md) | D6 | Proposed. Support promotion audit; nothing advertised. |
+| [WP-D6-SUPPORT-01-SUPPORT-PROMOTION](WP-D6-SUPPORT-01-SUPPORT-PROMOTION.md) | D6 | Implemented (Kit side). SupportDeclaration/SupportAssessment + assessSupport. |
 ## Rules
 
 1. Create the record from [TEMPLATE.md](TEMPLATE.md) before modifying code. The template shape is defined in section 9 of the [architecture README](../../../architecture/universal-engineering-orchestration/README.md).

@@ -4,7 +4,7 @@
 workPackageId: 'WP-D6-SUPPORT-01-SUPPORT-PROMOTION'
 roadmapStage: 'D6'
 targetGate: 'D6 exit for support: coverage and user documentation match current evidence'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Support promotion package: named owner, exact scope, current runs, component revisions, failure/recovery evidence, limitations, compatibility/migration docs, rollback, user-visible reporting, evaluation results. Create coverage YAML only from this evidence.'
 nonGoals:
@@ -41,12 +41,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
+  positiveScenarios: ['assessSupport ok when all declarations have evidence and owner (packages/core/src/work/support-declaration.test.ts)']
+  negativeScenarios: ['not ok when a declaration lacks evidence', 'not ok when no declarations']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D6-SUPPORT-01: SupportDeclaration/SupportAssessment contracts + assessSupport implemented and tested (Kit side)']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

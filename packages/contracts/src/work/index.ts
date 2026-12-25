@@ -192,5 +192,6 @@ export * from './routing-comparison.js';
 export * from './migration-record.js';
 export * from './portability-profile.js';
 export * from './hardening-check.js';
+export * from './support-declaration.js';
 export * from './evaluation.js';
 export * from './success-metrics.js';

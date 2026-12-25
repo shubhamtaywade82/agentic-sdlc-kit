@@ -128,6 +128,8 @@ export { evaluateRoutingComparison } from './routing-comparison.js';
 export type { EvaluateRoutingComparisonInput } from './routing-comparison.js';
 export { migrateRecord } from './migration-record.js';
 export type { MigrateRecordInput, MigratedRecord } from './migration-record.js';
+export { assessPortability } from './portability-profile.js';
+export type { AssessPortabilityInput } from './portability-profile.js';
 export { selectCapabilitiesForComponent, buildCapabilitySelectionSet } from './capability-selection.js';
 export type { AvailableCapability, SelectCapabilitiesInput, BuildSelectionSetInput } from './capability-selection.js';
 export { evaluateClaims, isComponentClaimVerified } from './verification-claim.js';

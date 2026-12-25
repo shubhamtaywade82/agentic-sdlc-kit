@@ -4,7 +4,7 @@
 workPackageId: 'WP-D6-PORTABILITY-01-HOST-RUNTIME'
 roadmapStage: 'D6'
 targetGate: 'D6 exit for portability: host/runtime support claims match runtime tests'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Per host/runtime portability: exact adapter/profile, reproducible environment, declared scenarios, disconnect/cancel/timeout/approval behavior, unknown contract versions, behavior differences, unsupported operations; publish host-specific declaration only after tests'
 nonGoals:
@@ -42,12 +42,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
+  positiveScenarios: ['assessPortability ok when all declared scenarios pass (packages/core/src/work/portability-profile.test.ts)']
+  negativeScenarios: ['not ok when a scenario lacks a passing test', 'not ok when no scenarios declared']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D6-PORTABILITY-01: PortabilityProfile/PortabilityAssessment contracts + assessPortability implemented and tested (Kit side); host runtime tests remain']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

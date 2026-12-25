@@ -47,7 +47,7 @@ verification:
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-HARDENING-01: HardeningCheck/HardeningAssessment contracts + assessHardening implemented and tested (Kit side)']
+  acceptanceAssertions: ['D6-HARDENING-01: HardeningCheck/HardeningAssessment contracts + assessHardening + hardening assessment harness implemented and tested']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

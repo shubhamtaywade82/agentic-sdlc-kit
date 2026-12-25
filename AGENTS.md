@@ -9,9 +9,10 @@
 - **Architecture:** Modular monorepo under `packages/` and `plugins/`:
   - `packages/contracts`: shared types and zod schemas (depends on nothing).
   - `packages/core`: runtime-independent workflow engine, planning DAG, TDD machine, CLSE engine.
-  - `packages/cli`: `kit` executable CLI commands (58 commands).
+  - `packages/cli`: `kit` executable CLI commands (59 commands), including the durable TaskView bridge under `src/application/taskview/`.
   - `packages/claude-code-adapter`: adapter boundary separating host runtime from core.
   - `packages/mod-sdk`: mod development framework (MockRuntime, capabilities, middleware).
+  - `packages/taskview-adapter`: TaskView adapter (schemas, WorkRequest/outcome mapping, webhook verification, task API client).
   - `packages/testing`: shared fixtures, assertions, and contract validators.
   - `plugins/`: standalone runtime plugins (`sdlc-guard`, `secret-guard`, `model-router`, `run-observer`).
 - **Install:** `pnpm install --frozen-lockfile`
@@ -27,12 +28,13 @@ Enforced by `scripts/check-architecture.ts` (fails build on violation):
 
 1. `contracts` imports nothing from sibling packages.
 2. `core` imports only from `contracts`.
-3. `cli` imports only from `core` and `contracts`, plus `cockpit` as an optional lazy import.
+3. `cli` imports only from `core`, `contracts`, and `taskview-adapter`, plus `cockpit` as an optional lazy import.
 4. `testing` imports only from `contracts`.
 5. `claude-code-adapter` imports only from `contracts`.
 6. `mod-sdk` imports only from `contracts` and `core`.
 7. `plugins/*` import only from `contracts`, `core`, and `mod-sdk`.
-8. No package imports from a sibling's `dist/`.
+8. `taskview-adapter` imports only from `contracts`.
+9. No package imports from a sibling's `dist/`.
 
 ## 3. Code Standards
 

@@ -25,7 +25,7 @@ current. Boundary changes require an ADR.
  ├──────────────────────────────────────────────────────────────────────┤
  │ CONTRACTS packages/contracts   types and zod schemas; imports nothing │
  └──────────────────────────────────────────────────────────────────────┘
-   side packages: testing · claude-code-adapter · mod-sdk
+   side packages: testing · claude-code-adapter · mod-sdk · taskview-adapter
    scaffold kept as a migration source (ADR-ECO-003): Agentic Mods packages, mods/, workflows/
 ```
 
@@ -67,9 +67,10 @@ never from a host SDK, `claude-code-adapter` or a model-provider SDK. Main areas
 
 ### 2.3 `packages/cli`
 
-The `kit` executable. It imports from `@agentic-sdlc-kit/core` and `@agentic-sdlc-kit/contracts`.
-Each command is a module under `src/commands/`; `src/application/dispatcher.ts` is the only place
-that lists the default commands. `kit --version` prints the version from `package.json`.
+The `kit` executable. It imports from `@agentic-sdlc-kit/core`, `@agentic-sdlc-kit/contracts`
+and `@agentic-sdlc-kit/taskview-adapter`. Each command is a module under `src/commands/`;
+`src/application/dispatcher.ts` is the only place that lists the default commands.
+`kit --version` prints the version from `package.json`.
 
 | Area | Commands |
 | --- | --- |
@@ -78,10 +79,17 @@ that lists the default commands. `kit --version` prints the version from `packag
 | Validation and evidence | `kit validate-spec`, `kit validate-plan`, `kit accept-changes`, `kit verify`, `kit quick-check`, `kit stop-gate`, `kit journal`, `kit dashboard`, `kit cockpit`, `kit catalog`, `kit security` |
 | Rules and packs | `kit rules`, `kit packs`, `kit lock`, `kit verdict-key`, `kit skills`, `kit codeintel`, `kit code` |
 | Learning and memory | `kit learning`, `kit lesson`, `kit knowledge`, `kit memory`, `kit tune`, `kit improve`, `kit evolve`, `kit routing`, `kit bench` |
-| Integration | `kit mcp`, `kit ecosystem`, `kit status`, `kit context`, `kit audit` |
+| Integration | `kit mcp`, `kit ecosystem`, `kit status`, `kit taskview`, `kit context`, `kit audit` |
 
 `kit refactor` and `kit optimize` print workflow guidance; they are not engine-driven runs. Agent
 execution (Mode 1, §7) lives in `src/application/agent/`.
+
+`src/application/taskview/` implements the Kit-owned durable TaskView bridge behind
+`kit taskview`: atomic bridge state under `<state-root>/state/taskview-bridge/state.json`,
+per-task projection locks, a canonical-event webhook inbox, a leased projection outbox with
+retry/dead-letter, marker-checked projection attempts, drift reconciliation, an HTTP receiver,
+and operator status. It reads TaskView through the adapter and treats TaskView events and
+toggles as invalidation or refresh signals, never as Kit completion evidence.
 
 ### 2.4 `packages/testing`
 
@@ -149,6 +157,24 @@ The Kit decides when memory is used and keeps lifecycle state, the task journal,
 governance records. Nexum consumes memory through an adapter. The Kit's `kit memory`, `kit
 learning` and `kit knowledge` stores predate that decision; moving them behind `MemoryPort` is
 backlog work (KIT-012, MEM-009) and has not happened.
+
+### 2.10 `packages/taskview-adapter` and the TaskView bridge
+
+Project-management bridge to TaskView. The adapter package maps a TaskView task to a
+`WorkRequest` with stable id `taskview:goal:<goalId>:task:<taskId>`, maps a `WorkOutcome` or
+`KitCompletionVerdict` to an idempotent TaskView note and completion patch, verifies TaskView
+webhook HMAC-SHA256 signatures, and wraps the TaskView task API. It imports only contracts.
+
+`kit taskview route` is read-only and sends a TaskView task through the same `routeRequest` path
+as `kit work route` without writing either side. The durable bridge in
+`packages/cli/src/application/taskview/` adds `kit taskview link`, `drain`, `reconcile`, `status`,
+and `serve`: links target recorded non-governed Kit `WorkOutcome` files (governed verdicts are
+refused until Phase 4), queues marker-checked projections, retries from a leased outbox with
+dead-letter visibility, deduplicates signed webhooks into a durable inbox, and invalidates links
+when tasks vanish or move projects. `serve` only verifies and enqueues events; `drain` and
+`reconcile` apply projections. TaskView owns planning fields; the Kit owns work identity,
+evidence and completion verdicts. Live TaskView verification and governed verdict projection are
+not yet done; the full design lives in agentic-sdlc-ecosystem (TaskView integration docs).
 
 ## 3. Data flow
 

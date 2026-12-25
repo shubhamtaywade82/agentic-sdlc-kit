@@ -1,0 +1,41 @@
+{
+  "name": "@agentic-sdlc-kit/taskview-adapter",
+  "version": "2.15.0",
+  "description": "TaskView project-management adapter: schemas, WorkRequest/WorkOutcome/KitCompletionVerdict mapping, webhook verification, and task API client.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shubhamtaywade82/agentic-sdlc-kit.git",
+    "directory": "packages/taskview-adapter"
+  },
+  "license": "MIT",
+  "sideEffects": false,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@agentic-sdlc-kit/contracts": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

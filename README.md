@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 58 commands covering the complete SDLC:
+The kit provides 59 commands covering the complete SDLC:
 
 ### 0. Any engineering request (`kit work route`)
 
@@ -396,6 +396,20 @@ one task's criteria, likely files and cards, marking `[STALE]` the
 moment a described file drifts — the pack never hides a stale card,
 and never invents a missing one.
 
+### TaskView integration (`kit taskview`)
+
+`kit taskview route <goalId> <taskId> [--json]` reads a TaskView task through its API and prints
+its Kit `WorkRoute` without writing either side. The Kit-owned durable bridge adds
+`kit taskview link <goalId> <taskId> <requestId>`, `drain`, `reconcile`, `status`, and
+`serve --port <port> [--host <host>]`: it stores durable links under
+`.ai-kit/state/taskview-bridge/`, queues marker-checked projections from recorded non-governed
+`WorkOutcome` files, deduplicates signed webhook events in a durable inbox, retries projections
+with backoff and dead-letter visibility, and invalidates links for deleted or moved tasks.
+`serve` only verifies and enqueues webhook events (using `TASKVIEW_WEBHOOK_SECRET`); `drain` and
+`reconcile` apply projections. TaskView owns planning fields; the Kit owns work identity,
+evidence, and completion verdicts. Live TaskView verification and governed verdict projection
+are not yet done.
+
 ---
 
 ## AI Assistant Slash Commands & Host Workflows
@@ -627,9 +641,10 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (58 commands)
+│   ├── cli/                  # `kit` command-line interface (59 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
+│   ├── taskview-adapter/     # TaskView adapter (schemas, mapping, webhooks, API client)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators
 │   ├── sdlc-bridge/          # ONLY package that coordinates core from the marketplace layer (scaffold)
 │   ├── workflow-ui/          # Workflow / TDD / readiness panel state (scaffold)
@@ -655,12 +670,13 @@ Enforced by `scripts/check-architecture.ts` in CI:
 
 1. `contracts` imports nothing from sibling packages.
 2. `core` imports only from `contracts`.
-3. `cli` imports only from `core` and `contracts`, plus `cockpit` as an optional lazy import.
+3. `cli` imports only from `core` and `contracts`, `taskview-adapter`, plus `cockpit` as an optional lazy import.
 4. `testing` imports only from `contracts`.
 5. `claude-code-adapter` imports only from `contracts`.
 6. `mod-sdk` imports only from `contracts` and `core`.
 7. `plugins/*` import only from `contracts`, `core`, and `mod-sdk`.
-8. The engine core is **runtime-independent**; host adapters bridge host-specific runtimes to core contracts.
+8. `taskview-adapter` imports only from `contracts`.
+9. The engine core is **runtime-independent**; host adapters bridge host-specific runtimes to core contracts.
 
 ---
 

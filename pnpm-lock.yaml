@@ -355,12 +355,18 @@ importers:
       '@agentic-sdlc-kit/core':
         specifier: workspace:*
         version: link:../core
+      '@agentic-sdlc-kit/taskview-adapter':
+        specifier: workspace:*
+        version: link:../taskview-adapter
       '@modelcontextprotocol/client':
         specifier: 2.5.0
         version: 2.5.0
       '@modelcontextprotocol/server':
         specifier: 2.5.0
         version: 2.5.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@agentic-sdlc-kit/cockpit':
         specifier: workspace:*
@@ -478,6 +484,25 @@ importers:
         specifier: workspace:*
         version: link:../contracts
     devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.0.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/taskview-adapter:
+    dependencies:
+      '@agentic-sdlc-kit/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

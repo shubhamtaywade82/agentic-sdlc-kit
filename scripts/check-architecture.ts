@@ -57,7 +57,17 @@ const PACKAGES: ReadonlyArray<Pkg> = [
   {
     name: 'cli',
     dir: path.join(ROOT, 'packages/cli'),
-    allowedImports: ['@agentic-sdlc-kit/contracts', '@agentic-sdlc-kit/core', '@agentic-sdlc-kit/cockpit'],
+    allowedImports: [
+      '@agentic-sdlc-kit/contracts',
+      '@agentic-sdlc-kit/core',
+      '@agentic-sdlc-kit/cockpit',
+      '@agentic-sdlc-kit/taskview-adapter',
+    ],
+  },
+  {
+    name: 'taskview-adapter',
+    dir: path.join(ROOT, 'packages/taskview-adapter'),
+    allowedImports: ['@agentic-sdlc-kit/contracts'],
   },
   {
     name: 'testing',

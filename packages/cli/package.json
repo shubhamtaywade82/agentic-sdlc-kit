@@ -39,8 +39,10 @@
   "dependencies": {
     "@agentic-sdlc-kit/contracts": "workspace:*",
     "@agentic-sdlc-kit/core": "workspace:*",
+    "@agentic-sdlc-kit/taskview-adapter": "workspace:*",
     "@modelcontextprotocol/client": "2.5.0",
-    "@modelcontextprotocol/server": "2.5.0"
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@agentic-sdlc-kit/cockpit": "workspace:*",

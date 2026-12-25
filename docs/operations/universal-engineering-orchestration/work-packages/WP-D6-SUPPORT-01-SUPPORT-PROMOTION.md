@@ -46,7 +46,7 @@ verification:
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-SUPPORT-01: SupportDeclaration/SupportAssessment contracts + assessSupport implemented and tested (Kit side)']
+  acceptanceAssertions: ['D6-SUPPORT-01: SupportDeclaration/SupportAssessment contracts + assessSupport + support promotion harness implemented and tested']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

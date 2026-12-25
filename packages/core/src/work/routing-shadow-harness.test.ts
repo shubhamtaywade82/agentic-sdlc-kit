@@ -59,12 +59,26 @@ describe('routing shadow comparison harness', () => {
     if (!r.ok) return;
     expect(r.value.candidatePasses).toBe(true);
     // Shadow mode: no writes performed (read-only by construction)
-    expect(r.value.limitations).toContain('shadow execution performs no writes, credentials, or external effects');
+    expect(r.value.limitations).toContain(
+      'shadow execution performs no writes, credentials, or external effects',
+    );
   });
 
   it('records comparison metrics for audit', () => {
-    const baselineMetrics = { recall: 0.9, selectionQuality: 0.85, prohibitedSelections: 0, contextSize: 100, latencyMs: 10 };
-    const candidateMetrics = { recall: 0.95, selectionQuality: 0.9, prohibitedSelections: 0, contextSize: 95, latencyMs: 8 };
+    const baselineMetrics = {
+      recall: 0.9,
+      selectionQuality: 0.85,
+      prohibitedSelections: 0,
+      contextSize: 100,
+      latencyMs: 10,
+    };
+    const candidateMetrics = {
+      recall: 0.95,
+      selectionQuality: 0.9,
+      prohibitedSelections: 0,
+      contextSize: 95,
+      latencyMs: 8,
+    };
     const r = evaluateRoutingComparison({
       baseline: 'existing',
       candidate: 'shared',
@@ -79,8 +93,20 @@ describe('routing shadow comparison harness', () => {
   });
 
   it('fails candidate with prohibited selections', () => {
-    const baselineMetrics = { recall: 0.9, selectionQuality: 0.85, prohibitedSelections: 0, contextSize: 100, latencyMs: 10 };
-    const candidateMetrics = { recall: 0.95, selectionQuality: 0.9, prohibitedSelections: 2, contextSize: 95, latencyMs: 8 };
+    const baselineMetrics = {
+      recall: 0.9,
+      selectionQuality: 0.85,
+      prohibitedSelections: 0,
+      contextSize: 100,
+      latencyMs: 10,
+    };
+    const candidateMetrics = {
+      recall: 0.95,
+      selectionQuality: 0.9,
+      prohibitedSelections: 2,
+      contextSize: 95,
+      latencyMs: 8,
+    };
     const r = evaluateRoutingComparison({
       baseline: 'existing',
       candidate: 'shared',

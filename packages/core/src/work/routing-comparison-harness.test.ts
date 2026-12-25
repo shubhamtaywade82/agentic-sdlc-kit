@@ -4,8 +4,6 @@
 // candidate router can be compared against an identical fixture set.
 
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { describe, expect, it } from 'vitest';
 
@@ -61,8 +59,20 @@ describe('routing comparison baseline harness', () => {
   });
 
   it('records a baseline that a future candidate must beat', () => {
-    const baselineMetrics = { recall: 1, selectionQuality: 1, prohibitedSelections: 0, contextSize: 100, latencyMs: 10 };
-    const candidateMetrics = { recall: 0.95, selectionQuality: 0.95, prohibitedSelections: 0, contextSize: 90, latencyMs: 8 };
+    const baselineMetrics = {
+      recall: 1,
+      selectionQuality: 1,
+      prohibitedSelections: 0,
+      contextSize: 100,
+      latencyMs: 10,
+    };
+    const candidateMetrics = {
+      recall: 0.95,
+      selectionQuality: 0.95,
+      prohibitedSelections: 0,
+      contextSize: 90,
+      latencyMs: 8,
+    };
     const r = evaluateRoutingComparison({
       baseline: 'existing',
       candidate: 'shared',

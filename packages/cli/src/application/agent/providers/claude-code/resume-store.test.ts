@@ -11,7 +11,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   generateResumeToken,
   loadSessionRecord,
@@ -133,6 +133,50 @@ describe('encrypted resume store', () => {
 
   it('returns undefined for a missing record', async () => {
     await expect(loadSessionRecord(projectRoot, 'exec-RUN-999-TASK-001-red-1')).resolves.toBeUndefined();
+  });
+});
+
+describe('saveSessionRecord (atomic write hygiene)', () => {
+  const recordFor = (sessionId: string) => ({
+    executionId: 'exec-RUN-003-TASK-001-red-1',
+    providerId: 'claude-code',
+    sessionId,
+    resumeToken: generateResumeToken(),
+    createdAt: new Date().toISOString(),
+  });
+
+  it('uses a unique tmp path per save, even for the same execution saved twice', async () => {
+    const renameSpy = vi.spyOn(fs, 'rename');
+    try {
+      await saveSessionRecord(projectRoot, recordFor('sess-tmp-1'));
+      await saveSessionRecord(projectRoot, recordFor('sess-tmp-2'));
+      // Capture the calls before mockRestore: restoring clears mock.calls.
+      const tmps = renameSpy.mock.calls.map((call) => String(call[0]));
+      expect(tmps).toHaveLength(2);
+      // Two processes handling the same execution must never share one tmp path:
+      // interleaved writes would persist a corrupt encrypted session record.
+      expect(new Set(tmps).size).toBe(2);
+      const dir = path.join(projectRoot, '.ai-kit', 'state', 'agent-executions');
+      for (const tmp of tmps) {
+        expect(path.dirname(tmp)).toBe(dir);
+        expect(tmp.endsWith('.tmp')).toBe(true);
+      }
+    } finally {
+      renameSpy.mockRestore();
+    }
+  });
+
+  it('leaves no tmp residue when the rename fails', async () => {
+    const dir = path.join(projectRoot, '.ai-kit', 'state', 'agent-executions');
+    const renameSpy = vi.spyOn(fs, 'rename').mockRejectedValueOnce(new Error('rename failed'));
+    await expect(saveSessionRecord(projectRoot, recordFor('sess-tmp-3'))).rejects.toThrow('rename failed');
+    renameSpy.mockRestore();
+    const leftovers = (await fs.readdir(dir)).filter((name) => name.includes('.tmp'));
+    expect(leftovers).toEqual([]);
+    // A later save for the same execution still succeeds and loads.
+    await saveSessionRecord(projectRoot, recordFor('sess-tmp-4'));
+    const loaded = await loadSessionRecord(projectRoot, 'exec-RUN-003-TASK-001-red-1');
+    expect(loaded?.sessionId).toBe('sess-tmp-4');
   });
 });
 

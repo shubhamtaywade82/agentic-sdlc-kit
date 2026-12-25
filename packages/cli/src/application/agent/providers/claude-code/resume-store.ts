@@ -26,6 +26,7 @@ import {
   createDecipheriv,
   createHash,
   randomBytes,
+  randomUUID,
   timingSafeEqual,
 } from 'node:crypto';
 import { promises as fs } from 'node:fs';
@@ -107,9 +108,18 @@ export async function saveSessionRecord(
   const dir = executionStoreDir(projectRoot);
   await fs.mkdir(dir, { recursive: true });
   const target = recordPath(projectRoot, record.executionId);
-  const tmp = `${target}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(envelope) + '\n', { mode: 0o600 });
-  await fs.rename(tmp, target);
+  // Atomic save the way execution-store documents it: the tmp name is unique per
+  // save, so two processes handling the same execution can never interleave their
+  // writes into one tmp path and persist a corrupt encrypted session record.
+  const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(tmp, JSON.stringify(envelope) + '\n', { mode: 0o600 });
+    await fs.rename(tmp, target);
+  } catch (cause) {
+    // A failed save must not leave credential ciphertext behind as residue.
+    await fs.rm(tmp, { force: true }).catch(() => undefined);
+    throw cause;
+  }
 }
 
 /**

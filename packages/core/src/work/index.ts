@@ -130,6 +130,8 @@ export { migrateRecord } from './migration-record.js';
 export type { MigrateRecordInput, MigratedRecord } from './migration-record.js';
 export { assessPortability } from './portability-profile.js';
 export type { AssessPortabilityInput } from './portability-profile.js';
+export { assessHardening } from './hardening-check.js';
+export type { AssessHardeningInput } from './hardening-check.js';
 export { selectCapabilitiesForComponent, buildCapabilitySelectionSet } from './capability-selection.js';
 export type { AvailableCapability, SelectCapabilitiesInput, BuildSelectionSetInput } from './capability-selection.js';
 export { evaluateClaims, isComponentClaimVerified } from './verification-claim.js';

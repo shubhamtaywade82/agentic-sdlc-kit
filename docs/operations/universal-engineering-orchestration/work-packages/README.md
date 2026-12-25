@@ -41,7 +41,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D6-ROUTING-01-ROUTING-COMPARISON](WP-D6-ROUTING-01-ROUTING-COMPARISON.md) | D6 | Implemented (Kit side). Routing comparison metrics + evaluateRoutingComparison. |
 | [WP-D6-MIGRATION-01-CONTRACT-PERSISTENCE](WP-D6-MIGRATION-01-CONTRACT-PERSISTENCE.md) | D6 | Implemented (Kit side). MigrationRecord contract + migrateRecord helper. |
 | [WP-D6-PORTABILITY-01-HOST-RUNTIME](WP-D6-PORTABILITY-01-HOST-RUNTIME.md) | D6 | Implemented (Kit side). PortabilityProfile/PortabilityAssessment + assessPortability. |
-| [WP-D6-HARDENING-01-PRODUCTION-READINESS](WP-D6-HARDENING-01-PRODUCTION-READINESS.md) | D6 | Proposed. Hardening audit; no tests yet. |
+| [WP-D6-HARDENING-01-PRODUCTION-READINESS](WP-D6-HARDENING-01-PRODUCTION-READINESS.md) | D6 | Implemented (Kit side). HardeningCheck/HardeningAssessment + assessHardening. |
 | [WP-D6-SUPPORT-01-SUPPORT-PROMOTION](WP-D6-SUPPORT-01-SUPPORT-PROMOTION.md) | D6 | Proposed. Support promotion audit; nothing advertised. |
 ## Rules
 

@@ -4,7 +4,7 @@
 workPackageId: 'WP-D6-HARDENING-01-PRODUCTION-READINESS'
 roadmapStage: 'D6'
 targetGate: 'D6 exit for hardening: production-readiness tests for declared scope'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Production-readiness tests only for declared scope: sandbox escape and path traversal, network and credential isolation, secret redaction, artifact retention and recovery, provider revocation and quarantine, policy-cache outage, approval expiry and revocation, audit-journal recovery, resource and budget exhaustion, large-repository performance, backup and restore, migration and rollback drills'
 nonGoals:
@@ -42,12 +42,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
+  positiveScenarios: ['assessHardening ok when all checks pass (packages/core/src/work/hardening-check.test.ts)']
+  negativeScenarios: ['not ok when a check fails', 'not ok when a check not-run', 'not ok when no checks']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D6-HARDENING-01: HardeningCheck/HardeningAssessment contracts + assessHardening implemented and tested (Kit side)']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

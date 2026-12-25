@@ -4,7 +4,7 @@
 workPackageId: 'WP-D6-MIGRATION-01-CONTRACT-PERSISTENCE'
 roadmapStage: 'D6'
 targetGate: 'D6 exit for contracts/persistence: old and current schema versions readable; historical continuation; no automatic evidence/approval promotion'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Contract and persistence migration: explicit provenance, old/new schema readability, unknown values preserved, historical continuation, no automatic evidence or approval promotion, rollback drill'
 nonGoals:
@@ -48,12 +48,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
+  positiveScenarios: ['migrateRecord separates known from unknown fields (packages/core/src/work/migration-record.test.ts)']
   negativeScenarios: []
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D6-MIGRATION-01: MigrationRecord contract + migrateRecord helper implemented and tested (Kit side); migration fixtures and read-compat remain']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

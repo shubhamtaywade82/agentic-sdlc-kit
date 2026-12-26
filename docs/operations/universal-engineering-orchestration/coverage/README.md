@@ -1,6 +1,6 @@
 # Coverage declarations
 
-One versioned coverage record per lifecycle activity, named `<activity-id>.yaml`. **No record exists yet, and no activity is advertised as supported.**
+One versioned coverage record per lifecycle activity, named `<activity-id>.yaml`. **One record exists: `lifecycle-single-writer.yaml`. No activity is advertised as supported.**
 
 A record follows the coverage record in section 15 of `docs/architecture/universal-engineering-orchestration/COMPLETE_DEVELOPER_LIFECYCLE_COVERAGE.md`. Its starting values are the honest ones:
 

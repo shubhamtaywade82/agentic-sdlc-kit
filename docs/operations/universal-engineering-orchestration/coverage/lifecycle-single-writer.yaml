@@ -1,0 +1,53 @@
+activityId: "develop.lifecycle_single_writer"
+taxonomyVersion: "unknown"
+recipeReferences: []
+
+ownership:
+  contractOwner: "agentic-sdlc-kit"
+  implementationOwners: ["agentic-mods"]
+  reviewers: []
+
+currentState:
+  auditStatus: "assessed"
+  designStatus: "designed"
+  implementationStatus: "partially-verified"
+  verificationStatus: "unverified"
+  supportDeclaration: "not_advertised"
+
+declaredScope:
+  repositoryShapes: []
+  hosts: []
+  executionPaths: []
+  maturityTargets: []
+  providers: []
+
+requiredOutcomes:
+  - "single-authoritative-work-projection"
+  - "historical-continuation"
+  - "rollback-safety"
+
+requiredClaims:
+  - "host-state-non-authoritative"
+  - "no-competing-writer"
+
+acceptanceEvidence:
+  fixtures: []
+  testRuns:
+    - "mods/tdd-conductor/tests/guards.test.ts"
+  componentRevisions:
+    - "e80d882032144c1cfaadabf1b51338b7debf2103"
+    - "b1b0137"
+
+knownLimitations:
+  - "No acceptance run covers the cross-repository migration."
+  - "Rollback behavior is tested at the mod level, not as a full repository rollback."
+  - "Nothing is advertised as supported."
+
+unsupportedConditions:
+  - "Production support is not declared."
+
+migrationDependencies:
+  - "WP-D6-LIFECYCLE-01-SINGLE-WRITER"
+  - "WP-D6-MIGRATION-01-CONTRACT-PERSISTENCE"
+
+lastAssessedAt: "2026-12-26"

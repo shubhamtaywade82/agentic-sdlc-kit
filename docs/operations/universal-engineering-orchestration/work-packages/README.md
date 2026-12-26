@@ -47,6 +47,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D8-TRIGGERS-01-TRIGGER-MATRIX](WP-D8-TRIGGERS-01-TRIGGER-MATRIX.md) | D8 | Implemented (docs). Trigger-to-suite matrix documented. |
 | [WP-D8-REGRESSION-01-REGRESSION-DRILL](WP-D8-REGRESSION-01-REGRESSION-DRILL.md) | D8 | Implemented (docs). Regression drill procedure documented. |
 | [WP-D8-DRILLS-01-PERIODIC-DRILLS](WP-D8-DRILLS-01-PERIODIC-DRILLS.md) | D8 | Implemented (docs). Periodic drills procedure documented. |
+| [WP-D8-REPORT-01-EVALUATION-REPORT](WP-D8-REPORT-01-EVALUATION-REPORT.md) | D8 | Implemented (docs). Evaluation report procedure and template documented. |
 
 ## Rules
 

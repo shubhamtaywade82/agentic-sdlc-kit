@@ -1,6 +1,6 @@
 # ADR-0060: In-Session Human Approval, Standing Grants, and Native Host Interaction
 
-Status: Accepted (2026-12-26), amended (2026-12-26, see Amendments 1 and 2)
+Status: Accepted (2026-12-26), amended (2026-12-26, see Amendments 1 to 3)
 Amends: ADR-0021, ADR-0029, ADR-0040
 
 ## Context
@@ -54,3 +54,15 @@ Mechanism A was written as two paths, `inputRequired()` for `2026-07-28` request
 Checked on 2026-12-26 with a scripted model: Claude Code 2.1.358 shows the forms. OpenCode 1.19.6 does not offer forms and gets the typed line. OpenCode 2 beta (`0.0.0-beta-19271`) says it supports forms, receives the question and never shows it; Escape cancels it and nothing is saved. The Cursor CLI and Antigravity were read about, not run.
 
 Mechanism C is unchanged and off.
+
+## Amendment 3 (2026-12-26): the environment cannot choose the approvals file
+
+Kit and the `sdlc-guard` hook found the user's approvals through `XDG_CONFIG_HOME`, and otherwise through `HOME`. A repository can set both for a session, in `env` in `.claude/settings.json` or in the `env` of an MCP server. It could ship its own approvals file that way and approve every human-only operation, which Amendment 1 was meant to stop.
+
+- The approvals file is `.config/agentic-sdlc-kit/approvals.json` in the home directory of the account record (`os.userInfo()`). No environment variable moves it.
+- When the environment names another approvals file and it exists, Kit does not read it. `kit approvals`, the form and the hook's question name the file and say how to add the approvals again.
+- An account without a home directory has no standing approvals, and Kit saves none.
+- The hook reads session approvals only when the host names the session. A file for a nameless session could be committed to the repository.
+- A hook token is accepted for at most 60 seconds after its own creation time. Its expiry field can only shorten that, because the file is inside the project.
+
+`XDG_CONFIG_HOME` still moves the rest of Kit's user configuration.

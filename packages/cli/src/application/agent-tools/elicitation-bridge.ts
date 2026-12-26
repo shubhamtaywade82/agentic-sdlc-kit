@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import {
   computeActionDigest,
   createPendingApproval,
+  ignoredApprovalsNote,
   isAgentRelayedAllowed,
   loadUserGrants,
   matchGrant,
@@ -226,11 +227,12 @@ export interface DecisionSpec {
   readonly phrase?: string;
 }
 
-function decisionForm({ summary, phrase }: DecisionSpec): ElicitForm {
+function decisionForm({ summary, phrase }: DecisionSpec, note: string | null): ElicitForm {
+  const message = note === null ? summary : `${summary}\n\n${note}`;
   const options = Object.values(DECISIONS);
   if (phrase === undefined) {
     return {
-      message: summary,
+      message,
       requestedSchema: {
         type: 'object',
         properties: { decision: { type: 'string', title: 'Your decision', enum: options } },
@@ -240,7 +242,7 @@ function decisionForm({ summary, phrase }: DecisionSpec): ElicitForm {
   }
   const scopes = options.filter((option) => option !== DECISIONS.reject);
   return {
-    message: summary,
+    message,
     requestedSchema: {
       type: 'object',
       properties: {
@@ -280,7 +282,7 @@ export async function requestDecision(
       operation: spec.operation,
       summary: spec.summary,
       route: typedRoute(spec.argv),
-      form: decisionForm(spec),
+      form: decisionForm(spec, await ignoredApprovalsNote()),
       questions: [
         {
           id: spec.phrase === undefined ? 'decision' : 'confirmPhrase',

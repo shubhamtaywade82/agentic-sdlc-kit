@@ -59,6 +59,12 @@ export async function mintHookApprovalToken(input: {
   return token;
 }
 
+/** The file is inside the project, so its own expiry is not trusted: no approval outlives the hook's lifetime. */
+function isLive(token: HookApprovalToken, now: number): boolean {
+  const created = Date.parse(token.createdAt);
+  return created <= now && now < Math.min(Date.parse(token.expiresAt), created + DEFAULT_TTL_MS);
+}
+
 export async function consumeHookApprovalToken(
   projectRoot: string,
   argv: readonly string[],
@@ -86,7 +92,7 @@ export async function consumeHookApprovalToken(
   if (token.issuedBy !== 'host-hook' || token.actionDigest !== digest) {
     return { ok: false, reason: 'hook approval token mismatch' };
   }
-  if (new Date(token.expiresAt).getTime() <= now.getTime()) {
+  if (!isLive(token, now.getTime())) {
     return { ok: false, reason: 'hook approval token expired' };
   }
   return { ok: true, token };

@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mintHookApprovalToken } from '@agentic-sdlc-kit/core';
 import { createDispatcher } from '../application/dispatcher.js';
 import { approvalsCommand } from './approvals.js';
@@ -22,15 +22,15 @@ function ctxFor(argv: string[], cwd: string): CommandContext & { out: string[]; 
 }
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await Promise.all(dirs.splice(0).map((d) => fs.rm(d, { recursive: true, force: true })));
 });
 
 describe('kit approvals CLI (APPR-001 TASK-003)', () => {
-  it('adds, lists, and revokes standing allow-always grants using XDG_CONFIG_HOME', async () => {
+  it('adds, lists, and revokes standing allow-always grants in the account home', async () => {
     const root = await tempDir('kit-approvals-cli-');
-    const prevXdg = process.env['XDG_CONFIG_HOME'];
     const prevHost = process.env['KIT_HOST'];
-    process.env['XDG_CONFIG_HOME'] = root;
+    vi.spyOn(os, 'userInfo').mockReturnValue({ ...os.userInfo(), homedir: root });
     delete process.env['KIT_HOST'];
     try {
       const add = ctxFor(['add', 'lesson:*', '--repo', root], root);
@@ -49,10 +49,24 @@ describe('kit approvals CLI (APPR-001 TASK-003)', () => {
       expect((await approvalsCommand.run(listAfter)).exitCode).toBe(0);
       expect(JSON.parse(listAfter.out.join('')).grants).toEqual([]);
     } finally {
-      if (prevXdg === undefined) delete process.env['XDG_CONFIG_HOME'];
-      else process.env['XDG_CONFIG_HOME'] = prevXdg;
       if (prevHost === undefined) delete process.env['KIT_HOST'];
       else process.env['KIT_HOST'] = prevHost;
+    }
+  });
+
+  it('tells a user who keeps approvals under XDG_CONFIG_HOME that they are not used', async () => {
+    const root = await tempDir('kit-approvals-xdg-');
+    const elsewhere = path.join(root, 'xdg', 'agentic-sdlc-kit', 'approvals.json');
+    await fs.mkdir(path.dirname(elsewhere), { recursive: true });
+    await fs.writeFile(elsewhere, '{"grants":[{"id":"gr-1","pattern":"*","repo":"*"}]}');
+    vi.stubEnv('XDG_CONFIG_HOME', path.join(root, 'xdg'));
+    try {
+      const list = ctxFor(['list', '--json'], root);
+      expect((await approvalsCommand.run(list)).exitCode).toBe(0);
+      expect(JSON.parse(list.out.join('')).grants).toEqual([]);
+      expect(list.err.join('')).toContain(elsewhere);
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 

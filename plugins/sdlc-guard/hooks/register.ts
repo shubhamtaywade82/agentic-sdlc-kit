@@ -38,7 +38,7 @@
 import type { EngineInterface, On, ToolCallResult } from 'claude-code';
 import { atom, read } from 'claude-code';
 import { decideBashWrites, scanBashWrites } from '../policies/bash-control-plane';
-import { APPROVE, APPROVE_ALWAYS, APPROVE_SESSION, CHECK_GRANT_SCRIPT, DENY, MINT_APPROVAL_SCRIPT, formatCommandApproval, formatWriteApproval, kitOperationOf } from '../policies/approval-prompt';
+import { APPROVE, APPROVE_ALWAYS, APPROVE_SESSION, CHECK_GRANT_SCRIPT, DENY, MINT_APPROVAL_SCRIPT, formatCommandApproval, formatWriteApproval, ignoredApprovalsNote, kitOperationOf } from '../policies/approval-prompt';
 import { extractKitArgv } from '../policies/classify';
 import { decideBash, strictestDecision, type HookDecision } from '../policies/decision';
 import { KEY_DIRECTORY_REASON, namesKeyDirectory, searchesKeyDirectory } from '../policies/key-guard';
@@ -130,6 +130,7 @@ async function confirmHumanOnly($: EngineInterface, command: string, question: s
   const op = kitOperationOf(argv);
   const root = await $.session.cwd();
   const sid = await $.session.id();
+  let note = '';
   if (op !== null) {
     const hit = await $.process.run(['node', '-e', CHECK_GRANT_SCRIPT, root, sid, op]).catch(() => undefined);
     if (hit?.exitCode === 0) {
@@ -137,8 +138,9 @@ async function confirmHumanOnly($: EngineInterface, command: string, question: s
       $.ui.log(m?.exitCode === 0 ? 'sdlc-guard: approved by standing grant' : 'sdlc-guard: token mint failed');
       return m?.exitCode === 0;
     }
+    note = ignoredApprovalsNote(hit?.stdout.trim() ?? '');
   }
-  const scope = chosenScope(await askScope($, question, op === null ? [APPROVE, DENY] : [APPROVE, APPROVE_SESSION, APPROVE_ALWAYS, DENY]), op !== null);
+  const scope = chosenScope(await askScope($, question + note, op === null ? [APPROVE, DENY] : [APPROVE, APPROVE_SESSION, APPROVE_ALWAYS, DENY]), op !== null);
   if (scope === null) { $.ui.log('sdlc-guard: user refused the command'); return false; }
   const minted = await $.process.run(['node', '-e', MINT_APPROVAL_SCRIPT, root, sid, op ?? '', scope, scope === 'once' ? '0' : '1', '', ...argv]).catch(() => undefined);
   if (minted?.exitCode !== 0) return false;

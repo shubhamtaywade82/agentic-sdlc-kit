@@ -7,7 +7,7 @@ recipeReferences:
 ownership:
   contractOwner: "agentic-sdlc-kit"
   implementationOwners: ["agentic-sdlc-kit"]
-  reviewers: []
+  reviewers: ["agentic-sdlc-kit maintainers"]
 currentState:
   auditStatus: "audited"
   designStatus: "designed"

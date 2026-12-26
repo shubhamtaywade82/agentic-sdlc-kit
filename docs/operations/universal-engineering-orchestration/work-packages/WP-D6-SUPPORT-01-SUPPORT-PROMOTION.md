@@ -46,7 +46,7 @@ verification:
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-SUPPORT-01: SupportDeclaration/SupportAssessment contracts + assessSupport + harness + coverage record (cross-repository-coordination.yaml, not_advertised) implemented']
+  acceptanceAssertions: ['D6-SUPPORT-01: SupportDeclaration/SupportAssessment contracts + assessSupport + harness + coverage record (cross-repository-coordination.yaml, not_advertised) with named owner implemented']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

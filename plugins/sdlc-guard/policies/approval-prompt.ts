@@ -8,6 +8,8 @@ import type { ActionCategory } from './types';
 
 /** Same wording as the host's own permission dialog, so the two read alike. */
 export const APPROVE = 'Allow once';
+export const APPROVE_SESSION = 'Allow for this session';
+export const APPROVE_ALWAYS = 'Allow always';
 export const DENY = 'Deny';
 
 // A command past head + tail is cut in the middle, never at the end: a long command's last words
@@ -137,3 +139,71 @@ export function formatWriteApproval(target: string, reason: string): string {
     `Target: ${escapeControls(target)}`,
   ].join('\n');
 }
+
+const SINGLE_WORD_HUMAN_OPS = new Set(['accept-changes', 'bootstrap', 'mod-profile']);
+
+/**
+ * Maps a single kit CLI argv to its exact approval operation name, or null when
+ * standing grants must not be recorded (e.g. `approvals add`).
+ */
+export function kitOperationOf(argv: readonly string[]): string | null {
+  const words = argv.filter((arg) => !arg.startsWith('-'));
+  const cmd = words[0];
+  if (cmd === undefined) return null;
+  const sub = words.find((word) => word !== cmd);
+  if (cmd === 'approvals' && sub === 'add') return null;
+  if (cmd === 'elicit' && argv.includes('--exempt')) return 'elicit-exempt';
+  if ((cmd === 'feature' || cmd === 'fix') && argv.includes('--provider')) return 'run-with-provider';
+  if (cmd === 'verdict-key' && argv.includes('rotate')) return 'verdict-key-rotate';
+  if (cmd === 'config' && argv.includes('init')) return 'config-init';
+  if (SINGLE_WORD_HUMAN_OPS.has(cmd)) return cmd;
+  return sub === undefined ? cmd : `${cmd}:${sub}`;
+}
+
+// Mirrors core's grants.ts & hook-token.ts schema without importing @agentic-sdlc-kit/core.
+const HIGH_IMPACT_LIST =
+  "new Set(['verdict-key-rotate','bootstrap','config-init','mod-profile','run-with-provider','elicit-exempt'])";
+
+export const CHECK_GRANT_SCRIPT = [
+  "const fs=require('fs'),os=require('os'),p=require('path');",
+  "const [root,sid,op]=process.argv.slice(1);",
+  "if(!op)process.exit(1);",
+  `const HI=${HIGH_IMPACT_LIST};`,
+  "const cwd=p.resolve(root);",
+  "const safe=(sid||'default').replace(/[^A-Za-z0-9._-]/g,'_');",
+  "const xdg=process.env.XDG_CONFIG_HOME||p.join(os.homedir(),'.config');",
+  "const files=[p.join(cwd,'.ai-kit','state','session-grants',safe+'.json'),p.join(xdg,'agentic-sdlc-kit','approvals.json')];",
+  "const match=(pat)=>{const t=(pat||'').trim();if(!t)return false;if(HI.has(op))return t===op;return t==='*'||t===op||(t.endsWith(':*')&&op.startsWith(t.slice(0,-1)));};",
+  "const now=Date.now();",
+  "for(const f of files){",
+  "  if(!fs.existsSync(f))continue;",
+  "  const data=JSON.parse(fs.readFileSync(f,'utf8'));",
+  "  for(const g of (Array.isArray(data.grants)?data.grants:[])){",
+  "    if(g.expiresAt&&new Date(g.expiresAt).getTime()<=now)continue;",
+  "    if(g.repo!=='*'&&p.resolve(g.repo)!==cwd)continue;",
+  "    if(match(g.pattern)){process.stdout.write(String(g.id||''));process.exit(0);}",
+  "  }",
+  "}",
+  "process.exit(1);",
+].join('\n');
+
+export const MINT_APPROVAL_SCRIPT = [
+  "const fs=require('fs'),os=require('os'),p=require('path'),c=require('crypto');",
+  "const [root,sid,op,scope,persist,grantId,...argv]=process.argv.slice(1);",
+  "const cwd=p.resolve(root),now=Date.now(),iso=new Date(now).toISOString();",
+  "const d=c.createHash('sha256').update(JSON.stringify({argv,cwd})).digest('hex');",
+  "const tf=p.join(cwd,'.ai-kit','state','hook-approvals',d+'.json');",
+  "fs.mkdirSync(p.dirname(tf),{recursive:true});",
+  "const tok={actionDigest:d,argv,cwd,issuedBy:'host-hook',host:'claude-code',scope,createdAt:iso,expiresAt:new Date(now+60000).toISOString()};",
+  "if(grantId)tok.grantId=grantId;",
+  "fs.writeFileSync(tf,JSON.stringify(tok,null,2)+'\\n',{mode:0o600});fs.chmodSync(tf,0o600);",
+  "if(persist==='1'&&op&&(scope==='session'||scope==='always')){",
+  "  const safe=(sid||'default').replace(/[^A-Za-z0-9._-]/g,'_');",
+  "  const xdg=process.env.XDG_CONFIG_HOME||p.join(os.homedir(),'.config');",
+  "  const gf=scope==='session'?p.join(cwd,'.ai-kit','state','session-grants',safe+'.json'):p.join(xdg,'agentic-sdlc-kit','approvals.json');",
+  "  let grants=[];if(fs.existsSync(gf)){const raw=JSON.parse(fs.readFileSync(gf,'utf8'));grants=Array.isArray(raw.grants)?raw.grants:[];}",
+  "  grants.push({id:'gr-'+c.randomUUID().slice(0,12),pattern:op,scope,repo:cwd,grantedVia:'hook-attested',host:'claude-code',createdAt:iso});",
+  "  fs.mkdirSync(p.dirname(gf),{recursive:true});",
+  "  fs.writeFileSync(gf,JSON.stringify({schemaVersion:1,grants},null,2)+'\\n',{mode:0o600});fs.chmodSync(gf,0o600);",
+  "}",
+].join('\n');

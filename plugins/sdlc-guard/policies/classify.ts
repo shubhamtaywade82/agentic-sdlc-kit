@@ -96,6 +96,7 @@ function shortFlagLetters(args: string[]): Set<string> {
 // The sync test (plugins/sdlc-guard/tests) fails when they drift.
 const KIT_HUMAN_ONLY_COMMANDS = new Set(['accept-changes', 'bootstrap', 'mod-profile']);
 const KIT_HUMAN_ONLY: ReadonlyArray<readonly [string, string | null]> = [
+  ['approvals', 'add'],
   ['feature', 'accept'],
   ['lesson', 'activate'],
   ['lesson', 'encode'],
@@ -138,6 +139,20 @@ function isKitBinary(token: string): boolean {
   const name = baseName(token).replace(/@.*$/, '');
   if (name === 'kit' || name === 'agentic-sdlc-kit') return true;
   return KIT_CLI_ENTRIES.some((entry) => token.endsWith(entry)) || KIT_CLI_PACKAGE.test(token);
+}
+
+/** Returns the kit CLI argv for a single plain or runner-wrapped command, else null. */
+export function extractKitArgv(command: string): string[] | null {
+  const parsed = parseCommand(command);
+  if (parsed.length !== 1) return null;
+  const { argv } = unwrap(parsed[0]!.argv);
+  const [program, ...args] = argv;
+  if (program === undefined) return null;
+  const name = baseName(program);
+  if (name === 'kit' || name === 'agentic-sdlc-kit') return args;
+  if (!KIT_RUNNERS.has(name)) return null;
+  const idx = args.findIndex((token) => isKitBinary(token));
+  return idx >= 0 ? args.slice(idx + 1) : null;
 }
 
 /** A runner invocation that reaches a human-only kit subcommand, however the runner was spelled. */

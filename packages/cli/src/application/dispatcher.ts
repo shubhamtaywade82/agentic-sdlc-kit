@@ -27,6 +27,8 @@ import { codeCommand } from '../commands/code.js';
 import { auditCommand } from '../commands/audit.js';
 import { learningCommand } from '../commands/learning.js';
 import { lessonCommand } from '../commands/lesson.js';
+import { consumeHookApprovalToken } from '@agentic-sdlc-kit/core';
+import { approvalsCommand } from '../commands/approvals.js';
 import { humanOnlyRefusal, isHumanOnly, resolveDeclaredActor } from './human-only.js';
 import { tuneCommand } from '../commands/tune.js';
 import { improveCommand } from '../commands/improve.js';
@@ -137,6 +139,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('security')) registry.register(securityCommand);
   if (!registry.get('status')) registry.register(statusCommand);
   if (!registry.get('import')) registry.register(importCommand);
+  if (!registry.get('approvals')) registry.register(approvalsCommand);
   if (!registry.get('help')) registry.register(makeHelpCommand(registry));
 
   return {
@@ -173,9 +176,12 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
       const humanOnly = isHumanOnly(first, sub, argv);
       const declared = resolveDeclaredActor(argv);
       if (humanOnly && declared.kind === 'agent') {
-        const message = humanOnlyRefusal(humanOnly.what, `${first}${sub ? ' ' + sub : ''}`, declared.host ?? 'unknown');
-        ctx.stderr(`kit: ${message}\n`);
-        return { exitCode: 3, command: first, message };
+        const token = await consumeHookApprovalToken(ctx.cwd, argv, ctx.cwd);
+        if (!token.ok) {
+          const message = humanOnlyRefusal(humanOnly.what, `${first}${sub ? ' ' + sub : ''}`, declared.host ?? 'unknown');
+          ctx.stderr(`kit: ${message}\n`);
+          return { exitCode: 3, command: first, message };
+        }
       }
       // Dispatch first: `kit <cmd> --help` reaches the command, whose own
       // help handler prints per-command usage. Fallback: if a help flag was

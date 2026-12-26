@@ -38,7 +38,8 @@
 import type { EngineInterface, On, ToolCallResult } from 'claude-code';
 import { atom, read } from 'claude-code';
 import { decideBashWrites, scanBashWrites } from '../policies/bash-control-plane';
-import { APPROVE, DENY, formatCommandApproval, formatWriteApproval } from '../policies/approval-prompt';
+import { APPROVE, APPROVE_ALWAYS, APPROVE_SESSION, CHECK_GRANT_SCRIPT, DENY, MINT_APPROVAL_SCRIPT, formatCommandApproval, formatWriteApproval, kitOperationOf } from '../policies/approval-prompt';
+import { extractKitArgv } from '../policies/classify';
 import { decideBash, strictestDecision, type HookDecision } from '../policies/decision';
 import { KEY_DIRECTORY_REASON, namesKeyDirectory, searchesKeyDirectory } from '../policies/key-guard';
 import {
@@ -108,22 +109,43 @@ function targetOf(e: { file_path?: unknown; notebook_path?: unknown }): string |
   return typeof target === 'string' ? target : undefined;
 }
 
-/**
- * Asks one yes/no question; APPROVE is the only affirmative answer. A dismissed or unanswered question,
- * a headless run with nobody to ask, or free text from the host's "Something else" refuses: the answer
- * starts from DENY.
- */
-async function askApproval($: EngineInterface, question: string): Promise<boolean> {
-  let answer = DENY;
+async function askScope($: EngineInterface, question: string, choices = [APPROVE, DENY]): Promise<string> {
   try {
-    answer = await $.ui.ask(question, [APPROVE, DENY]);
+    return await $.ui.ask(question, choices);
   } catch {
-    // Dismissed, or nobody to ask (e.g. a headless run): refuse.
+    return DENY;
   }
-  return answer === APPROVE;
 }
 
-/** Asks before a Bash command the policy marks for approval. Returns whether the user approved it. */
+function chosenScope(answer: string, allowStanding: boolean): 'once' | 'session' | 'always' | null {
+  if (answer === APPROVE) return 'once';
+  if (allowStanding && answer === APPROVE_SESSION) return 'session';
+  if (allowStanding && answer === APPROVE_ALWAYS) return 'always';
+  return null;
+}
+
+async function confirmHumanOnly($: EngineInterface, command: string, question: string): Promise<boolean> {
+  const argv = extractKitArgv(command);
+  if (argv === null) return false;
+  const op = kitOperationOf(argv);
+  const root = await $.session.cwd();
+  const sid = await $.session.id();
+  if (op !== null) {
+    const hit = await $.process.run(['node', '-e', CHECK_GRANT_SCRIPT, root, sid, op]).catch(() => undefined);
+    if (hit?.exitCode === 0) {
+      const m = await $.process.run(['node', '-e', MINT_APPROVAL_SCRIPT, root, sid, op, 'session', '0', hit.stdout.trim(), ...argv]).catch(() => undefined);
+      $.ui.log(m?.exitCode === 0 ? 'sdlc-guard: approved by standing grant' : 'sdlc-guard: token mint failed');
+      return m?.exitCode === 0;
+    }
+  }
+  const scope = chosenScope(await askScope($, question, op === null ? [APPROVE, DENY] : [APPROVE, APPROVE_SESSION, APPROVE_ALWAYS, DENY]), op !== null);
+  if (scope === null) { $.ui.log('sdlc-guard: user refused the command'); return false; }
+  const minted = await $.process.run(['node', '-e', MINT_APPROVAL_SCRIPT, root, sid, op ?? '', scope, scope === 'once' ? '0' : '1', '', ...argv]).catch(() => undefined);
+  if (minted?.exitCode !== 0) return false;
+  $.ui.log('sdlc-guard: user approved the command');
+  return true;
+}
+
 async function confirmCommand(
   $: EngineInterface,
   command: string,
@@ -131,10 +153,9 @@ async function confirmCommand(
 ): Promise<boolean> {
   $.ui.log(`sdlc-guard: approval required — ${decision.reason}`);
   const question = formatCommandApproval(command, decision.reason, decision.detail);
-  const approved = await askApproval($, question);
-  $.ui.log(
-    approved ? 'sdlc-guard: user approved the command' : 'sdlc-guard: user refused the command',
-  );
+  if (decision.detail?.categories.includes('kit.human-only')) return confirmHumanOnly($, command, question);
+  const approved = (await askScope($, question)) === APPROVE;
+  $.ui.log(approved ? 'sdlc-guard: user approved the command' : 'sdlc-guard: user refused the command');
   return approved;
 }
 
@@ -168,7 +189,7 @@ async function governWrite(
     return { deny: decision.reason };
   }
   $.ui.log(`sdlc-guard: approval required — ${decision.reason}`);
-  if (!(await askApproval($, formatWriteApproval(target, decision.reason)))) {
+  if ((await askScope($, formatWriteApproval(target, decision.reason))) !== APPROVE) {
     $.ui.log('sdlc-guard: user refused the write');
     return { deny: `${decision.reason} — declined by the user` };
   }

@@ -15,24 +15,32 @@ export type HookDecision =
   | { kind: 'deny'; reason: string };
 
 const HUMAN_ONLY_REASON =
-  'sdlc-guard: kit.human-only: this is a human-only operation. Direct Bash invocation is refused. ' +
-  'If it has a Kit MCP operation ' +
-  '(kit_accept_changes, kit_elicit, kit_approve_red_exception, or kit_review_waive), ' +
-  'run that in this session so Claude Code can request your approval here. ' +
-  'Otherwise, as for kit verdict-key rotate, ask the user to run it in their own terminal.';
+  'sdlc-guard: kit.human-only: this is a human-only operation. ' +
+  'Approve it in this session or invoke the matching Kit MCP operation ' +
+  '(kit_accept_changes, kit_elicit, kit_elicit_exempt, kit_lesson_decide, ' +
+  'kit_tune_decide, kit_admin_action, kit_approve_red_exception, or kit_review_waive).';
 
 export function decideBash(command: string, context: PolicyContext = { interactive: true }): HookDecision {
   if (namesKeyDirectory(command)) return { kind: 'deny', reason: KEY_DIRECTORY_REASON };
+  // TK-02: raw-text hardening denies verdict-key rotate via Bash in any spelling; use kit_admin_action in-session.
   if (namesKeyRotation(command)) return { kind: 'deny', reason: HUMAN_ONLY_REASON };
-  for (const action of classifyCommand(command)) {
-    if (action.category === 'kit.human-only') return { kind: 'deny', reason: HUMAN_ONLY_REASON };
+  const actions = classifyCommand(command);
+  for (const action of actions) {
+    if (action.category === 'kit.human-only') {
+      if (!context.interactive) return { kind: 'deny', reason: HUMAN_ONLY_REASON };
+      continue;
+    }
     const evaluation = evaluateAction(action, context);
     if (evaluation.verdict === 'deny') return { kind: 'deny', reason: `sdlc-guard: ${evaluation.reason}` };
   }
   let reason: string | null = null;
   const detail: ApprovalDetail = { categories: [], paths: [] };
-  for (const action of classifyCommand(command)) {
-    if (action.category === 'kit.human-only') continue;
+  for (const action of actions) {
+    if (action.category === 'kit.human-only') {
+      reason ??= HUMAN_ONLY_REASON;
+      if (!detail.categories.includes('kit.human-only')) detail.categories.push('kit.human-only');
+      continue;
+    }
     const evaluation = evaluateAction(action, context);
     if (evaluation.verdict !== 'require-approval') continue;
     reason ??= `sdlc-guard: ${evaluation.reason}`;

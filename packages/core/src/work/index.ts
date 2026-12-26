@@ -126,7 +126,7 @@ export { assertSingleWriter } from './work-projection.js';
 export type { SingleWriterInput } from './work-projection.js';
 export { evaluateRoutingComparison } from './routing-comparison.js';
 export type { EvaluateRoutingComparisonInput } from './routing-comparison.js';
-export { migrateRecord } from './migration-record.js';
+export { migrateRecord, rollbackMigration } from './migration-record.js';
 export type { MigrateRecordInput, MigratedRecord } from './migration-record.js';
 export { assessPortability } from './portability-profile.js';
 export type { AssessPortabilityInput } from './portability-profile.js';

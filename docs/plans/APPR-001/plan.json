@@ -86,6 +86,25 @@
         "command": ["pnpm", "--filter", "@agentic-sdlc-kit/core", "exec", "vitest", "run", "src/host-instructions/host-instructions.test.ts"],
         "expectedStatus": "passed"
       }
+    },
+    {
+      "id": "TASK-005",
+      "title": "Bundle cockpit TUI dependency, sync ARCH-CLI-001, and reject bare --answers",
+      "description": "Move @agentic-sdlc-kit/cockpit into packages/cli/package.json dependencies so termina-ui is always installed, add it to .ai-kit/constitution/rules/ARCH-CLI-001.yml allow-list matching scripts/check-architecture.ts, and reject missing file path after --answers in packages/cli/src/commands/elicit.ts with unit test in elicit.test.ts.",
+      "acceptanceCriteria": ["ACC-007"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/package.json",
+        ".ai-kit/constitution/rules/ARCH-CLI-001.yml",
+        "packages/cli/src/commands/elicit.ts",
+        "packages/cli/src/commands/elicit.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/commands/elicit.test.ts"],
+        "expectedStatus": "passed"
+      }
     }
   ],
   "edges": [
@@ -94,5 +113,5 @@
     { "from": "TASK-002", "to": "TASK-004", "reason": "Host instructions and README reference the registered MCP tools" },
     { "from": "TASK-003", "to": "TASK-004", "reason": "Host instructions reflect interactive guard approval flow" }
   ],
-  "verticalSlices": [["TASK-001", "TASK-002"], ["TASK-003", "TASK-004"]]
+  "verticalSlices": [["TASK-001", "TASK-002"], ["TASK-003", "TASK-004"], ["TASK-005"]]
 }

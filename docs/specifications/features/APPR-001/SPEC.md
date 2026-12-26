@@ -8,6 +8,7 @@ Upgrade `agentic-sdlc-kit` so all human-gated questions, approvals, and command 
 2. `plugins/sdlc-guard/policies/decision.ts` unconditionally denies `kit.human-only` Bash calls even in interactive sessions, and `dispatcher.ts` has no hook-attested single-use execution token.
 3. No standing grant store (`once` / `session` / `always`) or `kit approvals` management CLI exists.
 4. `packages/core/src/host-instructions/procedure.ts` directs agents to run `kit elicit <ID>` in Bash instead of `kit_elicit` / native question tools, and `targets.ts` lacks Codex MCP registration.
+5. `@agentic-sdlc-kit/cockpit` (`termina-ui`) is an optional peer dependency of `@agentic-sdlc-kit/cli` (absent on global installs, causing silent fallback to raw `readline`), `.ai-kit/constitution/rules/ARCH-CLI-001.yml` is out of sync with `scripts/check-architecture.ts`, and `kit elicit --answers` without a file argument silently falls through into interactive mode.
 
 ## Reuse Decisions
 | Capability | Decision | Evidence |
@@ -31,6 +32,7 @@ Upgrade `agentic-sdlc-kit` so all human-gated questions, approvals, and command 
 - Upgrade MCP approval bridge to support both MRTR (`inputRequired`/`acceptedContent`) and legacy (`elicitInput` with `mode: 'form'`), `enum` options, non-required optional questions, explicit error handling, dynamic `clientInfo.name` attribution, standing grant scopes (`once`/`session`/`always`), and typed confirm phrases for high-impact ops.
 - Support hook-attested single-use 60s execution tokens in `dispatcher.ts` and switch interactive `sdlc-guard` `kit.human-only` verdicts to `ask` (keeping non-interactive `deny`).
 - Add `kit approvals list | add | revoke`, update `procedure.ts` with per-host native question tool mappings (`AskUserQuestion`, `ask_question`, `question`, etc.), add Codex MCP target guidance in `targets.ts`, and document new tools in `README.md`.
+- Move `@agentic-sdlc-kit/cockpit` (`termina-ui`) into `packages/cli/package.json` `dependencies` (always available on global installs), sync `.ai-kit/constitution/rules/ARCH-CLI-001.yml` with `scripts/check-architecture.ts`, and make `kit elicit --answers` fail explicitly when no file argument follows.
 
 ### Out of Scope
 - Removing `HUMAN_ONLY_REGISTRY` or weakening non-interactive CI fail-closed behavior.
@@ -44,3 +46,4 @@ Upgrade `agentic-sdlc-kit` so all human-gated questions, approvals, and command 
 - ACC-004: Interactive `sdlc-guard` classifies `kit.human-only` as `ask` (non-interactive stays `deny`), and `dispatcher.ts` consumes a matching single-use 60s hook token atomically while rejecting expired, mismatched, or replayed tokens with exit `3`.
 - ACC-005: `kit_submit_approval` fails closed when `approvals.allowAgentRelayed` does not include the op, emits/validates host-neutral `interaction` payloads bound to `actionDigest`, and stamps `trustLevel: 'agent-relayed'`.
 - ACC-006: `procedure.ts` names each host's native question tool and directs agents to use Kit MCP approval tools instead of asking for a separate terminal; `mcp-server.test.ts` registry/README sync tests, `kit-human-only.test.ts`, `kit journal APPR-001 --verify`, and `kit verify` pass.
+- ACC-007: `@agentic-sdlc-kit/cockpit` is a regular dependency of `@agentic-sdlc-kit/cli` (so `termina-ui` is always available), `ARCH-CLI-001` allows `@agentic-sdlc-kit/cockpit`, and `kit elicit <ID> --answers` without a file path exits `1` with an explicit error instead of entering interactive mode.

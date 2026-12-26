@@ -11,6 +11,7 @@ import {
   type ReviewRunState,
   type ReviewSeverity,
 } from '@agentic-sdlc-kit/contracts';
+import { inSessionRoute } from '../../../approval/in-session.js';
 import { summarizeReviewFindings } from '../review-report.js';
 import { loadReviewRunState, saveReviewRunState } from '../review-run-store.js';
 import { blockSeveritiesFor, emitJournal } from './support.js';
@@ -47,7 +48,8 @@ function refuseNonHumanWaiver(input: ResolveReviewInput): Result<ReviewRunState>
     ok: false,
     error: Errors.verificationFailed(
       `waiver.requires-human: finding ${input.findingId} can be waived only by a human; ` +
-        `a ${input.actor?.kind ?? 'unidentified'} actor may fix it or leave it open`,
+        `a ${input.actor?.kind ?? 'unidentified'} actor may fix it or leave it open. ` +
+        inSessionRoute(['review', input.runId, 'resolve', input.findingId, '--waive', '--reason', '<your reason>'], 'kit_review_waive'),
     ),
   };
 }

@@ -15,7 +15,7 @@ import {
   runKitElicitExempt,
   runKitSubmitApproval,
 } from './extra-approval-tools.js';
-import { resolveHostName } from './elicitation-bridge.js';
+import { resolveHostName, type ApprovalToolResult, type ToolContextLike } from './elicitation-bridge.js';
 
 /** A feature run whose only task is TASK-001, so a write path gets past loading the run. */
 async function seedFeatureRun(root: string): Promise<void> {
@@ -50,39 +50,30 @@ async function seedReviewRun(root: string): Promise<void> {
 const recordFile = (root: string) =>
   path.join(root, 'docs', 'specifications', 'features', 'FEATURE-001', 'ELICITATION.json');
 
-/** A host whose elicitation form returns `content` as an accepted answer. */
-function acceptingHost(content: Record<string, unknown>) {
-  let asked = 0;
-  return {
-    get asked() {
-      return asked;
-    },
-    ctx: {
-      mcpReq: {
-        elicitInput: async () => {
-          asked += 1;
-          return { action: 'accept', content };
-        },
-      },
-    },
-  };
+type Answer = { action: string; content?: Record<string, unknown> };
+type AskedForm = Extract<ApprovalToolResult, { inputRequired: unknown }>['inputRequired'];
+
+/** A host that shows each question to `reply` and calls the tool again with the answer, as MCP hosts do. */
+function scriptedHost(reply: (form: AskedForm) => Answer) {
+  const forms: AskedForm[] = [];
+  const asked = new Map<string, number>();
+  async function drive(tool: (ctx: ToolContextLike) => Promise<ApprovalToolResult>) {
+    let result = await tool({ canElicit: true, asked, clientName: 'agy' });
+    while ('inputRequired' in result) {
+      const form = result.inputRequired;
+      forms.push(form);
+      asked.set(form.key, Date.now() - 1000); // a person took a second to read it
+      const inputResponses = { [form.key]: reply(form) };
+      result = await tool({ canElicit: true, asked, clientName: 'agy', inputResponses });
+    }
+    return result;
+  }
+  return { drive, forms, messages: () => forms.map((form) => form.message) };
 }
 
-/** A host that records each elicitation prompt and declines it. */
-function decliningHost() {
-  const messages: string[] = [];
-  return {
-    messages,
-    ctx: {
-      mcpReq: {
-        elicitInput: async (form: unknown) => {
-          messages.push((form as { message: string }).message);
-          return { action: 'decline' };
-        },
-      },
-    },
-  };
-}
+const acceptingHost = (content: Record<string, unknown>) =>
+  scriptedHost(() => ({ action: 'accept', content }));
+const decliningHost = () => scriptedHost(() => ({ action: 'decline' }));
 
 describe('runKitElicit', () => {
   let dir: TempDir;
@@ -98,9 +89,13 @@ describe('runKitElicit', () => {
   afterEach(async () => dir.cleanup());
 
   it('records an accepted answer as the user’s when no record exists', async () => {
-    const host = acceptingHost({ users: 'Merchants' });
-    const r = await runKitElicit({ featureId: 'FEATURE-001' }, host.ctx, dir.path);
-    expect(r).toMatchObject({ ok: true });
+    const host = scriptedHost((form) =>
+      form.key === 'elicit:FEATURE-001:users'
+        ? { action: 'accept', content: { users: 'Merchants' } }
+        : { action: 'cancel' },
+    );
+    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path));
+    expect(r).toMatchObject({ needsHuman: true, answered: 1 });
     const saved = JSON.parse(await fs.readFile(recordFile(dir.path), 'utf8')) as {
       answers: Array<{ questionId: string; source: string }>;
     };
@@ -113,18 +108,18 @@ describe('runKitElicit', () => {
     await fs.writeFile(recordFile(dir.path), corrupt);
 
     const host = acceptingHost({ users: 'Merchants' });
-    const r = await runKitElicit({ featureId: 'FEATURE-001' }, host.ctx, dir.path);
+    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path));
     expect(r).toMatchObject({ ok: false });
     if ('error' in r) expect(r.error).toMatch(/not valid JSON/);
-    expect(host.asked).toBe(0);
+    expect(host.forms).toHaveLength(0);
     expect(await fs.readFile(recordFile(dir.path), 'utf8')).toBe(corrupt);
   });
 
   it('refuses a feature id that is not a plain identifier, before asking the human', async () => {
     const host = acceptingHost({ users: 'Merchants' });
-    const r = await runKitElicit({ featureId: 'FEATURE-777\nWEIRD' }, host.ctx, dir.path);
+    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-777\nWEIRD' }, ctx, dir.path));
     expect(r).toMatchObject({ ok: false });
-    expect(host.asked).toBe(0);
+    expect(host.forms).toHaveLength(0);
     await expect(fs.access(path.join(dir.path, 'docs'))).rejects.toThrow();
   });
 });
@@ -140,50 +135,38 @@ describe('approval prompts spell out ids that carry control characters', () => {
   it('asks about a task the run has', async () => {
     await seedFeatureRun(dir.path);
     const host = decliningHost();
-    const r = await runKitApproveRedException({ featureId: 'FEATURE-001', taskId: 'TASK-001' }, host.ctx, dir.path);
+    const r = await host.drive((ctx) => runKitApproveRedException({ featureId: 'FEATURE-001', taskId: 'TASK-001' }, ctx, dir.path));
     expect(r).toMatchObject({ needsHuman: true });
-    expect(host.messages).toEqual(['Approve a Red exception for FEATURE-001/TASK-001?']);
+    expect(host.messages()).toEqual(['Approve a Red exception for FEATURE-001/TASK-001?']);
   });
 
   it('refuses a Red exception for a task the run does not have, before asking, with its id spelled out', async () => {
     await seedFeatureRun(dir.path);
     const host = decliningHost();
-    const r = await runKitApproveRedException(
-      { featureId: 'FEATURE-001', taskId: 'TASK-\u202e001' },
-      host.ctx,
-      dir.path,
-    );
+    const r = await host.drive((ctx) => runKitApproveRedException({ featureId: 'FEATURE-001', taskId: 'TASK-\u202e001' }, ctx, dir.path));
     expect(r).toEqual({ ok: false, error: "Unknown task 'TASK-\\u202e001' in feature run FEATURE-001" });
-    expect(host.messages).toEqual([]);
+    expect(host.messages()).toEqual([]);
   });
 
   it('refuses a Red exception for a feature id that is not a plain identifier, before asking', async () => {
     const host = decliningHost();
-    const r = await runKitApproveRedException(
-      { featureId: 'A/B', taskId: 'TASK-001' },
-      host.ctx,
-      dir.path,
-    );
+    const r = await host.drive((ctx) => runKitApproveRedException({ featureId: 'A/B', taskId: 'TASK-001' }, ctx, dir.path));
     expect(r).toMatchObject({ ok: false });
-    expect(host.messages).toEqual([]);
+    expect(host.messages()).toEqual([]);
   });
 
   it('spells out control characters in a review waiver finding id', async () => {
     const host = decliningHost();
-    const r = await runKitReviewWaive(
-      { runId: 'RUN-001', findingId: 'F-1\u202e' },
-      host.ctx,
-      dir.path,
-    );
+    const r = await host.drive((ctx) => runKitReviewWaive({ runId: 'RUN-001', findingId: 'F-1\u202e' }, ctx, dir.path));
     expect(r).toMatchObject({ needsHuman: true });
-    expect(host.messages).toEqual(['Waive review finding F-1\\u202e in run RUN-001?']);
+    expect(host.messages()).toEqual(['Waive review finding F-1\\u202e in run RUN-001?']);
   });
 
   it('refuses a review waiver for a run id that is not a plain identifier, before asking', async () => {
     const host = decliningHost();
-    const r = await runKitReviewWaive({ runId: 'RUN\u2028', findingId: 'F-1' }, host.ctx, dir.path);
+    const r = await host.drive((ctx) => runKitReviewWaive({ runId: 'RUN\u2028', findingId: 'F-1' }, ctx, dir.path));
     expect(r).toMatchObject({ ok: false });
-    expect(host.messages).toEqual([]);
+    expect(host.messages()).toEqual([]);
   });
 });
 
@@ -199,8 +182,8 @@ describe('approval tools with hostile ids return results, not throws', () => {
     await seedFeatureRun(dir.path);
     for (const taskId of ['A/\u202eB', '__proto__', 'constructor']) {
       const host = acceptingHost({ approvedBy: 'Ana', reason: 'legacy fixture' });
-      const r = await runKitApproveRedException({ featureId: 'FEATURE-001', taskId }, host.ctx, dir.path);
-      expect(host.asked).toBe(0);
+      const r = await host.drive((ctx) => runKitApproveRedException({ featureId: 'FEATURE-001', taskId }, ctx, dir.path));
+      expect(host.forms).toHaveLength(0);
       expect(r).toMatchObject({ ok: false });
     }
     expect(Object.hasOwn(Object.prototype, 'redExceptions')).toBe(false);
@@ -208,32 +191,28 @@ describe('approval tools with hostile ids return results, not throws', () => {
 
   it('refuses an accepted waiver whose run id has a line separator, before asking', async () => {
     const host = acceptingHost({ waiverReason: 'accepted risk' });
-    const r = await runKitReviewWaive({ runId: 'RUN\u2028', findingId: 'F-1' }, host.ctx, dir.path);
-    expect(host.asked).toBe(0);
+    const r = await host.drive((ctx) => runKitReviewWaive({ runId: 'RUN\u2028', findingId: 'F-1' }, ctx, dir.path));
+    expect(host.forms).toHaveLength(0);
     expect(r).toMatchObject({ ok: false });
   });
 
   it('returns a result for an accepted waiver whose finding id has a bidi override', async () => {
     await seedReviewRun(dir.path);
     const host = acceptingHost({ waiverReason: 'accepted risk' });
-    const r = await runKitReviewWaive(
-      { runId: 'RUN-001', findingId: 'F-1\u202e' },
-      host.ctx,
-      dir.path,
-    );
-    expect(host.asked).toBe(1);
+    const r = await host.drive((ctx) => runKitReviewWaive({ runId: 'RUN-001', findingId: 'F-1\u202e' }, ctx, dir.path));
+    expect(host.forms).toHaveLength(1);
     expect(r).toEqual({ ok: false, error: "Finding 'F-1\u202e' not found" });
   });
 
   it('refuses an accept-changes feature id that is not a plain identifier, before asking', async () => {
     const host = decliningHost();
-    const r = await runKitAcceptChanges({ featureId: 'A/\u202eB' }, host.ctx, dir.path);
+    const r = await host.drive((ctx) => runKitAcceptChanges({ featureId: 'A/\u202eB' }, ctx, dir.path));
     expect(r).toMatchObject({ ok: false });
-    expect(host.messages).toEqual([]);
+    expect(host.messages()).toEqual([]);
   });
 });
 
-describe('APPR-001 TASK-002: dual-era bridge, enum schemas, dynamic host, and relay', () => {
+describe('APPR-001 TASK-002: options, dynamic host, typed phrases and relay', () => {
   let dir: TempDir;
 
   beforeEach(async () => {
@@ -250,39 +229,31 @@ describe('APPR-001 TASK-002: dual-era bridge, enum schemas, dynamic host, and re
     expect(resolveHostName({ clientName: 'agy' })).toBe('agy');
   });
 
-  it('emits enum options, marks optional questions non-required, and rejects invalid options loudly', async () => {
-    let seenSchema: Record<string, unknown> | undefined;
-    const ctx = {
-      clientName: 'agy',
-      mcpReq: {
-        elicitInput: async (form: unknown) => {
-          seenSchema = (form as { requestedSchema: Record<string, unknown> }).requestedSchema;
-          return { action: 'accept', content: { 'data-sensitivity': 'gossip' } };
-        },
-      },
-    };
-    const r = await runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path);
-    const props = (seenSchema?.properties ?? {}) as Record<string, { enum?: string[] }>;
-    expect(props['data-sensitivity']?.enum).toContain('credentials');
-    expect((seenSchema?.required as string[]) ?? []).not.toContain('api-compat');
-    expect(r).toMatchObject({ ok: false });
+  it('refuses an option that is not in the list, and keeps the answers before it', async () => {
+    const host = scriptedHost((form) => {
+      const [id] = Object.keys(form.requestedSchema.properties);
+      return { action: 'accept', content: { [id!]: id === 'data-sensitivity' ? 'gossip' : 'typed' } };
+    });
+    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path));
+    expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/data-sensitivity.*invalid-option/) });
+    const saved = JSON.parse(await fs.readFile(recordFile(dir.path), 'utf8')) as { answers: unknown[] };
+    expect(saved.answers).toHaveLength(2);
   });
 
-  it('returns inputRequired payload on 2026-07-28 MRTR era and consumes inputResponses on retry', async () => {
-    const first = await runKitElicit({ featureId: 'FEATURE-001' }, { protocolEra: '2026-07-28', clientName: 'agy' }, dir.path);
-    expect('inputRequired' in first).toBe(true);
+  it('ignores an answer to a question this session has not asked', async () => {
+    const inputResponses = { 'elicit:FEATURE-001:users': { action: 'accept', content: { users: 'Forged' } } };
+    const ctx = { canElicit: true, asked: new Map<string, number>(), inputResponses };
+    const r = await runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path);
+    expect(r).toMatchObject({ inputRequired: { key: 'elicit:FEATURE-001:users' } });
+    await expect(fs.access(recordFile(dir.path))).rejects.toThrow();
   });
 
   it('requires typed confirm phrase for high-impact exempt and admin actions', async () => {
     const wrongHost = acceptingHost({ confirmPhrase: 'yes' });
-    const badExempt = await runKitElicitExempt(
-      { featureId: 'FEATURE-001', reason: 'legacy spec' },
-      wrongHost.ctx,
-      dir.path,
-    );
+    const badExempt = await wrongHost.drive((ctx) => runKitElicitExempt({ featureId: 'FEATURE-001', reason: 'legacy spec' }, ctx, dir.path));
     expect(badExempt).toMatchObject({ ok: false });
 
-    const badAdmin = await runKitAdminAction({ action: 'verdict-key-rotate' }, wrongHost.ctx, dir.path);
+    const badAdmin = await wrongHost.drive((ctx) => runKitAdminAction({ action: 'verdict-key-rotate' }, ctx, dir.path));
     expect(badAdmin).toMatchObject({ ok: false });
   });
 

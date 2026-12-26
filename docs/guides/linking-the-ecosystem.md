@@ -53,6 +53,7 @@ A feature that has blocking questions open is held at `human.clarification`. Its
 kit elicit <FEATURE-ID>                 # interactive, by a person
 kit elicit <FEATURE-ID> --check         # answered and pending counts
 kit elicit <FEATURE-ID> --answers answers.json
+kit elicit <FEATURE-ID> --answer users=Merchants   # one line, for a host that cannot ask
 ```
 
 Only a human may record a `source: user` answer. A declared assistant (`--host`) is refused with `clarification.requires-human`. It may record an assumption, which is visible in the record and does not clear the question.

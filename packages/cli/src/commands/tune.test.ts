@@ -118,6 +118,7 @@ describe('kit tune propose', () => {
     expect(res.exitCode).toBe(0);
     expect(ctx.out.join('')).toContain('kit tune apply');
     expect(ctx.out.join('')).toContain('kit tune reject');
+    expect(ctx.out.join('')).toContain('kit_tune_decide');
   });
 
   it('refuses a non-integer --max', async () => {

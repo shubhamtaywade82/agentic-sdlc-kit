@@ -20,7 +20,7 @@ import {
   type FeatureAcceptanceReport,
 } from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
-import { resolveDeclaredActor } from '../application/human-only.js';
+import { actorOf, refuseAgent } from '../application/human-only.js';
 
 /** Mirrors feature.ts: the host DECLARES itself; undeclared is human. */
 
@@ -55,16 +55,9 @@ export const acceptChangesCommand: Command = {
       return fail(ctx, 'missing required feature identifier (e.g. FEATURE-001)');
     }
 
-    const actor = resolveDeclaredActor(ctx.argv);
-    if (actor.kind !== 'human') {
-      return blocked(
-        ctx,
-        `HUMAN_ONLY: re-defining ${featureId}'s acceptance criteria or re-pinning its plan, spec ` +
-          `and profile is a human decision (ADR-0033, B-01). This invocation is declared as agent ` +
-          `host '${actor.host ?? 'unknown'}' (--host or KIT_HOST) — clear the declaration and ` +
-          `run \`kit accept-changes ${featureId}\` from a human terminal.`,
-      );
-    }
+    const refusal = refuseAgent('accept-changes', ctx);
+    if (refusal !== null) return blocked(ctx, refusal);
+    const actor = actorOf(ctx);
 
     const preview = ctx.argv.includes('--preview');
     const res = await acceptFeatureChanges({

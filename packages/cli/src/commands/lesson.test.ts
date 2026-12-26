@@ -86,6 +86,7 @@ async function propose(root: string): Promise<string> {
   expect(res.exitCode).toBe(0);
   const id = /recorded (L-\d{8}-\d{3})/.exec(ctx.out.join(''))?.[1];
   expect(id).toBeDefined();
+  expect(ctx.out.join('')).toContain('kit_lesson_decide');
   return id as string;
 }
 

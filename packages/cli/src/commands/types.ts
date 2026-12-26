@@ -9,6 +9,8 @@ export interface CommandContext {
   cwd: string;
   stdout: (s: string) => void;
   stderr: (s: string) => void;
+  /** Set by the dispatcher when the user approved this exact call in the host (a consumed hook token). */
+  approvedInSession?: { readonly host: string };
 }
 
 export interface CommandResult {

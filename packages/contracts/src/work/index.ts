@@ -193,5 +193,6 @@ export * from './migration-record.js';
 export * from './portability-profile.js';
 export * from './hardening-check.js';
 export * from './support-declaration.js';
+export * from './compatibility-validation.js';
 export * from './evaluation.js';
 export * from './success-metrics.js';

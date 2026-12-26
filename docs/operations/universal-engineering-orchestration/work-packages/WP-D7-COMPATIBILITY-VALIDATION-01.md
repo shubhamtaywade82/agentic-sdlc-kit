@@ -4,7 +4,7 @@
 workPackageId: 'WP-D7-COMPATIBILITY-VALIDATION-01'
 roadmapStage: 'D7'
 targetGate: 'D7 exit: declared scenarios pass, evidence matches declared scope, unsupported dimensions remain explicit'
-status: 'proposed'
+status: 'implemented'
 
 objective: 'Select and implement compatibility validation as the first D7 lifecycle expansion: validate component contract compatibility across producer/consumer repositories using D5 contract relationships and D8 triggers'
 nonGoals:
@@ -46,12 +46,12 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: []
-  negativeScenarios: []
+  positiveScenarios: ['validateCompatibility returns compatible when revisions match (packages/core/src/work/compatibility-validation.test.ts)']
+  negativeScenarios: ['incompatible when source revision mismatches', 'incompatible when evidence commit mismatches revision']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: []
+  acceptanceAssertions: ['D7: CompatibilityValidation/CompatibilityValidationSet contracts + validateCompatibility + buildCompatibilitySet implemented and tested']
 
 riskAndGovernance:
   actionClasses: ['read (compatibility validation)']

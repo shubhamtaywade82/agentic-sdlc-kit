@@ -25,8 +25,8 @@ import { configCommand } from '../../commands/config.js';
 import { modProfileCommand } from '../../commands/mod-profile.js';
 import type { Command, CommandResult } from '../../commands/types.js';
 import {
+  AGENT_RELAY_OPS,
   findActiveGrant,
-  readAllowedAgentRelayed,
   recordScopeGrant,
   requestApproval,
   resolveHostName,
@@ -249,9 +249,12 @@ export async function runKitSubmitApproval(
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
-  const allowed = await readAllowedAgentRelayed(projectRoot);
-  if (allowed.length === 0) {
-    return { ok: false, error: 'allowAgentRelayed is empty in .ai-kit/project.yml (fail closed)' };
+  if (AGENT_RELAY_OPS.length === 0) {
+    return {
+      ok: false,
+      error:
+        'agent-relayed approval is off, and allowAgentRelayed in .ai-kit/project.yml cannot switch it on (fail closed)',
+    };
   }
   const consumed = await consumePendingApproval(projectRoot, {
     requestId: input.requestId,
@@ -260,8 +263,8 @@ export async function runKitSubmitApproval(
   });
   if (!consumed.ok) return { ok: false, error: consumed.reason };
   const req = consumed.request;
-  if (!isAgentRelayedAllowed(req.operation, allowed)) {
-    return { ok: false, error: `${req.operation} is not listed in approvals.allowAgentRelayed` };
+  if (!isAgentRelayedAllowed(req.operation, AGENT_RELAY_OPS)) {
+    return { ok: false, error: `${req.operation} is not open to agent-relayed approval` };
   }
   if (req.operation === 'elicit' && input.answers) {
     const featureId = req.featureId ?? req.summary.split(/\s+/).at(-1) ?? '';

@@ -65,6 +65,7 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
   if (profile.review) lines.push(...reviewSectionLines(profile.review));
   appendStopGate(lines, profile);
   appendBudgets(lines, profile);
+  appendApprovals(lines, profile);
   if (profile.constitution) {
     lines.push('constitution:');
     lines.push(`  required: ${profile.constitution.required}`);
@@ -108,6 +109,14 @@ function appendBudgets(lines: string[], profile: ProjectProfile): void {
   }
   lines.push('budgets:');
   lines.push(`  runMinutes: ${profile.budgets.runMinutes}`);
+}
+
+function appendApprovals(lines: string[], profile: ProjectProfile): void {
+  if (!profile.approvals) return;
+  const { allowAlways, allowAgentRelayed } = profile.approvals;
+  lines.push('approvals:');
+  lines.push(`  allowAlways: [${allowAlways.map(quoteYamlSingle).join(', ')}]`);
+  lines.push(`  allowAgentRelayed: [${allowAgentRelayed.map(quoteYamlSingle).join(', ')}]`);
 }
 
 function appendVerification(lines: string[], verification: Verification | undefined): void {

@@ -1,6 +1,6 @@
 # ADR-0060: In-Session Human Approval, Standing Grants, and Native Host Interaction
 
-Status: Accepted (2026-12-26)
+Status: Accepted (2026-12-26), amended (2026-12-26, see Amendment 1)
 Amends: ADR-0021, ADR-0029, ADR-0040
 
 ## Context
@@ -31,3 +31,11 @@ Previously, hitting a human-only gate in `agentic-sdlc-kit` frequently required 
 - Operators answer questions, approve changes, and run gated commands inside the active CLI session across all 7 `HOST_IDS` (`claude-code`, `agy`, `cursor`, `opencode`, `codex`, `gemini`, `aider`).
 - Trust level honesty is preserved: `host-attested`, `hook-attested`, and `agent-relayed` are never conflated.
 - `ADR-0040`'s single `HUMAN_ONLY_REGISTRY` remains authoritative; `sdlc-guard` sync tests stay enforced.
+
+## Amendment 1 (2026-12-26): a repository file cannot approve for the user
+
+The decision above merged `.ai-kit/project.yml` `approvals.allowAlways` into the user's `always` grants, and let `approvals.allowAgentRelayed` switch Mechanism C on. A pull request can change that file, so a repository could have approved its own human-only operations, `verdict-key-rotate` included, without the typed phrase. It never took effect: the profile parser did not know the `approvals` key and refused the whole file.
+
+- Standing grants come only from the session and from the user's own `~/.config/agentic-sdlc-kit/approvals.json`. This replaces the merge in Decision 2.
+- `approvals` now parses, round-trips and survives `kit init --force`, so a profile that declares it loads. Both lists are ignored.
+- Mechanism C stays off. `allowAgentRelayed` in a repository file loosens a gate in the same way, so it does not enable the relay. Whether the user's own configuration may enable it is an open decision.

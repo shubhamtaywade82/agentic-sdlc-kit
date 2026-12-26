@@ -49,12 +49,19 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ['evaluateRoutingComparison passes when candidate beats baseline (packages/core/src/work/routing-comparison.test.ts)']
-  negativeScenarios: ['prohibited selections fail', 'recall drop fails', 'context size growth fails']
+  positiveScenarios:
+    [
+      'evaluateRoutingComparison passes when candidate beats baseline (packages/core/src/work/routing-comparison.test.ts)',
+    ]
+  negativeScenarios:
+    ['prohibited selections fail', 'recall drop fails', 'context size growth fails']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-ROUTING-01: RoutingMetrics/RoutingComparison contracts + evaluateRoutingComparison implemented and tested (Kit side); comparison harness with labeled fixtures remains']
+  acceptanceAssertions:
+    [
+      'D6-ROUTING-01: RoutingMetrics/RoutingComparison contracts + evaluateRoutingComparison + baseline and shadow comparison harness on golden corpus implemented and tested',
+    ]
 
 riskAndGovernance:
   actionClasses: ['read (comparison)']

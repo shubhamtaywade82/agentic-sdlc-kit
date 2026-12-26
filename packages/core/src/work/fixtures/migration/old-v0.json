@@ -1,0 +1,7 @@
+{
+  "id": "work-run-001",
+  "status": "completed",
+  "legacyField": "do-not-lose",
+  "nested": { "a": 1, "b": 2 },
+  "createdAt": "2026-12-01T00:00:00.000Z"
+}

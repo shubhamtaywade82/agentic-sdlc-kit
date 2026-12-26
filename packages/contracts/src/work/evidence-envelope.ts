@@ -8,6 +8,7 @@
 // claims — never fabricated, always traceable to source.
 
 import { z } from 'zod';
+import { CheckpointProofSchema } from '../verification/checkpoint-proof.js';
 
 const SCHEMA_VERSION = 1 as const;
 
@@ -42,6 +43,8 @@ export const EvidenceRecordSchema = z.strictObject({
   revision: z.string().min(1).optional(),
   /** Fingerprint of what was checked, for staleness detection. */
   fingerprint: z.string().min(1).optional(),
+  /** Checkpoint proof supporting this evidence, if any. Verification input only. */
+  checkpointProof: CheckpointProofSchema.optional(),
   /** Limitations of this evidence — what it does not cover. */
   limitations: z.array(z.string().min(1)).default([]),
   /** When this evidence was recorded. */

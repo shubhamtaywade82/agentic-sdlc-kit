@@ -12,10 +12,14 @@ export type StopGateCategory = (typeof STOP_GATE_CATEGORIES)[number] | 'build';
 /** Attempts on an unchanged tree or an identical failure before the gate asks for a human. */
 export const STOP_GATE_MAX_ATTEMPTS = 3;
 
+import type { CheckpointProof } from '@agentic-sdlc-kit/contracts';
+
 export interface StopGateRecord {
   readonly schemaVersion: 1;
   /** The fingerprint this attempt ran against (null when git was unavailable). */
   readonly fingerprint: string | null;
+  /** Checkpoint proof supporting this attempt, if any. Verification input only. */
+  readonly checkpointProof?: CheckpointProof;
   /** SHA-256 over the concatenated per-check output digests of THIS attempt. */
   readonly outputDigest: string;
   /** When the attempt ran (ISO timestamp). */

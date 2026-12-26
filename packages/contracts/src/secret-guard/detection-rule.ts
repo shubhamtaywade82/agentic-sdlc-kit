@@ -229,7 +229,7 @@ export const BUILTIN_DETECTION_RULES: ReadonlyArray<DetectionRule> = [
     id: 'address-password',
     name: 'Password in URL',
     kind: 'connection-string',
-    pattern: '([A-Za-z][A-Za-z0-9+.-]*://[^\\s:/?#@]+:)([^\\s/?#@]+)@',
+    pattern: '([A-Za-z][A-Za-z0-9+.-]{0,30}://[^\\s/@]{1,63}:)([^\\s/@]{1,128})@',
     severity: 'high',
     enabled: true,
   },

@@ -1,13 +1,10 @@
 // Dual-era MCP elicitation bridge, standing grants, and opt-in native relay (ADR-0060).
 
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
 import {
   createPendingApproval,
   isAgentRelayedAllowed,
   loadUserGrants,
   matchGrant,
-  parseProfileYaml,
   saveGrant,
   type ApprovalGrant,
   type InteractionQuestion,
@@ -62,47 +59,21 @@ export function resolveHostName(ctx: ToolContextLike): string {
   return SAFE_HOST_RE.test(normalized) ? normalized : 'mcp-client';
 }
 
-async function readApprovalsSection(
-  projectRoot: string,
-): Promise<{ allowAlways: string[]; allowAgentRelayed: string[] }> {
-  try {
-    const yaml = await fs.readFile(path.join(projectRoot, '.ai-kit', 'project.yml'), 'utf8');
-    const parsed = parseProfileYaml(yaml);
-    if (!parsed.ok) return { allowAlways: [], allowAgentRelayed: [] };
-    return {
-      allowAlways: parsed.value.approvals?.allowAlways ?? [],
-      allowAgentRelayed: parsed.value.approvals?.allowAgentRelayed ?? [],
-    };
-  } catch {
-    return { allowAlways: [], allowAgentRelayed: [] };
-  }
-}
+/**
+ * The operations an agent may answer on the user's behalf (ADR-0060 Mechanism C). None: a repository
+ * file cannot loosen who approves, and no user-owned setting for it exists yet.
+ */
+export const AGENT_RELAY_OPS: readonly string[] = [];
 
-export async function readAllowedAgentRelayed(projectRoot: string): Promise<string[]> {
-  return (await readApprovalsSection(projectRoot)).allowAgentRelayed;
-}
-
-export async function readRepoAllowAlways(projectRoot: string): Promise<string[]> {
-  return (await readApprovalsSection(projectRoot)).allowAlways;
-}
-
+/** Standing grants come from this session or the user's own configuration, never from the repository. */
 export async function findActiveGrant(
   op: string,
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalGrant | null> {
   const session = ctx.sessionGrants ?? [];
-  const repoAlways = (await readRepoAllowAlways(projectRoot)).map((pattern) => ({
-    id: `profile:${pattern}`,
-    pattern,
-    scope: 'always' as const,
-    repo: projectRoot,
-    grantedVia: 'human-cli' as const,
-    host: 'project.yml',
-    createdAt: '',
-  }));
   const user = await loadUserGrants();
-  return matchGrant(op, [...session, ...repoAlways, ...user], projectRoot);
+  return matchGrant(op, [...session, ...user], projectRoot);
 }
 
 export async function recordScopeGrant(
@@ -142,8 +113,7 @@ async function fallbackResult(
   reason: string,
 ): Promise<ApprovalToolResult> {
   process.stderr.write(`kit mcp approval fallback (${spec.operation}): ${reason}\n`);
-  const allowed = await readAllowedAgentRelayed(projectRoot);
-  if (!isAgentRelayedAllowed(spec.operation, allowed)) {
+  if (!isAgentRelayedAllowed(spec.operation, AGENT_RELAY_OPS)) {
     return { needsHuman: true, reason };
   }
   const pending = await createPendingApproval(projectRoot, {

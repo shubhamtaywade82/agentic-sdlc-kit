@@ -252,6 +252,38 @@ describe('initCommand', () => {
     }
   });
 
+  it('keeps the approvals section and every other setting on a bare --force re-run (ADR-0060)', async () => {
+    const tmp = await projectWithCanonicalProfile();
+    try {
+      const before = parseProfileFromYaml(await fs.readFile(configPath(tmp), 'utf8'));
+      expect(before.ok).toBe(true);
+      await fs.appendFile(
+        configPath(tmp),
+        [
+          'strictness: enforced',
+          'budgets:',
+          '  runMinutes: 45',
+          'approvals:',
+          "  allowAlways: ['elicit']",
+          '  allowAgentRelayed: []',
+          '',
+        ].join('\n'),
+      );
+      expect((await initCommand.run(makeCtx(['--force'], tmp))).exitCode).toBe(0);
+      const after = parseProfileFromYaml(await fs.readFile(configPath(tmp), 'utf8'));
+      expect(after.ok).toBe(true);
+      if (!before.ok || !after.ok) return;
+      expect(after.value).toEqual({
+        ...before.value,
+        strictness: 'enforced',
+        budgets: { runMinutes: 45 },
+        approvals: { allowAlways: ['elicit'], allowAgentRelayed: [] },
+      });
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('keeps the budgets a file declares on a bare --force re-run (ADR-0036)', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-init-budgets-'));
     try {

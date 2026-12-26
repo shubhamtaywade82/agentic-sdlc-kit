@@ -46,7 +46,7 @@ verification:
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-SUPPORT-01: SupportDeclaration/SupportAssessment contracts + assessSupport + support promotion harness implemented and tested']
+  acceptanceAssertions: ['D6-SUPPORT-01: SupportDeclaration/SupportAssessment contracts + assessSupport + harness + coverage record (cross-repository-coordination.yaml, not_advertised) implemented']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']

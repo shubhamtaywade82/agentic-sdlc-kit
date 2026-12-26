@@ -46,7 +46,7 @@ verification:
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-SUPPORT-01: SupportDeclaration/SupportAssessment contracts + assessSupport + harness + coverage record (cross-repository-coordination.yaml, not_advertised) implemented']
+  acceptanceAssertions: ['D6-SUPPORT-01: SupportDeclaration/SupportAssessment contracts + assessSupport + harness + coverage record (cross-repository-coordination.yaml, not_advertised) with named owner implemented']
 
 riskAndGovernance:
   actionClasses: ['read (audit)']
@@ -63,6 +63,6 @@ supportImpact:
   declarationAfter: 'unchanged-until-evidence-is-reviewed'
 
 openQuestions:
-  - 'No coverage record exists; nothing advertised beyond Designed.'
+  - 'Coverage record `lifecycle-single-writer.yaml` exists; support remains not_advertised.'
   - 'Support promotion only with current test-run references and component revisions.'
 ```

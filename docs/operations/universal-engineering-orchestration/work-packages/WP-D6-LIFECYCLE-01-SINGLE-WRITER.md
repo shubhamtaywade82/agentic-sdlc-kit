@@ -17,7 +17,7 @@ nonGoals:
 
 currentState:
   repositories: ['agentic-sdlc-kit', 'agentic-mods']
-  commitShas: ['22c11178', '43f01bb']
+  commitShas: ['22c11178', '43f01bb', 'b1b0137']
   activePullRequests: []
   existingBranch: 'main'
   existingWorktreeChanges: 'clean'
@@ -63,7 +63,10 @@ verification:
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []
-  acceptanceAssertions: ['D6-LIFECYCLE-01: WorkProjection/SingleWriterAssertion contracts + assertSingleWriter implemented and tested (Kit side); Mods migration remains']
+  acceptanceAssertions:
+    - 'D6-LIFECYCLE-01: WorkProjection/SingleWriterAssertion contracts + assertSingleWriter implemented and tested (Kit side).'
+    - 'D6-LIFECYCLE-01: Mods TDD host phase now uses the gate atom as its single host store, with legacy phase read only as historical fallback.'
+    - 'D6-LIFECYCLE-01: Historical continuation and gate precedence are covered by mods/tdd-conductor/tests/guards.test.ts.'
 
 riskAndGovernance:
   actionClasses: ['read (audit)', 'write (migration)']

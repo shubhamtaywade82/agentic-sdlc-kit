@@ -43,6 +43,7 @@ One record per bounded work package. A work package targets **one** of: a confir
 | [WP-D6-PORTABILITY-01-HOST-RUNTIME](WP-D6-PORTABILITY-01-HOST-RUNTIME.md)                   | D6    | Implemented (Kit side). PortabilityProfile/PortabilityAssessment + assessPortability.                                                                                                                                      |
 | [WP-D6-HARDENING-01-PRODUCTION-READINESS](WP-D6-HARDENING-01-PRODUCTION-READINESS.md)       | D6    | Implemented (Kit side). HardeningCheck/HardeningAssessment + assessHardening.                                                                                                                                              |
 | [WP-D6-SUPPORT-01-SUPPORT-PROMOTION](WP-D6-SUPPORT-01-SUPPORT-PROMOTION.md)                 | D6    | Implemented (Kit side). SupportDeclaration/SupportAssessment + assessSupport.                                                                                                                                              |
+| [WP-D7-COMPATIBILITY-VALIDATION-01](WP-D7-COMPATIBILITY-VALIDATION-01.md) | D7 | Proposed. Compatibility validation selected subject to demand evidence. |
 
 ## Rules
 

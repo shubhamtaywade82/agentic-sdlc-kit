@@ -1,0 +1,55 @@
+activityId: "cross-repository-coordination"
+taxonomyVersion: "unknown"
+recipeReferences:
+  - "WP-D5-PLN-01"
+  - "WP-D5-CAT-01..04"
+  - "WP-D5-OUT-01"
+ownership:
+  contractOwner: "agentic-sdlc-kit"
+  implementationOwners: ["agentic-sdlc-kit"]
+  reviewers: []
+currentState:
+  auditStatus: "audited"
+  designStatus: "designed"
+  implementationStatus: "implemented"
+  verificationStatus: "partially-verified"
+  supportDeclaration: "not_advertised"
+declaredScope:
+  repositoryShapes: ["monorepo", "multi-repo"]
+  hosts: ["kit-cli"]
+  executionPaths: ["read-only", "governed-run"]
+  maturityTargets: ["exploratory", "production-candidate"]
+  providers: ["node-agent-skills", "agent-memory-kit (test double)"]
+requiredOutcomes:
+  - "Per-component identity with revision evidence"
+  - "Revision-bound contract relationships"
+  - "Evidence-based scope classes"
+  - "Stale catalog detection"
+  - "Component workstreams with dependency edges"
+  - "Component and integration claims evaluated separately"
+  - "Independent per-repository permissions"
+  - "Bounded component tasks with stale-precondition refusal"
+  - "Per-component and aggregate outcomes (partial on unresolved)"
+  - "Cross-workstream recovery without duplicate writes"
+  - "Granular capability selection"
+requiredClaims: []
+acceptanceEvidence:
+  fixtures:
+    - "fixtures/universal-engineering-orchestration/ae07-cross-repository/fixture.yaml"
+  testRuns:
+    - "AR-0028"
+  componentRevisions:
+    - "agentic-sdlc-kit@d21723d7"
+knownLimitations:
+  - "AE-07 harness exercises core/contracts; no CLI cross-repo command exists yet."
+  - "Live AMK integration unverified; deterministic MemoryPort double used."
+  - "No component/integration claim evidence beyond the contract layer."
+  - "Nothing beyond Designed is advertised; no coverage record existed before this one."
+unsupportedConditions:
+  - "Atomic cross-repository delivery"
+  - "Live AMK integration"
+  - "All-host claims"
+  - "Complete catalog coverage"
+migrationDependencies:
+  - "WP-D6-MIGRATION-01 (contract/persistence migration)"
+lastAssessedAt: "2026-12-26"

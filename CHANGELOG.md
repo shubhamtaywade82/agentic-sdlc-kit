@@ -1,5 +1,42 @@
 # Changelog
 
+## [2.17.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.16.0...v2.17.0) (2026-12-26)
+
+
+### Features
+
+* **ueo:** D6-HARDENING-01 hardening assessment ([eae4689](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/eae4689c27a99c7406419ea9f4a64c955d88fc58))
+* **ueo:** D6-HARDENING-01 hardening assessment (contracts + core + tests) ([698152d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/698152d7f3c7a2063aae1a91e0cede7d6a90ad55))
+* **ueo:** D6-HARDENING-01 hardening assessment harness ([55f9b00](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/55f9b00f74c7955561b4a1ceb004e042e8be6912))
+* **ueo:** D6-HARDENING-01 hardening assessment harness ([5e1b251](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5e1b251b43b18b749e9f7bb8841a8d682c49f906))
+* **ueo:** D6-MIGRATION-01 migration fixtures and read-compat tests ([3f65ee3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3f65ee33d7857b155ef0900851e2d46ff279abe7))
+* **ueo:** D6-MIGRATION-01 migration fixtures and read-compat tests ([cdc805d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cdc805d254385c111eee2abd75948614b5b8bd59))
+* **ueo:** D6-MIGRATION-01 migration record + migrateRecord helper ([0b458e0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0b458e0a076b46ee6962ab531001a66d37fb958b))
+* **ueo:** D6-MIGRATION-01 migration record + migrateRecord helper (contracts + core + tests) ([01d25cc](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/01d25cc3cc81fec1e8f4a328f269dfbdaac762cc))
+* **ueo:** D6-MIGRATION-01 read-compat and unknown-value preservation tests ([e80d882](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e80d882032144c1cfaadabf1b51338b7debf2103))
+* **ueo:** D6-MIGRATION-01 read-compat and unknown-value preservation tests ([9c8b8d8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9c8b8d88eb1bf5213044157b8d19f572d84785f9))
+* **ueo:** D6-MIGRATION-01 rollback drill ([64836e5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/64836e56fadc55bd9eaede5ce16f2da035940909))
+* **ueo:** D6-MIGRATION-01 rollback drill (rollbackMigration + tests) ([323caa8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/323caa8b6f0fa972c5bb27e44835ff7b529d8e03))
+* **ueo:** D6-PORTABILITY-01 portability assessment ([135827d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/135827d889a7fb7e98696785399e821a602bc01a))
+* **ueo:** D6-PORTABILITY-01 portability assessment (contracts + core + tests) ([ec8306f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ec8306f1b8f6a0d0cc24b9e80575683d37934ac0))
+* **ueo:** D6-PORTABILITY-01 portability assessment harness ([e7066b9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e7066b950330e87682ecf7518e484873237afc40))
+* **ueo:** D6-PORTABILITY-01 portability assessment harness ([5283872](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/52838722f8a6666874fc9731645e41cd238e2e00))
+* **ueo:** D6-ROUTING-01 baseline routing comparison harness ([a013f06](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a013f065974f1b547704ae69b41aef681dc58529))
+* **ueo:** D6-ROUTING-01 baseline routing comparison harness ([736c83f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/736c83fbe27328a043ee22d0341713ffcf584319))
+* **ueo:** D6-ROUTING-01 labeled routing comparison harness ([b2c8b41](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b2c8b414971866252b1aa7bcc0fd097b3867053a))
+* **ueo:** D6-ROUTING-01 labeled routing comparison harness ([c17e20b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c17e20b58b748739c42a03e30daf93f47cd7ce1f))
+* **ueo:** D6-ROUTING-01 shadow routing comparison harness ([5816c8e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5816c8e6ad072c21ff2531a179bdd3f88e0fd437))
+* **ueo:** D6-ROUTING-01 shadow routing comparison harness ([0b97229](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0b97229cae0c0c6f01eb7b998d2452ae63fb7b6a))
+* **ueo:** D6-SUPPORT-01 support declaration assessment ([c8febac](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c8febacc1a24abd8a969f5915ae3a71cfca8e3b8))
+* **ueo:** D6-SUPPORT-01 support declaration assessment (contracts + core + tests) ([b1687bb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b1687bbd352a66ef2daeef863479b74e3736bfab))
+* **ueo:** D6-SUPPORT-01 support promotion harness ([3175c97](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3175c979d599f2a597ffda5a1770572020b641f8))
+* **ueo:** D6-SUPPORT-01 support promotion harness ([e4b06f8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e4b06f865ea307d1634741496caa66d64a563124))
+
+
+### Bug Fixes
+
+* remove unused imports in routing harness test ([937438f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/937438f903e2107f70ea7cfa324860b1d93ac16c))
+
 ## [2.16.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.15.0...v2.16.0) (2026-12-25)
 
 

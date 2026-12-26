@@ -134,6 +134,8 @@ export { assessHardening } from './hardening-check.js';
 export type { AssessHardeningInput } from './hardening-check.js';
 export { assessSupport } from './support-declaration.js';
 export type { AssessSupportInput } from './support-declaration.js';
+export { validateCompatibility, buildCompatibilitySet } from './compatibility-validation.js';
+export type { ValidateCompatibilityInput, BuildCompatibilitySetInput } from './compatibility-validation.js';
 export { selectCapabilitiesForComponent, buildCapabilitySelectionSet } from './capability-selection.js';
 export type { AvailableCapability, SelectCapabilitiesInput, BuildSelectionSetInput } from './capability-selection.js';
 export { evaluateClaims, isComponentClaimVerified } from './verification-claim.js';

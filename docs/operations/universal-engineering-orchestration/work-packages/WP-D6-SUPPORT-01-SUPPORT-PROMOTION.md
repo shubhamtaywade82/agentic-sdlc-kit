@@ -63,6 +63,6 @@ supportImpact:
   declarationAfter: 'unchanged-until-evidence-is-reviewed'
 
 openQuestions:
-  - 'No coverage record exists; nothing advertised beyond Designed.'
+  - 'Coverage record `lifecycle-single-writer.yaml` exists; support remains not_advertised.'
   - 'Support promotion only with current test-run references and component revisions.'
 ```

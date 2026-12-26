@@ -1,10 +1,10 @@
 ---
 id: NEMESIS-SPEC
 title: "NEMESIS — Policy-Governed, Evidence-Driven Agentic Software Engineering Control Plane for Claude Code CLI"
-version: 1.1.0
+version: 1.2.0
 schema_version: 1
 status: implementation-ready
-date: 2026-12-15
+date: 2026-12-26
 owner: nemesis
 supersedes: "NEMESIS-BLUEPRINT-0.9 (2026-12-12 draft)"
 runtime_target: "Claude Code CLI >= 2.1.330 (feature floors noted per capability)"
@@ -682,6 +682,16 @@ Task contract + acceptance criteria (never silently rewritten); current workflow
 | R3 | Push, create release, publish package, modify shared services | Explicit human approval |
 | R4 | Production deploy, destructive data ops, security-control bypass | Blocked unless an explicit privileged procedure authorizes |
 
+#### Standing approval
+
+R3's explicit human approval MAY be a standing one. The owner records it in an ADR that names the actions, the repositories and the date. It counts as the approval only for:
+
+- `commit` on a feature branch;
+- `push` to a branch that is neither the default branch nor protected;
+- `pull-request`: opening a pull request or updating its text.
+
+POL-06 still applies to each action, so failed, stale, missing or unknown evidence is a DENY, and lockdown still denies all of them. A standing approval never covers a push to the default or a protected branch, a force-push, a merge, a release, a publish, a shared-service change or any R4 operation. It never raises the autonomy ceiling. Hosts MUST NOT take a standing approval from a repository file that an agent can edit.
+
 ### 12.2 Policy rules (central authority; deterministic)
 
 | Rule ID | Trigger | Verdict | Covered surfaces |
@@ -1205,3 +1215,13 @@ Recorded in ADR-0050. Minor version: no ID, state, gate or schema is removed or 
 - §9.4 states the same rule and requires hosts to pass each Git action as its own operation kind (`commit`, `push`, `pull-request`), never one kind for all three, so audit records keep the real action.
 - The authorization model is unchanged: the §12.1 risk bands are exactly as in v1.0.0. `commit` and `pull-request` carry the same band as `push` (R3), the band they had when hosts sent them as `push`, so no host can do more than before. Whether a local commit or a draft pull request should sit in a lower band is a separate governance decision (backlog REG-015); this amendment does not decide it.
 - Hosts that sent `push` for commits or pull requests, or that omitted evidence for them, must pass the real kind and current evidence; see `docs/guides/12-upgrade-and-troubleshoot.md`, "Policy behaviour changes".
+
+---
+
+## 29. Appendix F — revision notes (v1.2.0 amendment)
+
+Recorded in ADR-0061, which decides backlog REG-015. Minor version: no ID, state, gate, rule, risk band or verdict changes.
+
+- §12.1 gains the "Standing approval" clause. The owner's approval for R3 may be recorded once for commits, pushes to feature branches and opening pull requests, instead of being asked for each time.
+- The risk-band table keeps its v1.0.0 text, and Appendix E's open question about a lower band is closed: the actions stay in R3.
+- The engine has no input for an approval, so it neither checks nor enforces one. That is unchanged from v1.1.0.

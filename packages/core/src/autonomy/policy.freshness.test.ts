@@ -36,8 +36,8 @@ describe('Git operations are distinct operation kinds', () => {
   });
 
   // Before spec v1.1.0 hosts sent commit and PR creation as `push`. Splitting the
-  // kinds must not change who may do them: both keep push's band (R3). Whether
-  // a local commit should be lower is a separate decision (backlog REG-015).
+  // kinds must not change who may do them: both keep push's band (R3). REG-015
+  // kept it that way: R3's approval may be a standing one (ADR-0061).
   it('classifies a commit and a pull request like a push, R3 (authorization unchanged)', () => {
     expect(classifyOperation('commit' as AutonomyOperationKind)).toBe('R3');
     expect(classifyOperation('push')).toBe('R3');

@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.18.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.17.0...v2.18.0) (2026-12-26)
+
+
+### Features
+
+* **approval:** in-session human approval, standing grants, and native host interaction ([#578](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/578)) ([a77d008](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a77d008ab63eb136c06f084aab0604e2d8c7fe7a))
+* **ueo:** D7 compatibility validation ([41a9756](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/41a9756ab589009ced142dcb150a19530a871a58))
+
 ## [2.17.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.16.0...v2.17.0) (2026-12-26)
 
 

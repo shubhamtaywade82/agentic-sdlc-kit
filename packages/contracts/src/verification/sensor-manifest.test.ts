@@ -20,7 +20,7 @@ describe('SensorManifestSchema', () => {
   });
 
   it('defaults fireOn to write', () => {
-    const { fireOn, ...rest } = validManifest;
+    const { fireOn: _fireOn, ...rest } = validManifest;
     const parsed = SensorManifestSchema.safeParse(rest);
     expect(parsed.success).toBe(true);
     if (parsed.success) expect(parsed.data.fireOn).toBe('write');

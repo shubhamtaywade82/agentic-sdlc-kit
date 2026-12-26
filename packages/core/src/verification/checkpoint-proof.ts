@@ -15,7 +15,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
 
-export interface CheckpointProofInput extends Omit<CheckpointProof, 'digest' | 'schemaVersion'> {}
+export type CheckpointProofInput = Omit<CheckpointProof, 'digest' | 'schemaVersion'>;
 
 export interface CheckpointProofVerification {
   readonly ok: boolean;

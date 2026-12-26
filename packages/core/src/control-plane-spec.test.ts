@@ -110,4 +110,27 @@ describe(`SPEC v${EXPECTED_VERSION} canonical spec`, () => {
     }
     expect(clause).toMatch(/MUST NOT take a standing approval from a repository file/);
   });
+
+  // AGENTS.md is what agents read. It must grant what the clause grants and
+  // still ask for everything the clause leaves out.
+  it('gives agents the same standing approval in AGENTS.md, and no more', () => {
+    const agents = readFileSync(`${ROOT}AGENTS.md`, 'utf8');
+    const section = agents.split('## 4. Safety Boundaries')[1]?.split('\n## ')[0] ?? '';
+    const [asks = '', standing = ''] = section.split('**Standing approval');
+    for (const gated of [
+      'Merging',
+      '`main`',
+      'protected branch',
+      'releases',
+      'force-push',
+      'Publishing',
+    ]) {
+      expect(asks).toContain(gated);
+    }
+    expect(standing).toContain('ADR-0061');
+    expect(standing).toContain('commit to a feature branch');
+    expect(standing).toContain('open or update its pull request');
+    expect(standing).toMatch(/POL-06/);
+    expect(standing).toMatch(/covers nothing in the list above/);
+  });
 });

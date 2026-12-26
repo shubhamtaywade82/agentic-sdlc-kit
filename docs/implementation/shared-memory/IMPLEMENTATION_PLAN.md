@@ -987,7 +987,7 @@ The accompanying `AGENT_EXECUTION_PROMPT.md` contains the full reusable prompt. 
 5. Preserve existing `kit memory`, `kit learning`, `kit knowledge`, MCP tool names/contracts and CLSE behavior unless an ADR explicitly changes them.
 6. Do not store full transcripts/prompts by default, do not let memory become authority, and do not share project memory across repositories by default.
 7. Add to the existing MCP registry and external-tool policy; do not add a second MCP server or bypass the broker.
-8. Do not add provider/cloud credentials to project config; do not execute agent-produced code during review; do not publish, push, merge, tag or change external infrastructure without human approval.
+8. Do not add provider/cloud credentials to project config; do not execute agent-produced code during review; do not publish, merge, tag or change external infrastructure without human approval, and push only as `AGENTS.md` §4 allows.
 9. Maintain an implementation ledger: task ID, commit(s), files, tests, output, risks, remaining work, and dependencies.
 10. Stop at blockers with evidence and a precise next action; do not mark a milestone complete without its gate.
 

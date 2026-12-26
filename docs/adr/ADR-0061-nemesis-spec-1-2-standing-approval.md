@@ -43,8 +43,8 @@ evidence is fresh. It has no input that says whether a person approved.
 - No engine code changes and no verdict changes. What the engine still cannot do is refuse an R3 action
   that nobody approved, because no host tells it. Closing that gap needs a trusted approval input and is
   separate work; this ADR does not claim it is enforced.
-- `AGENTS.md` §4 in this repository still asks for approval before any push. It is stricter, so it holds
-  here until the owner changes it.
+- `AGENTS.md` §4 in this repository grants the same standing approval. The owner chose that on 2026-12-26,
+  after this ADR was accepted; until then it asked before any push.
 - Task contracts keep `git_push: approval_required`. A standing approval satisfies it for the actions in
   point 2; `forbidden` still forbids them.
 - Pointers in other repositories stay on the version they pin (ADR-ECO-007).

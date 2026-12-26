@@ -56,7 +56,8 @@ function humanActorOf(opts: RedExceptionRequest): Result<JournalActor> {
     ok: false,
     error: Errors.verificationFailed(
       `A red exception for ${opts.featureId}/${opts.taskId} requires a human actor ` +
-        `(got ${opts.actor ? `'${opts.actor.kind}'` : 'no actor'}) — nothing was recorded`,
+        `(got ${opts.actor ? `'${opts.actor.kind}'` : 'no actor'}) — nothing was recorded. ` +
+        'Call the Kit tool `kit_approve_red_exception`, which asks the user in this session.',
     ),
   };
 }

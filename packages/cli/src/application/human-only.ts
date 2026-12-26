@@ -20,6 +20,8 @@
 // check remains the enforcement; the guard is the outer belt.
 
 import type { JournalActor } from '@agentic-sdlc-kit/contracts';
+import { inSessionRoute } from '@agentic-sdlc-kit/core';
+import type { CommandContext } from '../commands/types.js';
 
 /** Resolve the declared actor from argv/env. Undeclared = human (ADR-0021). */
 export function resolveDeclaredActor(argv: ReadonlyArray<string>, env: NodeJS.ProcessEnv = process.env): JournalActor {
@@ -43,43 +45,70 @@ export function resolveDeclaredActor(argv: ReadonlyArray<string>, env: NodeJS.Pr
  * (`kit elicit <ID> --exempt`). It is matched against the whole argv,
  * never the first positional: the positional there is a feature id, so
  * a `sub`-based rule can never see the flag. A flag entry ignores `sub`.
+ *
+ * `tool` names the Kit MCP tool that puts the same decision to the user inside the session.
  */
 export interface HumanOnlyEntry {
   readonly command: string;
   readonly sub: string | null;
   readonly flag?: string;
   readonly what: string;
+  readonly tool?: string;
 }
 
 export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
-  { command: 'accept-changes', sub: null, what: 're-defining acceptance criteria is a human decision (ADR-0021)' },
-  { command: 'feature', sub: 'accept', what: 'accepting a feature run is a human decision (ADR-0021)' },
-  { command: 'lesson', sub: 'activate', what: 'activating a lesson is a human decision (ADR-0038)' },
-  { command: 'lesson', sub: 'encode', what: 'encoding a lesson is a human decision (ADR-0038)' },
-  { command: 'lesson', sub: 'reject', what: 'rejecting a lesson is a human decision (ADR-0038)' },
-  { command: 'tune', sub: 'apply', what: 'applying a tuning proposal is a human decision (ADR-0039)' },
-  { command: 'tune', sub: 'reject', what: 'rejecting a tuning proposal is a human decision (ADR-0039)' },
-  { command: 'tune', sub: 'keep', what: 'keeping a tuning change is a human decision (ADR-0039)' },
-  { command: 'tune', sub: 'revert', what: 'reverting a tuning change is a human decision (ADR-0039)' },
-  { command: 'elicit', sub: null, flag: '--exempt', what: 'exempting a feature from clarification' },
+  { command: 'accept-changes', sub: null, what: 're-defining acceptance criteria (ADR-0021)', tool: 'kit_accept_changes' },
+  { command: 'feature', sub: 'accept', what: 'accepting a feature run (ADR-0021)' },
+  { command: 'lesson', sub: 'activate', what: 'activating a lesson (ADR-0038)', tool: 'kit_lesson_decide' },
+  { command: 'lesson', sub: 'encode', what: 'encoding a lesson (ADR-0038)', tool: 'kit_lesson_decide' },
+  { command: 'lesson', sub: 'reject', what: 'rejecting a lesson (ADR-0038)', tool: 'kit_lesson_decide' },
+  { command: 'tune', sub: 'apply', what: 'applying a tuning proposal (ADR-0039)', tool: 'kit_tune_decide' },
+  { command: 'tune', sub: 'reject', what: 'rejecting a tuning proposal (ADR-0039)', tool: 'kit_tune_decide' },
+  { command: 'tune', sub: 'keep', what: 'keeping a tuning change (ADR-0039)', tool: 'kit_tune_decide' },
+  { command: 'tune', sub: 'revert', what: 'reverting a tuning change (ADR-0039)', tool: 'kit_tune_decide' },
+  { command: 'elicit', sub: null, flag: '--exempt', what: 'exempting a feature from clarification', tool: 'kit_elicit_exempt' },
   { command: 'feature', sub: null, flag: '--provider', what: 'choosing the execution provider of a feature run' },
   { command: 'fix', sub: null, flag: '--provider', what: 'choosing the execution provider of a fix run' },
   // Matched like a flag: as a `sub`, `verdict-key --host x rotate` would pass, because `x` is the first positional.
-  { command: 'verdict-key', sub: null, flag: 'rotate', what: 'rotating the completion-verdict signing key' },
-  { command: 'bootstrap', sub: null, what: 'bootstrapping the gates and mods of a repository' },
-  { command: 'mod-profile', sub: null, what: 'switching the active mod profile' },
+  { command: 'verdict-key', sub: null, flag: 'rotate', what: 'rotating the completion-verdict signing key', tool: 'kit_admin_action' },
+  { command: 'bootstrap', sub: null, what: 'bootstrapping the gates and mods of a repository', tool: 'kit_admin_action' },
+  { command: 'mod-profile', sub: null, what: 'switching the active mod profile', tool: 'kit_admin_action' },
   // Matched like a flag for the same reason as `verdict-key rotate`.
-  { command: 'config', sub: null, flag: 'init', what: 'writing the gate configuration' },
+  { command: 'config', sub: null, flag: 'init', what: 'writing the gate configuration', tool: 'kit_admin_action' },
   { command: 'approvals', sub: 'add', what: 'adding a standing allow-always approval grant' },
 ];
 
-/** The exit-3 refusal message for a human-only decision by an agent host. */
-export function humanOnlyRefusal(verb: string, id: string, host: string, extra = ''): string {
+/** An argv as the user would type it: without the declaration that makes the caller an agent. */
+export function withoutHost(argv: ReadonlyArray<string>): string[] {
+  const at = argv.indexOf('--host');
+  return at < 0 ? [...argv] : [...argv.slice(0, at), ...argv.slice(at + 2)];
+}
+
+/** The exit-3 refusal of a human-only decision by an agent host, and how the user can make it here. */
+export function humanOnlyRefusal(entry: HumanOnlyEntry, argv: ReadonlyArray<string>, host: string): string {
   return (
-    `HUMAN_ONLY: ${verb} is a human decision. This invocation is declared as agent host ` +
-    `'${host}' (--host or KIT_HOST) — clear the declaration and run it from a human ` +
-    `terminal${extra ? ` (${extra})` : ''}. Refusing ${id} without touching anything.`
+    `HUMAN_ONLY: ${entry.what} is a human decision, and this call is declared as agent host ` +
+    `'${host}' (--host or KIT_HOST). Nothing was changed. ${inSessionRoute(withoutHost(argv), entry.tool)}`
   );
+}
+
+/**
+ * The refusal for a command reached without the dispatcher's own check, or null when it may run: the
+ * caller is the user, or the user approved this exact call in the host (`approvedInSession`).
+ */
+export function refuseAgent(command: string, ctx: CommandContext): string | null {
+  const actor = actorOf(ctx);
+  if (actor.kind !== 'agent') return null;
+  const argv = [command, ...ctx.argv];
+  const sub = ctx.argv.find((a) => !a.startsWith('-')) ?? null;
+  const entry = isHumanOnly(command, sub, argv);
+  return entry ? humanOnlyRefusal(entry, argv, actor.host ?? '(unnamed)') : null;
+}
+
+/** Who a command acts for: the user who approved it in the host, else the declared actor. */
+export function actorOf(ctx: CommandContext): JournalActor {
+  if (ctx.approvedInSession) return { kind: 'human', host: ctx.approvedInSession.host };
+  return resolveDeclaredActor(ctx.argv);
 }
 
 /**

@@ -28,6 +28,7 @@ import {
   type ControlArtifact,
   type ControlDigests,
 } from './control-digests.js';
+import { inSessionRoute } from '../approval/in-session.js';
 import { readBaseline, refusal } from './control-baseline.js';
 import { appendJournalEvent } from '../workflows/journal.js';
 import { validateFeatureId } from '../workflows/tdd-run-store.js';
@@ -142,7 +143,7 @@ function agentRefusal(featureId: string): Result<never> {
     error: Errors.contractInvalid(
       `kit accept-changes ${featureId} re-pins the plan, spec and profile: a human ` +
         `decision. An agent may not define the baseline its own evidence is judged against. ` +
-        `Run it from a human terminal (without --host or KIT_HOST set).`,
+        inSessionRoute(['accept-changes', featureId], 'kit_accept_changes'),
     ),
   };
 }

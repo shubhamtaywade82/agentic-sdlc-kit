@@ -4,7 +4,6 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { LessonStatus } from '@agentic-sdlc-kit/contracts';
 import {
-  computeActionDigest,
   consumePendingApproval,
   decideTuningProposal,
   elicitationRecordPath,
@@ -26,15 +25,11 @@ import { modProfileCommand } from '../../commands/mod-profile.js';
 import type { Command, CommandResult } from '../../commands/types.js';
 import {
   AGENT_RELAY_OPS,
-  findActiveGrant,
-  recordScopeGrant,
-  requestApproval,
+  requestDecision,
   resolveHostName,
   type ApprovalToolResult,
   type ToolContextLike,
 } from './elicitation-bridge.js';
-
-const SCOPE_FIELD = { type: 'string', title: 'Approval scope', enum: ['once', 'session', 'always'] };
 
 async function runCliCapture(
   cmd: Command,
@@ -49,43 +44,6 @@ async function runCliCapture(
     : { ok: false, error: (err.join('') || r.message || `exit ${r.exitCode}`).trim() };
 }
 
-async function confirmHighImpact(
-  op: string,
-  summary: string,
-  args: string[],
-  ctx: ToolContextLike,
-  projectRoot: string,
-): Promise<ApprovalToolResult | null> {
-  if (await findActiveGrant(op, ctx, projectRoot)) return null;
-  const phrase = REQUIRED_CONFIRM_PHRASES[op] ?? 'CONFIRM';
-  const asked = await requestApproval(
-    ctx,
-    {
-      key: `${op}:${computeActionDigest(args, projectRoot).slice(0, 8)}`,
-      operation: op,
-      summary: `${summary}\nType '${phrase}' to approve.`,
-      form: {
-        message: `${summary}\nType '${phrase}' to approve.`,
-        requestedSchema: {
-          type: 'object',
-          properties: { confirmPhrase: { type: 'string', title: `Type ${phrase}` }, __approvalScope: SCOPE_FIELD },
-          required: ['confirmPhrase'],
-        },
-      },
-      questions: [{ id: 'confirmPhrase', prompt: `Type ${phrase} to confirm: ${summary}`, why: 'High-impact operation', options: [], required: true }],
-      requiredConfirmPhrase: phrase,
-      actionDigest: computeActionDigest(args, projectRoot),
-    },
-    projectRoot,
-  );
-  if (asked.kind === 'return') return asked.result;
-  if (String(asked.content.confirmPhrase ?? '').trim() !== phrase) {
-    return { ok: false, error: `confirmation phrase must be '${phrase}'` };
-  }
-  await recordScopeGrant(op, String(asked.content.__approvalScope ?? 'once'), ctx, projectRoot);
-  return null;
-}
-
 export async function runKitElicitExempt(
   input: { featureId: string; reason: string },
   ctx: ToolContextLike,
@@ -94,14 +52,17 @@ export async function runKitElicitExempt(
   const idCheck = validateFeatureId(input.featureId);
   if (!idCheck.ok) return { ok: false, error: idCheck.error.message };
   if (input.reason.trim().length < 5) return { ok: false, error: 'reason must be at least 5 characters' };
-  const blocked = await confirmHighImpact(
-    'elicit-exempt',
-    `Exempt ${input.featureId} from clarification (${input.reason})`,
-    ['elicit', input.featureId, '--exempt'],
+  const decision = await requestDecision(
     ctx,
+    {
+      operation: 'elicit-exempt',
+      argv: ['elicit', input.featureId, '--exempt', '--reason', input.reason],
+      summary: `Exempt ${input.featureId} from clarification (${input.reason})`,
+      phrase: REQUIRED_CONFIRM_PHRASES['elicit-exempt'],
+    },
     projectRoot,
   );
-  if (blocked) return blocked;
+  if (decision.kind === 'return') return decision.result;
   const file = exemptionPath(projectRoot, input.featureId);
   await fs.mkdir(path.dirname(file), { recursive: true });
   const body = { schemaVersion: 1, featureId: input.featureId, reason: input.reason.trim(), exemptedBy: 'human', host: resolveHostName(ctx), exemptedAt: new Date().toISOString() };
@@ -127,31 +88,20 @@ export async function runKitLessonDecide(
 ): Promise<ApprovalToolResult> {
   const op = `lesson:${input.action}`;
   const host = resolveHostName(ctx);
-  if (!(await findActiveGrant(op, ctx, projectRoot))) {
-    const asked = await requestApproval(
-      ctx,
-      {
-        key: `${op}:${input.lessonId}`,
-        operation: op,
-        summary: `Run lesson ${input.action} on ${input.lessonId}?`,
-        form: {
-          message: `Run lesson ${input.action} on ${input.lessonId}?`,
-          requestedSchema: {
-            type: 'object',
-            properties: { confirm: { type: 'boolean', title: 'Approve lesson transition' }, __approvalScope: SCOPE_FIELD },
-            required: ['confirm'],
-          },
-        },
-        questions: [{ id: 'confirm', prompt: `Approve lesson ${input.action} on ${input.lessonId}?`, why: 'ADR-0038 lesson transition', options: ['true', 'false'], required: true }],
-        requiredConfirmPhrase: null,
-        actionDigest: computeActionDigest(['lesson', input.action, input.lessonId], projectRoot),
-      },
-      projectRoot,
-    );
-    if (asked.kind === 'return') return asked.result;
-    if (asked.content.confirm !== true) return { needsHuman: true, reason: 'elicitation was declined or cancelled' };
-    await recordScopeGrant(op, String(asked.content.__approvalScope ?? 'once'), ctx, projectRoot);
-  }
+  const evidence = [
+    ...(input.encodedRef ? ['--ref', input.encodedRef] : []),
+    ...(input.reason ? ['--reason', input.reason] : []),
+  ];
+  const decision = await requestDecision(
+    ctx,
+    {
+      operation: op,
+      argv: ['lesson', input.action, input.lessonId, '--by', '<your name>', ...evidence],
+      summary: `Run lesson ${input.action} on ${input.lessonId}?`,
+    },
+    projectRoot,
+  );
+  if (decision.kind === 'return') return decision.result;
   const res = await transitionLesson(projectRoot, {
     id: input.lessonId,
     to: LESSON_TARGET[input.action],
@@ -177,31 +127,20 @@ export async function runKitTuneDecide(
 ): Promise<ApprovalToolResult> {
   const op = `tune:${input.action}`;
   const host = resolveHostName(ctx);
-  if (!(await findActiveGrant(op, ctx, projectRoot))) {
-    const asked = await requestApproval(
-      ctx,
-      {
-        key: `${op}:${input.proposalId}`,
-        operation: op,
-        summary: `Run tune ${input.action} on ${input.proposalId}?`,
-        form: {
-          message: `Run tune ${input.action} on ${input.proposalId}?`,
-          requestedSchema: {
-            type: 'object',
-            properties: { confirm: { type: 'boolean', title: 'Approve tuning transition' }, __approvalScope: SCOPE_FIELD },
-            required: ['confirm'],
-          },
-        },
-        questions: [{ id: 'confirm', prompt: `Approve tune ${input.action} on ${input.proposalId}?`, why: 'ADR-0039 tuning transition', options: ['true', 'false'], required: true }],
-        requiredConfirmPhrase: null,
-        actionDigest: computeActionDigest(['tune', input.action, input.proposalId], projectRoot),
-      },
-      projectRoot,
-    );
-    if (asked.kind === 'return') return asked.result;
-    if (asked.content.confirm !== true) return { needsHuman: true, reason: 'elicitation was declined or cancelled' };
-    await recordScopeGrant(op, String(asked.content.__approvalScope ?? 'once'), ctx, projectRoot);
-  }
+  const evidence = [
+    ...(input.ref ? ['--ref', input.ref] : []),
+    ...(input.reason ? ['--reason', input.reason] : []),
+  ];
+  const decision = await requestDecision(
+    ctx,
+    {
+      operation: op,
+      argv: ['tune', input.action, input.proposalId, '--by', '<your name>', ...evidence],
+      summary: `Run tune ${input.action} on ${input.proposalId}?`,
+    },
+    projectRoot,
+  );
+  if (decision.kind === 'return') return decision.result;
   const res = await decideTuningProposal({
     projectRoot,
     id: input.proposalId,
@@ -214,28 +153,42 @@ export async function runKitTuneDecide(
   return res.ok ? { ok: true, value: res.value } : { ok: false, error: res.error.message };
 }
 
+const ADMIN_ARGV = {
+  'verdict-key-rotate': ['verdict-key', 'rotate'],
+  bootstrap: ['bootstrap'],
+  'config-init': ['config', 'init'],
+  'mod-profile': ['mod-profile'],
+} as const;
+
+const ADMIN_COMMAND = {
+  bootstrap: bootstrapCommand,
+  'config-init': configCommand,
+  'mod-profile': modProfileCommand,
+} as const;
+
 export async function runKitAdminAction(
   input: { action: 'verdict-key-rotate' | 'bootstrap' | 'config-init' | 'mod-profile'; args?: string[] },
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
+  const argv = [...ADMIN_ARGV[input.action], ...(input.args ?? [])];
+  const decision = await requestDecision(
+    ctx,
+    {
+      operation: input.action,
+      argv,
+      summary: `Run kit ${argv.join(' ')}`,
+      phrase: REQUIRED_CONFIRM_PHRASES[input.action],
+    },
+    projectRoot,
+  );
+  if (decision.kind === 'return') return decision.result;
   if (input.action === 'verdict-key-rotate') {
-    const blocked = await confirmHighImpact('verdict-key-rotate', 'Run kit verdict-key-rotate', ['verdict-key-rotate', 'rotate'], ctx, projectRoot);
-    if (blocked) return blocked;
     const configDir = kitUserConfigDir();
     const keyId = rotateVerdictKey(configDir);
     return { ok: true, value: { keyId, path: verdictKeyPath(configDir), trusted: true } };
   }
-  const extra = input.args ?? [];
-  const argvMap = {
-    bootstrap: { cmd: bootstrapCommand, argv: extra },
-    'config-init': { cmd: configCommand, argv: ['init', ...extra] },
-    'mod-profile': { cmd: modProfileCommand, argv: extra },
-  } as const;
-  const target = argvMap[input.action];
-  const blocked = await confirmHighImpact(input.action, `Run kit ${input.action} ${extra.join(' ')}`.trim(), [input.action, ...target.argv], ctx, projectRoot);
-  if (blocked) return blocked;
-  return runCliCapture(target.cmd, [...target.argv], projectRoot);
+  return runCliCapture(ADMIN_COMMAND[input.action], argv.slice(1), projectRoot);
 }
 
 export async function runKitSubmitApproval(

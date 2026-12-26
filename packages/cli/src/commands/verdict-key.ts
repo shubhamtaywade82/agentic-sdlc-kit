@@ -9,7 +9,7 @@ import {
   rotateVerdictKey,
   verdictKeyPath,
 } from '@agentic-sdlc-kit/core';
-import { humanOnlyRefusal, resolveDeclaredActor } from '../application/human-only.js';
+import { refuseAgent, resolveDeclaredActor, withoutHost } from '../application/human-only.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const USAGE = `Usage: kit verdict-key [rotate]
@@ -47,27 +47,19 @@ function rotate(ctx: CommandContext, configDir: string): CommandResult {
   return showKey(ctx, configDir);
 }
 
-/** The arguments without a `--host <name>` declaration. */
-function withoutHost(argv: ReadonlyArray<string>): ReadonlyArray<string> {
-  const at = argv.indexOf('--host');
-  return at < 0 ? argv : [...argv.slice(0, at), ...argv.slice(at + 2)];
-}
-
 export const verdictKeyCommand: Command = {
   name: 'verdict-key',
   summary: 'Show the completion-verdict signing key; human-only rotate creates or replaces it.',
   run(ctx: CommandContext): CommandResult {
-    const actor = resolveDeclaredActor(ctx.argv);
-    if (actor.kind === 'agent' && ctx.argv.includes('rotate')) {
-      const what = 'rotating the completion-verdict signing key';
-      return fail(ctx, humanOnlyRefusal(what, 'verdict-key rotate', actor.host ?? '(unnamed)'), 3);
-    }
+    const refusal = refuseAgent('verdict-key', ctx);
+    if (refusal !== null) return fail(ctx, refusal, 3);
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h')) {
       ctx.stdout(USAGE);
       return { exitCode: 0 };
     }
     // An exact match, so a mistyped argument never replaces the key.
-    const args = actor.kind === 'agent' ? withoutHost(ctx.argv) : ctx.argv;
+    const declared = resolveDeclaredActor(ctx.argv).kind === 'agent';
+    const args = declared ? withoutHost(ctx.argv) : ctx.argv;
     if (args.length === 0) return showKey(ctx, kitUserConfigDir());
     if (args.length === 1 && args[0] === 'rotate') return rotate(ctx, kitUserConfigDir());
     return fail(ctx, `unexpected arguments\n${USAGE}`, 2);

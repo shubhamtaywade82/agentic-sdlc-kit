@@ -64,13 +64,16 @@ describe('approvals in .ai-kit/project.yml', () => {
   });
 
   it('a listed high-impact operation still asks, and a decline writes nothing', async () => {
-    const elicitInput = vi.fn(async () => ({ action: 'decline' }));
-    const r = await runKitElicitExempt(
-      { featureId: 'FEATURE-001', reason: 'legacy spec' },
-      { mcpReq: { elicitInput } },
-      dir.path,
-    );
-    expect(elicitInput).toHaveBeenCalledTimes(1);
+    const asked = new Map<string, number>();
+    const exempt = (inputResponses?: Record<string, unknown>) =>
+      runKitElicitExempt(
+        { featureId: 'FEATURE-001', reason: 'legacy spec' },
+        { canElicit: true, asked, ...(inputResponses ? { inputResponses } : {}) },
+        dir.path,
+      );
+    const question = await exempt();
+    if (!('inputRequired' in question)) throw new Error('the user was not asked');
+    const r = await exempt({ [question.inputRequired.key]: { action: 'decline' } });
     expect(r).toMatchObject({ needsHuman: true });
     await expect(fs.access(exemptionPath(dir.path, 'FEATURE-001'))).rejects.toThrow();
   });

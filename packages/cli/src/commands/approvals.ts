@@ -2,7 +2,7 @@
 // Manage standing allow-always approval grants (ADR-0060): list | add | revoke.
 
 import { loadUserGrants, revokeGrant, saveGrant } from '@agentic-sdlc-kit/core';
-import { humanOnlyRefusal, resolveDeclaredActor } from '../application/human-only.js';
+import { refuseAgent } from '../application/human-only.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const USAGE =
@@ -52,9 +52,8 @@ async function runAdd(
   pattern: string | undefined,
   wantsJson: boolean,
 ): Promise<CommandResult> {
-  const actor = resolveDeclaredActor(ctx.argv);
-  if (actor.kind === 'agent') {
-    const message = humanOnlyRefusal('adding a standing approval grant', 'approvals add', actor.host ?? 'unknown');
+  const message = refuseAgent('approvals', ctx);
+  if (message !== null) {
     ctx.stderr(`kit: ${message}\n`);
     return { exitCode: 3, message };
   }

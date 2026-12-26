@@ -1,9 +1,9 @@
 // packages/cli/src/commands/elicit.ts
 //
-// `kit elicit <FEATURE-ID> [--stack <a,b>] [--answers <file.json>] [--check] [--json]`
+// `kit elicit <FEATURE-ID> [--stack <a,b>] [--answer <id>=<value>]... [--answers <file.json>] [--check] [--json]`
 //
 // Requirements elicitation. Interactive on a TTY: asks each unanswered question
-// and saves after every answer. Non-interactive (--answers, or no TTY) never
+// and saves after every answer. Non-interactive (--answer, --answers, or no TTY) never
 // guesses: an unanswered blocking question fails the run. --check reports the
 // gate without asking anything.
 
@@ -19,19 +19,20 @@ import {
   QUESTION_STACKS,
   readQuestionStacks,
   recordAnswer,
+  typedRoute,
   unanswered,
   type AnswerSource,
   type ElicitationRecord,
   type Question,
   type QuestionStack,
 } from '@agentic-sdlc-kit/core';
-import { humanOnlyRefusal, resolveDeclaredActor } from '../application/human-only.js';
+import { refuseAgent, resolveDeclaredActor } from '../application/human-only.js';
 import { loadCockpit } from './cockpit.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
 const FEATURE_ID = /^[A-Za-z][A-Za-z0-9-]{1,63}$/;
 
-const VALUE_FLAGS: ReadonlySet<string> = new Set(['--stack', '--answers', '--reason']);
+const VALUE_FLAGS: ReadonlySet<string> = new Set(['--stack', '--answer', '--answers', '--reason']);
 const MIN_EXEMPTION_REASON = 5;
 
 /** First argument that is neither a flag nor the value of a value-taking flag. */
@@ -75,7 +76,8 @@ async function resolveStacks(
 function refuseAgentAnswers(ctx: CommandContext, host: string | undefined): CommandResult {
   ctx.stderr(
     `kit elicit: clarification.requires-human: answers are human decisions; declared agent host ` +
-      `'${host ?? '(unnamed)'}' may record only assumptions for non-blocking questions (nothing saved)\n`,
+      `'${host ?? '(unnamed)'}' may record only assumptions for non-blocking questions (nothing saved). ` +
+      'Call the Kit tool `kit_elicit`, which asks the user in this session.\n',
   );
   return { exitCode: 3, message: 'clarification requires a human' };
 }
@@ -87,7 +89,7 @@ async function saveRecord(file: string, record: ElicitationRecord): Promise<void
 }
 
 /** Answers file: { "<questionId>": "value" } or { "<questionId>": { value, source } }. */
-function parseAnswersFile(raw: string): Array<{ id: string; value: string; source: AnswerSource }> {
+function parseAnswersFile(raw: string): AnswerEntry[] {
   const obj = JSON.parse(raw) as Record<string, unknown>;
   return Object.entries(obj).map(([id, v]) => {
     if (typeof v === 'string') return { id, value: v, source: 'user' as const };
@@ -98,6 +100,29 @@ function parseAnswersFile(raw: string): Array<{ id: string; value: string; sourc
       source: entry.source === 'assumption' ? ('assumption' as const) : ('user' as const),
     };
   });
+}
+
+type AnswerEntry = { id: string; value: string; source: AnswerSource };
+
+/** Every `--answer <id>=<value>`, so a person can answer on one line where no prompt can open. */
+function inlineAnswers(argv: ReadonlyArray<string>): AnswerEntry[] | null {
+  const entries: AnswerEntry[] = [];
+  for (const [i, arg] of argv.entries()) {
+    if (arg !== '--answer') continue;
+    const [, id, value] = /^([a-z][a-z0-9-]*)=(.*)$/s.exec(argv[i + 1] ?? '') ?? [];
+    if (id === undefined || value === undefined) return null;
+    entries.push({ id, value, source: 'user' });
+  }
+  return entries;
+}
+
+/** What is still open, and how to answer it without a TTY. */
+function pendingHelp(featureId: string, pending: readonly Question[]): string {
+  const next = pending.find((q) => q.blocking) ?? pending[0];
+  if (next === undefined) return '';
+  const example = typedRoute(['elicit', featureId, '--answer', `${next.id}=${next.options[0] ?? '<your answer>'}`]);
+  const list = pending.map((q) => formatQuestion(q, true)).join('\n');
+  return `${pending.length} question(s) pending; no TTY, so nothing was asked.\n${list}\n\nAgents: call the Kit tool \`kit_elicit\`, which asks the user in this session. ${example}. Repeat --answer for more questions.\n`;
 }
 
 function formatQuestion(q: Question, listOptions: boolean): string {
@@ -158,9 +183,9 @@ function report(ctx: CommandContext, featureId: string, file: string, applicable
  * a feature with no record cannot start.
  */
 async function exempt(ctx: CommandContext, featureId: string): Promise<CommandResult> {
-  const actor = resolveDeclaredActor(ctx.argv);
-  if (actor.kind === 'agent') {
-    ctx.stderr(`kit elicit: ${humanOnlyRefusal('exempting a feature from clarification', featureId, actor.host ?? '(unnamed)')}\n`);
+  const refusal = refuseAgent('elicit', ctx);
+  if (refusal !== null) {
+    ctx.stderr(`kit elicit: ${refusal}\n`);
     return { exitCode: 3, message: 'exemption requires a human' };
   }
   const reason = (flagValue(ctx.argv, '--reason') ?? '').trim();
@@ -191,11 +216,12 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
         '',
         'USAGE:',
         '  kit elicit <FEATURE-ID> [--stack <stack>...] [--check]',
+        '  kit elicit <FEATURE-ID> --answer <question-id>=<value> [--answer ...] [--json]',
         '  kit elicit <FEATURE-ID> --answers <file> [--json]',
         '',
         'Records answers into docs/specifications/features/<ID>/ELICITATION.json.',
-        '--check reports answered/pending counts without prompting; --answers',
-        'imports a JSON answers file; --json emits the record as JSON.',
+        '--check reports answered/pending counts without prompting; --answer records',
+        'one answer and --answers imports a JSON file; --json emits the record as JSON.',
       ].join('\n'),
     );
     return { exitCode: 0 };
@@ -236,8 +262,17 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     ctx.stderr('kit elicit: --answers requires a file path\n');
     return { exitCode: 1, message: 'missing answers file' };
   }
-  if (answersPath !== undefined) {
-    const entries = parseAnswersFile(await fs.readFile(path.resolve(ctx.cwd, answersPath), 'utf8'));
+  const inline = inlineAnswers(ctx.argv);
+  if (inline === null) {
+    ctx.stderr('kit elicit: --answer takes <question-id>=<value>\n');
+    return { exitCode: 1, message: 'malformed answer' };
+  }
+  if (answersPath !== undefined || inline.length > 0) {
+    const imported =
+      answersPath === undefined
+        ? []
+        : parseAnswersFile(await fs.readFile(path.resolve(ctx.cwd, answersPath), 'utf8'));
+    const entries = [...imported, ...inline];
     const actor = resolveDeclaredActor(ctx.argv);
     let next = record;
     for (const e of entries) {
@@ -255,7 +290,7 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
 
   const pending = unanswered(applicable, record);
   if (!process.stdin.isTTY) {
-    ctx.stdout(`kit elicit: ${pending.length} question(s) pending; no TTY, so nothing was asked. Use --answers <file.json>.\n`);
+    ctx.stdout(`kit elicit: ${pendingHelp(positional, pending)}`);
     return { exitCode: report(ctx, positional, file, applicable, record, json) };
   }
   const declared = resolveDeclaredActor(ctx.argv);

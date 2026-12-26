@@ -273,7 +273,10 @@ describe('KIT-028 a red exception needs a human actor (fail closed)', () => {
           ...(c.actor ? { actor: c.actor } : {}),
         });
         expect(r.ok).toBe(false);
-        if (!r.ok) expect(r.error.message).toContain('human actor');
+        if (!r.ok) {
+          expect(r.error.message).toContain('human actor');
+          expect(r.error.message).toContain('kit_approve_red_exception');
+        }
 
         const state = JSON.parse(
           await fs.readFile(

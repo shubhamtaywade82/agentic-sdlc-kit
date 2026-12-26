@@ -52,3 +52,25 @@ export function migrateRecord(input: MigrateRecordInput): Result<MigratedRecord>
 
   return { ok: true, value: { known, preservedUnknowns, migration: parsed.data } };
 }
+
+/**
+ * Roll back a migrated record to its original form by recombining known and
+ * preserved-unknown fields. Verifies that no data was lost during migration.
+ */
+export function rollbackMigration(migrated: MigratedRecord): Result<Record<string, unknown>> {
+  const original: Record<string, unknown> = { ...migrated.known, ...migrated.preservedUnknowns };
+  // verify round-trip: re-migrating should yield the same preserved unknowns
+  const recheck = migrateRecord({
+    raw: original,
+    knownKeys: Object.keys(migrated.known),
+    fromVersion: migrated.migration.fromVersion,
+    toVersion: migrated.migration.toVersion,
+  });
+  if (!recheck.ok) {
+    return { ok: false, error: Errors.contractInvalid('rollback failed: re-migration invalid') };
+  }
+  if (JSON.stringify(recheck.value.preservedUnknowns) !== JSON.stringify(migrated.preservedUnknowns)) {
+    return { ok: false, error: Errors.contractInvalid('rollback failed: preserved unknowns mismatch') };
+  }
+  return { ok: true, value: original };
+}

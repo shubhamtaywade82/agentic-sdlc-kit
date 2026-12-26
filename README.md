@@ -468,7 +468,7 @@ Workflow facade:
 
 Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/`always` standing grants, which only you can give; `.ai-kit/project.yml` cannot approve for you):
 
-- `kit_elicit`: collect clarification answers for a feature (with enum choices and optional questions).
+- `kit_elicit`: ask the user the clarification questions for a feature, one at a time, with options where a question has them. Each answer is saved as it is given, and the optional questions share one last form.
 - `kit_elicit_exempt`: exempt a feature from clarification (typed confirm phrase `EXEMPT`).
 - `kit_accept_changes`: accept criteria changes for a feature.
 - `kit_approve_red_exception`: approve a Red exception for a task.
@@ -477,6 +477,8 @@ Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/
 - `kit_tune_decide`: apply, reject, keep, or revert a tuning proposal.
 - `kit_admin_action`: run high-impact admin actions (`verdict-key-rotate`, `bootstrap`, `config-init`, `mod-profile`) with typed confirm phrases.
 - `kit_submit_approval`: submit a native-question relay response bound to `requestId` and `actionDigest`. Off: it always refuses, and `approvals.allowAgentRelayed` in `.ai-kit/project.yml` does not switch it on.
+
+When the host cannot show a form, the tool approves nothing and returns a `route`: one line the user types at the same session's prompt, such as `!kit elicit FEATURE-001 --answer 'users=Merchants'`. Claude Code shows the forms. OpenCode 1.19 and the Cursor CLI do not, so they use the typed line.
 
 The kit also consumes external MCP servers under its own policy, which is separate from this server. See [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) and `kit mcp servers`.
 

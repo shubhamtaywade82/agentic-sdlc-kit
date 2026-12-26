@@ -74,9 +74,18 @@ describe('protocolBlock', () => {
       expect(text, host).toContain(expected[host]!);
       expect(text, host).toContain('kit_elicit');
       expect(text, host).toContain('kit_admin_action');
-      expect(text, host).toContain('kit_submit_approval');
-      expect(text, host).toContain('never assume blocking answers or ask for a separate terminal');
+      expect(text, host).toMatch(/never assume blocking\s+answers or send the user to a separate terminal/);
       expect(text, host).not.toMatch(/run (?:it|this|that) in (?:a |their )?(?:separate|own) terminal/i);
+    }
+  });
+
+  it('APPR-001: a form the host cannot show becomes a line the user types here, never an answer from the agent', () => {
+    for (const host of HOST_IDS) {
+      const text = protocolBlock(host);
+      expect(text, host).toContain('If a tool returns `route`');
+      expect(text, host).toContain('never answer for them');
+      // The relay is off, so advising it only sends the agent into a refusal.
+      expect(text, host).not.toContain('kit_submit_approval');
     }
   });
 

@@ -25,6 +25,7 @@ import {
   activeProtectedLessons,
   createLesson,
   forgedActiveLessons,
+  inSessionRoute,
   lessonIndexPath,
   lessonsDir,
   loadLessons,
@@ -33,7 +34,7 @@ import {
 } from '@agentic-sdlc-kit/core';
 import type { LessonStatus, LessonTarget } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
-import { resolveDeclaredActor } from '../application/human-only.js';
+import { refuseAgent } from '../application/human-only.js';
 
 const HELP = `Usage: kit lesson <subcommand> [options]
 
@@ -76,11 +77,6 @@ function flag(argv: readonly string[], name: string): string | undefined {
   return v !== undefined && !v.startsWith('-') ? v : undefined;
 }
 
-const HUMAN_ONLY = (verb: string, id: string) =>
-  `HUMAN_ONLY: ${verb} a lesson is a human decision (ADR-0038). This invocation is ` +
-  `declared as an agent host (--host or KIT_HOST) — clear the declaration and run ` +
-  `\`kit lesson ${verb} ${id}\` from a human terminal.`;
-
 async function subNew(ctx: CommandContext, root: string): Promise<CommandResult> {
   const story = flag(ctx.argv, '--story');
   const target = flag(ctx.argv, '--target');
@@ -121,7 +117,7 @@ async function subNew(ctx: CommandContext, root: string): Promise<CommandResult>
   const lesson = res.value;
   ctx.stdout(`recorded ${lesson.id} (proposed): ${lesson.title}\n`);
   ctx.stdout(`  file: ${path.join(lessonsDir(root), lesson.id)}\n`);
-  ctx.stdout(`  a lesson influences sessions only after a human \`kit lesson activate ${lesson.id} --by <name>\`\n`);
+  ctx.stdout(`  a lesson influences sessions only after the user activates it. ${inSessionRoute(['lesson', 'activate', lesson.id, '--by', '<name>'], 'kit_lesson_decide')}\n`);
   return { exitCode: 0 };
 }
 
@@ -235,10 +231,8 @@ async function subTransition(
 ): Promise<CommandResult> {
   const by = flag(ctx.argv, '--by');
   if (by === undefined) return fail(ctx, `${verb} needs --by <your name> (the human making the decision)`, 2);
-  const actor = resolveDeclaredActor(ctx.argv);
-  if (actor.kind !== 'human') {
-    return blocked(ctx, HUMAN_ONLY(verb, id));
-  }
+  const refusal = refuseAgent('lesson', ctx);
+  if (refusal !== null) return blocked(ctx, refusal);
   const to: LessonStatus = verb === 'activate' ? 'active' : verb === 'encode' ? 'encoded' : 'rejected';
   const res = await transitionLesson(root, {
     id,

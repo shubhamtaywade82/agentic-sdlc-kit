@@ -440,7 +440,10 @@ describe('review-workflow', () => {
       actor: { kind: 'agent', host: 'claude-code' },
     });
     expect(agentWaiver.ok).toBe(false);
-    if (!agentWaiver.ok) expect(agentWaiver.error.message).toContain('waiver.requires-human');
+    if (!agentWaiver.ok) {
+      expect(agentWaiver.error.message).toContain('waiver.requires-human');
+      expect(agentWaiver.error.message).toContain('kit_review_waive');
+    }
 
     const humanWaiver = await resolveReviewFinding({
       projectRoot: root,

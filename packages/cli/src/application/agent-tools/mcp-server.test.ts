@@ -7,10 +7,11 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { exemptFeatureFromClarification } from '@agentic-sdlc-kit/testing';
-import { featureRunPath } from '@agentic-sdlc-kit/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { exemptFeatureFromClarification, makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
+import { elicitationRecordPath, exemptionPath, featureRunPath } from '@agentic-sdlc-kit/core';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
 import { createAgentToolServer, TOOLS } from './mcp-server.js';
 
@@ -163,5 +164,192 @@ describe('the agent tool registry', () => {
     expect(start).toBeGreaterThanOrEqual(0);
     const section = readme.slice(start, readme.indexOf('\n#', start + 1));
     for (const name of AGENT_TOOL_NAMES) expect(section).toContain(`\`${name}\``);
+  });
+});
+
+// The approval prompts as a host sees them: a real MCP client over the same serving entry `kit mcp`
+// uses, on both protocol eras. A bridge tested only with a hand-made context passed while no current
+// host was ever asked, because the 2026-07-28 revision refuses server-to-client requests.
+type Form = {
+  message: string;
+  requestedSchema: {
+    properties: Record<string, { type: string; title?: string; enum?: string[] }>;
+    required?: string[];
+  };
+};
+type Reply = {
+  action: 'accept' | 'decline' | 'cancel';
+  content?: Record<string, string | number | boolean | string[]>;
+};
+
+const HUMAN_PAUSE_MS = 500;
+const BLOCKING = [
+  'users',
+  'done',
+  'data-sensitivity',
+  'auth-change',
+  'production-impact',
+  'rollback',
+  'schema-change',
+  'node-framework',
+];
+
+/** Picks the first option of a closed question and types something into an open one. */
+function answerAll(form: Form): Reply {
+  const content: Record<string, string> = {};
+  for (const [id, field] of Object.entries(form.requestedSchema.properties)) {
+    content[id] = field.enum?.[0] ?? `typed ${id}`;
+  }
+  return { action: 'accept', content };
+}
+
+describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negotiation)', (mode) => {
+  let dir: TempDir;
+  const clients: Client[] = [];
+
+  beforeEach(async () => {
+    dir = await makeTempDir('kit-in-session-');
+    vi.stubEnv('XDG_CONFIG_HOME', path.join(dir.path, 'user-config'));
+    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    await fs.mkdir(path.join(dir.path, '.ai-kit'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir.path, '.ai-kit', 'project.yml'),
+      'schemaVersion: 1\nname: shop\nstack:\n  - node-typescript\ncommands: {}\n',
+    );
+  });
+  afterEach(async () => {
+    for (const client of clients.splice(0)) await client.close();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    await dir.cleanup();
+  });
+
+  /** A host that shows each form to `reply`, or, without `reply`, one that cannot show forms. */
+  async function host(reply?: (form: Form, index: number) => Reply, pauseMs = HUMAN_PAUSE_MS) {
+    const forms: Form[] = [];
+    const client = new Client(
+      { name: 'Claude Code', version: '0.0.0' },
+      {
+        capabilities: reply ? { elicitation: { form: {} } } : {},
+        versionNegotiation: { mode },
+      },
+    );
+    if (reply) {
+      client.setRequestHandler('elicitation/create', async (request) => {
+        const form = request.params as unknown as Form;
+        forms.push(form);
+        // The clock moves as if a person had read the question; the test does not wait.
+        const now = Date.now() + pauseMs;
+        vi.spyOn(Date, 'now').mockReturnValue(now);
+        return reply(form, forms.length - 1);
+      });
+    }
+    const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
+    serveStdio(() => createAgentToolServer({ projectRoot: dir.path }), { transport: serverSide });
+    await client.connect(clientSide);
+    clients.push(client);
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const result = await client.callTool({ name, arguments: args });
+      const text = (result.content as Array<{ text?: string }>).map((c) => c.text ?? '').join('');
+      return {
+        isError: result.isError === true,
+        text,
+        json: () => JSON.parse(text) as Record<string, unknown>,
+      };
+    };
+    return { forms, call };
+  }
+
+  const savedAnswers = async () =>
+    JSON.parse(await fs.readFile(elicitationRecordPath(dir.path, 'FEATURE-001'), 'utf8')) as {
+      answers: Array<{ questionId: string; value: string; source: string }>;
+    };
+
+  it('asks one blocking question at a time, options as a select, then the optional ones together', async () => {
+    const h = await host(answerAll);
+    const first = await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    expect(first.isError).toBe(false);
+    expect(first.json()).toEqual({ featureId: 'FEATURE-001', answered: 11, host: 'claude-code' });
+    const asked = h.forms.map((f) => Object.keys(f.requestedSchema.properties));
+    expect(asked.slice(0, BLOCKING.length)).toEqual(BLOCKING.map((id) => [id]));
+    expect(asked.at(-1)).toEqual(['api-compat', 'latency-target', 'observability']);
+    expect(h.forms.at(-1)?.requestedSchema.required ?? []).toEqual([]);
+    expect(h.forms[2]?.requestedSchema.properties['data-sensitivity']?.enum).toContain(
+      'credentials',
+    );
+    expect(h.forms[0]?.requestedSchema.properties['users']?.enum).toBeUndefined();
+    expect(h.forms[1]?.message).toContain('question 2 of 8');
+    const { answers } = await savedAnswers();
+    expect(answers.map((a) => a.questionId)).toEqual(expect.arrayContaining(BLOCKING));
+    expect(answers.every((a) => a.source === 'user')).toBe(true);
+  });
+
+  it('keeps each answer when the user stops half way, and carries on from there', async () => {
+    const h = await host((form, i) => (i === 2 ? { action: 'cancel' } : answerAll(form)));
+    const stopped = await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    expect(stopped.json()).toMatchObject({ needsHuman: true, answered: 2 });
+    expect((await savedAnswers()).answers.map((a) => a.questionId)).toEqual(['users', 'done']);
+
+    await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    expect(Object.keys(h.forms[3]!.requestedSchema.properties)).toEqual(['data-sensitivity']);
+  });
+
+  it('stops before a host would cut it off, and finishes on the next call', async () => {
+    const profile = path.join(dir.path, '.ai-kit', 'project.yml');
+    const yaml = await fs.readFile(profile, 'utf8');
+    await fs.writeFile(
+      profile,
+      yaml.replace('  - node-typescript', '  - node-typescript\n  - ruby-rails\n  - react-typescript'),
+    );
+    const h = await host(answerAll);
+    await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    expect(h.forms).toHaveLength(9);
+    const again = await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    expect(again.json()).toEqual({ featureId: 'FEATURE-001', status: 'no-pending-questions' });
+  });
+
+  it('asks for a typed phrase once and acts on it', async () => {
+    const h = await host(() => ({ action: 'accept', content: { confirmPhrase: 'EXEMPT' } }));
+    const r = await h.call('kit_elicit_exempt', { featureId: 'FEATURE-001', reason: 'legacy spec' });
+    expect(r.isError).toBe(false);
+    expect(h.forms).toHaveLength(1);
+    const saved = JSON.parse(await fs.readFile(exemptionPath(dir.path, 'FEATURE-001'), 'utf8'));
+    expect(saved).toMatchObject({ exemptedBy: 'human', host: 'claude-code' });
+  });
+
+  it.each<[string, Reply]>([
+    ['decline', { action: 'decline' }],
+    ['cancel', { action: 'cancel' }],
+    ['accept with no content', { action: 'accept' }],
+    ['accept with empty content', { action: 'accept', content: {} }],
+  ])('%s approves nothing', async (_name, reply) => {
+    const h = await host(() => reply);
+    await h.call('kit_elicit_exempt', { featureId: 'FEATURE-001', reason: 'legacy spec' });
+    expect(h.forms).toHaveLength(1);
+    await expect(fs.access(exemptionPath(dir.path, 'FEATURE-001'))).rejects.toThrow();
+  });
+
+  it('a decline by the user is final: no other route is offered', async () => {
+    const h = await host(() => ({ action: 'decline' }));
+    const r = await h.call('kit_elicit_exempt', { featureId: 'FEATURE-001', reason: 'legacy spec' });
+    expect(r.json()).toEqual({ needsHuman: true, reason: 'the user declined' });
+  });
+
+  it('says so when the host declines before a person could have seen the question', async () => {
+    const h = await host(() => ({ action: 'decline' }), 5);
+    const r = await h.call('kit_elicit_exempt', { featureId: 'FEATURE-001', reason: 'legacy spec' });
+    expect(r.json()['reason']).toMatch(/host .*without showing/);
+    expect(r.json()['route']).toContain(
+      "`!kit elicit FEATURE-001 --exempt --reason 'legacy spec'`",
+    );
+    await expect(fs.access(exemptionPath(dir.path, 'FEATURE-001'))).rejects.toThrow();
+  });
+
+  it('a host without forms gets a line the user can type in the same session', async () => {
+    const h = await host();
+    const r = await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    expect(r.json()).toMatchObject({ needsHuman: true });
+    expect(r.json()['route']).toContain('`!kit elicit FEATURE-001 --answer ');
+    expect(r.text).not.toMatch(/separate terminal|human terminal/);
   });
 });

@@ -175,10 +175,14 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
       const sub = rest.find((a) => !a.startsWith('-')) ?? null;
       const humanOnly = isHumanOnly(first, sub, argv);
       const declared = resolveDeclaredActor(argv);
+      // Without this the command's own check would refuse the call the user has just approved.
+      let approved: Pick<CommandContext, 'approvedInSession'> = {};
       if (humanOnly && declared.kind === 'agent') {
         const token = await consumeHookApprovalToken(ctx.cwd, argv, ctx.cwd);
-        if (!token.ok) {
-          const message = humanOnlyRefusal(humanOnly.what, `${first}${sub ? ' ' + sub : ''}`, declared.host ?? 'unknown');
+        if (token.ok) {
+          approved = { approvedInSession: { host: token.token.host } };
+        } else {
+          const message = humanOnlyRefusal(humanOnly, argv, declared.host ?? 'unknown');
           ctx.stderr(`kit: ${message}\n`);
           return { exitCode: 3, command: first, message };
         }
@@ -194,7 +198,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
         wrote = true;
         ctx.stdout(s);
       };
-      const r = await cmd.run({ ...ctx, argv: rest, stdout });
+      const r = await cmd.run({ ...ctx, ...approved, argv: rest, stdout });
       if (!wantsHelp || wrote || r.exitCode !== 0) return { ...r, command: first };
       const help = registry.get('help');
       if (help) {

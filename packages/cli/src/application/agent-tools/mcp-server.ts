@@ -8,7 +8,14 @@
 // callAgentTool, which validates the same schema again, so the two layers agree.
 // stdout carries the protocol only, so nothing here writes to it.
 
-import { McpServer } from '@modelcontextprotocol/server';
+import {
+  CLIENT_CAPABILITIES_META_KEY,
+  CLIENT_INFO_META_KEY,
+  inputRequired,
+  McpServer,
+  type ClientCapabilities,
+  type ServerContext,
+} from '@modelcontextprotocol/server';
 import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import {
   KitNextInputSchema,
@@ -209,27 +216,64 @@ async function dispatchApprovalTool(
   return runKitSubmitApproval(a as Parameters<typeof runKitSubmitApproval>[0], ectx, projectRoot);
 }
 
+/** A client that declares elicitation without naming a mode supports forms (MCP specification). */
+function showsForms(capabilities: ClientCapabilities | undefined): boolean {
+  const elicitation = capabilities?.elicitation;
+  return elicitation !== undefined && (elicitation.form !== undefined || elicitation.url === undefined);
+}
+
+interface ApprovalSession {
+  readonly sessionGrants: ApprovalGrant[];
+  readonly asked: Map<string, number>;
+}
+
+/**
+ * The host as this call sees it. On the 2026-07-28 revision the client states its name and
+ * capabilities on every request; on earlier ones it did so once, when it connected.
+ */
+function approvalContext(server: McpServer, call: ServerContext, session: ApprovalSession): ToolContextLike {
+  const { inputResponses, requestState } = call.mcpReq;
+  // The SDK surfaces the envelope untyped, as received.
+  const envelope = (call.mcpReq.envelope ?? {}) as {
+    [CLIENT_INFO_META_KEY]?: { name?: string };
+    [CLIENT_CAPABILITIES_META_KEY]?: ClientCapabilities;
+  };
+  const clientName = (envelope[CLIENT_INFO_META_KEY] ?? server.server.getClientVersion())?.name;
+  return {
+    ...session,
+    canElicit: showsForms(envelope[CLIENT_CAPABILITIES_META_KEY] ?? server.server.getClientCapabilities()),
+    round: Number.parseInt(requestState<string>() ?? '0', 10) || 0,
+    ...(inputResponses ? { inputResponses } : {}),
+    ...(clientName ? { clientName } : {}),
+  };
+}
+
+/** What the host gets back: a question to show the user, or the outcome. */
+function approvalReply(result: ApprovalToolResult, round: number) {
+  if ('inputRequired' in result) {
+    const { key, message, requestedSchema } = result.inputRequired;
+    return inputRequired({
+      inputRequests: { [key]: inputRequired.elicit({ message, requestedSchema }) },
+      requestState: String(round + 1),
+    });
+  }
+  if ('needsHuman' in result) return textResult(JSON.stringify(result, null, 2), false);
+  return result.ok ? textResult(JSON.stringify(result.value, null, 2), false) : textResult(result.error, true);
+}
+
 export function createAgentToolServer(ctx: AgentToolContext): McpServer {
-  const server = new McpServer({ name: 'agentic-sdlc-kit', version: VERSION });
-  const sessionGrants: ApprovalGrant[] = [];
+  // One round more than kit_elicit asks, so its own limit answers first.
+  const server = new McpServer({ name: 'agentic-sdlc-kit', version: VERSION }, { inputRequired: { maxRounds: 10 } });
+  const session: ApprovalSession = { sessionGrants: [], asked: new Map() };
   for (const tool of TOOLS) {
     if (APPROVAL_TOOLS.has(tool.name)) {
       server.registerTool(
         tool.name,
         { description: tool.description, inputSchema: tool.inputSchema },
-        async (args: unknown, serverCtx: unknown) => {
-          const clientName = (server as unknown as { server?: { getClientVersion?: () => { name?: string } | undefined } }).server?.getClientVersion?.()?.name;
-          const ectx: ToolContextLike = {
-            mcpReq: (serverCtx as { mcpReq?: ToolContextLike['mcpReq'] })?.mcpReq,
-            sessionGrants,
-            ...(clientName ? { clientName } : {}),
-          };
+        async (args: unknown, call: ServerContext) => {
+          const ectx = approvalContext(server, call, session);
           const result = await dispatchApprovalTool(tool.name, args as Record<string, unknown>, ectx, ctx.projectRoot);
-          if ('inputRequired' in result) return textResult(JSON.stringify(result, null, 2), false);
-          if ('needsHuman' in result) return textResult(JSON.stringify(result, null, 2), false);
-          return result.ok
-            ? textResult(JSON.stringify(result.value, null, 2), false)
-            : textResult(result.error, true);
+          return approvalReply(result, ectx.round ?? 0);
         },
       );
       continue;

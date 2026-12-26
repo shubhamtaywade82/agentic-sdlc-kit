@@ -1,6 +1,6 @@
 # ADR-0060: In-Session Human Approval, Standing Grants, and Native Host Interaction
 
-Status: Accepted (2026-12-26), amended (2026-12-26, see Amendment 1)
+Status: Accepted (2026-12-26), amended (2026-12-26, see Amendments 1 and 2)
 Amends: ADR-0021, ADR-0029, ADR-0040
 
 ## Context
@@ -39,3 +39,18 @@ The decision above merged `.ai-kit/project.yml` `approvals.allowAlways` into the
 - Standing grants come only from the session and from the user's own `~/.config/agentic-sdlc-kit/approvals.json`. This replaces the merge in Decision 2.
 - `approvals` now parses, round-trips and survives `kit init --force`, so a profile that declares it loads. Both lists are ignored.
 - Mechanism C stays off. `allowAgentRelayed` in a repository file loosens a gate in the same way, so it does not enable the relay. Whether the user's own configuration may enable it is an open decision.
+
+## Amendment 2 (2026-12-26): one form path, and a typed line where no form can open
+
+Mechanism A was written as two paths, `inputRequired()` for `2026-07-28` requests and `elicitInput()` for older ones. The tools still called `elicitInput()` in both cases. The SDK refuses that call on a `2026-07-28` connection, so an interactive Claude Code session never showed a question. After a hook approval, five commands also refused the call the user had just approved.
+
+- Every Kit approval tool returns `inputRequired()`. The SDK turns it into `elicitation/create` for a `2025-*` host, so there is one path.
+- `kit_elicit` asks one blocking question at a time and saves each answer. The optional questions share one last form. A call asks at most nine questions and reports what remains, because hosts limit the rounds of one call to ten.
+- A decision is one form: approve once, for this session, always, or reject. A high-impact operation still needs its typed phrase.
+- A decline, a cancel, a timeout or an accepted form with no content approves nothing.
+- When a host has no forms, or declines faster than a person can, the tool returns a `route`: one `!kit ...` line for the user to type at the same session's prompt. `kit elicit <ID> --answer <question>=<value>` exists for that line.
+- A command that the user approved through the host hook runs once, and its record names the user and the host.
+
+Checked on 2026-12-26 with a scripted model: Claude Code 2.1.358 shows the forms. OpenCode 1.19.6 does not offer forms and gets the typed line. OpenCode 2 beta (`0.0.0-beta-19271`) says it supports forms, receives the question and never shows it; Escape cancels it and nothing is saved. The Cursor CLI and Antigravity were read about, not run.
+
+Mechanism C is unchanged and off.

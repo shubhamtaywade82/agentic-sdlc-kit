@@ -3,6 +3,7 @@
 // The refusals an acceptance can return. Each names the command the operator should run next.
 
 import { Errors, type Result } from '@agentic-sdlc-kit/contracts';
+import { inSessionRoute } from '../../../approval/in-session.js';
 
 export function humanOnlyRefusal(featureId: string): Result<never> {
   return {
@@ -11,8 +12,8 @@ export function humanOnlyRefusal(featureId: string): Result<never> {
       `kit accept-changes ${featureId} is a human-only decision (ADR-0033): ` +
         `re-defining a run's acceptance criteria is exactly the authority the kit ` +
         `withholds from agents, because evidence recorded against criteria the ` +
-        `agent itself wrote proves nothing. Run it from a human terminal ` +
-        `(without --host or KIT_HOST set).`,
+        `agent itself wrote proves nothing. ` +
+        inSessionRoute(['accept-changes', featureId], 'kit_accept_changes'),
     ),
   };
 }

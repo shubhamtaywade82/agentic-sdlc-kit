@@ -165,7 +165,7 @@ export const TOOLS = [
   },
   {
     name: 'kit_submit_approval',
-    description: 'Submit answers gathered via host-native question UI when approvals.allowAgentRelayed enables the operation.',
+    description: 'Submit answers gathered via host-native question UI. Refuses while agent-relayed approval is off, which no repository setting changes.',
     inputSchema: KitSubmitApprovalInputSchema,
   },
   ...CODE_TOOL_DEFINITIONS,

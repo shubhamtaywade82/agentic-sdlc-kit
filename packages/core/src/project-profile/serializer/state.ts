@@ -25,6 +25,7 @@ export interface ParsedDocument {
   review?: Section<'review'>;
   stopGate?: Section<'stopGate'>;
   budgets?: Section<'budgets'>;
+  approvals?: Section<'approvals'>;
 }
 
 /** State threaded through the top-level and nested line readers. */
@@ -43,6 +44,7 @@ export interface ParseState {
   review: Section<'review'> | undefined;
   stopGate: Section<'stopGate'> | undefined;
   budgets: Section<'budgets'> | undefined;
+  approvals: Section<'approvals'> | undefined;
   inCommands: boolean;
   currentCategory: CommandCategory | null;
 }
@@ -65,6 +67,7 @@ export function createParseState(): ParseState {
     review: undefined,
     stopGate: undefined,
     budgets: undefined,
+    approvals: undefined,
     inCommands: false,
     currentCategory: null,
   };
@@ -87,5 +90,6 @@ export function toParsedDocument(state: ParseState): ParsedDocument {
     ...(state.review !== undefined ? { review: state.review } : {}),
     ...(state.stopGate !== undefined ? { stopGate: state.stopGate } : {}),
     ...(state.budgets !== undefined ? { budgets: state.budgets } : {}),
+    ...(state.approvals !== undefined ? { approvals: state.approvals } : {}),
   };
 }

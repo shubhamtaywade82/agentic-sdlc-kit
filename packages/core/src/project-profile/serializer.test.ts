@@ -595,3 +595,65 @@ describe('strictness (ADR-0052)', () => {
     expect(parsed.ok).toBe(false);
   });
 });
+
+describe('approvals section (ADR-0060)', () => {
+  const base = ['schemaVersion: 1', 'name: demo', 'stack:', '  - node-typescript', 'commands: {}'];
+  const parse = (...section: string[]) =>
+    parseProfileFromYaml([...base, ...section, ''].join('\n'));
+
+  it('round-trips both lists', () => {
+    const profile: ProjectProfile = {
+      ...sampleProfile,
+      approvals: { allowAlways: ['lesson:*', "it's"], allowAgentRelayed: ['elicit'] },
+    };
+    const res = parseProfileFromYaml(serializeProfileToYaml(profile));
+    expect(res).toEqual({ ok: true, value: profile });
+  });
+
+  it('round-trips the empty overlay', () => {
+    const res = parse('approvals: {}');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.approvals).toEqual({ allowAlways: [], allowAgentRelayed: [] });
+    expect(parseProfileFromYaml(serializeProfileToYaml(res.value))).toEqual(res);
+  });
+
+  it('reads flow lists and block lists', () => {
+    const res = parse(
+      'approvals:',
+      "  allowAlways: ['accept-changes', elicit]  # comment",
+      '  allowAgentRelayed:',
+      '    - elicit',
+      "    - 'tune:keep'",
+      'budgets:',
+      '  runMinutes: 30',
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.approvals).toEqual({
+      allowAlways: ['accept-changes', 'elicit'],
+      allowAgentRelayed: ['elicit', 'tune:keep'],
+    });
+    expect(res.value.budgets).toEqual({ runMinutes: 30 });
+  });
+
+  it('leaves a profile without the section without it', () => {
+    const res = parse();
+    expect(res.ok && res.value.approvals).toBeUndefined();
+  });
+
+  it.each([
+    [['approvals:', '  allowAll: []'], /line 7: unsupported key under approvals:/],
+    [['approvals:', '  allowAlways: elicit'], /line 7: allowAlways must be a list/],
+    [['approvals:', '  - elicit'], /line 7: unsupported key under approvals:/],
+    [
+      ['approvals:', '  allowAlways: []', '    - elicit'],
+      /line 8: unsupported key under approvals:/,
+    ],
+    [['approvals: yes'], /line 6: expected "approvals:"/],
+  ])('refuses %j', (section, message) => {
+    const res = parse(...section);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.message).toMatch(message);
+  });
+});

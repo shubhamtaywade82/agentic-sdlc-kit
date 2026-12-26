@@ -5,3 +5,6 @@ packages:
   - 'mods/*'
 allowBuilds:
   esbuild: true
+overrides:
+  # VitePress 1.x asks for Vite 5, which gets no more security fixes. Remove this with VitePress 2.
+  'vitepress>vite': ^6.4.6

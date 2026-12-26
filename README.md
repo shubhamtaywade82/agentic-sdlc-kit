@@ -466,7 +466,7 @@ Workflow facade:
 
 - `kit_workflow`: high-level start/advance/status/finalize over the deterministic core workflow.
 
-Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/`always` standing grants; opt-in native-question relay when enabled in `.ai-kit/project.yml`):
+Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/`always` standing grants, which only you can give; `.ai-kit/project.yml` cannot approve for you):
 
 - `kit_elicit`: collect clarification answers for a feature (with enum choices and optional questions).
 - `kit_elicit_exempt`: exempt a feature from clarification (typed confirm phrase `EXEMPT`).
@@ -476,7 +476,7 @@ Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/
 - `kit_lesson_decide`: activate, encode, or reject a lesson.
 - `kit_tune_decide`: apply, reject, keep, or revert a tuning proposal.
 - `kit_admin_action`: run high-impact admin actions (`verdict-key-rotate`, `bootstrap`, `config-init`, `mod-profile`) with typed confirm phrases.
-- `kit_submit_approval`: submit an opt-in native-question relay response bound to `requestId` and `actionDigest` (stamped `trustLevel: 'agent-relayed'`; fail closed when `approvals.allowAgentRelayed` is empty).
+- `kit_submit_approval`: submit a native-question relay response bound to `requestId` and `actionDigest`. Off: it always refuses, and `approvals.allowAgentRelayed` in `.ai-kit/project.yml` does not switch it on.
 
 The kit also consumes external MCP servers under its own policy, which is separate from this server. See [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) and `kit mcp servers`.
 

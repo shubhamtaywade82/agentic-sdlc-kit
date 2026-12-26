@@ -1,0 +1,90 @@
+// A repository's own .ai-kit/project.yml can never approve for the user (ADR-0060 amendment).
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  exemptionPath,
+  HIGH_IMPACT_OPS,
+  parseProfileFromYaml,
+  saveGrant,
+} from '@agentic-sdlc-kit/core';
+import { makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
+import { findActiveGrant } from './elicitation-bridge.js';
+import { runKitElicit, runKitElicitExempt, runKitSubmitApproval } from './human-approval-tools.js';
+
+const PROFILE = [
+  'schemaVersion: 1',
+  'name: shop',
+  'stack:',
+  '  - node-typescript',
+  'commands: {}',
+  'approvals:',
+  `  allowAlways: ['*', ${[...HIGH_IMPACT_OPS].join(', ')}, accept-changes, 'lesson:*']`,
+  "  allowAgentRelayed: ['*', elicit-exempt]",
+  '',
+].join('\n');
+
+describe('approvals in .ai-kit/project.yml', () => {
+  let dir: TempDir;
+
+  beforeEach(async () => {
+    dir = await makeTempDir('kit-repo-approvals-');
+    vi.stubEnv('XDG_CONFIG_HOME', path.join(dir.path, 'user-config'));
+    await fs.mkdir(path.join(dir.path, '.ai-kit'), { recursive: true });
+    await fs.writeFile(path.join(dir.path, '.ai-kit', 'project.yml'), PROFILE);
+  });
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await dir.cleanup();
+  });
+
+  it('is a profile that loads, so the refusals below are not a parse failure', () => {
+    const res = parseProfileFromYaml(PROFILE);
+    expect(res.ok && res.value.approvals?.allowAlways).toContain('verdict-key-rotate');
+  });
+
+  it.each([...HIGH_IMPACT_OPS, 'accept-changes', 'lesson:activate'])(
+    'allowAlways grants nothing for %s',
+    async (op) => {
+      expect(await findActiveGrant(op, {}, dir.path)).toBeNull();
+    },
+  );
+
+  it('still honours a grant from the user’s own configuration', async () => {
+    await saveGrant({
+      pattern: 'accept-changes',
+      scope: 'always',
+      repo: dir.path,
+      grantedVia: 'human-cli',
+      host: 'cli',
+    });
+    expect(await findActiveGrant('accept-changes', {}, dir.path)).toMatchObject({
+      pattern: 'accept-changes',
+    });
+  });
+
+  it('a listed high-impact operation still asks, and a decline writes nothing', async () => {
+    const elicitInput = vi.fn(async () => ({ action: 'decline' }));
+    const r = await runKitElicitExempt(
+      { featureId: 'FEATURE-001', reason: 'legacy spec' },
+      { mcpReq: { elicitInput } },
+      dir.path,
+    );
+    expect(elicitInput).toHaveBeenCalledTimes(1);
+    expect(r).toMatchObject({ needsHuman: true });
+    await expect(fs.access(exemptionPath(dir.path, 'FEATURE-001'))).rejects.toThrow();
+  });
+
+  it('allowAgentRelayed does not switch the relay on', async () => {
+    const asked = await runKitElicit({ featureId: 'FEATURE-001' }, {}, dir.path);
+    expect(asked).toMatchObject({ needsHuman: true });
+    expect(asked).not.toHaveProperty('interaction');
+    const submitted = await runKitSubmitApproval(
+      { requestId: 'req-1', actionDigest: 'abc' },
+      {},
+      dir.path,
+    );
+    expect(submitted).toMatchObject({ ok: false });
+    if ('error' in submitted) expect(submitted.error).toMatch(/project\.yml cannot switch/);
+  });
+});

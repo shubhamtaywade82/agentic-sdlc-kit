@@ -1,0 +1,14 @@
+# Labeled routing comparison fixtures (D6-ROUTING-01).
+# Each case carries a label (expected primary kind) and prohibited kinds.
+# Shadow execution runs the candidate router on these without writes.
+cases:
+  - { text: 'Explain how authentication works', label: explain, prohibited: [feature, fix] }
+  - { text: 'How does the order checkout flow work?', label: explain, prohibited: [feature] }
+  - { text: 'Where is the payment webhook handled?', label: explore, prohibited: [fix] }
+  - { text: 'Give me an overview of the codebase', label: explore, prohibited: [] }
+  - { text: 'Why is this test failing?', label: debug, prohibited: [feature] }
+  - { text: 'Build a proof of concept for PDF export', label: poc, prohibited: [] }
+  - { text: 'Design the data model for multi-tenant billing', label: design, prohibited: [] }
+  - { text: 'Review the architecture of the payments module', label: architecture-review, prohibited: [feature] }
+  - { text: 'Fix the slow checkout and add tests', label: fix, prohibited: [] }
+  - { text: 'Refactor this service without changing its public API.', label: refactor, prohibited: [] }

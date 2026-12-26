@@ -54,6 +54,8 @@ export type ApprovalToolResult =
       /** For the clarification questions: how many answers are saved, and which are still open. */
       readonly answered?: number;
       readonly remaining?: readonly string[];
+      /** What was filled in for the user, to show them. */
+      readonly notice?: string;
       readonly mode?: string;
       readonly interaction?: Record<string, unknown>;
     }

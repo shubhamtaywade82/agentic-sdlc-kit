@@ -1,6 +1,7 @@
 // packages/core/src/learning/lesson-store/transition.ts
 //
-// The ONLY status change: human-only, trail-first, journaled. The decision is
+// The ONLY status change: trail-first, journaled, and recorded under the actor who
+// made it. An agent may activate and reject; only a human may encode. The decision is
 // appended to decisions.jsonl, then the file is rewritten, then the transition
 // is journaled. A journal failure after the write reports "not audited", exactly
 // like the graduation store. Every refusal before step 1 leaves nothing changed.
@@ -28,7 +29,7 @@ export const LESSON_JOURNAL_CHAIN = 'protected-lessons';
 export interface TransitionInput {
   readonly id: string;
   readonly to: LessonStatus;
-  /** The DECLARED actor; anything but human is refused (ADR-0021). */
+  /** The DECLARED actor (ADR-0021). */
   readonly actor: { kind: 'human' } | { kind: 'agent'; host: string } | { kind: 'kit' };
   readonly by: string;
   readonly encodedRef?: string;
@@ -42,11 +43,18 @@ const ALLOWED: Record<string, ReadonlyArray<LessonStatus>> = {
   rejected: ['proposed', 'active'],
 };
 
-/** Refusals that need no I/O: only the declared human may transition, and only to a known target. */
+/** An activation can be undone with `kit lesson reject`, and a rejection only takes guidance away (ADR-0060 Amendment 4). */
+const AGENT_TARGETS: ReadonlyArray<LessonStatus> = ['active', 'rejected'];
+
+function mayTransition({ actor, to }: TransitionInput): boolean {
+  return actor.kind === 'human' || (actor.kind === 'agent' && AGENT_TARGETS.includes(to));
+}
+
+/** Refusals that need no I/O: only an actor who may make this transition, and only to a known target. */
 function preflight(input: TransitionInput): Result<ReadonlyArray<LessonStatus>> {
-  if (input.actor.kind !== 'human') {
+  if (!mayTransition(input)) {
     return err(
-      Errors.contractInvalid('HUMAN_ONLY: lesson transitions are a human decision (ADR-0038); the invocation is declared as an agent', {
+      Errors.contractInvalid(`HUMAN_ONLY: moving a lesson to '${input.to}' is a human decision (ADR-0038); the invocation is not declared as a human`, {
         id: input.id,
         to: input.to,
       }),
@@ -123,7 +131,7 @@ async function journalTransition(projectRoot: string, input: TransitionInput, le
   const journaled = await appendJournalEvent(projectRoot, {
     featureId: LESSON_JOURNAL_CHAIN,
     kind: auditKind(input.to),
-    actor: { kind: 'human' },
+    actor: input.actor,
     payload: {
       lessonId: input.id,
       from: lesson.status,
@@ -176,7 +184,7 @@ export async function transitionLesson(
   const move = checkMove(input, lesson, pre.value);
   if (!move.ok) return move;
   const now = (input.now ?? new Date()).toISOString();
-  const trail = await appendDecision(projectRoot, env, { id: input.id, status: input.to, by: 'human', at: now });
+  const trail = await appendDecision(projectRoot, env, { id: input.id, status: input.to, by: input.actor.kind, at: now });
   if (!trail.ok) return trail;
   const rewritten = await rewriteLessonFile(file, input, now);
   if (!rewritten.ok) return rewritten;

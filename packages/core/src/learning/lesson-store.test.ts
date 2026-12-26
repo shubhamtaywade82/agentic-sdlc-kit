@@ -98,19 +98,31 @@ describe('recordRecurrence', () => {
 });
 
 describe('transitionLesson', () => {
-  it('refuses an agent actor before touching anything', async () => {
+  const agent = { kind: 'agent', host: 'claude-code' } as const;
+
+  it('refuses an agent that marks a lesson encoded, before touching anything', async () => {
     const lesson = await propose();
-    const res = await transitionLesson(root, {
-      id: lesson.id,
-      to: 'active',
-      actor: { kind: 'agent', host: 'claude-code' },
-      by: 'the agent itself',
-    });
+    await transitionLesson(root, { id: lesson.id, to: 'active', actor: { kind: 'human' }, by: 'Priya' });
+    const res = await transitionLesson(root, { id: lesson.id, to: 'encoded', actor: agent, by: 'claude-code', encodedRef: 'R-1.md' });
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error.message).toContain('HUMAN_ONLY');
     const loaded = await loadLessons(root);
-    expect(loaded.ok).toBe(true);
-    if (loaded.ok) expect(loaded.value.lessons[0]?.status).toBe('proposed');
+    expect(loaded.ok && loaded.value.lessons[0]?.status).toBe('active');
+  });
+
+  it('lets an agent activate and reject a lesson, on the record as the agent and never as a person', async () => {
+    const lesson = await propose();
+    const activated = await transitionLesson(root, { id: lesson.id, to: 'active', actor: agent, by: 'claude-code' });
+    expect(activated.ok).toBe(true);
+    const active = await activeProtectedLessons(root);
+    expect(active.ok && active.value.map((l) => l.id)).toEqual([lesson.id]);
+    expect(await forgedActiveLessons(root)).toEqual({ ok: true, value: [] });
+
+    expect((await transitionLesson(root, { id: lesson.id, to: 'rejected', actor: agent, by: 'claude-code' })).ok).toBe(true);
+    const trail = (await readFile(path.join(lessonsDir(root), 'decisions.jsonl'), 'utf8')).trim().split('\n');
+    expect(trail.map((line) => (JSON.parse(line) as { by: string }).by)).toEqual(['agent', 'agent']);
+    const journal = await readJournal(root, LESSON_JOURNAL_CHAIN);
+    expect(journal.ok && journal.value.map((e) => e.actor)).toEqual([agent, agent]);
   });
 
   it('activates a proposed lesson: trail first, file second, journal third', async () => {
@@ -199,6 +211,15 @@ describe('transitionLesson', () => {
 });
 
 describe('forged active lessons', () => {
+  it('does not trust a trail line that names another kind of actor than the journal', async () => {
+    const lesson = await propose();
+    const actor = { kind: 'agent', host: 'cursor' } as const;
+    await transitionLesson(root, { id: lesson.id, to: 'active', actor, by: 'cursor' });
+    const trail = path.join(lessonsDir(root), 'decisions.jsonl');
+    await writeFile(trail, (await readFile(trail, 'utf8')).replace('"by":"agent"', '"by":"human"'));
+    expect(await forgedActiveLessons(root)).toEqual({ ok: true, value: [lesson.id] });
+  });
+
   it('does not trust a human-shaped decision without a journal event', async () => {
     const lesson = await propose();
     const file = (await loadLessons(root)).value?.paths.get(lesson.id);

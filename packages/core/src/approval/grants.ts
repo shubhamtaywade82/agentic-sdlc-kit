@@ -28,17 +28,13 @@ export const HIGH_IMPACT_OPS: ReadonlySet<string> = new Set([
   'bootstrap',
   'config-init',
   'mod-profile',
-  'run-with-provider',
   'elicit-exempt',
 ]);
 
+/** Operations approved by typing a phrase. The other high-impact ones take one pick (ADR-0060 Amendment 4). */
 export const REQUIRED_CONFIRM_PHRASES: Readonly<Record<string, string>> = {
   'verdict-key-rotate': 'ROTATE',
   bootstrap: 'BOOTSTRAP',
-  'config-init': 'INIT-CONFIG',
-  'mod-profile': 'MOD-PROFILE',
-  'run-with-provider': 'PROVIDER',
-  'elicit-exempt': 'EXEMPT',
 };
 
 const NO_ACCOUNT_HOME = 'this account has no home directory to keep standing approvals in';

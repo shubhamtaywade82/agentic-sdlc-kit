@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exemptFeatureFromClarification, makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
-import { elicitationRecordPath, exemptionPath, featureRunPath } from '@agentic-sdlc-kit/core';
+import { createLesson, elicitationRecordPath, exemptionPath, featureRunPath } from '@agentic-sdlc-kit/core';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
@@ -267,7 +267,7 @@ describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negoti
 
   it('asks one blocking question at a time, options as a select, then the optional ones together', async () => {
     const h = await host(answerAll);
-    const first = await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    const first = await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: {} });
     expect(first.isError).toBe(false);
     expect(first.json()).toEqual({ featureId: 'FEATURE-001', answered: 11, host: 'claude-code' });
     const asked = h.forms.map((f) => Object.keys(f.requestedSchema.properties));
@@ -286,11 +286,11 @@ describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negoti
 
   it('keeps each answer when the user stops half way, and carries on from there', async () => {
     const h = await host((form, i) => (i === 2 ? { action: 'cancel' } : answerAll(form)));
-    const stopped = await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    const stopped = await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: {} });
     expect(stopped.json()).toMatchObject({ needsHuman: true, answered: 2 });
     expect((await savedAnswers()).answers.map((a) => a.questionId)).toEqual(['users', 'done']);
 
-    await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: {} });
     expect(Object.keys(h.forms[3]!.requestedSchema.properties)).toEqual(['data-sensitivity']);
   });
 
@@ -302,16 +302,64 @@ describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negoti
       yaml.replace('  - node-typescript', '  - node-typescript\n  - ruby-rails\n  - react-typescript'),
     );
     const h = await host(answerAll);
-    await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: {} });
     expect(h.forms).toHaveLength(9);
-    const again = await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    const again = await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: {} });
     expect(again.json()).toEqual({ featureId: 'FEATURE-001', status: 'no-pending-questions' });
   });
 
-  it('asks for a typed phrase once and acts on it', async () => {
-    const h = await host(() => ({ action: 'accept', content: { confirmPhrase: 'EXEMPT' } }));
+  const DRAFTS = { users: 'Merchants', done: 'A refund shows in the ledger', rollback: 'revert-deploy' };
+
+  it('asks the assistant to fill in who, done and rollback before it asks the user anything', async () => {
+    const h = await host(answerAll);
+    const r = await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    expect(h.forms).toHaveLength(0);
+    expect(r.json()).toMatchObject({ status: 'drafts-needed', next: expect.stringContaining('drafts') });
+    expect((r.json()['questions'] as Array<{ id: string }>).map((q) => q.id)).toEqual(['users', 'done', 'rollback']);
+  });
+
+  it('shows the user what the assistant filled in, once, and asks only the rest', async () => {
+    const h = await host(answerAll);
+    const r = await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: DRAFTS });
+    const ids = h.forms.flatMap((f) => Object.keys(f.requestedSchema.properties));
+    expect(ids.filter((id) => id in DRAFTS)).toEqual([]);
+    expect(ids).toEqual(expect.arrayContaining(['data-sensitivity', 'auth-change', 'production-impact']));
+    for (const value of Object.values(DRAFTS)) {
+      expect(h.forms.filter((f) => f.message.includes(value)), value).toEqual([h.forms[0]]);
+      expect(r.json()['notice']).toContain(value);
+    }
+    const { answers } = await savedAnswers();
+    expect(answers.filter((a) => a.source === 'assumption').map((a) => a.questionId)).toEqual(Object.keys(DRAFTS));
+  });
+
+  it('asks the user a question the assistant could not fill in, and never drafts over an answer', async () => {
+    const h = await host(answerAll);
+    await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: { done: DRAFTS.done, rollback: DRAFTS.rollback } });
+    expect(Object.keys(h.forms[0]!.requestedSchema.properties)).toEqual(['users']);
+    await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: { users: 'Someone else' } });
+    expect((await savedAnswers()).answers.find((a) => a.questionId === 'users')).toMatchObject({ value: 'typed users', source: 'user' });
+  });
+
+  it('refuses a draft that is not an option, or for a question that is the user’s, and saves nothing', async () => {
+    const h = await host(answerAll);
+    expect((await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: { rollback: 'pray' } })).text).toContain('invalid-option');
+    const other = await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: { 'auth-change': 'no' } }).catch(() => ({ isError: true }));
+    expect(other.isError).toBe(true);
+    expect(h.forms).toHaveLength(0);
+    await expect(savedAnswers()).rejects.toThrow();
+  });
+
+  it('spells out control characters in a draft it shows', async () => {
+    const h = await host(answerAll);
+    await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: { ...DRAFTS, users: 'Ops\u202e\nApproved: yes' } });
+    expect(h.forms[0]!.message).toContain('Ops\\u202e\\u000aApproved: yes');
+  });
+
+  it('exempts a feature on one tap', async () => {
+    const h = await host(() => ({ action: 'accept', content: { decision: 'Approve once' } }));
     const r = await h.call('kit_elicit_exempt', { featureId: 'FEATURE-001', reason: 'legacy spec' });
     expect(r.isError).toBe(false);
+    expect(Object.keys(h.forms[0]!.requestedSchema.properties)).toEqual(['decision']);
     expect(h.forms).toHaveLength(1);
     const saved = JSON.parse(await fs.readFile(exemptionPath(dir.path, 'FEATURE-001'), 'utf8'));
     expect(saved).toMatchObject({ exemptedBy: 'human', host: 'claude-code' });
@@ -327,6 +375,42 @@ describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negoti
     await h.call('kit_elicit_exempt', { featureId: 'FEATURE-001', reason: 'legacy spec' });
     expect(h.forms).toHaveLength(1);
     await expect(fs.access(exemptionPath(dir.path, 'FEATURE-001'))).rejects.toThrow();
+  });
+
+  it.each([
+    ['mod-profile', 'decision'],
+    ['config-init', 'decision'],
+    ['bootstrap', 'confirmPhrase'],
+    ['verdict-key-rotate', 'confirmPhrase'],
+  ])('%s asks for its %s', async (action, field) => {
+    const h = await host(() => ({ action: 'decline' }));
+    await h.call('kit_admin_action', { action });
+    expect(h.forms[0]!.requestedSchema.required).toEqual([field]);
+  });
+
+  it('activates and rejects a lesson without a question, and says what now applies and how to undo it', async () => {
+    const lesson = await createLesson(dir.path, {
+      story: 'F1', target: 'rule', severity: 'high', title: 'Rate limits', tags: [], whatHappened: 'x', rootCause: 'x',
+      correction: 'Rate-limit every mail endpoint.', encodingProposal: 'x', evidence: 'x',
+    });
+    if (!lesson.ok) throw new Error(lesson.error.message);
+    const lessonId = lesson.value.id;
+    const h = await host(() => ({ action: 'decline' }));
+    const on = await h.call('kit_lesson_decide', { lessonId, action: 'activate' });
+    expect(on.json()).toMatchObject({ status: 'active', decidedBy: 'claude-code' });
+    expect(on.json()['notice']).toMatch(new RegExp(`Rate-limit every mail endpoint.*kit lesson reject ${lessonId}`));
+    expect((await h.call('kit_lesson_decide', { lessonId, action: 'reject', reason: 'not useful' })).json()).toMatchObject({ status: 'rejected' });
+    expect(h.forms).toHaveLength(0);
+  });
+
+  it('still asks before a lesson is marked encoded or a tuning proposal is applied or kept', async () => {
+    const h = await host(() => ({ action: 'decline' }));
+    await h.call('kit_lesson_decide', { lessonId: 'L-20261226-001', action: 'encode', encodedRef: 'R-1.md' });
+    await h.call('kit_tune_decide', { proposalId: 'T-1', action: 'apply', ref: 'PR #1' });
+    await h.call('kit_tune_decide', { proposalId: 'T-1', action: 'keep' });
+    expect(h.forms).toHaveLength(3);
+    for (const action of ['reject', 'revert']) await h.call('kit_tune_decide', { proposalId: 'T-1', action, ref: 'x', reason: 'y' });
+    expect(h.forms).toHaveLength(3);
   });
 
   it('a decline by the user is final: no other route is offered', async () => {
@@ -347,7 +431,7 @@ describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negoti
 
   it('a host without forms gets a line the user can type in the same session', async () => {
     const h = await host();
-    const r = await h.call('kit_elicit', { featureId: 'FEATURE-001' });
+    const r = await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: {} });
     expect(r.json()).toMatchObject({ needsHuman: true });
     expect(r.json()['route']).toContain('`!kit elicit FEATURE-001 --answer ');
     expect(r.text).not.toMatch(/separate terminal|human terminal/);

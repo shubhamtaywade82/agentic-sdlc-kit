@@ -333,32 +333,35 @@ kit evolve
 
 Protected lessons (ADR-0038): a correction observed during a run is
 recorded as a *proposed* lesson — proposed lessons never influence
-behavior. A human activates the ones that hold:
+behavior. You or your agent activate the ones that hold. An agent's
+activation is recorded under its host name, and Kit prints what new
+sessions will be told and how to undo it:
 
 ```bash
 kit lesson new --story FEATURE-001 --target rule --severity high \
   --title "Abuse limits for email endpoints" --body lesson.md
 kit lesson recur L-20261212-001      # the same mistake happened again
 kit lesson candidates                 # recurred often; a human decides
-kit lesson activate L-20261212-001 --by Priya   # human-only (agents exit 3)
+kit lesson activate L-20261212-001 --by Priya
+kit lesson reject L-20261212-001 --by Priya --reason "too broad"   # also turns an active one off
 kit lesson index                      # regenerate the review digest
 ```
 
 Active lessons are injected into every new session's brief, severest
-first; the file and the human-decision trail must agree, or the lesson
-is treated as forged and ignored. Encoding a lesson into a real rule,
-skill, or config (`kit lesson encode --ref <artifact>`) stops the
+first; the file, the decision trail and the journal must agree, or the
+lesson is treated as forged and ignored. Encoding a lesson into a real rule,
+skill, or config (`kit lesson encode --ref <artifact>`, human-only) stops the
 injection — the artifact carries it now.
 
 Guarded self-tuning (ADR-0039): the kit scores its own TDD loops from
-its journals and proposes changes — a human decides every one:
+its journals and proposes changes — a human applies and keeps every one:
 
 ```bash
 kit tune analyze                    # the scorecard: journal-derived metrics + findings
 kit tune propose                    # findings -> proposals, capped (never auto-applied)
 kit tune apply T-20261212-001 --by Priya --ref PR #101   # human-only (agents exit 3)
 kit tune evaluate T-20261212-001    # baseline vs. after, with quality guardrails
-kit tune keep T-20261212-001 --by Priya   # or revert — both journaled
+kit tune keep T-20261212-001 --by Priya   # human-only; or revert, which an agent may do
 ```
 
 Findings are deterministic rules over journal events (attempts per
@@ -368,11 +371,10 @@ quality guardrails can veto an "improvement" that costs first-pass
 success or review cycles.
 
 Human-only commands are one registry (ADR-0040): accept-changes,
-feature accept, feature and fix run --provider, lesson
-activate/encode/reject, and tune apply/reject/keep/revert are refused
-with exit 3 when the invocation is declared as an agent host
-(--host/KIT_HOST) — the dispatcher
-enforces it before dispatch, and the sdlc-guard plugin asks the human
+feature accept, lesson encode, tune apply/keep, elicit --exempt,
+bootstrap, mod-profile, config init, verdict-key rotate and approvals
+add are refused with exit 3 when the invocation is declared as an
+agent host (--host/KIT_HOST) — the dispatcher enforces it before dispatch, and the sdlc-guard plugin asks the human
 when an agent tries the same call through Bash.
 
 Story kinds gate dynamically (ADR-0041): a plan declares storyKind
@@ -468,14 +470,14 @@ Workflow facade:
 
 Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/`always` standing grants, which only you can give; `.ai-kit/project.yml` cannot approve for you):
 
-- `kit_elicit`: ask the user the clarification questions for a feature, one at a time, with options where a question has them. Each answer is saved as it is given, and the optional questions share one last form.
-- `kit_elicit_exempt`: exempt a feature from clarification (typed confirm phrase `EXEMPT`).
+- `kit_elicit`: ask the user the clarification questions for a feature, one at a time, with options where a question has them. Each answer is saved as it is given, and the optional questions share one last form. The agent fills in who uses the feature, what done means and how to roll back from the ticket (`drafts`), and you see what it wrote.
+- `kit_elicit_exempt`: exempt a feature from clarification.
 - `kit_accept_changes`: accept criteria changes for a feature.
 - `kit_approve_red_exception`: approve a Red exception for a task.
 - `kit_review_waive`: waive a review finding.
-- `kit_lesson_decide`: activate, encode, or reject a lesson.
-- `kit_tune_decide`: apply, reject, keep, or revert a tuning proposal.
-- `kit_admin_action`: run high-impact admin actions (`verdict-key-rotate`, `bootstrap`, `config-init`, `mod-profile`) with typed confirm phrases.
+- `kit_lesson_decide`: activate, encode, or reject a lesson. Only encoding asks you; activating returns a notice for you.
+- `kit_tune_decide`: apply, reject, keep, or revert a tuning proposal. Only applying and keeping ask you.
+- `kit_admin_action`: run high-impact admin actions (`verdict-key-rotate`, `bootstrap`, `config-init`, `mod-profile`). The first two need a typed phrase; the others take one pick.
 - `kit_submit_approval`: submit a native-question relay response bound to `requestId` and `actionDigest`. Off: it always refuses, and `approvals.allowAgentRelayed` in `.ai-kit/project.yml` does not switch it on.
 
 When the host cannot show a form, the tool approves nothing and returns a `route`: one line the user types at the same session's prompt, such as `!kit elicit FEATURE-001 --answer 'users=Merchants'`. Claude Code shows the forms. OpenCode 1.19 and the Cursor CLI do not, so they use the typed line.

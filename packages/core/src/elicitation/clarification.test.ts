@@ -137,14 +137,14 @@ describe('clarification gate', () => {
     expect(res.value.missing.map((q) => q.id)).toEqual(['rollback', 'schema-change', 'rails-surface']);
   });
 
-  it('never lets an assumption clear a blocking question, even when a record was edited by hand', async () => {
+  it('lets an assumption clear only users, done and rollback, even when a record was edited by hand', async () => {
     await writeProfile(root, 'go');
     await writeRecord(root, GENERIC_BLOCKING.map((questionId) => ({ questionId, source: 'assumption' as const })));
     const res = await clarificationStatus(root, FEATURE);
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.value.blocked).toBe(true);
-      expect(res.value.missing.map((q) => q.id)).toEqual(GENERIC_BLOCKING);
+      expect(res.value.missing.map((q) => q.id)).toEqual(['data-sensitivity', 'auth-change', 'production-impact']);
     }
   });
 

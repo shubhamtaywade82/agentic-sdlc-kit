@@ -148,6 +148,14 @@ describe('kit tune human-only decisions', () => {
     expect(list.out.join('')).toContain('proposed');
   });
 
+  it('lets an agent reject a proposal under its own name', async () => {
+    const root = await setupProject('struggling');
+    const id = await proposeOne(root);
+    const ctx = makeCtx(['reject', id, '--by', 'Priya', '--reason', 'too blunt', '--host', 'cursor'], root);
+    expect((await tuneCommand.run(ctx)).exitCode).toBe(0);
+    expect(ctx.out.join('')).toContain(`${id} -> rejected (by cursor)`);
+  });
+
   it('apply requires --by and --ref; a human apply snapshots and says evaluate next', async () => {
     const root = await setupProject('struggling');
     const id = await proposeOne(root);

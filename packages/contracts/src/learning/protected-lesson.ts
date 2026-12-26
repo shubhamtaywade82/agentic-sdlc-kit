@@ -66,7 +66,7 @@ export const ProtectedLessonSchema = z.object({
   lastSeen: z.string().min(1),
   /** Free-form retrieval hints, comma-separated in the file. */
   tags: z.array(z.string()).default([]),
-  /** Human who activated/encoded/rejected, set with the status change. */
+  /** The person or agent host that activated/encoded/rejected, set with the status change. */
   decidedBy: z.string().min(1).optional(),
   /** ISO date of the decision, set with the status change. */
   decidedAt: z.string().min(1).optional(),
@@ -77,12 +77,12 @@ export const ProtectedLessonSchema = z.object({
 });
 export type ProtectedLesson = z.infer<typeof ProtectedLessonSchema>;
 
-/** One line of decisions.jsonl: the durable proof of a human decision. */
+/** One line of decisions.jsonl: who decided what. The journal proves it. */
 export const LessonDecisionSchema = z.object({
   id: z.string().regex(/^L-\d{8}-\d{3}$/),
   /** The decision's resulting status; 'proposed' records a reset to proposed. */
   status: LessonStatusSchema,
-  /** The declared actor; only 'human' decisions are proof. */
+  /** The declared actor. */
   by: z.enum(['human', 'agent', 'kit']),
   /** ISO date. */
   at: z.string().min(1),

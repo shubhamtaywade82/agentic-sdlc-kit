@@ -196,18 +196,34 @@ describe('human-only registry (PORT-10, ADR-0040)', () => {
 
   it('the --host flag declares an agent too', async () => {
     const d = createDispatcher();
-    const ctx = makeCtx(['lesson', 'activate', 'L-1', '--by', 'me', '--host', 'cursor']);
+    const ctx = makeCtx(['lesson', 'encode', 'L-1', '--by', 'me', '--host', 'cursor']);
     const res = await d.dispatch(ctx);
     expect(res.exitCode).toBe(3);
   });
 
   // Without --by the command itself exits 2, so exit 3 proves the dispatcher refused first.
-  it.each(['activate', 'encode', 'reject'])('refuses lesson %s from a declared agent before dispatch', async (sub) => {
+  it.each([
+    ['lesson', 'encode'],
+    ['tune', 'apply'],
+    ['tune', 'keep'],
+  ])('refuses %s %s from a declared agent before dispatch', async (command, sub) => {
     process.env['KIT_HOST'] = 'claude-code';
-    const ctx = makeCtx(['lesson', sub, 'L-1']);
+    const ctx = makeCtx([command, sub, 'L-1']);
     const res = await createDispatcher().dispatch(ctx);
     expect(res.exitCode).toBe(3);
     expect(ctx.err.join('')).toContain('HUMAN_ONLY');
+  });
+
+  it.each([
+    ['lesson', 'activate'],
+    ['lesson', 'reject'],
+    ['tune', 'reject'],
+    ['tune', 'revert'],
+  ])('leaves %s %s to a declared agent', async (command, sub) => {
+    process.env['KIT_HOST'] = 'claude-code';
+    const ctx = makeCtx([command, sub, 'L-1']);
+    expect((await createDispatcher().dispatch(ctx)).exitCode).toBe(1);
+    expect(ctx.err.join('')).not.toContain('HUMAN_ONLY');
   });
 
   describe('flag-gated entry: elicit --exempt', () => {
@@ -252,31 +268,21 @@ describe('human-only registry (PORT-10, ADR-0040)', () => {
     });
   });
 
-  describe('flag-gated entry: --provider on a feature or fix run', () => {
+  describe('--provider on a feature or fix run', () => {
     // A stub health check ends the run at the provider gate, so no OpenCode process can start.
     const stubOpenCodeHealth = () =>
       vi.spyOn(OpenCodeProvider.prototype, 'healthCheck').mockResolvedValue({ available: false, message: 'stubbed' });
 
-    it('refuses an agent declared with --host before any provider starts', async () => {
-      const healthCheck = stubOpenCodeHealth();
-      const ctx = makeCtx(['feature', 'FEATURE-001', 'run', '--provider', 'opencode', '--host', 'claude-code']);
-      const res = await createDispatcher().dispatch(ctx);
-      expect(res.exitCode).toBe(3);
-      expect(ctx.err.join('')).toMatch(/^kit: HUMAN_ONLY/);
-      expect(healthCheck).not.toHaveBeenCalled();
-    });
-
     it.each([
       ['feature', 'FEATURE-001'],
       ['fix', 'BUG-1'],
-    ])('refuses `kit %s %s run --provider` from a declared agent before any provider starts', async (command, id) => {
+    ])('leaves `kit %s %s run --provider` to a declared agent', async (command, id) => {
       process.env['KIT_HOST'] = 'claude-code';
-      const healthCheck = stubOpenCodeHealth();
+      stubOpenCodeHealth();
       const ctx = makeCtx([command, id, 'run', '--provider', 'opencode']);
-      const res = await createDispatcher().dispatch(ctx);
-      expect(res.exitCode).toBe(3);
-      expect(ctx.err.join('')).toMatch(/^kit: HUMAN_ONLY/);
-      expect(healthCheck).not.toHaveBeenCalled();
+      await createDispatcher().dispatch(ctx);
+      expect(ctx.err.join('')).not.toBe('');
+      expect(ctx.err.join('')).not.toContain('HUMAN_ONLY');
     });
 
     it('lets a human reach the provider gate', async () => {

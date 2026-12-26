@@ -14,6 +14,7 @@ import {
   type OrchestrationReport,
 } from '../../application/agent/index.js';
 import type { AgentProvider } from '@agentic-sdlc-kit/contracts';
+import { providerNotice } from '../../application/notices.js';
 import type { CommandContext, CommandResult } from '../types.js';
 import { formatOrchestrationReport } from './formats.js';
 import { blocked, fail, printable } from './output.js';
@@ -100,7 +101,8 @@ async function executeWithInterrupt(inv: Invocation, plan: OrchestrationPlan): P
 
 export async function runOrchestrated(inv: Invocation, opts: FeatureCommandOptions): Promise<CommandResult> {
   const { ctx, root } = inv;
-  const providerId = parseFlagValue(ctx.argv, '--provider') ?? 'claude-code';
+  const chosen = parseFlagValue(ctx.argv, '--provider');
+  const providerId = chosen ?? 'claude-code';
   const maxDurationMs = parseFlagValue(ctx.argv, '--max-duration-ms');
   // PR4: the shipped CLI registers the requested provider against the resolved root.
   // Explicitly injected providers override the default entirely.
@@ -112,5 +114,6 @@ export async function runOrchestrated(inv: Invocation, opts: FeatureCommandOptio
   const gateway = new AgentGateway({ providers, projectRoot: root });
   const refusal = await providerRefusal(ctx, gateway, providers, providerId);
   if (refusal !== undefined) return refusal;
+  if (chosen !== undefined && gateway.hasProvider(chosen)) ctx.stderr(`${providerNotice(inv.featureId, chosen)}\n`);
   return executeWithInterrupt(inv, { gateway, providerId, maxDurationMs });
 }

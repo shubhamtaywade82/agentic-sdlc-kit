@@ -1,8 +1,8 @@
 // packages/core/src/elicitation/clarification.ts
 //
 // The clarification gate (Discovery & Clarification). A feature is held until
-// every BLOCKING question that applies to the project's stacks has a user
-// answer (the answers live in docs/specifications/features/<ID>/ELICITATION.json).
+// every BLOCKING question that applies to the project's stacks is answered
+// (the answers live in docs/specifications/features/<ID>/ELICITATION.json).
 // This module is the single authority: feature start, `kit next` and
 // `kit elicit` all call clarificationStatus, so they cannot disagree.
 //
@@ -11,8 +11,8 @@
 // human exemption (CLARIFICATION-EXEMPT.json, written by `kit elicit <ID>
 // --exempt --reason`). A record, once present, always governs, and an
 // unreadable, foreign or malformed record or exemption refuses rather than
-// passes. Only `source: "user"` answers clear a blocking question, so a
-// hand-edited assumption cannot open the gate.
+// passes. Only `source: "user"` answers clear a blocking question, except one
+// the bank marks `draftable`, so no other hand-edited assumption opens the gate.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -41,7 +41,7 @@ export const QUESTION_STACKS: ReadonlySet<string> = new Set<string>(
 export interface ClarificationStatus {
   /** True when the feature has an elicitation record, so the gate applies. */
   readonly enforced: boolean;
-  /** True while an applicable blocking question has no user answer. */
+  /** True while an applicable blocking question has no answer that clears it. */
   readonly blocked: boolean;
   /** The unanswered blocking questions, in question-bank order. */
   readonly missing: readonly Question[];

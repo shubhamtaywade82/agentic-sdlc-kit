@@ -98,13 +98,9 @@ const KIT_HUMAN_ONLY_COMMANDS = new Set(['accept-changes', 'bootstrap', 'mod-pro
 const KIT_HUMAN_ONLY: ReadonlyArray<readonly [string, string | null]> = [
   ['approvals', 'add'],
   ['feature', 'accept'],
-  ['lesson', 'activate'],
   ['lesson', 'encode'],
-  ['lesson', 'reject'],
   ['tune', 'apply'],
-  ['tune', 'reject'],
   ['tune', 'keep'],
-  ['tune', 'revert'],
 ];
 // Flag-gated entries (the `flag` field in the CLI registry): human-only only
 // when the flag appears anywhere in the argv, because the positional after
@@ -113,8 +109,6 @@ const KIT_HUMAN_ONLY_FLAGS: ReadonlyArray<readonly [string, string]> = [
   ['elicit', '--exempt'],
   ['verdict-key', 'rotate'],
   ['config', 'init'],
-  ['feature', '--provider'],
-  ['fix', '--provider'],
 ];
 
 /** Picks words as the CLI dispatcher does, so every spelling the CLI would run is seen. */

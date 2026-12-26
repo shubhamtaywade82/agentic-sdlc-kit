@@ -2,7 +2,8 @@
 //
 // The append-only decisions trail (decisions.jsonl). A trail line is a claim.
 // Injection trusts it only when the protected-lessons journal records the same
-// human transition: a file that says 'active' without that proof is forged.
+// transition by the same kind of actor: a file that says 'active' without that
+// proof is forged.
 
 import { promises as fs } from 'node:fs';
 import {
@@ -61,13 +62,12 @@ export async function latestDecisions(
   return ok(map);
 }
 
-/** True when the trail's latest decision for the lesson is a human 'active': the only proof a file's 'active' status honours. */
-export function hasHumanActivation(trail: ReadonlyMap<string, LessonDecision>, id: string): boolean {
-  const decision = trail.get(id);
-  return decision !== undefined && decision.status === 'active' && decision.by === 'human';
+/** True when the latest verified decision for the lesson is 'active': the only proof a file's 'active' status honours. */
+export function hasActivation(verified: ReadonlyMap<string, LessonDecision>, id: string): boolean {
+  return verified.get(id)?.status === 'active';
 }
 
-/** Trail decisions that a verified human journal event still corroborates. */
+/** Trail decisions that a verified journal event still corroborates. */
 export async function verifiedDecisions(
   projectRoot: string,
   env: NodeJS.ProcessEnv,
@@ -127,5 +127,5 @@ function transitionProof(event: JournalEvent): { id: string; proof: { status: st
 }
 
 function decisionProven(decision: LessonDecision, proof: { status: string; actor: string } | undefined): boolean {
-  return decision.by === 'human' && proof?.actor === 'human' && proof.status === decision.status;
+  return proof?.actor === decision.by && proof.status === decision.status;
 }

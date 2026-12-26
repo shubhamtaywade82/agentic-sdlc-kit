@@ -7,6 +7,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
   acceptCriteriaChanges,
+  answeredByUser,
   applicableQuestions,
   computeActionDigest,
   elicitationRecordPath,
@@ -35,6 +36,8 @@ import {
   type PromptSpec,
   type ToolContextLike,
 } from './elicitation-bridge.js';
+import { draftNotice } from '../notices.js';
+import { draftsNeeded, withDrafts, type Drafts } from './elicit-drafts.js';
 
 export type { ApprovalToolResult, ToolContextLike } from './elicitation-bridge.js';
 export {
@@ -69,8 +72,8 @@ interface ElicitStep {
 
 /** One blocking question per form, in bank order; the optional ones share a last form. */
 function nextStep(featureId: string, applicable: readonly Question[], record: ElicitationRecord): ElicitStep | null {
-  const blocking = applicable.filter((q) => q.blocking);
   const missing = new Set(gateStatus(applicable, record).missingBlocking);
+  const blocking = applicable.filter((q) => q.blocking && (missing.has(q.id) || answeredByUser(record, q.id)));
   const index = blocking.findIndex((q) => missing.has(q.id));
   const q = blocking[index];
   if (q !== undefined) {
@@ -134,7 +137,7 @@ async function saveAnswers(projectRoot: string, record: ElicitationRecord): Prom
 }
 
 export async function runKitElicit(
-  input: { featureId: string },
+  input: { featureId: string; drafts?: Drafts },
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
@@ -146,14 +149,39 @@ export async function runKitElicit(
   const applicable = applicableQuestions(QUESTION_BANK, stacksRes.value);
   const loaded = await loadElicitationRecord(projectRoot, featureId);
   if (!loaded.ok) return { ok: false, error: `${loaded.error.message} (nothing asked, nothing saved)` };
-  let record = loaded.value;
+  if (input.drafts === undefined) {
+    const needed = draftsNeeded(featureId, applicable, loaded.value);
+    if (needed !== null) return needed;
+  }
+  const drafted = withDrafts(loaded.value, input.drafts ?? {});
+  if (!drafted.ok) return { ok: false, error: `${drafted.error} (nothing asked, nothing saved)` };
+  if (drafted.record !== loaded.value) await saveAnswers(projectRoot, drafted.record);
+  const notice = draftNotice(drafted.record, Object.keys(input.drafts ?? {}));
+  return withNotice(await askQuestions({ featureId, applicable, notice }, drafted.record, ctx, projectRoot), notice);
+}
+
+interface Asking {
+  readonly featureId: string;
+  readonly applicable: readonly Question[];
+  /** What was filled in for the user. The first question of a call shows it. */
+  readonly notice: string | null;
+}
+
+/** The host calls again with each answer, so every pass saves one step and asks for the next. */
+async function askQuestions(
+  asking: Asking,
+  start: ElicitationRecord,
+  ctx: ToolContextLike,
+  projectRoot: string,
+): Promise<ApprovalToolResult> {
+  const { featureId, applicable } = asking;
+  let record = start;
   const answeringOptional = ctx.inputResponses?.[optionalKey(featureId)] !== undefined;
   if (gateStatus(applicable, record).open && !answeringOptional) {
     return { ok: true, value: { featureId, status: 'no-pending-questions' } };
   }
-  // The host calls again with each answer, so every pass saves one step and asks for the next.
   for (let step = nextStep(featureId, applicable, record); step; step = nextStep(featureId, applicable, record)) {
-    const asked = await askStep(ctx, step, featureId, projectRoot);
+    const asked = await askStep(ctx, shown(step, asking, ctx), featureId, projectRoot);
     if (asked === null) break;
     if (asked.kind === 'return') return withProgress(asked.result, featureId, applicable, record);
     const saved = recordStep(record, step, asked.content);
@@ -165,6 +193,17 @@ export async function runKitElicit(
   const left = gateStatus(applicable, record).missingBlocking;
   const next = left.length === 0 ? {} : { remaining: left, next: `Call kit_elicit for ${featureId} again now to go on.` };
   return { ok: true, value: { featureId, answered: record.answers.length, host: resolveHostName(ctx), ...next } };
+}
+
+function shown(step: ElicitStep, { notice }: Asking, ctx: ToolContextLike): ElicitStep {
+  return notice === null || (ctx.round ?? 0) > 0 ? step : { ...step, message: `${step.message}\n\n${notice}` };
+}
+
+/** Repeats the notice in the result, for a host that showed no question. */
+function withNotice(result: ApprovalToolResult, notice: string | null): ApprovalToolResult {
+  if (notice === null || 'inputRequired' in result) return result;
+  if ('needsHuman' in result) return { ...result, notice };
+  return result.ok ? { ok: true, value: { ...(result.value as object), notice } } : result;
 }
 
 /** Asks one step, or null when this tool call has put as many questions to the user as a host allows. */

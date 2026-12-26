@@ -45,7 +45,7 @@ describe('approvals in .ai-kit/project.yml', () => {
     expect(res.ok && res.value.approvals?.allowAlways).toContain('verdict-key-rotate');
   });
 
-  it.each([...HIGH_IMPACT_OPS, 'accept-changes', 'lesson:activate'])(
+  it.each([...HIGH_IMPACT_OPS, 'accept-changes', 'lesson:encode'])(
     'allowAlways grants nothing for %s',
     async (op) => {
       expect(await findActiveGrant(op, {}, dir.path)).toBeNull();
@@ -109,7 +109,7 @@ describe('approvals in .ai-kit/project.yml', () => {
   });
 
   it('allowAgentRelayed does not switch the relay on', async () => {
-    const asked = await runKitElicit({ featureId: 'FEATURE-001' }, {}, dir.path);
+    const asked = await runKitElicit({ featureId: 'FEATURE-001', drafts: {} }, {}, dir.path);
     expect(asked).toMatchObject({ needsHuman: true });
     expect(asked).not.toHaveProperty('interaction');
     const submitted = await runKitSubmitApproval(

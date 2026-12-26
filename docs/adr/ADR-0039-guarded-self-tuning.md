@@ -51,6 +51,8 @@ own journal would be unverifiable).
    reason. Keep requires a usable evaluation (or `--force`). Revert
    requires the ref that undid the change; reverted proposals are
    closed, never deleted — the ledger is history.
+   *Dated note (2026-12-26):* an agent may now reject and revert, and the
+   journal names it. Apply and keep stay human. See ADR-0060 Amendment 4.
 
 4. **Evaluate compares, guardrails veto.** `kit tune evaluate`
    recomputes the metric table and compares the proposal's metric

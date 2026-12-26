@@ -2,7 +2,7 @@
 //
 // PORT-7 (ADR-0039): the tuning proposal store. One JSON file under
 // the state root (.ai-kit/state/tuning/proposals.json), one proposal
-// per open rule, every state transition human-only and journaled
+// per open rule, apply and keep human-only, every state transition journaled
 // (tuning.applied/rejected/kept/reverted) — the same trust model as
 // PORT-6's trail: a proposal never changes behavior until a human
 // applies it, and the decision is tamper-evident.

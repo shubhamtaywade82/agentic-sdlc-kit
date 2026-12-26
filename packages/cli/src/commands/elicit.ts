@@ -27,6 +27,7 @@ import {
   type QuestionStack,
 } from '@agentic-sdlc-kit/core';
 import { refuseAgent, resolveDeclaredActor } from '../application/human-only.js';
+import { draftNotice } from '../application/notices.js';
 import { loadCockpit } from './cockpit.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -72,11 +73,11 @@ async function resolveStacks(
   return { stacks: names.filter((n) => QUESTION_STACKS.has(n)) as QuestionStack[], unknown };
 }
 
-/** ADR-0021: a declared agent host may record assumptions, never a user's answer. */
+/** ADR-0021: a declared agent host may record assumptions where the bank allows them, never a user's answer. */
 function refuseAgentAnswers(ctx: CommandContext, host: string | undefined): CommandResult {
   ctx.stderr(
     `kit elicit: clarification.requires-human: answers are human decisions; declared agent host ` +
-      `'${host ?? '(unnamed)'}' may record only assumptions for non-blocking questions (nothing saved). ` +
+      `'${host ?? '(unnamed)'}' may record only assumptions, for users, done, rollback and the optional questions (nothing saved). ` +
       'Call the Kit tool `kit_elicit`, which asks the user in this session.\n',
   );
   return { exitCode: 3, message: 'clarification requires a human' };
@@ -222,6 +223,8 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
         'Records answers into docs/specifications/features/<ID>/ELICITATION.json.',
         '--check reports answered/pending counts without prompting; --answer records',
         'one answer and --answers imports a JSON file; --json emits the record as JSON.',
+        'An agent may fill in users, done and rollback from the ticket, in an --answers file:',
+        '  { "users": { "value": "Merchants", "source": "assumption" } }',
       ].join('\n'),
     );
     return { exitCode: 0 };
@@ -285,6 +288,8 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
       next = res.record;
     }
     await saveRecord(file, next);
+    const notice = draftNotice(next, entries.filter((e) => e.source === 'assumption').map((e) => e.id));
+    if (notice !== null) (json ? ctx.stderr : ctx.stdout)(`${notice}\n`);
     return { exitCode: report(ctx, positional, file, applicable, next, json) };
   }
 

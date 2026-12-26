@@ -1,8 +1,10 @@
 // packages/core/src/elicitation/question-bank.ts
 //
 // Requirements elicitation questions. A blocking question must be answered by
-// a person before the spec can advance. A non-blocking question may instead be
-// recorded as an explicit assumption, so the record shows what was assumed.
+// a person before the spec can advance, unless it is `draftable`: the ticket
+// usually says it, so an assistant may fill it in and show the user what it
+// wrote. A draft and the answer to a non-blocking question may be recorded as
+// an explicit assumption, so the record shows what was assumed.
 // Stack-scoped questions only apply when that stack is in the project.
 
 export type QuestionStack = 'ruby' | 'ruby-rails' | 'node-typescript' | 'react-typescript' | 'python' | 'go';
@@ -13,6 +15,8 @@ export interface Question {
   /** Closed answer set. Empty means free text. */
   options: readonly string[];
   blocking: boolean;
+  /** A blocking question that an assistant may answer from the ticket (ADR-0060 Amendment 4). */
+  draftable?: true;
   /** Undefined means the question applies to every stack. */
   stacks?: readonly QuestionStack[];
   /** Why the answer matters; shown to the person answering. */
@@ -25,6 +29,7 @@ export const QUESTION_BANK: readonly Question[] = [
     prompt: 'Who are the primary users of this feature?',
     options: [],
     blocking: true,
+    draftable: true,
     why: 'Acceptance criteria and authorization are derived from the users.',
   },
   {
@@ -32,6 +37,7 @@ export const QUESTION_BANK: readonly Question[] = [
     prompt: 'What observable outcome defines done for this feature?',
     options: [],
     blocking: true,
+    draftable: true,
     why: 'Without a testable outcome the TDD loop has nothing to fail against.',
   },
   {
@@ -60,6 +66,7 @@ export const QUESTION_BANK: readonly Question[] = [
     prompt: 'How is a bad release of this feature rolled back?',
     options: ['revert-deploy', 'feature-flag', 'data-migration-reversal', 'not-reversible'],
     blocking: true,
+    draftable: true,
     why: 'A non-reversible change needs a stricter release gate.',
   },
   {

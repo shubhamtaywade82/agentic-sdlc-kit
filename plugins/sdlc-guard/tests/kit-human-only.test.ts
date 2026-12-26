@@ -68,6 +68,10 @@ describe('kit human-only classification (PORT-10)', () => {
       'kit tune propose',
       'kit status',
       'kit lesson list',
+      'kit lesson activate L-1',
+      'kit lesson reject L-1 --reason stale',
+      'kit tune reject T-1 --reason stale',
+      'kit tune revert T-1 --ref PR#2',
       'kit context --session',
       'kit elicit FEATURE-001',
       'npx agentic-sdlc-kit tune evaluate T-1',
@@ -83,7 +87,7 @@ describe('kit human-only classification (PORT-10)', () => {
   it('sees through a subshell and env declarations', () => {
     // A host may wrap the invocation; the parser splits at separators, and
     // KIT_HOST as an env prefix is still the kit program with its args.
-    const acts = classifyCommand('sh -c "kit lesson activate L-1 --by agent"');
+    const acts = classifyCommand('sh -c "kit lesson encode L-1 --by agent"');
     expect(acts.some((a) => a.category === 'kit.human-only')).toBe(true);
   });
 
@@ -108,13 +112,9 @@ describe('kit human-only classification (PORT-10)', () => {
     expect(headless.kind).toBe('deny');
   });
 
-  it('run --provider is human-only for feature and fix; a run on the default provider is not', () => {
-    for (const cmd of ['kit feature F-1 run --provider opencode', 'kit fix B-1 run --provider opencode']) {
-      expect(classifyCommand(cmd).some((a) => a.category === 'kit.human-only'), cmd).toBe(true);
-      expect(decideBash(cmd, { interactive: true }).kind, cmd).toBe('ask');
-      expect(decideBash(cmd, { interactive: false }).kind, cmd).toBe('deny');
-    }
-    for (const cmd of ['kit feature F-1 run', 'kit fix B-1 run']) {
+  it('a feature or fix run is not human-only, whichever provider it names; accepting one is', () => {
+    expect(decideBash('kit feature accept F-1', { interactive: true }).kind).toBe('ask');
+    for (const cmd of ['kit feature F-1 run', 'kit fix B-1 run --provider opencode', 'kit feature F-1 run --provider opencode']) {
       expect(classifyCommand(cmd).some((a) => a.category === 'kit.human-only'), cmd).toBe(false);
     }
   });
@@ -139,7 +139,7 @@ describe('kit human-only classification (PORT-10)', () => {
       'kit tune --host=claude-code apply T-1 --by me',
       'kit tune tune apply T-1 --by me',
       'npx kit --json tune apply T-1 --by me',
-      'kit lesson --json activate L-1 --by me',
+      'kit lesson --json encode L-1 --by me',
       'kit --json accept-changes F-1',
       'kit --json elicit F-1 --exempt --reason "predates the gate"',
     ]) {
@@ -165,8 +165,8 @@ describe('kit human-only classification (PORT-10)', () => {
     expect(decideBash('npx @agentic-sdlc-kit/cli tune analyze', { interactive: true }).kind).toBe('allow');
   });
 
-  it('asks interactively and denies headless for every human-only lesson transition', () => {
-    for (const cmd of ['kit lesson encode L-1 --by me --ref r', 'kit lesson reject L-1 --by me --reason r']) {
+  it('asks interactively and denies headless for every human-only decision on a lesson or a tuning change', () => {
+    for (const cmd of ['kit lesson encode L-1 --by me --ref r', 'kit tune keep T-1 --by me']) {
       expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('ask');
       expect.soft(decideBash(cmd, { interactive: false }).kind, cmd).toBe('deny');
     }

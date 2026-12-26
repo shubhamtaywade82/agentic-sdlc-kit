@@ -24,7 +24,8 @@ export type ElicitationError =
   | { kind: 'unknown-question'; questionId: string }
   | { kind: 'invalid-option'; questionId: string; allowed: readonly string[] }
   | { kind: 'empty-answer'; questionId: string }
-  | { kind: 'assumption-not-allowed'; questionId: string };
+  | { kind: 'assumption-not-allowed'; questionId: string }
+  | { kind: 'answered-by-user'; questionId: string };
 
 export function applicableQuestions(
   bank: readonly Question[],
@@ -35,6 +36,12 @@ export function applicableQuestions(
 
 export function emptyRecord(featureId: string): ElicitationRecord {
   return { schemaVersion: 1, featureId, answers: [] };
+}
+
+const acceptsAssumption = (q: Question): boolean => !q.blocking || q.draftable === true;
+
+export function answeredByUser(record: ElicitationRecord, questionId: string): boolean {
+  return record.answers.some((a) => a.questionId === questionId && a.source === 'user');
 }
 
 /** Validates an answer against the question and returns the new record. */
@@ -53,8 +60,9 @@ export function recordAnswer(
   if (question.options.length > 0 && !question.options.includes(trimmed)) {
     return { ok: false, error: { kind: 'invalid-option', questionId, allowed: question.options } };
   }
-  if (source === 'assumption' && question.blocking) {
-    return { ok: false, error: { kind: 'assumption-not-allowed', questionId } };
+  if (source === 'assumption') {
+    if (!acceptsAssumption(question)) return { ok: false, error: { kind: 'assumption-not-allowed', questionId } };
+    if (answeredByUser(record, questionId)) return { ok: false, error: { kind: 'answered-by-user', questionId } };
   }
   const answer: Answer = { questionId, value: trimmed, source, answeredAt: now.toISOString() };
   const answers = record.answers.filter((a) => a.questionId !== questionId).concat(answer);
@@ -72,14 +80,14 @@ export function unanswered(
     .sort((a, b) => Number(b.blocking) - Number(a.blocking));
 }
 
-/** The gate: open only when every applicable blocking question has a user answer. */
+/** The gate: open only when the user, or a draft where one is allowed, answers every applicable blocking question. */
 export function gateStatus(
   applicable: readonly Question[],
   record: ElicitationRecord,
 ): { open: boolean; missingBlocking: string[] } {
-  const userAnswered = new Set(record.answers.filter((a) => a.source === 'user').map((a) => a.questionId));
+  const drafted = new Set(record.answers.filter((a) => a.source === 'assumption').map((a) => a.questionId));
   const missingBlocking = applicable
-    .filter((q) => q.blocking && !userAnswered.has(q.id))
+    .filter((q) => q.blocking && !answeredByUser(record, q.id) && !(q.draftable === true && drafted.has(q.id)))
     .map((q) => q.id);
   return { open: missingBlocking.length === 0, missingBlocking };
 }

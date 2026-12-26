@@ -162,7 +162,6 @@ export function kitOperationOf(argv: readonly string[]): string | null {
   const sub = words.find((word) => word !== cmd);
   if (cmd === 'approvals' && sub === 'add') return null;
   if (cmd === 'elicit' && argv.includes('--exempt')) return 'elicit-exempt';
-  if ((cmd === 'feature' || cmd === 'fix') && argv.includes('--provider')) return 'run-with-provider';
   if (cmd === 'verdict-key' && argv.includes('rotate')) return 'verdict-key-rotate';
   if (cmd === 'config' && argv.includes('init')) return 'config-init';
   if (SINGLE_WORD_HUMAN_OPS.has(cmd)) return cmd;
@@ -171,7 +170,7 @@ export function kitOperationOf(argv: readonly string[]): string | null {
 
 // Mirrors core's grants.ts & hook-token.ts schema without importing @agentic-sdlc-kit/core.
 const HIGH_IMPACT_LIST =
-  "new Set(['verdict-key-rotate','bootstrap','config-init','mod-profile','run-with-provider','elicit-exempt'])";
+  "new Set(['verdict-key-rotate','bootstrap','config-init','mod-profile','elicit-exempt'])";
 
 // `own`: the user's approvals file, found through the account record. A repository can set HOME and
 // XDG_CONFIG_HOME for the session, so neither may choose the file.

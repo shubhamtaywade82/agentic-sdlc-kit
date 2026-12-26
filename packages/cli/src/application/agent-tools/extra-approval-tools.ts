@@ -23,6 +23,8 @@ import { bootstrapCommand } from '../../commands/bootstrap.js';
 import { configCommand } from '../../commands/config.js';
 import { modProfileCommand } from '../../commands/mod-profile.js';
 import type { Command, CommandResult } from '../../commands/types.js';
+import type { Decider } from '../human-only.js';
+import { activationNotice } from '../notices.js';
 import {
   AGENT_RELAY_OPS,
   requestDecision,
@@ -58,7 +60,6 @@ export async function runKitElicitExempt(
       operation: 'elicit-exempt',
       argv: ['elicit', input.featureId, '--exempt', '--reason', input.reason],
       summary: `Exempt ${input.featureId} from clarification (${input.reason})`,
-      phrase: REQUIRED_CONFIRM_PHRASES['elicit-exempt'],
     },
     projectRoot,
   );
@@ -81,13 +82,21 @@ const LESSON_TARGET: Record<'activate' | 'encode' | 'reject', LessonStatus> = {
   reject: 'rejected',
 };
 
+type LessonDecisionInput = {
+  readonly lessonId: string;
+  readonly action: 'activate' | 'encode' | 'reject';
+  readonly encodedRef?: string;
+  readonly reason?: string;
+};
+
+/** Asks the user before a lesson is marked encoded. Activating one, with a notice, and rejecting one need no question. */
 export async function runKitLessonDecide(
-  input: { lessonId: string; action: 'activate' | 'encode' | 'reject'; encodedRef?: string; reason?: string },
+  input: LessonDecisionInput,
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
-  const op = `lesson:${input.action}`;
   const host = resolveHostName(ctx);
+  if (input.action !== 'encode') return decideLesson(input, { actor: { kind: 'agent', host }, by: host }, projectRoot);
   const evidence = [
     ...(input.encodedRef ? ['--ref', input.encodedRef] : []),
     ...(input.reason ? ['--reason', input.reason] : []),
@@ -95,22 +104,27 @@ export async function runKitLessonDecide(
   const decision = await requestDecision(
     ctx,
     {
-      operation: op,
+      operation: `lesson:${input.action}`,
       argv: ['lesson', input.action, input.lessonId, '--by', '<your name>', ...evidence],
       summary: `Run lesson ${input.action} on ${input.lessonId}?`,
     },
     projectRoot,
   );
   if (decision.kind === 'return') return decision.result;
+  return decideLesson(input, { actor: { kind: 'human' }, by: host }, projectRoot);
+}
+
+async function decideLesson(input: LessonDecisionInput, decider: Decider, projectRoot: string): Promise<ApprovalToolResult> {
   const res = await transitionLesson(projectRoot, {
     id: input.lessonId,
     to: LESSON_TARGET[input.action],
-    actor: { kind: 'human' },
-    by: host,
+    ...decider,
     ...(input.encodedRef ? { encodedRef: input.encodedRef } : {}),
     ...(input.reason ? { reason: input.reason } : {}),
   });
-  return res.ok ? { ok: true, value: res.value } : { ok: false, error: res.error.message };
+  if (!res.ok) return { ok: false, error: res.error.message };
+  if (input.action !== 'activate') return { ok: true, value: res.value };
+  return { ok: true, value: { ...res.value, notice: await activationNotice(projectRoot, res.value) } };
 }
 
 const TUNE_TARGET: Record<'apply' | 'reject' | 'keep' | 'revert', 'applied' | 'rejected' | 'kept' | 'reverted'> = {
@@ -120,13 +134,23 @@ const TUNE_TARGET: Record<'apply' | 'reject' | 'keep' | 'revert', 'applied' | 'r
   revert: 'reverted',
 };
 
+type TuneDecisionInput = {
+  readonly proposalId: string;
+  readonly action: 'apply' | 'reject' | 'keep' | 'revert';
+  readonly ref?: string;
+  readonly reason?: string;
+};
+
+/** Asks the user before a tuning change is applied or kept. Rejecting or reverting one needs no question. */
 export async function runKitTuneDecide(
-  input: { proposalId: string; action: 'apply' | 'reject' | 'keep' | 'revert'; ref?: string; reason?: string },
+  input: TuneDecisionInput,
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
-  const op = `tune:${input.action}`;
   const host = resolveHostName(ctx);
+  if (input.action === 'reject' || input.action === 'revert') {
+    return decideTuning(input, { actor: { kind: 'agent', host }, by: host }, projectRoot);
+  }
   const evidence = [
     ...(input.ref ? ['--ref', input.ref] : []),
     ...(input.reason ? ['--reason', input.reason] : []),
@@ -134,19 +158,22 @@ export async function runKitTuneDecide(
   const decision = await requestDecision(
     ctx,
     {
-      operation: op,
+      operation: `tune:${input.action}`,
       argv: ['tune', input.action, input.proposalId, '--by', '<your name>', ...evidence],
       summary: `Run tune ${input.action} on ${input.proposalId}?`,
     },
     projectRoot,
   );
   if (decision.kind === 'return') return decision.result;
+  return decideTuning(input, { actor: { kind: 'human' }, by: host }, projectRoot);
+}
+
+async function decideTuning(input: TuneDecisionInput, decider: Decider, projectRoot: string): Promise<ApprovalToolResult> {
   const res = await decideTuningProposal({
     projectRoot,
     id: input.proposalId,
     to: TUNE_TARGET[input.action],
-    actor: { kind: 'human' },
-    by: host,
+    ...decider,
     ...(input.ref ? { ref: input.ref } : {}),
     ...(input.reason ? { reason: input.reason } : {}),
   });

@@ -200,4 +200,28 @@ describe('kit elicit', () => {
       expect(c.err.join('')).toMatch(/not valid JSON/);
     });
   });
+
+  describe('APPR-001 TASK-005: bare --answers and bundled termina-ui cockpit', () => {
+    it('rejects --answers with no file path instead of falling through to interactive mode', async () => {
+      const c = ctxFor(['FEATURE-001', '--answers'], dir.path);
+      expect((await elicitCommand.run(c)).exitCode).toBe(1);
+      expect(c.err.join('')).toMatch(/--answers requires a file path/);
+      expect(c.out.join('')).not.toMatch(/no TTY/);
+    });
+
+    it('declares @agentic-sdlc-kit/cockpit as a regular CLI dependency so termina-ui is always available', async () => {
+      const pkg = JSON.parse(
+        await fs.readFile(new URL('../../package.json', import.meta.url), 'utf8'),
+      ) as { dependencies?: Record<string, string> };
+      expect(pkg.dependencies?.['@agentic-sdlc-kit/cockpit']).toBe('workspace:*');
+    });
+
+    it('allows @agentic-sdlc-kit/cockpit in ARCH-CLI-001 matching scripts/check-architecture.ts', async () => {
+      const rule = await fs.readFile(
+        new URL('../../../../.ai-kit/constitution/rules/ARCH-CLI-001.yml', import.meta.url),
+        'utf8',
+      );
+      expect(rule).toContain('"@agentic-sdlc-kit/cockpit"');
+    });
+  });
 });

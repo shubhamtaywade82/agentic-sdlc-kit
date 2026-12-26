@@ -70,6 +70,7 @@ export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
   { command: 'mod-profile', sub: null, what: 'switching the active mod profile' },
   // Matched like a flag for the same reason as `verdict-key rotate`.
   { command: 'config', sub: null, flag: 'init', what: 'writing the gate configuration' },
+  { command: 'approvals', sub: 'add', what: 'adding a standing allow-always approval grant' },
 ];
 
 /** The exit-3 refusal message for a human-only decision by an agent host. */

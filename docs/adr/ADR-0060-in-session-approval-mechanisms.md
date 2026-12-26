@@ -1,0 +1,33 @@
+# ADR-0060: In-Session Human Approval, Standing Grants, and Native Host Interaction
+
+Status: Accepted (2026-12-26)
+Amends: ADR-0021, ADR-0029, ADR-0040
+
+## Context
+
+Previously, hitting a human-only gate in `agentic-sdlc-kit` frequently required the operator to leave the active CLI session and open a separate terminal (`kit elicit <ID>`, `kit verdict-key rotate`, `kit lesson activate`, etc.). The existing MCP approval bridge (`human-approval-tools.ts`) covered only 4 operations, called the deprecated push-style `elicitInput()` API (which throws on `2026-07-28`-era MRTR requests and was swallowed silently), omitted `mode: 'form'` and `enum` dropdown options, silently dropped rejected answers, and hardcoded `host: 'claude-code'`. Meanwhile, `sdlc-guard` returned blanket `deny` for `kit.human-only` Bash calls even in interactive sessions, and non-eliciting harnesses had no in-session relay path.
+
+## Decision
+
+1. **Three ranked in-session mechanisms (zero separate terminals):**
+   - **Mechanism A (`host-attested`):** Dual-era MCP elicitation in `kit mcp` — `inputRequired()` / `acceptedContent()` MRTR on `2026-07-28`-era requests and `elicitInput({ mode: 'form', ... })` on legacy `2025-*` sessions — with `enum` dropdowns for closed options, explicit error reporting, and `host` derived from negotiated `clientInfo.name`.
+   - **Mechanism B (`hook-attested`):** Interactive host hooks (`sdlc-guard`) turn `kit.human-only` into `ask` (while non-interactive CI stays `deny`). On user approval, the hook process writes a single-use 60-second token at `.ai-kit/state/hook-approvals/<actionDigest>.json` (`0600`) bound to `sha256(canonical({ argv, cwd }))`. `dispatcher.ts` verifies and unlinks it atomically before executing once.
+   - **Mechanism C (`agent-relayed`, strictly opt-in):** When Mechanisms A and B are unavailable, Kit emits a structured, host-neutral `interaction` payload mapped 1:1 to each host's native question tool (`AskUserQuestion`, `ask_question`, `question`, or numbered chat options). Enabled only when `.ai-kit/project.yml` lists the operation under `approvals.allowAgentRelayed` (default `[]`). Records are stamped `trustLevel: 'agent-relayed'` permanently and never `host-attested`.
+
+2. **Standing grant scopes (`once` | `session` | `always`):**
+   - Default is empty (ask every time).
+   - `session` grants live only for the current session (in-memory in `kit mcp`, or TTL-bounded `0600` `.ai-kit/state/session-grants/<sessionId>.json`).
+   - `always` grants persist in `~/.config/agentic-sdlc-kit/approvals.json` (`0600`) merged with `.ai-kit/project.yml` `approvals.allowAlways`.
+   - **High-impact wildcard guardrail:** `'*'` and prefix wildcards match normal workflow operations only. High-impact operations (`verdict-key-rotate`, `bootstrap`, `config-init`, `mod-profile`, `run-with-provider`, `elicit-exempt`) require exact-name entries and typed confirmation phrases when not already covered by an exact-match grant. `agent-relayed` cannot mint `always` grants.
+   - Managed and audited via `kit approvals list | add | revoke`, with `grantId`, `scope`, and `pattern` recorded on every auto-approved action.
+
+3. **Full human-only operation coverage:**
+   - Fix existing: `kit_elicit`, `kit_accept_changes`, `kit_approve_red_exception`, `kit_review_waive`.
+   - Add: `kit_elicit_exempt`, `kit_lesson_decide`, `kit_tune_decide`, `kit_admin_action` (`verdict-key-rotate`, `bootstrap`, `config-init`, `mod-profile`), and `kit_submit_approval` (Mechanism C relay).
+   - `feature/fix --provider` routes through Mechanism B hook-attested execution tokens.
+
+## Consequences
+
+- Operators answer questions, approve changes, and run gated commands inside the active CLI session across all 7 `HOST_IDS` (`claude-code`, `agy`, `cursor`, `opencode`, `codex`, `gemini`, `aider`).
+- Trust level honesty is preserved: `host-attested`, `hook-attested`, and `agent-relayed` are never conflated.
+- `ADR-0040`'s single `HUMAN_ONLY_REGISTRY` remains authoritative; `sdlc-guard` sync tests stay enforced.

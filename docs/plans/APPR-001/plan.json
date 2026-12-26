@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "featureId": "APPR-001",
+  "title": "In-session human approval, standing grants, and native host interaction",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Contracts, profile approvals block, and core approval primitives",
+      "description": "Add new MCP approval tool schemas in packages/contracts/src/agent-tools/index.ts, optional approvals section in ProjectProfileSchema, and packages/core/src/approval/{grants,hook-token,pending-requests,index}.ts with unit tests.",
+      "acceptanceCriteria": ["ACC-001", "ACC-004", "ACC-005"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/contracts/src/agent-tools/index.ts",
+        "packages/contracts/src/project/project-profile.ts",
+        "packages/core/src/approval/grants.ts",
+        "packages/core/src/approval/hook-token.ts",
+        "packages/core/src/approval/pending-requests.ts",
+        "packages/core/src/approval/index.ts",
+        "packages/core/src/approval/approval.test.ts",
+        "packages/core/src/index.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/core", "exec", "vitest", "run", "src/approval/approval.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Dual-era MCP elicitation bridge, full approval tool suite, and relay",
+      "description": "Upgrade human-approval-tools.ts with elicitation-bridge.ts supporting MRTR inputRequired and legacy elicitInput (mode: 'form', enum options, non-required optional Qs, loud errors, dynamic clientInfo.name), add kit_elicit_exempt/kit_lesson_decide/kit_tune_decide/kit_admin_action/kit_submit_approval, register in mcp-server.ts, and add unit tests.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003", "ACC-005"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/cli/src/application/agent-tools/elicitation-bridge.ts",
+        "packages/cli/src/application/agent-tools/human-approval-tools.ts",
+        "packages/cli/src/application/agent-tools/human-approval-tools.test.ts",
+        "packages/cli/src/application/agent-tools/mcp-server.ts",
+        "packages/cli/src/application/agent-tools/mcp-server.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/application/agent-tools/human-approval-tools.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Hook-attested execution tokens, sdlc-guard ask mode, and approvals CLI",
+      "description": "Accept single-use hook-attested tokens in dispatcher.ts, add kit approvals list|add|revoke CLI command, switch interactive sdlc-guard kit.human-only decisions to ask (keeping non-interactive deny) with token minting and session/always choices.",
+      "acceptanceCriteria": ["ACC-001", "ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/cli/src/application/dispatcher.ts",
+        "packages/cli/src/commands/approvals.ts",
+        "packages/cli/src/commands/approvals.test.ts",
+        "packages/cli/src/commands/index.ts",
+        "plugins/sdlc-guard/policies/decision.ts",
+        "plugins/sdlc-guard/hooks/register.ts",
+        "plugins/sdlc-guard/tests/kit-human-only.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/commands/approvals.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "Per-host native question instructions, Codex MCP target, and README sync",
+      "description": "Update procedure.ts with per-host native question tools (AskUserQuestion, ask_question, question, etc.) and MCP-first approval flow; add Codex MCP config guidance in targets.ts; update README.md MCP tools list.",
+      "acceptanceCriteria": ["ACC-006"],
+      "dependencies": ["TASK-002", "TASK-003"],
+      "likelyFiles": [
+        "packages/core/src/host-instructions/procedure.ts",
+        "packages/core/src/host-instructions/targets.ts",
+        "packages/core/src/host-instructions/host-instructions.test.ts",
+        "README.md"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/core", "exec", "vitest", "run", "src/host-instructions/host-instructions.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-005",
+      "title": "Bundle cockpit TUI dependency, sync ARCH-CLI-001, and reject bare --answers",
+      "description": "Move @agentic-sdlc-kit/cockpit into packages/cli/package.json dependencies so termina-ui is always installed, add it to .ai-kit/constitution/rules/ARCH-CLI-001.yml allow-list matching scripts/check-architecture.ts, and reject missing file path after --answers in packages/cli/src/commands/elicit.ts with unit test in elicit.test.ts.",
+      "acceptanceCriteria": ["ACC-007"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/cli/package.json",
+        ".ai-kit/constitution/rules/ARCH-CLI-001.yml",
+        "packages/cli/src/commands/elicit.ts",
+        "packages/cli/src/commands/elicit.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@agentic-sdlc-kit/cli", "exec", "vitest", "run", "src/commands/elicit.test.ts"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "MCP bridge consumes schemas and approval primitives" },
+    { "from": "TASK-001", "to": "TASK-003", "reason": "Dispatcher and approvals CLI consume hook-token and grants primitives" },
+    { "from": "TASK-002", "to": "TASK-004", "reason": "Host instructions and README reference the registered MCP tools" },
+    { "from": "TASK-003", "to": "TASK-004", "reason": "Host instructions reflect interactive guard approval flow" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"], ["TASK-003", "TASK-004"], ["TASK-005"]]
+}

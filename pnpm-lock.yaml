@@ -349,6 +349,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@agentic-sdlc-kit/cockpit':
+        specifier: workspace:*
+        version: link:../cockpit
       '@agentic-sdlc-kit/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -362,9 +365,6 @@ importers:
         specifier: 2.5.0
         version: 2.5.0
     devDependencies:
-      '@agentic-sdlc-kit/cockpit':
-        specifier: workspace:*
-        version: link:../cockpit
       '@agentic-sdlc-kit/testing':
         specifier: workspace:*
         version: link:../testing

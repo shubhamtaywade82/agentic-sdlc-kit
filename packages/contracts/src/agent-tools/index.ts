@@ -30,9 +30,14 @@ export const AGENT_TOOL_NAMES = [
   'kit_verification_status',
   'kit_learning_record',
   'kit_elicit',
+  'kit_elicit_exempt',
   'kit_accept_changes',
   'kit_approve_red_exception',
   'kit_review_waive',
+  'kit_lesson_decide',
+  'kit_tune_decide',
+  'kit_admin_action',
+  'kit_submit_approval',
   ...CODE_INTELLIGENCE_TOOL_NAMES,
   ...REVIEW_TOOL_NAMES,
   ...ECOSYSTEM_TOOL_NAMES,
@@ -100,6 +105,50 @@ export { LearningEventSchema as KitLearningRecordInputSchema } from '../learning
 
 export const KitElicitInputSchema = z.object({ featureId: z.string().min(1) }).strict();
 export type KitElicitInput = z.infer<typeof KitElicitInputSchema>;
+
+export const KitElicitExemptInputSchema = z
+  .object({ featureId: z.string().min(1), reason: z.string().min(5).max(500) })
+  .strict();
+export type KitElicitExemptInput = z.infer<typeof KitElicitExemptInputSchema>;
+
+export const KitLessonDecideInputSchema = z
+  .object({
+    lessonId: z.string().min(1),
+    action: z.enum(['activate', 'encode', 'reject']),
+    encodedRef: z.string().min(1).max(500).optional(),
+    reason: z.string().min(1).max(500).optional(),
+  })
+  .strict();
+export type KitLessonDecideInput = z.infer<typeof KitLessonDecideInputSchema>;
+
+export const KitTuneDecideInputSchema = z
+  .object({
+    proposalId: z.string().min(1),
+    action: z.enum(['apply', 'reject', 'keep', 'revert']),
+    ref: z.string().min(1).max(500).optional(),
+    reason: z.string().min(1).max(500).optional(),
+  })
+  .strict();
+export type KitTuneDecideInput = z.infer<typeof KitTuneDecideInputSchema>;
+
+export const KitAdminActionInputSchema = z
+  .object({
+    action: z.enum(['verdict-key-rotate', 'bootstrap', 'config-init', 'mod-profile']),
+    args: z.array(z.string().max(256)).max(16).optional(),
+  })
+  .strict();
+export type KitAdminActionInput = z.infer<typeof KitAdminActionInputSchema>;
+
+export const KitSubmitApprovalInputSchema = z
+  .object({
+    requestId: z.string().min(1).max(128),
+    actionDigest: z.string().min(1).max(128),
+    answers: z.record(z.string(), z.string()).optional(),
+    confirmPhrase: z.string().max(128).optional(),
+    scope: z.enum(['once', 'session']).optional(),
+  })
+  .strict();
+export type KitSubmitApprovalInput = z.infer<typeof KitSubmitApprovalInputSchema>;
 
 export const KitAcceptChangesInputSchema = z.object({ featureId: z.string().min(1) }).strict();
 export type KitAcceptChangesInput = z.infer<typeof KitAcceptChangesInputSchema>;

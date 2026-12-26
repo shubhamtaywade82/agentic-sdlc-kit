@@ -5,7 +5,7 @@
 // when they drift, so the two can never silently disagree.
 
 import { describe, expect, it } from 'vitest';
-import { classifyCommand } from '../policies/classify.js';
+import { classifyCommand, extractKitArgv } from '../policies/classify.js';
 import { decideBash } from '../policies/decision.js';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -56,7 +56,7 @@ describe('kit human-only classification (PORT-10)', () => {
     const acts = classifyCommand('kit tune apply T-1 --by me --ref PR#1');
     expect(acts.some((a) => a.category === 'kit.human-only')).toBe(true);
     const interactive = decideBash('kit tune apply T-1 --by me', { interactive: true });
-    expect(interactive.kind).toBe('deny');
+    expect(interactive.kind).toBe('ask');
     const headless = decideBash('kit tune apply T-1 --by me', { interactive: false });
     expect(headless.kind).toBe('deny');
   });
@@ -103,7 +103,7 @@ describe('kit human-only classification (PORT-10)', () => {
       ).toBe(true);
     }
     const interactive = decideBash('kit elicit FEATURE-001 --exempt --reason "predates the gate"', { interactive: true });
-    expect(interactive.kind).toBe('deny');
+    expect(interactive.kind).toBe('ask');
     const headless = decideBash('kit elicit FEATURE-001 --exempt --reason "predates the gate"', { interactive: false });
     expect(headless.kind).toBe('deny');
   });
@@ -111,7 +111,8 @@ describe('kit human-only classification (PORT-10)', () => {
   it('run --provider is human-only for feature and fix; a run on the default provider is not', () => {
     for (const cmd of ['kit feature F-1 run --provider opencode', 'kit fix B-1 run --provider opencode']) {
       expect(classifyCommand(cmd).some((a) => a.category === 'kit.human-only'), cmd).toBe(true);
-      expect(decideBash(cmd, { interactive: true }).kind, cmd).toBe('deny');
+      expect(decideBash(cmd, { interactive: true }).kind, cmd).toBe('ask');
+      expect(decideBash(cmd, { interactive: false }).kind, cmd).toBe('deny');
     }
     for (const cmd of ['kit feature F-1 run', 'kit fix B-1 run']) {
       expect(classifyCommand(cmd).some((a) => a.category === 'kit.human-only'), cmd).toBe(false);
@@ -142,7 +143,8 @@ describe('kit human-only classification (PORT-10)', () => {
       'kit --json accept-changes F-1',
       'kit --json elicit F-1 --exempt --reason "predates the gate"',
     ]) {
-      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('deny');
+      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('ask');
+      expect.soft(decideBash(cmd, { interactive: false }).kind, cmd).toBe('deny');
     }
     for (const cmd of ['kit --json tune analyze', 'kit tune show apply', 'kit tune list --status applied']) {
       expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('allow');
@@ -158,22 +160,30 @@ describe('kit human-only classification (PORT-10)', () => {
       'npx @agentic-sdlc-kit/cli@2.15.0 tune apply P-1 --by me',
       'pnpm dlx @agentic-sdlc-kit/cli@latest tune apply P-1 --by me',
     ]) {
-      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('deny');
+      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('ask');
     }
     expect(decideBash('npx @agentic-sdlc-kit/cli tune analyze', { interactive: true }).kind).toBe('allow');
   });
 
-  it('denies every human-only lesson transition', () => {
+  it('asks interactively and denies headless for every human-only lesson transition', () => {
     for (const cmd of ['kit lesson encode L-1 --by me --ref r', 'kit lesson reject L-1 --by me --reason r']) {
-      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('deny');
+      expect.soft(decideBash(cmd, { interactive: true }).kind, cmd).toBe('ask');
+      expect.soft(decideBash(cmd, { interactive: false }).kind, cmd).toBe('deny');
     }
   });
 
-  it('the refusal names the MCP operations and the terminal, for commands without one', () => {
+  it('the refusal names the in-session MCP operations without sending the user to another terminal', () => {
     const decision = decideBash('kit verdict-key rotate', { interactive: true });
     const reason = decision.kind === 'deny' ? decision.reason : '';
     expect(reason).toContain('kit_accept_changes');
-    expect(reason).toMatch(/run it in their own terminal/);
+    expect(reason).toContain('kit_admin_action');
+    expect(reason).not.toMatch(/own terminal/);
+  });
+
+  it('extractKitArgv handles single plain and runner commands and rejects compound ones', () => {
+    expect(extractKitArgv('KIT_HOST=claude-code kit tune apply T-1')).toEqual(['tune', 'apply', 'T-1']);
+    expect(extractKitArgv('npx @agentic-sdlc-kit/cli accept-changes F-1')).toEqual(['accept-changes', 'F-1']);
+    expect(extractKitArgv('kit tune apply T-1 && echo ok')).toBeNull();
   });
 });
 

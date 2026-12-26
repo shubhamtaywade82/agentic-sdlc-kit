@@ -113,7 +113,7 @@ claude plugin install secret-guard@agentic-sdlc-kit
 
 ## Core Workflows
 
-The kit provides 58 commands covering the complete SDLC:
+The kit provides 59 commands covering the complete SDLC:
 
 ### 0. Any engineering request (`kit work route`)
 
@@ -434,7 +434,7 @@ kit host install cursor --dir .
 
 ### Agent tools over MCP (`kit mcp`)
 
-Instead of shelling out, a host can call thirty-two typed tools served over the Model Context Protocol on stdio. The server runs on the official TypeScript SDK v2 (`@modelcontextprotocol/server`).
+Instead of shelling out, a host can call thirty-nine typed tools served over the Model Context Protocol on stdio. The server runs on the official TypeScript SDK v2 (`@modelcontextprotocol/server`).
 
 Workflow tools:
 
@@ -466,12 +466,17 @@ Workflow facade:
 
 - `kit_workflow`: high-level start/advance/status/finalize over the deterministic core workflow.
 
-Human approval tools (in-session MCP elicitation; return `needs_human` when unavailable):
+Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/`always` standing grants; opt-in native-question relay when enabled in `.ai-kit/project.yml`):
 
-- `kit_elicit`: collect clarification answers for a feature.
+- `kit_elicit`: collect clarification answers for a feature (with enum choices and optional questions).
+- `kit_elicit_exempt`: exempt a feature from clarification (typed confirm phrase `EXEMPT`).
 - `kit_accept_changes`: accept criteria changes for a feature.
 - `kit_approve_red_exception`: approve a Red exception for a task.
 - `kit_review_waive`: waive a review finding.
+- `kit_lesson_decide`: activate, encode, or reject a lesson.
+- `kit_tune_decide`: apply, reject, keep, or revert a tuning proposal.
+- `kit_admin_action`: run high-impact admin actions (`verdict-key-rotate`, `bootstrap`, `config-init`, `mod-profile`) with typed confirm phrases.
+- `kit_submit_approval`: submit an opt-in native-question relay response bound to `requestId` and `actionDigest` (stamped `trustLevel: 'agent-relayed'`; fail closed when `approvals.allowAgentRelayed` is empty).
 
 The kit also consumes external MCP servers under its own policy, which is separate from this server. See [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) and `kit mcp servers`.
 
@@ -492,7 +497,7 @@ Supported host surfaces include:
 - **Cursor / Cursor CLI**: Always-on SDLC rules in `.cursor/rules/sdlc.mdc` and `.cursor/mcp.json`
 - **Antigravity (AGY)**: Standing skill in `~/.gemini/skills/agentic-sdlc-kit/SKILL.md` (or `.agents/skills/` at project scope) and MCP config in `~/.gemini/{antigravity-cli,config}/mcp_config.json`
 - **Gemini CLI**: Managed instruction block in `~/.gemini/GEMINI.md` or `GEMINI.md` and `mcpServers.kit` in `.gemini/settings.json`
-- **Codex**: Managed instruction block in `.codex/AGENTS.md` or `AGENTS.md`
+- **Codex**: Managed instruction block in `.codex/AGENTS.md` or `AGENTS.md` (with `~/.codex/config.toml` `[mcp_servers.kit]` snippet)
 - **OpenCode**: Managed instruction block in `~/.config/opencode/AGENTS.md` or `AGENTS.md`
 - **Aider**: Managed convention block in `CONVENTIONS.md`
 
@@ -627,7 +632,7 @@ agentic-sdlc-kit/
 ├── packages/
 │   ├── contracts/            # Shared Zod schemas and TypeScript domain contracts (imports nothing)
 │   ├── core/                 # Runtime-independent workflow engine, DAG planner, TDD machine, CLSE
-│   ├── cli/                  # `kit` command-line interface (58 commands)
+│   ├── cli/                  # `kit` command-line interface (59 commands)
 │   ├── claude-code-adapter/  # Host runtime adapter and approval gate boundary
 │   ├── mod-sdk/              # Mod development framework (MockRuntime, capabilities, middleware)
 │   ├── testing/              # Test fixtures, assertion helpers, and contract validators

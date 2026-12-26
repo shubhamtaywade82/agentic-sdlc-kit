@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "featureId": "APPR-001",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Developers and operators running agentic-sdlc-kit across Claude Code, agy, Cursor, OpenCode, Codex CLI, Gemini CLI, and Aider",
+      "source": "user",
+      "answeredAt": "2026-12-26T08:59:43.008Z"
+    },
+    {
+      "questionId": "done",
+      "value": "All eligible human-only kit operations run in-session via dual-era MCP elicitation, hook-attested single-use tokens, or opt-in native-question relay with once/session/always standing grants, and all tests and checks pass",
+      "source": "user",
+      "answeredAt": "2026-12-26T08:59:55.053Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "credentials",
+      "source": "user",
+      "answeredAt": "2026-12-26T09:00:02.351Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "yes",
+      "source": "user",
+      "answeredAt": "2026-12-26T09:00:07.053Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-26T09:00:08.705Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-26T09:00:19.717Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-26T09:00:22.444Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "Journal records trustLevel, mechanism, grantId, scope, pattern, and negotiated host for every approval decision; stderr logs MCP elicitation fallbacks",
+      "source": "user",
+      "answeredAt": "2026-12-26T09:00:55.603Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-26T09:02:00.317Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "yes",
+      "source": "user",
+      "answeredAt": "2026-12-26T09:02:05.161Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-26T09:02:07.872Z"
+    }
+  ]
+}

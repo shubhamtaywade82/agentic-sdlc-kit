@@ -76,7 +76,7 @@ that lists the default commands. `kit --version` prints the version from `packag
 | Setup | `kit start`, `kit init`, `kit bootstrap`, `kit config`, `kit mod-profile`, `kit inspect`, `kit install`, `kit uninstall`, `kit attach`, `kit host`, `kit onboard`, `kit state-root`, `kit tdd-gate`, `kit doctor`, `kit version`, `kit help` |
 | Lifecycle | `kit work`, `kit feature`, `kit fix`, `kit new`, `kit refactor`, `kit optimize`, `kit review`, `kit next`, `kit elicit`, `kit import` |
 | Validation and evidence | `kit validate-spec`, `kit validate-plan`, `kit accept-changes`, `kit verify`, `kit quick-check`, `kit stop-gate`, `kit journal`, `kit dashboard`, `kit cockpit`, `kit catalog`, `kit security` |
-| Rules and packs | `kit rules`, `kit packs`, `kit lock`, `kit verdict-key`, `kit skills`, `kit codeintel`, `kit code` |
+| Rules and packs | `kit rules`, `kit packs`, `kit lock`, `kit verdict-key`, `kit approvals`, `kit skills`, `kit codeintel`, `kit code` |
 | Learning and memory | `kit learning`, `kit lesson`, `kit knowledge`, `kit memory`, `kit tune`, `kit improve`, `kit evolve`, `kit routing`, `kit bench` |
 | Integration | `kit mcp`, `kit ecosystem`, `kit status`, `kit context`, `kit audit` |
 
@@ -127,8 +127,8 @@ repository. ADR-ECO-003 deprecates them as an authority; MOD-001 removes or dele
 Kit runtime code loads them.
 
 - `@agentic-sdlc-kit/cockpit` (packages/cockpit) is the terminal UI behind `kit cockpit` and the
-  interactive `kit elicit` prompts. It is an optional peer of the CLI and ships on the kit
-  release line (same version and tag).
+  interactive `kit elicit` prompts. It is a direct dependency of the CLI (always available on
+  global installs) and ships on the kit release line (same version and tag).
 - Scaffold packages under `@agentic-mods/*` names: packages/external-mod-adapters,
   packages/preset-resolver, packages/sdlc-bridge, packages/workflow-ui. Each is a typed stub.
 - Scaffold mods, each marked "not yet enforced": mods/architecture-guard, mods/audit-visualizer,

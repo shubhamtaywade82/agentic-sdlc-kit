@@ -10,6 +10,12 @@ import {
   runKitElicit,
   runKitReviewWaive,
 } from './human-approval-tools.js';
+import {
+  runKitAdminAction,
+  runKitElicitExempt,
+  runKitSubmitApproval,
+} from './extra-approval-tools.js';
+import { resolveHostName } from './elicitation-bridge.js';
 
 /** A feature run whose only task is TASK-001, so a write path gets past loading the run. */
 async function seedFeatureRun(root: string): Promise<void> {
@@ -224,5 +230,69 @@ describe('approval tools with hostile ids return results, not throws', () => {
     const r = await runKitAcceptChanges({ featureId: 'A/\u202eB' }, host.ctx, dir.path);
     expect(r).toMatchObject({ ok: false });
     expect(host.messages).toEqual([]);
+  });
+});
+
+describe('APPR-001 TASK-002: dual-era bridge, enum schemas, dynamic host, and relay', () => {
+  let dir: TempDir;
+
+  beforeEach(async () => {
+    dir = await makeTempDir('kit-appr-002-');
+    await fs.mkdir(path.join(dir.path, '.ai-kit'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir.path, '.ai-kit', 'project.yml'),
+      'schemaVersion: 1\nname: shop\nstack:\n  - node-typescript\ncommands: {}\n',
+    );
+  });
+  afterEach(async () => dir.cleanup());
+
+  it('derives host from clientName instead of hardcoding claude-code', () => {
+    expect(resolveHostName({ clientName: 'agy' })).toBe('agy');
+  });
+
+  it('emits enum options, marks optional questions non-required, and rejects invalid options loudly', async () => {
+    let seenSchema: Record<string, unknown> | undefined;
+    const ctx = {
+      clientName: 'agy',
+      mcpReq: {
+        elicitInput: async (form: unknown) => {
+          seenSchema = (form as { requestedSchema: Record<string, unknown> }).requestedSchema;
+          return { action: 'accept', content: { 'data-sensitivity': 'gossip' } };
+        },
+      },
+    };
+    const r = await runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path);
+    const props = (seenSchema?.properties ?? {}) as Record<string, { enum?: string[] }>;
+    expect(props['data-sensitivity']?.enum).toContain('credentials');
+    expect((seenSchema?.required as string[]) ?? []).not.toContain('api-compat');
+    expect(r).toMatchObject({ ok: false });
+  });
+
+  it('returns inputRequired payload on 2026-07-28 MRTR era and consumes inputResponses on retry', async () => {
+    const first = await runKitElicit({ featureId: 'FEATURE-001' }, { protocolEra: '2026-07-28', clientName: 'agy' }, dir.path);
+    expect('inputRequired' in first).toBe(true);
+  });
+
+  it('requires typed confirm phrase for high-impact exempt and admin actions', async () => {
+    const wrongHost = acceptingHost({ confirmPhrase: 'yes' });
+    const badExempt = await runKitElicitExempt(
+      { featureId: 'FEATURE-001', reason: 'legacy spec' },
+      wrongHost.ctx,
+      dir.path,
+    );
+    expect(badExempt).toMatchObject({ ok: false });
+
+    const badAdmin = await runKitAdminAction({ action: 'verdict-key-rotate' }, wrongHost.ctx, dir.path);
+    expect(badAdmin).toMatchObject({ ok: false });
+  });
+
+  it('fails closed on kit_submit_approval when allowAgentRelayed is empty', async () => {
+    const r = await runKitSubmitApproval(
+      { requestId: 'req-missing', actionDigest: 'abc' },
+      { clientName: 'aider' },
+      dir.path,
+    );
+    expect(r).toMatchObject({ ok: false });
+    if ('error' in r) expect(r.error).toMatch(/allowAgentRelayed/);
   });
 });

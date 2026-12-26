@@ -13,9 +13,9 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SPEC = `${ROOT}docs/architecture/NEMESIS_SPEC.md`;
 const SPEC_DIGEST_FILE = `${ROOT}docs/architecture/NEMESIS_SPEC.sha256`;
 const ADR = `${ROOT}docs/adr/ADR-0046-nemesis-control-plane-conformance.md`;
-const AMENDMENT_ADR = `${ROOT}docs/adr/ADR-0050-nemesis-spec-1-1-pol-06-git-actions.md`;
-const EXPECTED_VERSION = '1.1.0';
-const EXPECTED_SHA256 = '28807b5012ea2af3389ad43b35bf541948113d17ce097fb15a199b8f207d18c2';
+const AMENDMENT_ADR = `${ROOT}docs/adr/ADR-0061-nemesis-spec-1-2-standing-approval.md`;
+const EXPECTED_VERSION = '1.2.0';
+const EXPECTED_SHA256 = '52801e96bd3b0465fd4650bcbb1fd0a024644a419e2be8be3f340a5c52987c2b';
 
 const specText = (): string => readFileSync(SPEC, 'utf8');
 const specDigest = (): string => createHash('sha256').update(readFileSync(SPEC)).digest('hex');
@@ -73,9 +73,9 @@ describe(`SPEC v${EXPECTED_VERSION} canonical spec`, () => {
     expect(row).toContain('| DENY |');
   });
 
-  // v1.1.0 changes evidence gating only. The risk-band table (§12.1) is the
-  // authorization model and stays exactly as v1.0.0 published it; changing it
-  // is a separate governance decision (backlog REG-015).
+  // The risk-band table (§12.1) is the authorization model. v1.1.0 and v1.2.0
+  // leave it exactly as v1.0.0 published it; the standing approval below the
+  // table says how R3's approval may be given, never which band an action has.
   it('keeps the §12.1 risk-band rows exactly as v1.0.0 published them', () => {
     const rows = specText()
       .split('\n')
@@ -87,5 +87,27 @@ describe(`SPEC v${EXPECTED_VERSION} canonical spec`, () => {
       '| R3 | Push, create release, publish package, modify shared services | Explicit human approval |',
       '| R4 | Production deploy, destructive data ops, security-control bypass | Blocked unless an explicit privileged procedure authorizes |',
     ]);
+  });
+
+  // REG-015 (ADR-0061): the clause must stay narrow. Each excluded action is
+  // named, so widening the standing approval cannot pass without this failing.
+  it('limits the standing approval to feature-branch work with current evidence', () => {
+    const clause = specText().split('#### Standing approval\n')[1]?.split('\n### ')[0] ?? '';
+    expect(clause).toContain('`commit`');
+    expect(clause).toContain('`push` to a branch that is neither the default branch nor protected');
+    expect(clause).toContain('`pull-request`');
+    expect(clause).toMatch(/POL-06/);
+    for (const excluded of [
+      'push to the default or a protected branch',
+      'force-push',
+      'merge',
+      'release',
+      'publish',
+      'shared-service change',
+      'any R4 operation',
+    ]) {
+      expect(clause).toContain(excluded);
+    }
+    expect(clause).toMatch(/MUST NOT take a standing approval from a repository file/);
   });
 });

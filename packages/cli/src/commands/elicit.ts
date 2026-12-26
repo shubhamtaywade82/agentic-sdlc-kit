@@ -230,7 +230,12 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     return { exitCode: report(ctx, positional, file, applicable, record, json) };
   }
 
-  const answersPath = flagValue(ctx.argv, '--answers');
+  const answersIdx = ctx.argv.indexOf('--answers');
+  const answersPath = answersIdx === -1 ? undefined : ctx.argv[answersIdx + 1];
+  if (answersIdx !== -1 && (answersPath === undefined || answersPath.trim() === '' || answersPath.startsWith('-'))) {
+    ctx.stderr('kit elicit: --answers requires a file path\n');
+    return { exitCode: 1, message: 'missing answers file' };
+  }
   if (answersPath !== undefined) {
     const entries = parseAnswersFile(await fs.readFile(path.resolve(ctx.cwd, answersPath), 'utf8'));
     const actor = resolveDeclaredActor(ctx.argv);

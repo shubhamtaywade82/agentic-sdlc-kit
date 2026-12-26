@@ -204,7 +204,8 @@ export const ProjectProfileSchema = z
     // Optional budget settings (PORT-4): the run wall-clock ceiling.
     // Absent keeps the default 120-minute budget.
     budgets: BudgetsSettingsSchema.optional(),
-    // Optional in-session approval policy (ADR-0060): defaults empty (ask every time).
+    // Read so that a profile declaring it loads, and ignored: a repository file cannot approve for the
+    // user or let an agent answer for them (ADR-0060 Amendment 1).
     approvals: z
       .object({
         allowAlways: z.array(z.string().min(1).max(64)).default([]),

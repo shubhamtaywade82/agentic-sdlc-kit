@@ -97,3 +97,34 @@ describe('MEM-020 this repository', () => {
     assert.deepEqual(found, []);
   });
 });
+
+// agent-memory-kit cites "ADR-ECO-009 §5" for its integration prerequisites, and for ten days the
+// section did not exist. These keep the section, its check IDs and the two owner decisions in it.
+describe('ADR-ECO-009 §5 readiness gate', () => {
+  const gate = async (): Promise<string> => {
+    const adr = await readFile(
+      path.join(ROOT, 'docs/adr/ADR-ECO-009-agent-memory-ownership.md'),
+      'utf8',
+    );
+    return adr.split(/^## 5\. /m)[1]?.split(/^## /m)[0] ?? '';
+  };
+
+  test('defines every MEM-018 and MEM-019 check', async () => {
+    const text = await gate();
+    for (let n = 1; n <= 8; n += 1) assert.match(text, new RegExp(`^\\| M18-0${n} \\|`, 'm'));
+    for (let n = 1; n <= 5; n += 1) assert.match(text, new RegExp(`^\\| M19-0${n} \\|`, 'm'));
+  });
+
+  test('keeps the provider rule: user allowlist, LAN off by default, metadata always refused', async () => {
+    const row = (await gate()).split('\n').find((l) => l.startsWith('| M19-01 |')) ?? '';
+    assert.match(row, /`https` to a host the user configured/);
+    assert.match(row, /`allowPrivateNetwork`.*off by default/);
+    assert.match(row, /metadata addresses are always refused/);
+  });
+
+  test('records the SQLite driver with its minimum Node version', async () => {
+    const row = (await gate()).split('\n').find((l) => l.startsWith('| M19-03 |')) ?? '';
+    assert.match(row, /`node:sqlite`/);
+    assert.match(row, /22\.16\.0/);
+  });
+});

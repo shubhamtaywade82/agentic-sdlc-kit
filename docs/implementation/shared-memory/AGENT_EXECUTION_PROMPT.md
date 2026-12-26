@@ -69,7 +69,7 @@ Use subagents only for independent audit or test-fixture tasks. Do not assign tw
 
 ## Human approval boundaries
 
-Do not push, merge, tag, publish npm packages, create remote repositories, create cloud infrastructure, expose credentials, or change external systems without explicit human approval. Do not run untrusted PR code. Prefer local tests and safe fixtures.
+Commit, push and pull-request rules are in `AGENTS.md` §4. Do not merge, tag, publish npm packages, create remote repositories, create cloud infrastructure, expose credentials, or change external systems without explicit human approval. Do not run untrusted PR code. Prefer local tests and safe fixtures.
 
 ## Stop conditions
 

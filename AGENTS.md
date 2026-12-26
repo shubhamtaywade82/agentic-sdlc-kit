@@ -43,10 +43,12 @@ Enforced by `scripts/check-architecture.ts` (fails build on violation):
 
 ## 4. Safety Boundaries — Explicit Human Approval Required
 
-1. Push or merge to any branch or remote.
+1. Merging to any branch, and pushing to `main`, a protected branch or a repository that ADR-0061 does not list.
 2. Tagging and releases.
 3. Destructive git operations (force-push, history rewrite).
 4. Publishing packages or modifying external infrastructure.
+
+**Standing approval (ADR-0061):** you may commit to a feature branch, push it, and open or update its pull request without asking, once the checks for that change are current and pass (POL-06). It covers nothing in the list above.
 
 ## Agent skills
 

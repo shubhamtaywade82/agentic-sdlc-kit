@@ -23,19 +23,31 @@ import {
   KitWorkflowInputSchema,
   KitLearningRecordInputSchema,
   KitElicitInputSchema,
+  KitElicitExemptInputSchema,
   KitAcceptChangesInputSchema,
   KitApproveRedExceptionInputSchema,
   KitReviewWaiveInputSchema,
+  KitLessonDecideInputSchema,
+  KitTuneDecideInputSchema,
+  KitAdminActionInputSchema,
+  KitSubmitApprovalInputSchema,
 } from '@agentic-sdlc-kit/contracts';
-import { escapeControls } from '@agentic-sdlc-kit/core';
+import { escapeControls, type ApprovalGrant } from '@agentic-sdlc-kit/core';
 import { VERSION } from '../version.js';
 import { callAgentTool, type AgentToolContext } from './dispatch.js';
 import { CODE_TOOL_DEFINITIONS } from './code-tool-definitions.js';
 import {
   runKitElicit,
+  runKitElicitExempt,
   runKitAcceptChanges,
   runKitApproveRedException,
   runKitReviewWaive,
+  runKitLessonDecide,
+  runKitTuneDecide,
+  runKitAdminAction,
+  runKitSubmitApproval,
+  type ApprovalToolResult,
+  type ToolContextLike,
 } from './human-approval-tools.js';
 import { REVIEW_TOOL_DEFINITIONS } from './review-tools.js';
 import { ECOSYSTEM_TOOL_DEFINITIONS } from './ecosystem-tools.js';
@@ -113,8 +125,13 @@ export const TOOLS = [
   },
   {
     name: 'kit_elicit',
-    description: 'Collect clarification answers for a feature through in-session MCP elicitation. Returns needs_human when elicitation is unavailable.',
+    description: 'Collect clarification answers for a feature through in-session MCP elicitation or opt-in native relay. Returns needs_human when unavailable.',
     inputSchema: KitElicitInputSchema,
+  },
+  {
+    name: 'kit_elicit_exempt',
+    description: 'Exempt a legacy feature from clarification through typed host-attested confirmation or exact-name grant.',
+    inputSchema: KitElicitExemptInputSchema,
   },
   {
     name: 'kit_accept_changes',
@@ -131,6 +148,26 @@ export const TOOLS = [
     description: 'Waive a review finding through in-session MCP elicitation.',
     inputSchema: KitReviewWaiveInputSchema,
   },
+  {
+    name: 'kit_lesson_decide',
+    description: 'Activate, encode, or reject a protected lesson through in-session approval or standing grant.',
+    inputSchema: KitLessonDecideInputSchema,
+  },
+  {
+    name: 'kit_tune_decide',
+    description: 'Apply, reject, keep, or revert a tuning proposal through in-session approval or standing grant.',
+    inputSchema: KitTuneDecideInputSchema,
+  },
+  {
+    name: 'kit_admin_action',
+    description: 'Run a high-impact Kit admin command (verdict-key-rotate, bootstrap, config-init, mod-profile) after typed in-session confirmation.',
+    inputSchema: KitAdminActionInputSchema,
+  },
+  {
+    name: 'kit_submit_approval',
+    description: 'Submit answers gathered via host-native question UI when approvals.allowAgentRelayed enables the operation.',
+    inputSchema: KitSubmitApprovalInputSchema,
+  },
   ...CODE_TOOL_DEFINITIONS,
   ...REVIEW_TOOL_DEFINITIONS,
   ...ECOSYSTEM_TOOL_DEFINITIONS,
@@ -143,31 +180,56 @@ function textResult(text: string, isError: boolean) {
   return { content: [{ type: 'text' as const, text: shown }], isError };
 }
 
+const APPROVAL_TOOLS = new Set([
+  'kit_elicit',
+  'kit_elicit_exempt',
+  'kit_accept_changes',
+  'kit_approve_red_exception',
+  'kit_review_waive',
+  'kit_lesson_decide',
+  'kit_tune_decide',
+  'kit_admin_action',
+  'kit_submit_approval',
+]);
+
+async function dispatchApprovalTool(
+  name: string,
+  a: Record<string, unknown>,
+  ectx: ToolContextLike,
+  projectRoot: string,
+): Promise<ApprovalToolResult> {
+  if (name === 'kit_elicit') return runKitElicit({ featureId: String(a.featureId) }, ectx, projectRoot);
+  if (name === 'kit_elicit_exempt') return runKitElicitExempt({ featureId: String(a.featureId), reason: String(a.reason) }, ectx, projectRoot);
+  if (name === 'kit_accept_changes') return runKitAcceptChanges({ featureId: String(a.featureId) }, ectx, projectRoot);
+  if (name === 'kit_approve_red_exception') return runKitApproveRedException({ featureId: String(a.featureId), taskId: String(a.taskId) }, ectx, projectRoot);
+  if (name === 'kit_review_waive') return runKitReviewWaive({ runId: String(a.runId), findingId: String(a.findingId) }, ectx, projectRoot);
+  if (name === 'kit_lesson_decide') return runKitLessonDecide(a as Parameters<typeof runKitLessonDecide>[0], ectx, projectRoot);
+  if (name === 'kit_tune_decide') return runKitTuneDecide(a as Parameters<typeof runKitTuneDecide>[0], ectx, projectRoot);
+  if (name === 'kit_admin_action') return runKitAdminAction(a as Parameters<typeof runKitAdminAction>[0], ectx, projectRoot);
+  return runKitSubmitApproval(a as Parameters<typeof runKitSubmitApproval>[0], ectx, projectRoot);
+}
+
 export function createAgentToolServer(ctx: AgentToolContext): McpServer {
   const server = new McpServer({ name: 'agentic-sdlc-kit', version: VERSION });
-  const APPROVAL_TOOLS = new Set(['kit_elicit', 'kit_accept_changes', 'kit_approve_red_exception', 'kit_review_waive']);
+  const sessionGrants: ApprovalGrant[] = [];
   for (const tool of TOOLS) {
     if (APPROVAL_TOOLS.has(tool.name)) {
       server.registerTool(
         tool.name,
         { description: tool.description, inputSchema: tool.inputSchema },
         async (args: unknown, serverCtx: unknown) => {
-          const a = args as Record<string, unknown>;
-          const ectx = { mcpReq: (serverCtx as { mcpReq?: { elicitInput?: (p: unknown) => Promise<unknown> } })?.mcpReq };
-          let result: { ok?: boolean; error?: string; needsHuman?: boolean; reason?: string; value?: unknown };
-          if (tool.name === 'kit_elicit') {
-            result = await runKitElicit({ featureId: String(a.featureId) }, ectx, ctx.projectRoot);
-          } else if (tool.name === 'kit_accept_changes') {
-            result = await runKitAcceptChanges({ featureId: String(a.featureId) }, ectx, ctx.projectRoot);
-          } else if (tool.name === 'kit_approve_red_exception') {
-            result = await runKitApproveRedException({ featureId: String(a.featureId), taskId: String(a.taskId) }, ectx, ctx.projectRoot);
-          } else {
-            result = await runKitReviewWaive({ runId: String(a.runId), findingId: String(a.findingId) }, ectx, ctx.projectRoot);
-          }
-          if (result.needsHuman) return textResult(JSON.stringify({ needsHuman: true, reason: result.reason }, null, 2), false);
+          const clientName = (server as unknown as { server?: { getClientVersion?: () => { name?: string } | undefined } }).server?.getClientVersion?.()?.name;
+          const ectx: ToolContextLike = {
+            mcpReq: (serverCtx as { mcpReq?: ToolContextLike['mcpReq'] })?.mcpReq,
+            sessionGrants,
+            ...(clientName ? { clientName } : {}),
+          };
+          const result = await dispatchApprovalTool(tool.name, args as Record<string, unknown>, ectx, ctx.projectRoot);
+          if ('inputRequired' in result) return textResult(JSON.stringify(result, null, 2), false);
+          if ('needsHuman' in result) return textResult(JSON.stringify(result, null, 2), false);
           return result.ok
             ? textResult(JSON.stringify(result.value, null, 2), false)
-            : textResult(result.error ?? 'error', true);
+            : textResult(result.error, true);
         },
       );
       continue;

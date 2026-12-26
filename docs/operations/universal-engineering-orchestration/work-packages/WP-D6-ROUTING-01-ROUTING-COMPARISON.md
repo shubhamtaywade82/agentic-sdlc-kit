@@ -60,7 +60,7 @@ verification:
   rollbackScenarios: []
   acceptanceAssertions:
     [
-      'D6-ROUTING-01: RoutingMetrics/RoutingComparison contracts + evaluateRoutingComparison + baseline harness on golden corpus implemented and tested',
+      'D6-ROUTING-01: RoutingMetrics/RoutingComparison contracts + evaluateRoutingComparison + baseline and shadow comparison harness on golden corpus implemented and tested',
     ]
 
 riskAndGovernance:

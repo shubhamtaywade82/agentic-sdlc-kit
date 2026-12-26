@@ -5,6 +5,7 @@
 - Deciders: nemesis (owner)
 - Amends: `docs/architecture/NEMESIS_SPEC.md` v1.0.0 (sha256 `a6fbf11e7dfe681a11b9559a8418144eae34e52be510541c7cc65893bc665595`)
 - Result: `docs/architecture/NEMESIS_SPEC.md` v1.1.0 (sha256 `28807b5012ea2af3389ad43b35bf541948113d17ce097fb15a199b8f207d18c2`)
+- Superseded in part by: ADR-0061 (spec v1.2.0 decides REG-015, left open in decision 3)
 - Related: ADR-0046 (conformance and digest pinning), ADR-ECO-007 (immutable pins), backlog KIT-018, REG-015
 
 ## Context

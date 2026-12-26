@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { kitStateRoot } from '../workflows/state-root.js';
 
 export type ApprovalScope = 'once' | 'session' | 'always';
 export type ApprovalTrust = 'host-attested' | 'hook-attested' | 'agent-relayed' | 'human-cli';
@@ -57,7 +58,7 @@ export function userApprovalsPath(env: NodeJS.ProcessEnv = process.env): string 
 
 export function sessionGrantPath(projectRoot: string, sessionId: string): string {
   const safe = sessionId.replace(/[^A-Za-z0-9._-]/g, '_');
-  return path.join(projectRoot, '.ai-kit', 'state', 'session-grants', `${safe}.json`);
+  return path.join(kitStateRoot(projectRoot), 'state', 'session-grants', `${safe}.json`);
 }
 
 async function readGrantFile(file: string): Promise<ApprovalGrant[]> {

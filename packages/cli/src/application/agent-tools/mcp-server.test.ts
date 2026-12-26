@@ -43,6 +43,7 @@ describe('agent tool MCP server', () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       'kit_accept_changes',
+      'kit_admin_action',
       'kit_adr_search',
       'kit_approve_red_exception',
       'kit_code_changed_impact',
@@ -57,9 +58,11 @@ describe('agent tool MCP server', () => {
       'kit_code_symbol',
       'kit_ecosystem_status',
       'kit_elicit',
+      'kit_elicit_exempt',
       'kit_external_call',
       'kit_external_list',
       'kit_learning_record',
+      'kit_lesson_decide',
       'kit_next',
       'kit_patterns_search',
       'kit_phase',
@@ -73,6 +76,8 @@ describe('agent tool MCP server', () => {
       'kit_rules_explain',
       'kit_rules_resolve',
       'kit_status',
+      'kit_submit_approval',
+      'kit_tune_decide',
       'kit_verification_status',
       'kit_work_route',
       'kit_workflow',

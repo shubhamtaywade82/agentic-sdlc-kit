@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { kitStateRoot } from '../workflows/state-root.js';
 
 export interface HookApprovalToken {
   readonly actionDigest: string;
@@ -25,7 +26,7 @@ export function computeActionDigest(argv: readonly string[], cwd: string): strin
 }
 
 function tokenPath(projectRoot: string, digest: string): string {
-  return path.join(projectRoot, '.ai-kit', 'state', 'hook-approvals', `${digest}.json`);
+  return path.join(kitStateRoot(projectRoot), 'state', 'hook-approvals', `${digest}.json`);
 }
 
 export async function mintHookApprovalToken(input: {

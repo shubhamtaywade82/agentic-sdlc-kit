@@ -46,6 +46,7 @@ export type ApprovalToolResult =
 export interface PromptSpec {
   readonly key: string;
   readonly operation: string;
+  readonly featureId?: string;
   readonly summary: string;
   readonly form: ElicitForm;
   readonly questions: readonly InteractionQuestion[];
@@ -147,6 +148,7 @@ async function fallbackResult(
   }
   const pending = await createPendingApproval(projectRoot, {
     operation: spec.operation,
+    ...(spec.featureId ? { featureId: spec.featureId } : {}),
     actionDigest: spec.actionDigest,
     summary: spec.summary,
     requiredConfirmPhrase: spec.requiredConfirmPhrase,

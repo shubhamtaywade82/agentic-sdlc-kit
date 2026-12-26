@@ -10,17 +10,19 @@ import {
   elicitationRecordPath,
   exemptionPath,
   isAgentRelayedAllowed,
+  kitUserConfigDir,
   loadElicitationRecord,
   QUESTION_BANK,
   recordAnswer,
   REQUIRED_CONFIRM_PHRASES,
+  rotateVerdictKey,
   transitionLesson,
   validateFeatureId,
+  verdictKeyPath,
 } from '@agentic-sdlc-kit/core';
 import { bootstrapCommand } from '../../commands/bootstrap.js';
 import { configCommand } from '../../commands/config.js';
 import { modProfileCommand } from '../../commands/mod-profile.js';
-import { verdictKeyCommand } from '../../commands/verdict-key.js';
 import type { Command, CommandResult } from '../../commands/types.js';
 import {
   findActiveGrant,
@@ -217,9 +219,15 @@ export async function runKitAdminAction(
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
+  if (input.action === 'verdict-key-rotate') {
+    const blocked = await confirmHighImpact('verdict-key-rotate', 'Run kit verdict-key-rotate', ['verdict-key-rotate', 'rotate'], ctx, projectRoot);
+    if (blocked) return blocked;
+    const configDir = kitUserConfigDir();
+    const keyId = rotateVerdictKey(configDir);
+    return { ok: true, value: { keyId, path: verdictKeyPath(configDir), trusted: true } };
+  }
   const extra = input.args ?? [];
   const argvMap = {
-    'verdict-key-rotate': { cmd: verdictKeyCommand, argv: ['rotate'] },
     bootstrap: { cmd: bootstrapCommand, argv: extra },
     'config-init': { cmd: configCommand, argv: ['init', ...extra] },
     'mod-profile': { cmd: modProfileCommand, argv: extra },
@@ -256,7 +264,7 @@ export async function runKitSubmitApproval(
     return { ok: false, error: `${req.operation} is not listed in approvals.allowAgentRelayed` };
   }
   if (req.operation === 'elicit' && input.answers) {
-    const featureId = req.summary.split(/\s+/).at(-1) ?? '';
+    const featureId = req.featureId ?? req.summary.split(/\s+/).at(-1) ?? '';
     const loaded = await loadElicitationRecord(projectRoot, featureId);
     if (!loaded.ok) return { ok: false, error: loaded.error.message };
     let current = loaded.value;

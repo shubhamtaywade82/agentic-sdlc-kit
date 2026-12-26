@@ -58,6 +58,33 @@ describe('protocolBlock', () => {
     expect(t).toContain('`kit fix BUG-NNN <phase>` is the same engine');
     expect(t).not.toContain('Do not use `kit fix`');
   });
+
+  it('APPR-001: maps each host to its native question tool and keeps approvals in-session', () => {
+    const expected: Record<string, string> = {
+      'claude-code': 'AskUserQuestion',
+      agy: 'ask_question',
+      opencode: 'question',
+      cursor: 'structured options in chat',
+      codex: 'structured options in chat',
+      gemini: 'structured options in chat',
+      aider: 'structured options in chat',
+    };
+    for (const host of HOST_IDS) {
+      const text = protocolBlock(host);
+      expect(text, host).toContain(expected[host]!);
+      expect(text, host).toContain('kit_elicit');
+      expect(text, host).toContain('kit_admin_action');
+      expect(text, host).toContain('kit_submit_approval');
+      expect(text, host).toContain('never assume blocking answers or ask for a separate terminal');
+      expect(text, host).not.toMatch(/run (?:it|this|that) in (?:a |their )?(?:separate|own) terminal/i);
+    }
+  });
+
+  it('APPR-001: includes Codex MCP config guidance for ~/.codex/config.toml', () => {
+    const targets = planHostTargets('codex', 'user')!;
+    expect(targets[0]!.content).toContain('.codex/config.toml');
+    expect(targets[0]!.content).toContain('[mcp_servers.kit]');
+  });
 });
 
 describe('planHostTargets', () => {

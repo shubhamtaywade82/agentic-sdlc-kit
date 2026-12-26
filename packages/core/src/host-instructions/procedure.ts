@@ -10,8 +10,19 @@
 //   - defects run through the same evidence-gated engine: `kit fix <BUG-NNN> ...`
 //     delegates to `kit feature`, so Green is refused until Red was observed.
 
+export const NATIVE_QUESTION_TOOL: Readonly<Record<string, string>> = {
+  'claude-code': 'AskUserQuestion',
+  agy: 'ask_question',
+  opencode: 'question',
+  cursor: 'structured options in chat',
+  codex: 'structured options in chat',
+  gemini: 'structured options in chat',
+  aider: 'structured options in chat',
+};
+
 /** Short root-instruction block (WORKFLOWS §9C: root files stay short). */
 export function protocolBlock(host: string): string {
+  const nativeTool = NATIVE_QUESTION_TOOL[host] ?? 'structured options in chat';
   return [
     'All code changes go through the agentic-sdlc-kit. Never claim done from your own output.',
     `Declare your identity with KIT_HOST=${host} on every kit invocation.`,
@@ -28,8 +39,13 @@ export function protocolBlock(host: string): string {
     '   Author docs/specifications/features/<ID>/SPEC.md (H1 `# <ID>: <Title>`, non-empty',
     '   In Scope and Out of Scope, concrete ACC-NNN criteria) and docs/plans/<ID>/plan.json',
     '   (small TASK-NNN slices, each with a task-scoped verification.command argv array).',
-    '   Run `kit validate-spec` and `kit validate-plan`. If requirements are ambiguous run',
-    '   `kit elicit <ID>` and wait for the human; never assume blocking answers.',
+    '   Run `kit validate-spec` and `kit validate-plan`. If requirements are ambiguous, clarify',
+    '   in-session via `kit_elicit` (or if relay is enabled, ask via ' + nativeTool + ' and submit',
+    '   with `kit_submit_approval`); never assume blocking answers or ask for a separate terminal.',
+    '   For human-gated actions, stay in-session via Kit MCP approval tools (`kit_accept_changes`,',
+    '   `kit_elicit_exempt`, `kit_lesson_decide`, `kit_tune_decide`, `kit_admin_action`,',
+    '   `kit_approve_red_exception`, `kit_review_waive`) or interactive guard prompts (`once`,',
+    '   `session`, `always` standing grants).',
     "3. With the kit_workflow MCP tool (preferred): kit_workflow({ featureId: <ID>, operation: 'start' }),",
     '   then loop: perform the returned next.requiredAction, then call next.nextTool exactly as given',
     "   (advance, or at feature.verify kit_workflow({ featureId: <ID>, operation: 'finalize' })), and repeat",

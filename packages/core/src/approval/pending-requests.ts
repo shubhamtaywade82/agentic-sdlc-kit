@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { kitStateRoot } from '../workflows/state-root.js';
 
 export interface InteractionQuestion {
   readonly id: string;
@@ -15,6 +16,7 @@ export interface InteractionQuestion {
 export interface PendingApprovalRequest {
   readonly requestId: string;
   readonly operation: string;
+  readonly featureId?: string;
   readonly actionDigest: string;
   readonly summary: string;
   readonly requiredConfirmPhrase: string | null;
@@ -27,7 +29,7 @@ const DEFAULT_PENDING_TTL_MS = 300_000;
 const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
 
 function requestPath(projectRoot: string, requestId: string): string {
-  return path.join(projectRoot, '.ai-kit', 'state', 'pending-approvals', `${requestId}.json`);
+  return path.join(kitStateRoot(projectRoot), 'state', 'pending-approvals', `${requestId}.json`);
 }
 
 export async function createPendingApproval(
@@ -41,6 +43,7 @@ export async function createPendingApproval(
   const request: PendingApprovalRequest = {
     requestId: `req-${randomUUID().slice(0, 12)}`,
     operation: input.operation,
+    ...(input.featureId ? { featureId: input.featureId } : {}),
     actionDigest: input.actionDigest,
     summary: input.summary,
     requiredConfirmPhrase: input.requiredConfirmPhrase,

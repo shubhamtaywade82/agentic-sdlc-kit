@@ -85,6 +85,7 @@ export async function runKitElicit(
     {
       key: `elicit:${input.featureId}`,
       operation: 'elicit',
+      featureId: input.featureId,
       summary: `Answer the clarification questions for ${input.featureId}`,
       form: {
         message: `Answer the clarification questions for ${input.featureId}`,

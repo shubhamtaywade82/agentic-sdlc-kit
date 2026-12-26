@@ -222,6 +222,21 @@ function opencodeTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
   return [instructions, ...commands, ...mcp, ...guard];
 }
 
+function codexTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
+  const entry = options.kitMcp ?? { command: 'kit', args: ['mcp'], env: {} };
+  const argsToml = entry.args.map((a) => JSON.stringify(a)).join(', ');
+  const mcpNote = [
+    '',
+    'Codex MCP config (`~/.codex/config.toml`):',
+    '```toml',
+    '[mcp_servers.kit]',
+    `command = ${JSON.stringify(entry.command)}`,
+    `args = [${argsToml}]`,
+    '```',
+  ].join('\n');
+  return [block(scope === 'user' ? '.codex/AGENTS.md' : 'AGENTS.md', protocolBlock('codex') + '\n' + mcpNote)];
+}
+
 /** Returns null when the host has no instruction surface at that scope. */
 export function planHostTargets(
   host: HostId,
@@ -232,7 +247,7 @@ export function planHostTargets(
     case 'claude-code':
       return claudeCodeTargets(scope, options);
     case 'codex':
-      return [block(scope === 'user' ? '.codex/AGENTS.md' : 'AGENTS.md', protocolBlock('codex'))];
+      return codexTargets(scope, options);
     case 'gemini':
       return geminiTargets(scope, options);
     case 'opencode':

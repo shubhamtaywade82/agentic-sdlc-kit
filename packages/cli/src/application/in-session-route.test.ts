@@ -1,8 +1,9 @@
 // Every human decision has a way to be made inside the AI session (ADR-0060): a call the user approved
 // in the host runs once, and a refusal names what the user can do here.
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mintHookApprovalToken } from '@agentic-sdlc-kit/core';
 import { makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
 import type { CommandContext } from '../commands/types.js';
@@ -10,12 +11,6 @@ import { createDispatcher } from './dispatcher.js';
 import { HUMAN_ONLY_REGISTRY, humanOnlyRefusal } from './human-only.js';
 
 const ANOTHER_TERMINAL = /(human|separate|own|another) terminal|clear the declaration/i;
-const saved = { host: process.env['KIT_HOST'], config: process.env['XDG_CONFIG_HOME'] };
-
-function restore(name: string, value: string | undefined): void {
-  if (value === undefined) delete process.env[name];
-  else process.env[name] = value;
-}
 
 describe('a human decision inside the session', () => {
   let dir: TempDir;
@@ -27,12 +22,12 @@ describe('a human decision inside the session', () => {
       path.join(dir.path, '.ai-kit', 'project.yml'),
       'schemaVersion: 1\nname: shop\nstack:\n  - node-typescript\ncommands: {}\n',
     );
-    process.env['XDG_CONFIG_HOME'] = path.join(dir.path, 'config');
-    process.env['KIT_HOST'] = 'claude-code';
+    vi.spyOn(os, 'userInfo').mockReturnValue({ ...os.userInfo(), homedir: path.join(dir.path, 'home') });
+    vi.stubEnv('KIT_HOST', 'claude-code');
   });
   afterEach(async () => {
-    restore('KIT_HOST', saved.host);
-    restore('XDG_CONFIG_HOME', saved.config);
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
     await dir.cleanup();
   });
 
@@ -84,7 +79,7 @@ describe('a human decision inside the session', () => {
     expect(refused.exitCode).toBe(3);
     expect(refused.text).toContain('nothing saved');
 
-    delete process.env['KIT_HOST'];
+    vi.stubEnv('KIT_HOST', undefined);
     expect((await kit(argv)).text).toContain('2 answered');
     expect((await kit(['elicit', 'FEATURE-001', '--answer', 'users'])).exitCode).toBe(1);
   });

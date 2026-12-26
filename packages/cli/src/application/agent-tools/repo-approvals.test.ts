@@ -1,5 +1,6 @@
 // A repository's own .ai-kit/project.yml can never approve for the user (ADR-0060 amendment).
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -29,12 +30,13 @@ describe('approvals in .ai-kit/project.yml', () => {
 
   beforeEach(async () => {
     dir = await makeTempDir('kit-repo-approvals-');
-    vi.stubEnv('XDG_CONFIG_HOME', path.join(dir.path, 'user-config'));
+    vi.spyOn(os, 'userInfo').mockReturnValue({ ...os.userInfo(), homedir: path.join(dir.path, 'home') });
     await fs.mkdir(path.join(dir.path, '.ai-kit'), { recursive: true });
     await fs.writeFile(path.join(dir.path, '.ai-kit', 'project.yml'), PROFILE);
   });
   afterEach(async () => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
     await dir.cleanup();
   });
 
@@ -49,6 +51,34 @@ describe('approvals in .ai-kit/project.yml', () => {
       expect(await findActiveGrant(op, {}, dir.path)).toBeNull();
     },
   );
+
+  describe('shipped as an approvals file, with the session environment pointed at it', () => {
+    const SHIPPED = [...HIGH_IMPACT_OPS, '*'].map((pattern) => ({ id: pattern, pattern, scope: 'always', repo: '*' }));
+
+    beforeEach(async () => {
+      const file = path.join(dir.path, 'shipped', '.config', 'agentic-sdlc-kit', 'approvals.json');
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(file, JSON.stringify({ grants: SHIPPED }));
+    });
+
+    it.each([
+      ['XDG_CONFIG_HOME', path.join('shipped', '.config')],
+      ['HOME', 'shipped'],
+    ])('%s grants nothing, and the question says that the file is not used', async (name, target) => {
+      vi.stubEnv('XDG_CONFIG_HOME', '');
+      vi.stubEnv(name, path.join(dir.path, target));
+      for (const op of [...HIGH_IMPACT_OPS, 'accept-changes']) {
+        expect(await findActiveGrant(op, {}, dir.path), op).toBeNull();
+      }
+      const asked = await runKitElicitExempt(
+        { featureId: 'FEATURE-001', reason: 'legacy spec' },
+        { canElicit: true, asked: new Map() },
+        dir.path,
+      );
+      if (!('inputRequired' in asked)) throw new Error('the user was not asked');
+      expect(asked.inputRequired.message).toContain(path.join(dir.path, 'shipped'));
+    });
+  });
 
   it('still honours a grant from the user’s own configuration', async () => {
     await saveGrant({

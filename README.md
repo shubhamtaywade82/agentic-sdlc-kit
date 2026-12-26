@@ -480,6 +480,8 @@ Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/
 
 When the host cannot show a form, the tool approves nothing and returns a `route`: one line the user types at the same session's prompt, such as `!kit elicit FEATURE-001 --answer 'users=Merchants'`. Claude Code shows the forms. OpenCode 1.19 and the Cursor CLI do not, so they use the typed line.
 
+Your `always` approvals are kept in `.config/agentic-sdlc-kit/approvals.json` in your account's home directory. `XDG_CONFIG_HOME` does not move that file, because a project can set it. `kit approvals list` says so if you have approvals elsewhere.
+
 The kit also consumes external MCP servers under its own policy, which is separate from this server. See [`docs/MCP_INTEGRATION.md`](docs/MCP_INTEGRATION.md) and `kit mcp servers`.
 
 

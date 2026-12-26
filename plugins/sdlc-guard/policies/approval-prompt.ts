@@ -130,6 +130,15 @@ export function formatCommandApproval(
   return out.join('\n');
 }
 
+/** Appended to a question when the environment names an approvals file that Kit does not use. */
+export function ignoredApprovalsNote(file: string): string {
+  if (file === '') return '';
+  return (
+    `\n\nKit does not use the approvals in ${escapeControls(file)}. An environment variable points there, and ` +
+    'a project can set that variable. If those approvals are yours, add them again with: kit approvals add <pattern>'
+  );
+}
+
 /** The question for an agent write to kit-owned control-plane state. */
 export function formatWriteApproval(target: string, reason: string): string {
   return [
@@ -164,15 +173,22 @@ export function kitOperationOf(argv: readonly string[]): string | null {
 const HIGH_IMPACT_LIST =
   "new Set(['verdict-key-rotate','bootstrap','config-init','mod-profile','run-with-provider','elicit-exempt'])";
 
+// `own`: the user's approvals file, found through the account record. A repository can set HOME and
+// XDG_CONFIG_HOME for the session, so neither may choose the file.
+const ACCOUNT_APPROVALS =
+  "let own='';try{const h=os.userInfo().homedir;if(p.isAbsolute(h))own=p.join(h,'.config','agentic-sdlc-kit','approvals.json');}catch{}";
+
+/** Exit 0 prints the id of the grant that approves the operation. Exit 1 prints an approvals file that was not used, if any. */
 export const CHECK_GRANT_SCRIPT = [
   "const fs=require('fs'),os=require('os'),p=require('path');",
   "const [root,sid,op]=process.argv.slice(1);",
   "if(!op)process.exit(1);",
   `const HI=${HIGH_IMPACT_LIST};`,
   "const cwd=p.resolve(root);",
-  "const safe=(sid||'default').replace(/[^A-Za-z0-9._-]/g,'_');",
-  "const xdg=process.env.XDG_CONFIG_HOME||p.join(os.homedir(),'.config');",
-  "const files=[p.join(cwd,'.ai-kit','state','session-grants',safe+'.json'),p.join(xdg,'agentic-sdlc-kit','approvals.json')];",
+  ACCOUNT_APPROVALS,
+  "const files=[];",
+  "if(sid)files.push(p.join(cwd,'.ai-kit','state','session-grants',sid.replace(/[^A-Za-z0-9._-]/g,'_')+'.json'));",
+  "if(own)files.push(own);",
   "const match=(pat)=>{const t=(pat||'').trim();if(!t)return false;if(HI.has(op))return t===op;return t==='*'||t===op||(t.endsWith(':*')&&op.startsWith(t.slice(0,-1)));};",
   "const now=Date.now();",
   "for(const f of files){",
@@ -184,6 +200,8 @@ export const CHECK_GRANT_SCRIPT = [
   "    if(match(g.pattern)){process.stdout.write(String(g.id||''));process.exit(0);}",
   "  }",
   "}",
+  "const named=p.join((process.env.XDG_CONFIG_HOME||'').trim()||p.join(os.homedir(),'.config'),'agentic-sdlc-kit','approvals.json');",
+  "if(named!==own&&fs.existsSync(named))process.stdout.write(named);",
   "process.exit(1);",
 ].join('\n');
 
@@ -198,9 +216,9 @@ export const MINT_APPROVAL_SCRIPT = [
   "if(grantId)tok.grantId=grantId;",
   "fs.writeFileSync(tf,JSON.stringify(tok,null,2)+'\\n',{mode:0o600});fs.chmodSync(tf,0o600);",
   "if(persist==='1'&&op&&(scope==='session'||scope==='always')){",
-  "  const safe=(sid||'default').replace(/[^A-Za-z0-9._-]/g,'_');",
-  "  const xdg=process.env.XDG_CONFIG_HOME||p.join(os.homedir(),'.config');",
-  "  const gf=scope==='session'?p.join(cwd,'.ai-kit','state','session-grants',safe+'.json'):p.join(xdg,'agentic-sdlc-kit','approvals.json');",
+  ACCOUNT_APPROVALS,
+  "  const gf=scope==='always'?own:sid&&p.join(cwd,'.ai-kit','state','session-grants',sid.replace(/[^A-Za-z0-9._-]/g,'_')+'.json');",
+  "  if(!gf)process.exit(0);",
   "  let grants=[];if(fs.existsSync(gf)){const raw=JSON.parse(fs.readFileSync(gf,'utf8'));grants=Array.isArray(raw.grants)?raw.grants:[];}",
   "  grants.push({id:'gr-'+c.randomUUID().slice(0,12),pattern:op,scope,repo:cwd,grantedVia:'hook-attested',host:'claude-code',createdAt:iso});",
   "  fs.mkdirSync(p.dirname(gf),{recursive:true});",

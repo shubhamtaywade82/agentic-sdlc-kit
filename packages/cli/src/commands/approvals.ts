@@ -1,7 +1,7 @@
 // packages/cli/src/commands/approvals.ts
 // Manage standing allow-always approval grants (ADR-0060): list | add | revoke.
 
-import { loadUserGrants, revokeGrant, saveGrant } from '@agentic-sdlc-kit/core';
+import { ignoredApprovalsNote, loadUserGrants, revokeGrant, saveGrant } from '@agentic-sdlc-kit/core';
 import { refuseAgent } from '../application/human-only.js';
 import type { Command, CommandContext, CommandResult } from './types.js';
 
@@ -111,6 +111,8 @@ export const approvalsCommand: Command = {
       ctx.stdout(USAGE);
       return { exitCode: 0 };
     }
+    const note = await ignoredApprovalsNote();
+    if (note !== null) ctx.stderr(`kit approvals: ${note}\n`);
     const wantsJson = ctx.argv.includes('--json');
     const [sub, arg] = positionals(ctx.argv, new Set(['--repo', '--host']));
     if (sub === 'list') return runList(ctx, wantsJson);

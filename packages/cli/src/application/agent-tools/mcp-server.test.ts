@@ -209,7 +209,7 @@ describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negoti
 
   beforeEach(async () => {
     dir = await makeTempDir('kit-in-session-');
-    vi.stubEnv('XDG_CONFIG_HOME', path.join(dir.path, 'user-config'));
+    vi.spyOn(os, 'userInfo').mockReturnValue({ ...os.userInfo(), homedir: path.join(dir.path, 'home') });
     vi.spyOn(process.stderr, 'write').mockReturnValue(true);
     await fs.mkdir(path.join(dir.path, '.ai-kit'), { recursive: true });
     await fs.writeFile(

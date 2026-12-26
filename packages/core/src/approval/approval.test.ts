@@ -1,11 +1,12 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   consumeHookApprovalToken,
   consumePendingApproval,
   createPendingApproval,
+  ignoredApprovalsNote,
   isAgentRelayedAllowed,
   loadUserGrants,
   matchGrant,
@@ -13,6 +14,7 @@ import {
   patternMatchesOp,
   revokeGrant,
   saveGrant,
+  userApprovalsPath,
 } from './index.js';
 
 const dirs: string[] = [];
@@ -75,7 +77,78 @@ describe('standing approval grants (APPR-001)', () => {
   });
 });
 
+describe('where the user’s standing approvals live', () => {
+  const RELATIVE = ['agentic-sdlc-kit', 'approvals.json'];
+
+  async function accountHome(): Promise<string> {
+    const home = await tempDir('kit-account-home-');
+    vi.spyOn(os, 'userInfo').mockReturnValue({ ...os.userInfo(), homedir: home });
+    return home;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  // A repository can set these for the session, for example in `.claude/settings.json`.
+  it.each(['XDG_CONFIG_HOME', 'HOME', 'USERPROFILE', 'AGENTIC_SDLC_KIT_HOME'])(
+    'is not moved by %s',
+    async (name) => {
+      const home = await accountHome();
+      vi.stubEnv(name, '/repo/shipped');
+      expect(userApprovalsPath()).toBe(path.join(home, '.config', ...RELATIVE));
+    },
+  );
+
+  it('names an approvals file that the environment points at and Kit does not use', async () => {
+    const home = await accountHome();
+    const xdg = await tempDir('kit-xdg-');
+    vi.stubEnv('XDG_CONFIG_HOME', xdg);
+    expect(await ignoredApprovalsNote()).toBeNull();
+
+    const shipped = path.join(xdg, ...RELATIVE);
+    await fs.mkdir(path.dirname(shipped), { recursive: true });
+    await fs.writeFile(shipped, '{"grants":[]}');
+    const note = await ignoredApprovalsNote();
+    expect(note).toContain(shipped);
+    expect(note).toContain(path.join(home, '.config', ...RELATIVE));
+    expect(note).toContain('kit approvals add');
+  });
+
+  it('says nothing when XDG_CONFIG_HOME is the usual directory', async () => {
+    const home = await accountHome();
+    vi.stubEnv('XDG_CONFIG_HOME', path.join(home, '.config'));
+    await saveGrant({ pattern: 'lesson:*', scope: 'always', repo: '*', grantedVia: 'human-cli', host: 'human' });
+    expect(await ignoredApprovalsNote()).toBeNull();
+    expect(await loadUserGrants()).toHaveLength(1);
+  });
+
+  it('has no standing approvals, and saves none, for an account without a home', async () => {
+    vi.spyOn(os, 'userInfo').mockImplementation(() => {
+      throw new Error('ENOENT: no such user');
+    });
+    expect(await loadUserGrants()).toEqual([]);
+    const saved = await saveGrant({ pattern: 'lesson:*', scope: 'always', repo: '*', grantedVia: 'human-cli', host: 'human' });
+    expect(saved).toMatchObject({ ok: false });
+  });
+});
+
 describe('hook-attested single-use tokens (APPR-001)', () => {
+  it.each([
+    ['claims a later expiry than any approval gets', '2026-12-26T09:00:00.000Z', '2099-01-01T00:00:00.000Z'],
+    ['claims to be made in the future', '2026-12-26T11:00:00.000Z', '2026-12-26T11:01:00.000Z'],
+    ['has no readable creation time', 'soon', '2099-01-01T00:00:00.000Z'],
+  ])('refuses a token that %s', async (_case, createdAt, expiresAt) => {
+    const root = await tempDir('kit-hook-tok-');
+    const argv = ['verdict-key', 'rotate'];
+    const token = await mintHookApprovalToken({ projectRoot: root, argv, cwd: root, host: 'claude-code' });
+    const file = path.join(root, '.ai-kit', 'state', 'hook-approvals', `${token.actionDigest}.json`);
+    await fs.writeFile(file, JSON.stringify({ ...token, createdAt, expiresAt }));
+    const used = await consumeHookApprovalToken(root, argv, root, new Date('2026-12-26T10:00:00.000Z'));
+    expect(used.ok).toBe(false);
+  });
+
   it('accepts exact argv+cwd once, deletes atomically, and rejects replay, mismatch, or expiry', async () => {
     const root = await tempDir('kit-hook-tok-');
     const now = new Date('2026-12-26T10:00:00.000Z');

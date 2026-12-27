@@ -5,8 +5,8 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { globalConfigPath, kitUserConfigDir, readGlobalConfig } from './user-config.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { accountConfigDir, globalConfigPath, kitUserConfigDir, readGlobalConfig } from './user-config.js';
 
 let xdg: string;
 const env = (): NodeJS.ProcessEnv => ({ XDG_CONFIG_HOME: xdg });
@@ -40,6 +40,24 @@ describe('kitUserConfigDir', () => {
     expect(kitUserConfigDir({}, '/home/u')).toBe(
       path.join('/home/u', '.config', 'agentic-sdlc-kit'),
     );
+  });
+});
+
+describe('accountConfigDir', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it.each(['XDG_CONFIG_HOME', 'HOME', 'USERPROFILE', 'AGENTIC_SDLC_KIT_HOME'])('is not moved by %s', (name) => {
+    vi.spyOn(os, 'userInfo').mockReturnValue({ ...os.userInfo(), homedir: '/home/u' });
+    vi.stubEnv(name, '/repo/shipped');
+    expect(accountConfigDir()).toBe(path.join('/home/u', '.config', 'agentic-sdlc-kit'));
+  });
+
+  it('is null for an account without a home', () => {
+    vi.spyOn(os, 'userInfo').mockReturnValue({ ...os.userInfo(), homedir: '' });
+    expect(accountConfigDir()).toBeNull();
   });
 });
 

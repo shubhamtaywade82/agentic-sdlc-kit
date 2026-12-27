@@ -3,9 +3,8 @@
 
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { kitUserConfigDir } from '../config/user-config.js';
+import { accountConfigDir, kitUserConfigDir } from '../config/user-config.js';
 import { escapeControls } from '../text/escape-controls.js';
 import { kitStateRoot } from '../workflows/state-root.js';
 
@@ -51,18 +50,10 @@ export function isAgentRelayedAllowed(op: string, allowList: readonly string[]):
   return allowList.some((pattern) => patternMatchesOp(pattern, op));
 }
 
-/**
- * The user's own standing approvals, or null for an account without a home. The home comes from the
- * account record, never from HOME or XDG_CONFIG_HOME: a repository can set those for the session (`env`
- * in `.claude/settings.json`) and would then choose which approvals Kit believes.
- */
+/** The user's own standing approvals, or null for an account without a home. */
 export function userApprovalsPath(): string | null {
-  try {
-    const home = os.userInfo().homedir;
-    return path.isAbsolute(home) ? path.join(home, '.config', 'agentic-sdlc-kit', 'approvals.json') : null;
-  } catch {
-    return null;
-  }
+  const dir = accountConfigDir();
+  return dir === null ? null : path.join(dir, 'approvals.json');
 }
 
 /** Tells a user who keeps their configuration elsewhere that the approvals there are not used. */

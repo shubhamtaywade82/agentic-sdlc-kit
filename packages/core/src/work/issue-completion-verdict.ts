@@ -22,8 +22,12 @@ import {
   type Result,
   type VerificationReport,
 } from '@agentic-sdlc-kit/contracts';
-import { kitUserConfigDir } from '../config/user-config.js';
-import { loadVerdictSigner, type VerdictSigner } from '../config/verdict-key.js';
+import {
+  accountVerdictSigner,
+  ignoredVerdictKeysNote,
+  loadVerdictSigner,
+  type VerdictSigner,
+} from '../config/verdict-key.js';
 import { appendJournalEvent } from '../workflows/journal/append.js';
 import { kitStateRoot } from '../workflows/state-root.js';
 import { assertSafeIdSegment } from '../workflows/tdd-run-store.js';
@@ -77,7 +81,7 @@ export async function recordPreVerificationState(
 }
 
 function signerFor(run: VerdictRun): VerdictSigner {
-  return loadVerdictSigner(run.userConfigDir ?? kitUserConfigDir());
+  return run.userConfigDir === undefined ? accountVerdictSigner() : loadVerdictSigner(run.userConfigDir);
 }
 
 async function preVerificationState(run: VerdictRun): Promise<Result<PreVerificationState>> {
@@ -127,7 +131,7 @@ function unusableSigner(
   if (signer.status === 'not_configured') {
     return {
       status: 'not_configured',
-      reason: 'no signing key; a human can create one with `kit verdict-key rotate`',
+      reason: ignoredVerdictKeysNote() ?? 'no signing key; a human can create one with `kit verdict-key rotate`',
     };
   }
   if (signer.status === 'untrusted') return notIssued(`signing key ${signer.keyId} is not trusted`);

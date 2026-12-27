@@ -20,14 +20,14 @@ import {
   codeStateFingerprint,
   completionVerdictPath,
   computeKitCompletionVerdict,
-  kitUserConfigDir,
+  ignoredVerdictKeysNote,
   readCriteriaLock,
   readJournal,
+  trustedVerdictKeys,
   verifyJournal,
   type JournalVerification,
 } from '@agentic-sdlc-kit/core';
 import {
-  readTrustedVerdictKeys,
   verifyCompletionVerdict,
   type CompletionVerdictCheck,
   type CompletionVerdictExpectation,
@@ -109,6 +109,8 @@ async function verifyRun(
     return { exitCode: 0 };
   }
   ctx.stdout(formatVerification(featureId, res.value) + formatSignedVerdict(signedCompletion));
+  const note = signedCompletion.check.ok ? null : ignoredVerdictKeysNote();
+  if (note !== null) ctx.stderr(`${note}\n`);
   return { exitCode: 0 };
 }
 
@@ -139,7 +141,7 @@ async function readSignedCompletion(
     return { verdict, journal, check: { ok: false, reason: 'malformed_verdict', detail } };
   }
   const expected = await observeRun(root, featureId, read.value);
-  const trustedKeys = readTrustedVerdictKeys(kitUserConfigDir());
+  const trustedKeys = trustedVerdictKeys();
   const check = verifyCompletionVerdict({ verdict, expected, journal, trustedKeys });
   return { verdict, journal, check };
 }

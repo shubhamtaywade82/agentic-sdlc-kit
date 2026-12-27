@@ -13,6 +13,7 @@ import {
   chmodSync,
   closeSync,
   constants,
+  existsSync,
   fstatSync,
   lstatSync,
   mkdirSync,
@@ -29,8 +30,11 @@ import {
   readTrustedVerdictKeys,
   verdictKeyId,
 } from '@agentic-sdlc-kit/contracts';
+import { escapeControls } from '../text/escape-controls.js';
+import { accountConfigDir, kitUserConfigDir } from './user-config.js';
 
 const GROUP_OR_OTHER = 0o077;
+export const NO_KEY_HOME = 'this account has no home directory to keep the signing key in';
 
 /** Only a trusted key comes with its private half, so nothing can sign with a key the gates would refuse. */
 export type VerdictSigner =
@@ -38,6 +42,30 @@ export type VerdictSigner =
   | { readonly status: 'untrusted'; readonly keyId: string }
   | { readonly status: 'not_configured' }
   | { readonly status: 'refused'; readonly reason: string };
+
+/** The keys that may sign this user's verdicts: only those in the account's own configuration. */
+export function trustedVerdictKeys(): Record<string, string> {
+  const dir = accountConfigDir();
+  return dir === null ? {} : readTrustedVerdictKeys(dir);
+}
+
+/** The signer from the account's own configuration. */
+export function accountVerdictSigner(): VerdictSigner {
+  const dir = accountConfigDir();
+  return dir === null ? { status: 'refused', reason: NO_KEY_HOME } : loadVerdictSigner(dir);
+}
+
+/** Tells a user who keeps their configuration elsewhere that the signing keys there are not used. */
+export function ignoredVerdictKeysNote(): string | null {
+  const used = accountConfigDir();
+  const named = kitUserConfigDir();
+  if (named === used || !existsSync(path.join(named, 'keys'))) return null;
+  return (
+    `Kit does not use the signing keys in ${escapeControls(path.join(named, 'keys'))}. An environment variable ` +
+    `points there, and a project can set that variable. Kit uses only ${used === null ? 'your account home, and this account has none' : path.join(used, 'keys')}. ` +
+    'If those keys are yours, make one there with `kit verdict-key rotate` and re-run verify in open runs.'
+  );
+}
 
 /** Where the private signing key lives for a kit config directory. */
 export function verdictKeyPath(configDir: string): string {

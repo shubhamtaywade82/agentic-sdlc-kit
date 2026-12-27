@@ -50,7 +50,7 @@ The owner accepted these on 2026-12-23:
 - **Other Git configuration.** A gate that runs with another home, and so another global excludes file, can list other files and refuse the verdict as stale.
 - **State directory inside the repository.** If `KIT_STATE_DIR` or `stateDir` points into the repository and Git does not ignore it, Kit's own journal write counts as a change and no verdict is ever issued. The default `.ai-kit` is not affected.
 - **Later events.** `verify --dry-run`, or `kit review` on the same id, supersedes the verdict. Re-run verify.
-- **Custom `XDG_CONFIG_HOME`.** Kit keeps the key below it. A gate that reads a fixed `~/.config`, as planned for Nexum, will not find the trust file. A relative value is refused.
+- **Keys below a custom `XDG_CONFIG_HOME`.** Kit does not use them (amendment 1). `verify` then issues no verdict and says how to make a key where Kit looks.
 
 **No gain yet.** Until Nexum requires the signed verdict (step 7 of the TK-02 design), it accepts the unsigned one, and nothing here stops a forged approval.
 
@@ -66,3 +66,12 @@ The owner accepted these on 2026-12-23:
 - `.ai-kit/journal` gains a `completion.verdict` event after `workflow.finalized` when Kit issues a verdict. The event is written before the verdict is signed and stored, so a crash, a failed store or another writer in between leaves an event without its verdict. That fails closed: the event alone proves nothing, and an older stored verdict is refused. The Tier C conformance trace accepts a run with or without it.
 - Changing the digest breaks every gate that reproduces it. Change the golden tree, CONTRACTS section 6.4 and the consumers together.
 - The unsigned `completionVerdict` stays until its consumers have moved.
+
+## Amendment 1 (2026-12-27): the environment cannot choose the trusted keys
+
+Kit found the signing key and the trust file through `XDG_CONFIG_HOME`, and otherwise through `HOME`. A repository can set both for a session, in `env` in `.claude/settings.json`. It could ship a key pair with its own trust file: Kit then signed with the repository's key, and `kit journal --verify` reported a verdict that the repository had forged as `VALID`.
+
+- The key and the trust file are in `.config/agentic-sdlc-kit/keys` in the home directory of the account record (`os.userInfo()`). No environment variable moves them. Issuing, checking, `kit verdict-key` and `kit_admin_action` all follow this. Standing approvals already did (ADR-0060 Amendment 3), and a gate that reads a fixed `~/.config`, as planned for Nexum, now finds the same file.
+- **If your keys are below a custom `XDG_CONFIG_HOME` or `HOME`:** Kit leaves them where they are and stops using them. `kit verify` keeps its exit code and issues no signed verdict until you run `kit verdict-key rotate` once. `kit verdict-key`, `verify` and `kit journal --verify` name the unused directory and say this.
+- An account without a home directory has no signing key and trusts none.
+- `AGENTIC_SDLC_KIT_HOME` never moved the verdict keys. It moves only the key pair of `kit lock sign`, whose check needs an explicit `--pubkey`, and is unchanged.

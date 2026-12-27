@@ -27,6 +27,20 @@ export function kitUserConfigDir(
 }
 
 /**
+ * Where Kit keeps what decides trust: standing approvals and the verdict keys. Null for an account without
+ * a home. The home comes from the account record, never from HOME or XDG_CONFIG_HOME: a repository can set
+ * those for the session (`env` in `.claude/settings.json`) and would then choose what Kit believes.
+ */
+export function accountConfigDir(): string | null {
+  try {
+    const home = os.userInfo().homedir;
+    return path.isAbsolute(home) ? path.join(home, '.config', 'agentic-sdlc-kit') : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The global config file, or undefined when neither XDG_CONFIG_HOME nor a home is known. The environment
  * and home are passed in, never read from the OS here: an explicit environment that names no home has no
  * global config, so it cannot pick up a developer's real one.

@@ -423,7 +423,9 @@ applyCompletionGateMode(check, mode): CompletionGateDecision;
 - A run-scoped verdict has `taskId === runId` and speaks for every task, so
   every later event except `next.offered` supersedes it, whatever its task.
   This is the only scope Kit issues (ADR-0059).
-- `trustedKeys` comes from `readTrustedVerdictKeys(configDir)`. A relative
+- `trustedKeys` comes from `readTrustedVerdictKeys(configDir)`, where `configDir`
+  is `.config/agentic-sdlc-kit` in the home directory of the account record. Never
+  take it from `HOME` or `XDG_CONFIG_HOME`: a repository can set those. A relative
   directory, or a trust file that is missing, malformed, a symlink, owned by
   someone else or writable by others, trusts nobody (`no_trusted_key`).
 - Blank, missing or extra fields are refused; nothing is inferred.

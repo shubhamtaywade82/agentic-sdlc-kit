@@ -158,24 +158,36 @@ describe('kit_code_changed_impact with sourceOnly', () => {
     expect(result.unverifiedRisks).toContainEqual(expect.stringMatching(/list was cut/));
   });
 
+  const withoutTime = ({ provenance, ...rest }: Record<string, unknown>) => ({
+    ...rest,
+    provenance: { ...(provenance as object), generatedAt: '' },
+  });
+
   it.each([
-    ['ignores the argument', false],
-    ['does not list the argument, so the broker refuses it', true],
-  ])('gives the full answer, as today, when the provider %s', async (_how, isRefused) => {
+    ['ignores the argument', false, 0],
+    ['does not list the argument, so the broker refuses it', true, 1],
+  ])('gives the full answer, as today, when the provider %s', async (_how, isRefused, refusals) => {
     answer = { data: full, truncated: false };
     isDenied = (args) => isRefused && 'sourceOnly' in args;
     const old = await ask(INPUT);
-    expect(asked.slice(1)).toEqual([
+    // Every question that got an answer is asked once, whatever the provider made of the argument.
+    const answered = asked.slice(refusals).map(({ sourceOnly: _sourceOnly, ...args }) => args);
+    const questions = [
       { repoId: 'r1', query: 'Billing', files: [FILE] },
       { repoId: 'r1', query: 'payments', files: [FILE] },
-    ]);
+    ];
+    expect(answered).toEqual(questions);
+    asked = [];
     const plain = await ask({ query: INPUT.query, files: INPUT.files });
-    const withoutTime = ({ provenance, ...rest }: Record<string, unknown>) => ({
-      ...rest,
-      provenance: { ...(provenance as object), generatedAt: '' },
-    });
+    expect(asked).toEqual(questions);
     expect(withoutTime(old)).toEqual(withoutTime(plain));
     expect(old).not.toHaveProperty('scope');
+  });
+
+  it('asks a provider that ignores the argument only once when the query is the class', async () => {
+    answer = { data: full, truncated: false };
+    await ask({ ...INPUT, query: 'Billing' });
+    expect(asked).toHaveLength(1);
   });
 
   it('fails with the reason when the provider accepts neither question', async () => {

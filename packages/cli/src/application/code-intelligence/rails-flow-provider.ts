@@ -177,7 +177,10 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
     query: string,
     changedFiles: string[],
   ): Promise<TypedImpactAnalysis> {
-    const checked = await this.collectChangedImpact(repoId, query, changedFiles);
+    return this.fullImpact(await this.collectChangedImpact(repoId, query, changedFiles));
+  }
+
+  private fullImpact(checked: RfeChangedImpactPayload[]): TypedImpactAnalysis {
     const raw = mergeChangedImpact(checked);
     const callerVerification = changedCallerVerification(raw, checked, toCallerVerification);
     const callers = dedupeCallers(raw.directCallers, raw.transitiveCallers);
@@ -200,8 +203,12 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
       if (err instanceof ProviderInputError) return null;
       throw err;
     });
-    if (raw === null || !isSourceImpact(raw))
-      return this.analyzeImpact(repoId, query, changedFiles);
+    if (raw === null) return this.analyzeImpact(repoId, query, changedFiles);
+    if (!isSourceImpact(raw)) {
+      // The argument was ignored, so this is the full answer for the first query: only the others are asked.
+      const known = new Map([[anchor, raw]]);
+      return this.fullImpact(await this.collectChangedImpact(repoId, query, changedFiles, known));
+    }
     return toSourceImpact(raw, {
       provenance: this.provenance(raw.repository, raw.revision),
       callerVerification: raw.verification && toCallerVerification(raw.verification),
@@ -233,13 +240,14 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
     repoId: string,
     query: string,
     changedFiles: string[],
+    known: ReadonlyMap<string, RfeChangedImpactPayload> = new Map(),
   ): Promise<RfeChangedImpactPayload[]> {
     // Callers depend on the query that scopes the analysis, so each changed class is analysed under its
     // own name, and the feature query adds its context. The answers are merged, keeping every node once.
     const queries = [...new Set([...railsClassAnchors(changedFiles), query])];
     const reports: RfeChangedImpactPayload[] = [];
     for (const q of queries) {
-      reports.push(await this.askChangedImpact(repoId, q, changedFiles));
+      reports.push(known.get(q) ?? (await this.askChangedImpact(repoId, q, changedFiles)));
     }
     return reports;
   }

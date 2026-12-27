@@ -3,29 +3,26 @@
 ## [2.18.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.17.0...v2.18.0) (2026-12-27)
 
 
+### Upgrading
+
+* Kit now reads its completion-verdict signing keys and your standing approvals only from `~/.config/agentic-sdlc-kit` in your account's home directory. If you kept verdict keys under a custom `XDG_CONFIG_HOME` or `HOME`, run `kit verdict-key rotate` once. Until then, `kit verify` keeps its result but issues no signed verdict.
+
+
 ### Features
 
-* **approval:** ask less for five steps that are easy to undo ([7662b38](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7662b3859ea3183b41a9b999a7bf740d69867e07))
-* **approval:** ask less for five steps that are easy to undo ([48312eb](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/48312ebe45d76c0223398c6a6d20d1e9dcd0398d))
+* **approval:** ask less for five steps that are easy to undo ([#594](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/594)) ([7662b38](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7662b3859ea3183b41a9b999a7bf740d69867e07)). An agent can now activate or reject a lesson, and reject or revert a tuning change, without asking; activating one shows a notice. `feature run` and `fix run` with `--provider` now start with a notice that the run can use paid usage, instead of a question
 * **approval:** in-session human approval, standing grants, and native host interaction ([#578](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/578)) ([a77d008](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a77d008ab63eb136c06f084aab0604e2d8c7fe7a))
-* **approval:** put every human step to the user inside the AI session ([357dbff](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/357dbff3ac2eeaaf204d0f1448b136ea13e1530f))
-* **approval:** put every human step to the user inside the AI session ([fb2c087](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/fb2c0877e600c0aba9276a2eb6fc0c3d7fc743bc))
-* **code-intelligence:** ask for a quick answer about a change ([f208494](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f208494347dc52ea9dbdad2ab7b7a0c03bacd589))
-* **code-intelligence:** ask for a quick answer about a change ([73b62e5](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/73b62e58947edde53b3cd4da7a99a7a1d1e0bf68))
-* **ueo:** D7 compatibility validation ([41a9756](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/41a9756ab589009ced142dcb150a19530a871a58))
+* **approval:** put every human step to the user inside the AI session ([#588](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/588)) ([357dbff](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/357dbff3ac2eeaaf204d0f1448b136ea13e1530f))
+* **code-intelligence:** ask for a quick answer about a change ([#597](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/597)) ([f208494](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f208494347dc52ea9dbdad2ab7b7a0c03bacd589)). It needs `rfe-mcp` 0.8.0 or later; an older one gives the full answer
+* **ueo:** D7 compatibility validation ([#580](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/580)) ([41a9756](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/41a9756ab589009ced142dcb150a19530a871a58))
 
 
 ### Bug Fixes
 
-* **approval:** find the user's approvals without the environment ([5aa55c6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5aa55c6f7045daaf06a995e04130ff303fde4785))
-* **approval:** find the user's approvals without the environment ([f2b0baa](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f2b0baaf7cb86c1deb863ef85cf5b5a29e747794))
-* **code-intelligence:** reuse the full answer of a provider that ignores sourceOnly ([3d236c7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3d236c76fe3a759675dbbdc6dc647f8328201036))
-* **code-intelligence:** say when the provider cut a list ([001d3e1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/001d3e157ffab2300fc4e16dd7101f26db91e36f))
-* **code-intelligence:** say when the provider cut a list ([0adf460](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0adf460b2dca75bffe908f7f20f2654101cd1f62))
-* **profile:** load the approvals section and ignore repository pre-approvals ([ad6f315](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ad6f315962cbe0861b1c0ed5d0d68a292fbb4789))
-* **profile:** load the approvals section and ignore repository pre-approvals ([06da495](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/06da49519f579fcef9f42b706d1bd5a9d4244aaf))
-* **verdict:** find the trusted signing keys without the environment ([519bcca](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/519bcca4bab7d340092a2551863494e8f8b58303))
-* **verdict:** find the trusted signing keys without the environment ([022c8d7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/022c8d7ebd0332e485749eb4552a82d6196feda8))
+* **approval:** find the user's approvals without the environment ([#593](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/593)) ([5aa55c6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5aa55c6f7045daaf06a995e04130ff303fde4785))
+* **code-intelligence:** say when the provider cut a list ([#596](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/596)) ([001d3e1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/001d3e157ffab2300fc4e16dd7101f26db91e36f))
+* **profile:** load the approvals section and ignore repository pre-approvals ([#587](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/587)) ([ad6f315](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ad6f315962cbe0861b1c0ed5d0d68a292fbb4789))
+* **verdict:** find the trusted signing keys without the environment ([#595](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/595)) ([519bcca](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/519bcca4bab7d340092a2551863494e8f8b58303))
 
 ## [2.17.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.16.0...v2.17.0) (2026-12-26)
 

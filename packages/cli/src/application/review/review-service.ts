@@ -157,7 +157,7 @@ async function collectCodeIntel(
       providerId: profile.codeIntelligence?.provider ?? 'external',
       schemaVersion: '1.0',
       revision: impact.provenance.revision,
-      truncated: false,
+      truncated: impact.truncated ?? false,
       unverifiedNotes: [...impact.unverifiedRisks],
     };
     return { ok: true, value: { provenance, summary: impact } };

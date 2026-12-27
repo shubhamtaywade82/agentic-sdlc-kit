@@ -85,8 +85,9 @@ function unwrapRfeEnvelope(parsed: unknown): unknown {
     repository: record.repository,
     revision: record.revision,
   };
-  // The envelope keeps evidence and unverified notes beside the data; the provider reads them from the payload.
-  for (const key of ['evidence', 'unverifiedNotes'] as const) {
+  // The envelope keeps these beside the data; the provider reads them from the payload. Without `truncated`
+  // a list the provider cut would read as a whole one.
+  for (const key of ['evidence', 'unverifiedNotes', 'truncated'] as const) {
     if (!(key in data) && key in record) lifted[key] = record[key];
   }
   if (!('notes' in data) && Array.isArray(record.unverifiedNotes))

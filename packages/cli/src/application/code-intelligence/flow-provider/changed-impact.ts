@@ -5,6 +5,7 @@
 
 import type { CallerVerificationSummary } from '@agentic-sdlc-kit/contracts';
 import type { RfeChangedImpactPayload } from './payloads.js';
+import { truncation } from './truncation.js';
 import type { RfeNodeItem, RfeVerificationItem } from './wire.js';
 
 /** The query that scopes a symbol's impact: a class name is its own anchor; anything else falls back to the query. */
@@ -68,5 +69,6 @@ export function mergeChangedImpact(reports: readonly RfeChangedImpactPayload[]):
     dataDependents: from((r) => r.dataDependents ?? []),
     relatedTests: from((r) => r.relatedTests),
     unverifiedNotes: [...new Set(reports.flatMap((r) => r.unverifiedNotes))],
+    ...truncation(reports.map((r) => r.truncated)),
   };
 }

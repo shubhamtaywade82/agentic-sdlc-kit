@@ -91,7 +91,7 @@ async function propose(root: string): Promise<string> {
 }
 
 describe('kit lesson new', () => {
-  it('records a proposed lesson and says activation is human-only', async () => {
+  it('records a proposed lesson and says how it is activated', async () => {
     const root = await setupProject();
     const id = await propose(root);
     expect(id).toMatch(/^L-\d{8}-001$/);
@@ -163,20 +163,34 @@ describe('kit lesson recur / list / candidates / index', () => {
   });
 });
 
-describe('kit lesson activate/encode/reject (human-only)', () => {
-  it('refuses an agent-declared host with exit 3 before touching anything', async () => {
+describe('kit lesson activate/encode/reject', () => {
+  it('lets an agent activate and reject, under its own name, with a notice for the user', async () => {
+    const root = await setupProject();
+    const id = await propose(root);
+    const on = makeCtx(['activate', id, '--by', 'Priya', '--host', 'claude-code'], root);
+    expect((await lessonCommand.run(on)).exitCode).toBe(0);
+    expect(on.out.join('')).toContain(`${id} -> active (by claude-code)`);
+    expect(on.out.join('')).toMatch(new RegExp(`Rate-limit every endpoint that sends email\\..*kit lesson reject ${id}`));
+    const list = makeCtx(['list'], root);
+    await lessonCommand.run(list);
+    expect(list.out.join('')).not.toContain('FORGED');
+    const off = makeCtx(['reject', id, '--reason', 'not useful', '--host', 'claude-code'], root);
+    expect((await lessonCommand.run(off)).exitCode).toBe(0);
+  });
+
+  it('refuses encode from an agent-declared host with exit 3 before touching anything', async () => {
     const root = await setupProject();
     const id = await propose(root);
 
     const viaFlag = await lessonCommand.run(makeCtx(
-      ['activate', id, '--by', 'claude', '--host', 'claude-code'],
+      ['encode', id, '--by', 'claude', '--ref', 'R-1.md', '--host', 'claude-code'],
       root,
     ));
     expect(viaFlag.exitCode).toBe(3);
     expect(viaFlag.message).toContain('HUMAN_ONLY');
 
     process.env['KIT_HOST'] = 'cursor';
-    const viaEnv = await lessonCommand.run(makeCtx(['activate', id, '--by', 'claude'], root));
+    const viaEnv = await lessonCommand.run(makeCtx(['encode', id, '--by', 'claude', '--ref', 'R-1.md'], root));
     expect(viaEnv.exitCode).toBe(3);
   });
 

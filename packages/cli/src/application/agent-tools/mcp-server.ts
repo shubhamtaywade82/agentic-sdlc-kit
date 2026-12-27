@@ -132,12 +132,12 @@ export const TOOLS = [
   },
   {
     name: 'kit_elicit',
-    description: 'Collect clarification answers for a feature through in-session MCP elicitation or opt-in native relay. Returns needs_human when unavailable.',
+    description: 'Collect clarification answers for a feature. Pass `drafts` with what the ticket says about the users, the done outcome and the rollback; the user is shown them and asked the rest. Returns needs_human when the host cannot ask.',
     inputSchema: KitElicitInputSchema,
   },
   {
     name: 'kit_elicit_exempt',
-    description: 'Exempt a legacy feature from clarification through typed host-attested confirmation or exact-name grant.',
+    description: 'Exempt a legacy feature from clarification through one in-session approval or an exact-name grant.',
     inputSchema: KitElicitExemptInputSchema,
   },
   {
@@ -157,17 +157,17 @@ export const TOOLS = [
   },
   {
     name: 'kit_lesson_decide',
-    description: 'Activate, encode, or reject a protected lesson through in-session approval or standing grant.',
+    description: 'Activate, encode, or reject a protected lesson. Encoding asks the user. Activating returns a `notice` to show the user.',
     inputSchema: KitLessonDecideInputSchema,
   },
   {
     name: 'kit_tune_decide',
-    description: 'Apply, reject, keep, or revert a tuning proposal through in-session approval or standing grant.',
+    description: 'Apply, reject, keep, or revert a tuning proposal. Applying and keeping ask the user.',
     inputSchema: KitTuneDecideInputSchema,
   },
   {
     name: 'kit_admin_action',
-    description: 'Run a high-impact Kit admin command (verdict-key-rotate, bootstrap, config-init, mod-profile) after typed in-session confirmation.',
+    description: 'Run a high-impact Kit admin command (verdict-key-rotate, bootstrap, config-init, mod-profile) after in-session approval, typed for the first two.',
     inputSchema: KitAdminActionInputSchema,
   },
   {
@@ -205,7 +205,7 @@ async function dispatchApprovalTool(
   ectx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
-  if (name === 'kit_elicit') return runKitElicit({ featureId: String(a.featureId) }, ectx, projectRoot);
+  if (name === 'kit_elicit') return runKitElicit(a as Parameters<typeof runKitElicit>[0], ectx, projectRoot);
   if (name === 'kit_elicit_exempt') return runKitElicitExempt({ featureId: String(a.featureId), reason: String(a.reason) }, ectx, projectRoot);
   if (name === 'kit_accept_changes') return runKitAcceptChanges({ featureId: String(a.featureId) }, ectx, projectRoot);
   if (name === 'kit_approve_red_exception') return runKitApproveRedException({ featureId: String(a.featureId), taskId: String(a.taskId) }, ectx, projectRoot);

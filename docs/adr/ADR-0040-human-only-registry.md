@@ -37,6 +37,10 @@ refusal at exit 3.
    process does the work, and OpenCode's own permission system, not the
    sdlc-guard, decides its tool calls, so the choice is a human decision.
    A run without `--provider` (claude-code) stays open to agents.
+   *Dated note (2026-12-26):* six rows are gone: `lesson activate`,
+   `lesson reject`, `tune reject`, `tune revert` and both `--provider`
+   rows. An agent may make those decisions, and Kit tells the user where
+   it matters. See ADR-0060 Amendment 4.
 
 2. **The dispatcher enforces it before dispatch**: a declared agent
    host never reaches a human-only command; the refusal (exit 3, the

@@ -6,18 +6,18 @@
 // trail in the same directory.
 //
 // The trail is a claim, not proof by itself. `transitionLesson` appends
-// the human's decision to decisions.jsonl BEFORE rewriting the lesson
+// the decision to decisions.jsonl BEFORE rewriting the lesson
 // file, then journals the transition. Injection trusts an 'active' file
-// only when the trail and a verified human journal event agree. A lesson
-// whose file says 'active' without that proof is FORGED — an agent edit —
+// only when the trail and a verified journal event agree. A lesson
+// whose file says 'active' without that proof is FORGED — a direct edit —
 // and is ignored with a warning, never injected. The order matters:
 // if the file rewrite fails after the trail append, the lesson stays
 // unactivated in its file and the stray trail line is harmless.
 //
-// Agents may: new, recur, list, candidates, index, and supply lesson
-// CONTENT for the human to review. Only `transitionLesson` changes
-// status, and it is reached only through the human-only CLI commands
-// (ADR-0021 declared actor; the CLI refuses agent hosts, exit 3).
+// Only `transitionLesson` changes status, and it records who did it
+// (ADR-0021 declared actor). An agent may activate a lesson, with a
+// notice to the user, and reject one. Marking one encoded, which ends
+// it for good, is a human decision.
 //
 // Failure honesty: a lessons directory that cannot be read is an
 // error (the human must know), except ENOENT (no lessons yet — the
@@ -29,7 +29,7 @@
 //   paths (locations), front-matter (parse/serialize), correction (the
 //   injected line), trail (decisions.jsonl and the trust predicate), load
 //   (directory reading), active (injection and forged detection), create,
-//   recurrence, transition (the human-only status change).
+//   recurrence, transition (the only status change).
 
 export { LESSON_JOURNAL_CHAIN, transitionLesson, type TransitionInput } from './lesson-store/transition.js';
 export { createLesson, type NewLessonInput } from './lesson-store/create.js';

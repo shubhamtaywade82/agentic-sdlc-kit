@@ -103,7 +103,16 @@ export const KitVerificationStatusInputSchema = z.object({}).strict();
 // Submits one privacy-safe learning event. The strict learning event schema refuses free text.
 export { LearningEventSchema as KitLearningRecordInputSchema } from '../learning/learning-event.js';
 
-export const KitElicitInputSchema = z.object({ featureId: z.string().min(1) }).strict();
+/** What an assistant may answer from the ticket. Every other clarification answer is the user's. */
+const ElicitDraftsSchema = z
+  .object({
+    users: z.string().min(1).max(500).optional().describe('Who uses the feature'),
+    done: z.string().min(1).max(500).optional().describe('The observable outcome that means it is done'),
+    rollback: z.string().min(1).max(64).optional().describe('How a bad release is rolled back: one of the listed options'),
+  })
+  .strict();
+
+export const KitElicitInputSchema = z.object({ featureId: z.string().min(1), drafts: ElicitDraftsSchema.optional() }).strict();
 export type KitElicitInput = z.infer<typeof KitElicitInputSchema>;
 
 export const KitElicitExemptInputSchema = z

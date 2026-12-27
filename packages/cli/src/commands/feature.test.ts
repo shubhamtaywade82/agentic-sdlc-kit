@@ -318,6 +318,7 @@ describe('featureCommand run (Mode 1, PR3+PR4)', () => {
       expect(joined).toContain('TASK-001 red: evidence accepted');
       expect(joined).toContain('Feature Orchestration: FEATURE-001');
       expect(joined).toContain('COMPLETED');
+      expect(ctx.err.join('')).toMatch(/FEATURE-001 with 'mock'.*paid usage/);
     } finally {
       await fs.rm(fixture.root, { recursive: true, force: true });
     }

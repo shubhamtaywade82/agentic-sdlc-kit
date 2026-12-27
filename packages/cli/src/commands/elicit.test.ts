@@ -73,7 +73,7 @@ describe('kit elicit', () => {
 
   it('rejects an assumption for a blocking question and saves nothing', async () => {
     const answers = path.join(dir.path, 'answers.json');
-    await fs.writeFile(answers, JSON.stringify({ users: { value: 'guess', source: 'assumption' } }));
+    await fs.writeFile(answers, JSON.stringify({ 'auth-change': { value: 'no', source: 'assumption' } }));
     const c = ctxFor(['FEATURE-001', '--answers', 'answers.json'], dir.path);
     expect((await elicitCommand.run(c)).exitCode).toBe(1);
     expect(c.err.join('')).toMatch(/assumption-not-allowed/);
@@ -105,6 +105,18 @@ describe('kit elicit', () => {
     expect((await elicitCommand.run(c)).exitCode).toBe(3);
     expect(c.err.join('')).toMatch(/clarification\.requires-human/);
     expect(await exists(record(dir.path))).toBe(false);
+  });
+
+  it('lets a declared agent fill in users, done and rollback, and lists them for the user', async () => {
+    const drafts = { users: 'Merchants', done: 'A refund shows', rollback: 'revert-deploy' };
+    const entries = Object.entries(drafts).map(([id, value]) => [id, { value, source: 'assumption' }]);
+    await fs.writeFile(path.join(dir.path, 'answers.json'), JSON.stringify(Object.fromEntries(entries)));
+    const c = ctxFor(['FEATURE-001', '--answers', 'answers.json', '--host', 'claude-code'], dir.path);
+    await elicitCommand.run(c);
+    const out = c.out.join('');
+    for (const value of Object.values(drafts)) expect(out).toContain(value);
+    expect(out).toContain('missing blocking answer: data-sensitivity');
+    expect(out).not.toContain('missing blocking answer: users');
   });
 
   it('lets a declared agent record a non-blocking assumption; the gate stays closed', async () => {

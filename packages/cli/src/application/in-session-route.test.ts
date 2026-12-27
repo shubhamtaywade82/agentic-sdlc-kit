@@ -44,8 +44,7 @@ describe('a human decision inside the session', () => {
 
   it.each([
     [['accept-changes', 'FEATURE-001']],
-    [['lesson', 'activate', 'LES-001', '--by', 'me']],
-    [['lesson', 'reject', 'LES-001', '--by', 'me', '--reason', 'not useful']],
+    [['lesson', 'encode', 'LES-001', '--by', 'me', '--ref', 'R-1.md']],
     [['tune', 'apply', 'TUN-001', '--by', 'me', '--ref', 'abc']],
     [['elicit', 'FEATURE-001', '--exempt', '--reason', 'predates the gate']],
     [['approvals', 'add', 'lesson:*']],
@@ -74,7 +73,7 @@ describe('a human decision inside the session', () => {
   );
 
   it('answers a clarification question on one typed line, and refuses the same line from an agent', async () => {
-    const argv = ['elicit', 'FEATURE-001', '--answer', 'users=Merchants', '--answer', 'auth-change=no'];
+    const argv = ['elicit', 'FEATURE-001', '--answer', 'data-sensitivity=none', '--answer', 'auth-change=no'];
     const refused = await kit(argv);
     expect(refused.exitCode).toBe(3);
     expect(refused.text).toContain('nothing saved');

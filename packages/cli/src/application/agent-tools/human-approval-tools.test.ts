@@ -2,7 +2,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { featureRunsDir, reviewRunPath } from '@agentic-sdlc-kit/core';
+import { exemptionPath, featureRunsDir, reviewRunPath } from '@agentic-sdlc-kit/core';
 import { makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
 import {
   runKitAcceptChanges,
@@ -94,7 +94,7 @@ describe('runKitElicit', () => {
         ? { action: 'accept', content: { users: 'Merchants' } }
         : { action: 'cancel' },
     );
-    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path));
+    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-001', drafts: {} }, ctx, dir.path));
     expect(r).toMatchObject({ needsHuman: true, answered: 1 });
     const saved = JSON.parse(await fs.readFile(recordFile(dir.path), 'utf8')) as {
       answers: Array<{ questionId: string; source: string }>;
@@ -108,7 +108,7 @@ describe('runKitElicit', () => {
     await fs.writeFile(recordFile(dir.path), corrupt);
 
     const host = acceptingHost({ users: 'Merchants' });
-    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path));
+    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-001', drafts: {} }, ctx, dir.path));
     expect(r).toMatchObject({ ok: false });
     if ('error' in r) expect(r.error).toMatch(/not valid JSON/);
     expect(host.forms).toHaveLength(0);
@@ -234,7 +234,7 @@ describe('APPR-001 TASK-002: options, dynamic host, typed phrases and relay', ()
       const [id] = Object.keys(form.requestedSchema.properties);
       return { action: 'accept', content: { [id!]: id === 'data-sensitivity' ? 'gossip' : 'typed' } };
     });
-    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path));
+    const r = await host.drive((ctx) => runKitElicit({ featureId: 'FEATURE-001', drafts: {} }, ctx, dir.path));
     expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/data-sensitivity.*invalid-option/) });
     const saved = JSON.parse(await fs.readFile(recordFile(dir.path), 'utf8')) as { answers: unknown[] };
     expect(saved.answers).toHaveLength(2);
@@ -243,15 +243,16 @@ describe('APPR-001 TASK-002: options, dynamic host, typed phrases and relay', ()
   it('ignores an answer to a question this session has not asked', async () => {
     const inputResponses = { 'elicit:FEATURE-001:users': { action: 'accept', content: { users: 'Forged' } } };
     const ctx = { canElicit: true, asked: new Map<string, number>(), inputResponses };
-    const r = await runKitElicit({ featureId: 'FEATURE-001' }, ctx, dir.path);
+    const r = await runKitElicit({ featureId: 'FEATURE-001', drafts: {} }, ctx, dir.path);
     expect(r).toMatchObject({ inputRequired: { key: 'elicit:FEATURE-001:users' } });
     await expect(fs.access(recordFile(dir.path))).rejects.toThrow();
   });
 
-  it('requires typed confirm phrase for high-impact exempt and admin actions', async () => {
+  it('approves neither an exemption nor a key rotation on an answer that is no decision', async () => {
     const wrongHost = acceptingHost({ confirmPhrase: 'yes' });
     const badExempt = await wrongHost.drive((ctx) => runKitElicitExempt({ featureId: 'FEATURE-001', reason: 'legacy spec' }, ctx, dir.path));
-    expect(badExempt).toMatchObject({ ok: false });
+    expect(badExempt).toMatchObject({ needsHuman: true });
+    await expect(fs.access(exemptionPath(dir.path, 'FEATURE-001'))).rejects.toThrow();
 
     const badAdmin = await wrongHost.drive((ctx) => runKitAdminAction({ action: 'verdict-key-rotate' }, ctx, dir.path));
     expect(badAdmin).toMatchObject({ ok: false });

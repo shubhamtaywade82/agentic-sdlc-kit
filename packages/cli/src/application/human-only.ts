@@ -59,16 +59,10 @@ export interface HumanOnlyEntry {
 export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
   { command: 'accept-changes', sub: null, what: 're-defining acceptance criteria (ADR-0021)', tool: 'kit_accept_changes' },
   { command: 'feature', sub: 'accept', what: 'accepting a feature run (ADR-0021)' },
-  { command: 'lesson', sub: 'activate', what: 'activating a lesson (ADR-0038)', tool: 'kit_lesson_decide' },
   { command: 'lesson', sub: 'encode', what: 'encoding a lesson (ADR-0038)', tool: 'kit_lesson_decide' },
-  { command: 'lesson', sub: 'reject', what: 'rejecting a lesson (ADR-0038)', tool: 'kit_lesson_decide' },
   { command: 'tune', sub: 'apply', what: 'applying a tuning proposal (ADR-0039)', tool: 'kit_tune_decide' },
-  { command: 'tune', sub: 'reject', what: 'rejecting a tuning proposal (ADR-0039)', tool: 'kit_tune_decide' },
   { command: 'tune', sub: 'keep', what: 'keeping a tuning change (ADR-0039)', tool: 'kit_tune_decide' },
-  { command: 'tune', sub: 'revert', what: 'reverting a tuning change (ADR-0039)', tool: 'kit_tune_decide' },
   { command: 'elicit', sub: null, flag: '--exempt', what: 'exempting a feature from clarification', tool: 'kit_elicit_exempt' },
-  { command: 'feature', sub: null, flag: '--provider', what: 'choosing the execution provider of a feature run' },
-  { command: 'fix', sub: null, flag: '--provider', what: 'choosing the execution provider of a fix run' },
   // Matched like a flag: as a `sub`, `verdict-key --host x rotate` would pass, because `x` is the first positional.
   { command: 'verdict-key', sub: null, flag: 'rotate', what: 'rotating the completion-verdict signing key', tool: 'kit_admin_action' },
   { command: 'bootstrap', sub: null, what: 'bootstrapping the gates and mods of a repository', tool: 'kit_admin_action' },
@@ -109,6 +103,22 @@ export function refuseAgent(command: string, ctx: CommandContext): string | null
 export function actorOf(ctx: CommandContext): JournalActor {
   if (ctx.approvedInSession) return { kind: 'human', host: ctx.approvedInSession.host };
   return resolveDeclaredActor(ctx.argv);
+}
+
+/**
+ * Who a decision is recorded under. An agent signs with its host name, whatever `--by` says, so it cannot
+ * put a person's name to what it did. A person names themselves with `--by`.
+ */
+export function deciderOf(ctx: CommandContext, by: string | undefined): Decider | undefined {
+  const actor = actorOf(ctx);
+  if (actor.kind !== 'agent') return by === undefined ? undefined : { actor: { kind: 'human' }, by };
+  const host = actor.host ?? 'unnamed';
+  return { actor: { kind: 'agent', host }, by: host };
+}
+
+export interface Decider {
+  readonly actor: { kind: 'human' } | { kind: 'agent'; host: string };
+  readonly by: string;
 }
 
 /**

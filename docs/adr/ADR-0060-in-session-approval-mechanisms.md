@@ -66,3 +66,24 @@ Kit and the `sdlc-guard` hook found the user's approvals through `XDG_CONFIG_HOM
 - A hook token is accepted for at most 60 seconds after its own creation time. Its expiry field can only shorten that, because the file is inside the project.
 
 `XDG_CONFIG_HOME` still moves the rest of Kit's user configuration.
+
+## Amendment 4 (2026-12-26): five lighter steps
+
+The user found that Kit asked them about steps that are easy to undo or that the ticket already answers, and chose to lighten five of them. Nothing else changes who may approve what.
+
+| Step | Before | Now |
+|---|---|---|
+| Reject a lesson; reject or revert a tuning change | approval | no approval |
+| Activate a lesson | approval | a notice with what new sessions are told and how to undo it |
+| `elicit --exempt`, `mod-profile`, `config init` | a typed phrase | one pick in the same form |
+| `feature run` and `fix run` with `--provider` | approval | a notice that the run uses that provider's account and can use paid usage |
+| The clarification questions `users`, `done` and `rollback` | the user answers | the agent fills them in from the ticket and the user sees them |
+
+- **The record stays honest.** A decision an agent makes is recorded under its host name in the decision trail and the journal, whatever `--by` says. A lesson counts as active only when both name the same kind of actor. As before (ADR-0021), an agent that does not declare its host is recorded as a person.
+- **A draft is an assumption, not an answer.** It is saved with `source: "assumption"`. The gate accepts one only for those three questions. A draft never replaces what the user answered, and the user's answer replaces a draft.
+- `kit_elicit` called without `drafts` first returns the questions the agent should fill in. It asks the user the ones the agent leaves out.
+- One pick is still the user's pick: `elicit-exempt`, `mod-profile` and `config-init` stay human-only, and a standing grant for them needs the exact name.
+
+Still the user's: a changed criteria lock, `feature accept`, a Red exception, a review waiver, `lesson encode`, `tune apply` and `tune keep`, standing approvals, every other clarification question, and, with a typed phrase, `bootstrap` and `verdict-key rotate`.
+
+Trade-off: a provider with its own permission system, such as OpenCode, now starts without asking (the reason ADR-0040 gave for the old rule), and an agent can put a line of guidance into later sessions. Both are visible when they happen.

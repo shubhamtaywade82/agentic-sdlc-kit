@@ -12,6 +12,7 @@ import {
   matchGrant,
   mintHookApprovalToken,
   patternMatchesOp,
+  REQUIRED_CONFIRM_PHRASES,
   revokeGrant,
   saveGrant,
   userApprovalsPath,
@@ -38,6 +39,11 @@ describe('standing approval grants (APPR-001)', () => {
     expect(patternMatchesOp('*', 'bootstrap')).toBe(false);
     expect(patternMatchesOp('*', 'elicit-exempt')).toBe(false);
     expect(patternMatchesOp('verdict-key-rotate', 'verdict-key-rotate')).toBe(true);
+  });
+
+  it('asks for a typed phrase only to rotate the verdict key and to bootstrap', () => {
+    expect(Object.keys(REQUIRED_CONFIRM_PHRASES).sort()).toEqual(['bootstrap', 'verdict-key-rotate']);
+    for (const op of ['config-init', 'mod-profile', 'elicit-exempt']) expect(patternMatchesOp('*', op), op).toBe(false);
   });
 
   it('persists allow-always grants with 0600, matches repo scope, blocks agent-relayed always, and revokes', async () => {

@@ -50,6 +50,9 @@ delete history without detection.
    15); `proposed` never influences behavior; `encoded` stops being
    injected because the artifact (`encodedRef`: a rule, skill, hook,
    config) now carries it.
+   *Dated note (2026-12-26):* an agent may now activate a lesson, with a
+   notice to the user, and reject one. The trail and the journal name the
+   agent. Encoding stays human. See ADR-0060 Amendment 4.
 
 3. **Trail-first transitions.** `transitionLesson` appends the human
    decision to `decisions.jsonl` BEFORE rewriting the lesson file, then

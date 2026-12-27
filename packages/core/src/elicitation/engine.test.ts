@@ -14,6 +14,7 @@ const bank: Question[] = [
   { id: 'a', prompt: 'A?', options: [], blocking: true, why: 'x' },
   { id: 'b', prompt: 'B?', options: ['yes', 'no'], blocking: false, why: 'x' },
 ];
+const draftBank: Question[] = [...bank, { id: 'c', prompt: 'C?', options: ['x', 'y'], blocking: true, draftable: true, why: 'x' }];
 
 function apply(rec: ElicitationRecord, id: string, value: string, source: 'user' | 'assumption' = 'user') {
   const r = recordAnswer(rec, bank, id, value, source, NOW);
@@ -66,6 +67,18 @@ describe('recordAnswer validation', () => {
     expect(rec.answers[0]).toMatchObject({ questionId: 'b', value: 'no', source: 'assumption' });
   });
 
+  it('accepts an assumption for a blocking question an assistant may draft, within its options', () => {
+    const draft = recordAnswer(emptyRecord('F-1'), draftBank, 'c', 'x', 'assumption', NOW);
+    expect(draft).toMatchObject({ ok: true, record: { answers: [{ questionId: 'c', source: 'assumption' }] } });
+    expect(recordAnswer(emptyRecord('F-1'), draftBank, 'c', 'z', 'assumption', NOW).ok).toBe(false);
+  });
+
+  it('never lets an assumption replace what the user answered', () => {
+    const answered = apply(emptyRecord('F-1'), 'b', 'yes');
+    const r = recordAnswer(answered, bank, 'b', 'no', 'assumption', NOW);
+    expect(r).toEqual({ ok: false, error: { kind: 'answered-by-user', questionId: 'b' } });
+  });
+
   it('replaces an earlier answer to the same question instead of duplicating it', () => {
     const rec = apply(apply(emptyRecord('F-1'), 'a', 'first'), 'a', 'second');
     expect(rec.answers).toHaveLength(1);
@@ -81,6 +94,12 @@ describe('gate', () => {
   it('stays closed when the only blocking answer is an assumption', () => {
     const rec = emptyRecord('F-1');
     expect(gateStatus(bank, rec).open).toBe(false);
+  });
+
+  it('counts a draft only for a question an assistant may draft', () => {
+    const answer = (questionId: string) => ({ questionId, value: 'x', source: 'assumption' as const, answeredAt: '' });
+    const rec = { ...emptyRecord('F-1'), answers: [answer('a'), answer('c')] };
+    expect(gateStatus(draftBank, rec)).toEqual({ open: false, missingBlocking: ['a'] });
   });
 
   it('opens once every blocking question has a user answer', () => {

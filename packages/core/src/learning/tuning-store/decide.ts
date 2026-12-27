@@ -1,5 +1,6 @@
 // packages/core/src/learning/tuning-store/decide.ts
-// The human-only decision transitions (apply, reject, keep, revert). The checks run in a fixed order
+// The decision transitions: apply and keep are human-only, reject and revert only take a change away, so an
+// agent may make them (ADR-0060 Amendment 4). The checks run in a fixed order
 // before anything is written. The file is written first, then the decision is journaled, so a
 // journal failure reports "not audited" without rolling the file back, as graduation does.
 
@@ -19,7 +20,7 @@ export interface DecisionInput {
   readonly projectRoot: string;
   readonly id: string;
   readonly to: 'applied' | 'rejected' | 'kept' | 'reverted';
-  /** The DECLARED actor; anything but human is refused (ADR-0021). */
+  /** The DECLARED actor (ADR-0021). */
   readonly actor: { kind: 'human' } | { kind: 'agent'; host: string } | { kind: 'kit' };
   readonly by: string;
   /** apply: the PR/commit where the change landed. reject: why not. */
@@ -40,6 +41,8 @@ const ALLOWED_FROM: Record<Decision, ReadonlyArray<TuningProposalStatus>> = {
   reverted: ['applied', 'kept'],
 };
 
+const AGENT_DECISIONS: ReadonlyArray<Decision> = ['rejected', 'reverted'];
+
 const JOURNAL_KIND: Record<Decision, 'tuning.applied' | 'tuning.rejected' | 'tuning.kept' | 'tuning.reverted'> = {
   applied: 'tuning.applied',
   rejected: 'tuning.rejected',
@@ -48,7 +51,7 @@ const JOURNAL_KIND: Record<Decision, 'tuning.applied' | 'tuning.rejected' | 'tun
 };
 
 /**
- * The ONLY status change: human-only, journaled. Every decision is
+ * The ONLY status change, journaled under the actor who made it. Every decision is
  * appended to the kit chain AFTER the file write (the file is the
  * claim, the journal the audit); a journal failure reports
  * "not audited" without rolling back, exactly like graduation.
@@ -80,9 +83,10 @@ export async function decideTuningProposal(input: DecisionInput): Promise<Result
 
 function humanOnlyRefusal(input: DecisionInput): Result<TuningProposal> | undefined {
   if (input.actor.kind === 'human') return undefined;
+  if (input.actor.kind === 'agent' && AGENT_DECISIONS.includes(input.to)) return undefined;
   return err(
     Errors.contractInvalid(
-      'HUMAN_ONLY: tuning decisions are a human decision (ADR-0039); the invocation is declared as an agent',
+      `HUMAN_ONLY: moving a tuning proposal to '${input.to}' is a human decision (ADR-0039); the invocation is not declared as a human`,
       { id: input.id, to: input.to },
     ),
   );
@@ -201,7 +205,7 @@ async function journalDecision(
   const journaled = await appendJournalEvent(input.projectRoot, {
     featureId: TUNING_JOURNAL_CHAIN,
     kind: JOURNAL_KIND[input.to],
-    actor: { kind: 'human' },
+    actor: input.actor,
     payload: {
       proposalId: input.id,
       by: input.by,

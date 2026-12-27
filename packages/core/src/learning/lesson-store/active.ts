@@ -7,7 +7,7 @@
 import { ok, type BriefLesson, type LessonSeverity, type ProtectedLesson, type Result } from '@agentic-sdlc-kit/contracts';
 import { correctionLine } from './correction.js';
 import { loadLessons } from './load.js';
-import { hasHumanActivation, verifiedDecisions } from './trail.js';
+import { hasActivation, verifiedDecisions } from './trail.js';
 
 const SEVERITY_ORDER: Record<LessonSeverity, number> = { high: 0, medium: 1, low: 2 };
 const MAX_INJECTED = 15;
@@ -21,7 +21,7 @@ function bySeverityThenRecurrence(a: ProtectedLesson, b: ProtectedLesson): numbe
 
 /**
  * The lessons that may be injected: status 'active' in the file AND a
- * matching human 'active' decision in the trail (forged-active
+ * matching 'active' decision that the journal proves (forged-active
  * detection), severest first, then most-recurred, capped.
  */
 export async function activeProtectedLessons(
@@ -33,7 +33,7 @@ export async function activeProtectedLessons(
   const trail = await verifiedDecisions(projectRoot, env);
   if (!trail.ok) return trail;
   const active = loaded.value.lessons
-    .filter((l) => l.status === 'active' && hasHumanActivation(trail.value, l.id))
+    .filter((l) => l.status === 'active' && hasActivation(trail.value, l.id))
     .sort(bySeverityThenRecurrence);
   const out: BriefLesson[] = [];
   for (const lesson of active) {
@@ -46,7 +46,7 @@ export async function activeProtectedLessons(
   return ok(out);
 }
 
-/** Ids marked active in their file without a human decision in the trail. */
+/** Ids marked active in their file without a decision that the journal proves. */
 export async function forgedActiveLessons(
   projectRoot: string,
   env: NodeJS.ProcessEnv = process.env,
@@ -56,7 +56,7 @@ export async function forgedActiveLessons(
   const trail = await verifiedDecisions(projectRoot, env);
   if (!trail.ok) return trail;
   const forged = loaded.value.lessons
-    .filter((l) => l.status === 'active' && !hasHumanActivation(trail.value, l.id))
+    .filter((l) => l.status === 'active' && !hasActivation(trail.value, l.id))
     .map((l) => l.id);
   return ok(forged);
 }

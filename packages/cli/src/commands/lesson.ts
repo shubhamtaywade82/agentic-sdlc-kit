@@ -7,17 +7,17 @@
 //   list [--status proposed|active|encoded|rejected]
 //   candidates                      Proposed/active lessons at or past the recurrence threshold.
 //   index                           Regenerate INDEX.md (injection order + candidates + counts).
-//   activate <id> --by <name>       HUMAN-ONLY: a lesson starts influencing new sessions.
+//   activate <id> --by <name>       A lesson starts influencing new sessions. Prints a notice for the user.
 //   encode <id> --by <name> --ref <artifact>
 //                                    HUMAN-ONLY: the lesson now lives in a real artifact.
 //   reject <id> --by <name> --reason <text>
-//                                    HUMAN-ONLY: the lesson never becomes guidance.
+//                                    The lesson never becomes guidance, or stops being it.
 //
 // Human-only follows ADR-0021 exactly as `kit accept-changes`: the host
 // DECLARES itself (--host or KIT_HOST); an undeclared invocation is a
-// human. An agent-declared activation/encode/reject is refused with
-// exit 3 before anything is touched: guidance the agent chose for
-// itself is indistinguishable from no guidance at all.
+// human. An agent-declared encode is refused with exit 3 before anything
+// is touched. An agent may activate and reject (ADR-0060 Amendment 4),
+// and the record then names its host, not `--by`.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,6 @@ import {
   activeProtectedLessons,
   createLesson,
   forgedActiveLessons,
-  inSessionRoute,
   lessonIndexPath,
   lessonsDir,
   loadLessons,
@@ -34,7 +33,8 @@ import {
 } from '@agentic-sdlc-kit/core';
 import type { LessonStatus, LessonTarget } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
-import { refuseAgent } from '../application/human-only.js';
+import { deciderOf, refuseAgent } from '../application/human-only.js';
+import { activationNotice } from '../application/notices.js';
 
 const HELP = `Usage: kit lesson <subcommand> [options]
 
@@ -46,11 +46,13 @@ const HELP = `Usage: kit lesson <subcommand> [options]
   list [--status <s>]          All lessons, or one status.
   candidates                  Recurred often enough to promote (human review).
   index                       Regenerate the INDEX.md digest.
-  activate <id> --by <name>   HUMAN-ONLY: inject this lesson into new sessions.
+  activate <id> --by <name>   Inject this lesson into new sessions.
   encode <id> --by <name> --ref <artifact>
                               HUMAN-ONLY: the lesson now lives in that artifact.
   reject <id> --by <name> --reason <text>
-                              HUMAN-ONLY: this lesson never becomes guidance.
+                              This lesson never becomes guidance, or stops being it.
+
+An agent host needs no --by for activate and reject: the record names the host.
 
 Only 'active' lessons are injected into new sessions, and only when the
 file AND the decisions trail agree. 'proposed' never influences behavior.
@@ -117,7 +119,7 @@ async function subNew(ctx: CommandContext, root: string): Promise<CommandResult>
   const lesson = res.value;
   ctx.stdout(`recorded ${lesson.id} (proposed): ${lesson.title}\n`);
   ctx.stdout(`  file: ${path.join(lessonsDir(root), lesson.id)}\n`);
-  ctx.stdout(`  a lesson influences sessions only after the user activates it. ${inSessionRoute(['lesson', 'activate', lesson.id, '--by', '<name>'], 'kit_lesson_decide')}\n`);
+  ctx.stdout(`  a lesson influences sessions only once it is active: kit lesson activate ${lesson.id} --by <name>, or kit_lesson_decide for an agent\n`);
   return { exitCode: 0 };
 }
 
@@ -149,7 +151,7 @@ async function subList(ctx: CommandContext, root: string): Promise<CommandResult
   }
   for (const lesson of loaded.value.lessons) {
     if (status !== undefined && lesson.status !== status) continue;
-    const mark = forged.value.includes(lesson.id) ? ' (FORGED: file says active, no human decision on the trail)' : '';
+    const mark = forged.value.includes(lesson.id) ? ' (FORGED: file says active, no recorded decision)' : '';
     ctx.stdout(
       `${lesson.id}  ${lesson.status.padEnd(8)} ${lesson.severity.padEnd(6)} x${lesson.recurrences}  ${lesson.target} -> ${lesson.story}${mark}\n`,
     );
@@ -209,7 +211,7 @@ async function subIndex(ctx: CommandContext, root: string): Promise<CommandResul
   if (forged.value.length > 0) {
     lines.push('', '## Warnings', '');
     lines.push(
-      `- ${forged.value.join(', ')}: marked active without a recorded human decision; ignored everywhere (review, set status: proposed, then activate)`,
+      `- ${forged.value.join(', ')}: marked active without a recorded decision; ignored everywhere (review, set status: proposed, then activate)`,
     );
   }
   const file = lessonIndexPath(root);
@@ -229,23 +231,22 @@ async function subTransition(
   verb: 'activate' | 'encode' | 'reject',
   id: string,
 ): Promise<CommandResult> {
-  const by = flag(ctx.argv, '--by');
-  if (by === undefined) return fail(ctx, `${verb} needs --by <your name> (the human making the decision)`, 2);
+  const decider = deciderOf(ctx, flag(ctx.argv, '--by'));
+  if (decider === undefined) return fail(ctx, `${verb} needs --by <your name> (the human making the decision)`, 2);
   const refusal = refuseAgent('lesson', ctx);
   if (refusal !== null) return blocked(ctx, refusal);
   const to: LessonStatus = verb === 'activate' ? 'active' : verb === 'encode' ? 'encoded' : 'rejected';
   const res = await transitionLesson(root, {
     id,
     to,
-    actor: { kind: 'human' },
-    by,
+    ...decider,
     encodedRef: verb === 'encode' ? flag(ctx.argv, '--ref') : undefined,
     reason: verb === 'reject' ? flag(ctx.argv, '--reason') : undefined,
   });
   if (!res.ok) return fail(ctx, res.error.message);
-  ctx.stdout(`${id} -> ${to} (by ${by})\n`);
+  ctx.stdout(`${id} -> ${to} (by ${decider.by})\n`);
   if (verb === 'activate') {
-    ctx.stdout(`  this lesson is now injected into new sessions (severest first, capped)\n`);
+    ctx.stdout(`  ${await activationNotice(root, res.value)}\n`);
   } else if (verb === 'encode') {
     ctx.stdout(`  the artifact ${flag(ctx.argv, '--ref')} now carries it; injection stops\n`);
   } else {
@@ -256,7 +257,7 @@ async function subTransition(
 
 export const lessonCommand: Command = {
   name: 'lesson',
-  summary: 'Protected lesson lifecycle: record proposed lessons, and human-only activate/encode/reject (ADR-0038).',
+  summary: 'Protected lesson lifecycle: record, activate and reject lessons; encode is human-only (ADR-0038).',
   async run(ctx: CommandContext): Promise<CommandResult> {
     const sub = ctx.argv.find((a) => !a.startsWith('-'));
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h') || sub === undefined) {

@@ -18,6 +18,7 @@ import {
   proposeTuning,
   readTuningProposals,
   tuningProposalsPath,
+  type DecisionInput,
 } from './tuning-store.js';
 import { appendJournalEvent } from '../workflows/journal.js';
 import type { JournalEvent } from '@agentic-sdlc-kit/contracts';
@@ -214,7 +215,7 @@ describe('proposeTuning + decideTuningProposal', () => {
     void rules;
   });
 
-  it('refuses an agent actor before touching anything', async () => {
+  it('refuses an agent that applies a proposal, before touching anything', async () => {
     for (const id of ['F-1', 'F-2', 'F-3']) await strugglingRun(id);
     const analysis = await analyzeTuning(root);
     const proposed = await proposeTuning({ projectRoot: root, analysis: analysis.value });
@@ -235,6 +236,30 @@ describe('proposeTuning + decideTuningProposal', () => {
     const stored = await readTuningProposals(root);
     expect(stored.ok).toBe(true);
     if (stored.ok) expect(stored.value.find((p) => p.id === id)?.status).toBe('proposed');
+  });
+
+  it('lets an agent reject a proposal and revert a change, on the record as the agent', async () => {
+    for (const id of ['F-1', 'F-2', 'F-3']) await strugglingRun(id);
+    const proposed = await proposeTuning({ projectRoot: root, analysis: (await analyzeTuning(root)).value });
+    if (!proposed.ok) throw new Error(proposed.error.message);
+    const [first, second] = proposed.value.created as [{ id: string }, { id: string }];
+    const agent = { kind: 'agent', host: 'claude-code' } as const;
+    const decide = (id: string, rest: Pick<DecisionInput, 'to' | 'actor' | 'by' | 'ref' | 'reason'>) =>
+      decideTuningProposal({ projectRoot: root, id, ...rest });
+
+    expect((await decide(first.id, { to: 'rejected', actor: agent, by: 'claude-code', reason: 'too blunt' })).ok).toBe(true);
+    await decide(second.id, { to: 'applied', actor: { kind: 'human' }, by: 'Priya', ref: 'PR #1' });
+    const kept = await decide(second.id, { to: 'kept', actor: agent, by: 'claude-code' });
+    expect(kept.ok ? '' : kept.error.message).toContain('HUMAN_ONLY');
+    expect((await decide(second.id, { to: 'reverted', actor: agent, by: 'claude-code', ref: 'PR #2' })).ok).toBe(true);
+
+    const { readJournal } = await import('../workflows/journal.js');
+    const journal = await readJournal(root, TUNING_JOURNAL_CHAIN);
+    expect(journal.ok && journal.value.map((e) => [e.kind, e.actor])).toEqual([
+      ['tuning.rejected', agent],
+      ['tuning.applied', { kind: 'human' }],
+      ['tuning.reverted', agent],
+    ]);
   });
 
   it('apply requires a ref, snapshots the baseline, and journals the decision', async () => {

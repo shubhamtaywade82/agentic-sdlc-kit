@@ -8,15 +8,17 @@
 //   show <id>                       One proposal, full detail.
 //   evaluate [<id>]                 Verdicts for applied proposals (baseline vs. after + guardrails).
 //   apply <id> --by <name> --ref <PR/commit>   HUMAN-ONLY: snapshot baseline, journal the decision.
-//   reject <id> --by <name> --reason <text>    HUMAN-ONLY: the change is not made.
+//   reject <id> --by <name> --reason <text>    The change is not made.
 //   keep <id> --by <name> [--force]           HUMAN-ONLY: the change stays (needs a usable evaluation).
-//   revert <id> --by <name> --ref <PR/commit>  HUMAN-ONLY: the change is undone.
+//   revert <id> --by <name> --ref <PR/commit>  The change is undone.
 //
 // Human-only follows ADR-0021 (mirrors accept-changes/lesson): the host
 // DECLARES itself (--host or KIT_HOST); an undeclared invocation is a
-// human. An agent-declared decision is refused with exit 3 BEFORE
+// human. An agent-declared apply or keep is refused with exit 3 BEFORE
 // anything is touched: a proposal the agent applied to itself is not
-// tuning, it is the agent re-writing its own guardrails.
+// tuning, it is the agent re-writing its own guardrails. Rejecting or
+// reverting only takes a change away, so an agent may (ADR-0060
+// Amendment 4), and the record then names its host, not `--by`.
 
 import path from 'node:path';
 import {
@@ -29,7 +31,7 @@ import {
 import { promises as fs } from 'node:fs';
 import type { TuningProposal } from '@agentic-sdlc-kit/contracts';
 import type { Command, CommandContext, CommandResult } from './types.js';
-import { refuseAgent } from '../application/human-only.js';
+import { deciderOf, refuseAgent } from '../application/human-only.js';
 
 const HELP = `Usage: kit tune <subcommand> [options]
 
@@ -44,11 +46,13 @@ const HELP = `Usage: kit tune <subcommand> [options]
   apply <id> --by <name> --ref <PR/commit>
                             HUMAN-ONLY: the change is made; baseline snapshot.
   reject <id> --by <name> --reason <text>
-                            HUMAN-ONLY: the change is not made.
+                            The change is not made.
   keep <id> --by <name> [--force]
                             HUMAN-ONLY: keep the change (needs a usable evaluation).
   revert <id> --by <name> --ref <PR/commit>
-                            HUMAN-ONLY: undo the change.
+                            Undo the change.
+
+An agent host needs no --by for reject and revert: the record names the host.
 
 The analyzer reads only the kit's own journals; a proposal never changes
 behavior until a human applies it, and every decision is journaled.
@@ -205,8 +209,8 @@ async function subDecide(
   verb: 'apply' | 'reject' | 'keep' | 'revert',
   id: string,
 ): Promise<CommandResult> {
-  const by = flag(ctx.argv, '--by');
-  if (by === undefined) return fail(ctx, `${verb} needs --by <your name> (the human making the decision)`, 2);
+  const decider = deciderOf(ctx, flag(ctx.argv, '--by'));
+  if (decider === undefined) return fail(ctx, `${verb} needs --by <your name> (the human making the decision)`, 2);
   const refusal = refuseAgent('tune', ctx);
   if (refusal !== null) return blocked(ctx, refusal);
   const to = verb === 'apply' ? 'applied' : verb === 'reject' ? 'rejected' : verb === 'keep' ? 'kept' : 'reverted';
@@ -214,14 +218,13 @@ async function subDecide(
     projectRoot: root,
     id,
     to,
-    actor: { kind: 'human' },
-    by,
+    ...decider,
     ref: verb === 'apply' || verb === 'revert' ? flag(ctx.argv, '--ref') : undefined,
     reason: verb === 'reject' ? flag(ctx.argv, '--reason') : undefined,
     force: verb === 'keep' ? ctx.argv.includes('--force') : undefined,
   });
   if (!res.ok) return fail(ctx, res.error.message);
-  ctx.stdout(`${id} -> ${to} (by ${by})\n`);
+  ctx.stdout(`${id} -> ${to} (by ${decider.by})\n`);
   if (verb === 'apply') {
     ctx.stdout(`  baseline snapshotted; evaluate after more completed runs: kit tune evaluate ${id}\n`);
   } else if (verb === 'keep') {
@@ -234,7 +237,7 @@ async function subDecide(
 
 export const tuneCommand: Command = {
   name: 'tune',
-  summary: 'Guarded self-tuning: journal-derived scorecards + proposals; human-only apply/reject/keep/revert (ADR-0039).',
+  summary: 'Guarded self-tuning: journal-derived scorecards + proposals; human-only apply/keep (ADR-0039).',
   async run(ctx: CommandContext): Promise<CommandResult> {
     const sub = ctx.argv.find((a) => !a.startsWith('-'));
     if (ctx.argv.includes('--help') || ctx.argv.includes('-h') || sub === undefined) {

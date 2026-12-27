@@ -213,7 +213,9 @@ const HANDLERS = new Map<string, Handler>([
     'kit_code_changed_impact',
     (input, ctx) =>
       handle(KitCodeChangedImpactInputSchema, input, ctx, async (p, repo, i) =>
-        p.analyzeImpact(await repo(), i.query, i.files),
+        i.sourceOnly === true
+          ? p.analyzeSourceImpact(await repo(), i.query, i.files)
+          : p.analyzeImpact(await repo(), i.query, i.files),
       ),
   ],
   [

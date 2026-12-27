@@ -63,7 +63,7 @@ export const CODE_TOOL_DEFINITIONS = [
   {
     name: 'kit_code_changed_impact',
     description:
-      'The blast radius of the files you pass (the kit does not read the working tree). Read-only.',
+      'The blast radius of the files you pass (the kit does not read the working tree). sourceOnly gives a quick, partial answer: confirmed direct callers and tests only. Read-only.',
     inputSchema: KitCodeChangedImpactInputSchema,
   },
   {

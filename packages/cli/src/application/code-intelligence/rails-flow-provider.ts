@@ -13,6 +13,7 @@ import type {
   ProviderCapabilities,
   SearchFeatureResult,
   SnapshotProvenance,
+  SourceImpactAnalysis,
   SymbolDetail,
   SymbolImpact,
   TypedImpactAnalysis,
@@ -39,7 +40,9 @@ import {
   changedCallerVerification,
   mergeChangedImpact,
 } from './flow-provider/changed-impact.js';
+import { ProviderInputError } from './flow-provider/input-error.js';
 import type { RfeChangedImpactPayload, RfeImpactPayload } from './flow-provider/payloads.js';
+import { isSourceImpact, toSourceImpact } from './flow-provider/source-impact.js';
 import { checkHealth, railsFlowCapabilities } from './flow-provider/status.js';
 import { TRUNCATED_CAVEAT, truncation } from './flow-provider/truncation.js';
 
@@ -174,11 +177,62 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
     query: string,
     changedFiles: string[],
   ): Promise<TypedImpactAnalysis> {
-    const checked = await this.collectChangedImpact(repoId, query, changedFiles);
+    return this.fullImpact(await this.collectChangedImpact(repoId, query, changedFiles));
+  }
+
+  private fullImpact(checked: RfeChangedImpactPayload[]): TypedImpactAnalysis {
     const raw = mergeChangedImpact(checked);
     const callerVerification = changedCallerVerification(raw, checked, toCallerVerification);
     const callers = dedupeCallers(raw.directCallers, raw.transitiveCallers);
     return this.typedImpact(raw, callers, callerVerification);
+  }
+
+  /**
+   * The quick part of analyzeImpact, read from source without loading the application. An older provider
+   * ignores the argument or does not take it, and then the caller gets the full analysis, not a mislabelled one.
+   */
+  async analyzeSourceImpact(
+    repoId: string,
+    query: string,
+    changedFiles: string[],
+  ): Promise<SourceImpactAnalysis | TypedImpactAnalysis> {
+    const anchor = railsClassAnchors(changedFiles)[0] ?? query;
+    const raw = await this.askChangedImpact(repoId, anchor, changedFiles, {
+      sourceOnly: true,
+    }).catch((err: unknown) => {
+      if (err instanceof ProviderInputError) return null;
+      throw err;
+    });
+    if (raw === null) return this.analyzeImpact(repoId, query, changedFiles);
+    if (!isSourceImpact(raw)) {
+      // The argument was ignored, so this is the full answer for the first query: only the others are asked.
+      const known = new Map([[anchor, raw]]);
+      return this.fullImpact(await this.collectChangedImpact(repoId, query, changedFiles, known));
+    }
+    return toSourceImpact(raw, {
+      provenance: this.provenance(raw.repository, raw.revision),
+      callerVerification: raw.verification && toCallerVerification(raw.verification),
+      caveat: STATIC_CALLER_CAVEAT,
+      toSymbol: toSymbolSummary,
+      toCaller: toImpactCaller,
+    });
+  }
+
+  /** One changed-impact answer. Its verification is checked here, so no unchecked one reaches a mapping. */
+  private async askChangedImpact(
+    repoId: string,
+    query: string,
+    files: string[],
+    options: { readonly sourceOnly?: true } = {},
+  ): Promise<RfeChangedImpactPayload> {
+    const report = await this.caller.call<RfeChangedImpactPayload>('rfe_get_changed_impact', {
+      repoId,
+      query,
+      files,
+      ...options,
+    });
+    const verification = readRfeVerification(report.verification, 'rfe_get_changed_impact');
+    return { ...report, verification };
   }
 
   /** One changed-impact report per query: each changed class under its own name, then the feature query. */
@@ -186,25 +240,16 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
     repoId: string,
     query: string,
     changedFiles: string[],
+    known: ReadonlyMap<string, RfeChangedImpactPayload> = new Map(),
   ): Promise<RfeChangedImpactPayload[]> {
     // Callers depend on the query that scopes the analysis, so each changed class is analysed under its
     // own name, and the feature query adds its context. The answers are merged, keeping every node once.
     const queries = [...new Set([...railsClassAnchors(changedFiles), query])];
     const reports: RfeChangedImpactPayload[] = [];
     for (const q of queries) {
-      reports.push(
-        await this.caller.call<RfeChangedImpactPayload>('rfe_get_changed_impact', {
-          repoId,
-          query: q,
-          files: changedFiles,
-        }),
-      );
+      reports.push(known.get(q) ?? (await this.askChangedImpact(repoId, q, changedFiles)));
     }
-    // Each report's verification is checked here, and only the checked reports go on to the merge.
-    return reports.map((report) => ({
-      ...report,
-      verification: readRfeVerification(report.verification, 'rfe_get_changed_impact'),
-    }));
+    return reports;
   }
 
   private typedImpact(

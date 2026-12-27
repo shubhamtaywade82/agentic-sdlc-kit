@@ -140,6 +140,11 @@ describe('kit_approvals_add', () => {
     expect(form!.message).toContain(`ALLOW ${pattern}`);
   });
 
+  it('quotes the revoke line, so a shell does not expand `*` into file names', async () => {
+    const { form } = await drive('*', { action: 'decline' });
+    expect(form!.message).toContain("kit approvals revoke '*'");
+  });
+
   it('refuses a pattern that could carry text into the form', () => {
     for (const pattern of [
       '',

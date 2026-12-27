@@ -8,6 +8,7 @@ import {
   HIGH_IMPACT_OPS,
   ignoredApprovalsNote,
   saveGrant,
+  shellLine,
   typedRoute,
 } from '@agentic-sdlc-kit/core';
 import {
@@ -42,7 +43,7 @@ async function formSpec(pattern: string, projectRoot: string): Promise<PromptSpe
     `Add a standing approval for \`${pattern}\`? Kit will not ask you again until you revoke it.`,
     coverage(pattern),
     `This repository: ${escapeControls(projectRoot)}`,
-    `To approve, type: ${phrase}. To remove it later: kit approvals revoke ${pattern}`,
+    `To approve, type: ${phrase}. To remove it later: ${shellLine(['kit', 'approvals', 'revoke', pattern])}`,
   ];
   const note = await ignoredApprovalsNote();
   const message = [...lines, ...(note === null ? [] : [note])].join('\n');

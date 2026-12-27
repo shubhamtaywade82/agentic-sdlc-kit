@@ -115,6 +115,16 @@ approval (names only). `kit_external_call` runs one granted tool through the bro
 - **Index refresh is lifecycle-only.** `code_index.refresh` is gated by default, and the gateway refuses
   it for the assistant.
 
+## The quick answer after an edit
+
+`kit_code_changed_impact` with `sourceOnly: true` asks RFE to read the Ruby source alone. RFE skips
+rails-ai-context, which reads the whole application again after every edit. The answer has `scope: "source"`
+and holds the changed classes, their confirmed direct callers and the tests that name them.
+
+- `notComputed` names what is absent: indirect callers, data dependencies and text references. They are
+  left out, not empty. Ask without `sourceOnly` for them.
+- An RFE without this mode gives its full answer, so check `scope` before you read the result as partial.
+
 ## Caller verification
 
 Callers from `kit_code_impact` and `kit_code_changed_impact` carry a verdict:

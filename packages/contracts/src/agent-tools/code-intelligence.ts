@@ -49,7 +49,12 @@ export const KitCodeImpactInputSchema = z.object({ query: Query, symbolId: Symbo
 export type KitCodeImpactInput = z.infer<typeof KitCodeImpactInputSchema>;
 
 export const KitCodeChangedImpactInputSchema = z
-  .object({ query: Query, files: z.array(FilePath).min(1).max(200) })
+  .object({
+    query: Query,
+    files: z.array(FilePath).min(1).max(200),
+    /** Answer from the source alone: quick, with only the lists that the source can give. */
+    sourceOnly: z.boolean().optional(),
+  })
   .strict();
 export type KitCodeChangedImpactInput = z.infer<typeof KitCodeChangedImpactInputSchema>;
 

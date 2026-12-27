@@ -26,6 +26,16 @@ export interface RfeChangedImpactPayload {
   readonly truncated?: boolean;
   readonly textualReferences?: RfeNodeItem[];
   readonly verification?: RfeVerificationItem;
+  /** Present only when the answer was read from source alone. */
+  readonly scope?: string;
+}
+
+/** A changed-impact answer read from source alone. The lists it does not give are absent. */
+export interface RfeSourceImpactPayload extends Omit<
+  RfeChangedImpactPayload,
+  'transitiveCallers' | 'dataDependents' | 'textualReferences' | 'scope'
+> {
+  readonly scope: 'source';
 }
 
 export interface RfeImpactPayload {

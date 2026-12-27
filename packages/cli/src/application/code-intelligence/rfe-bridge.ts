@@ -14,6 +14,7 @@ import { assertSafeIdSegment, loadSpecification, parseProfileYaml } from '@agent
 // The Rails provider is stack-specific machinery: it lives in the CLI's
 // provider layer (ARCH-11, ADR-0023 P3 direction), not in the generic core.
 import { RailsFlowExplorerProvider } from './rails-flow-provider.js';
+import { ProviderInputError } from './flow-provider/input-error.js';
 import { collectImpactSnapshot, type StageIntelligenceOutcome } from './snapshot-store.js';
 import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
@@ -131,7 +132,8 @@ export function createExternalMcpCodeIntelligenceCaller(
       if (outcome.status !== 'success' || !outcome.value) {
         const reason = outcome.reason ?? outcome.status;
         if (outcome.reason === 'tool_error') throw new ProviderRefusedError(tool);
-        throw new Error(`External code-intelligence tool ${tool} failed: ${reason}`);
+        const message = `External code-intelligence tool ${tool} failed: ${reason}`;
+        throw reason === 'input_invalid' ? new ProviderInputError(message) : new Error(message);
       }
       return unwrapRfeEnvelope(parseToolJson(tool, outcome.value.content)) as T;
     },

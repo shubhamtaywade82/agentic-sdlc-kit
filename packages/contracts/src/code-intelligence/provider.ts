@@ -138,6 +138,27 @@ export const TypedImpactAnalysisSchema = z
   .strict();
 export type TypedImpactAnalysis = z.infer<typeof TypedImpactAnalysisSchema>;
 
+/**
+ * What the source alone says about a change: its confirmed direct callers and tests. `notComputed` names the parts of
+ * a TypedImpactAnalysis that are absent here, because absent and empty are different answers.
+ */
+export const SourceImpactAnalysisSchema = z
+  .object({
+    provenance: SnapshotProvenanceSchema,
+    scope: z.literal('source'),
+    changedFiles: z.array(z.string()),
+    matchedSymbols: z.array(CodeSymbolSummarySchema),
+    invocationCallers: z.object({ direct: z.array(ImpactCallerSummarySchema) }).strict(),
+    relatedTests: z.array(CodeSymbolSummarySchema),
+    notComputed: z.array(z.string().min(1)),
+    unverifiedRisks: z.array(z.string()),
+    callerVerification: CallerVerificationSummarySchema.optional(),
+    /** As on an impact analysis: whether the provider cut a list. */
+    truncated: z.boolean().optional(),
+  })
+  .strict();
+export type SourceImpactAnalysis = z.infer<typeof SourceImpactAnalysisSchema>;
+
 export const SymbolImpactSchema = z
   .object({
     provenance: SnapshotProvenanceSchema,
@@ -249,6 +270,12 @@ export interface CodeIntelligenceProvider {
     query: string,
     changedFiles: string[],
   ): Promise<TypedImpactAnalysis>;
+  /** The quick answer from source, or the full one when the provider has no quick one. */
+  analyzeSourceImpact?(
+    repoId: string,
+    query: string,
+    changedFiles: string[],
+  ): Promise<SourceImpactAnalysis | TypedImpactAnalysis>;
   symbolImpact(repoId: string, query: string, symbolId: string): Promise<SymbolImpact>;
   explainEdge(repoId: string, query: string, edgeId: string): Promise<EdgeExplanation>;
   getTestTargets(repoId: string, query: string, changedFiles: string[]): Promise<string[]>;

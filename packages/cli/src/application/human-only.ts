@@ -69,7 +69,7 @@ export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
   { command: 'mod-profile', sub: null, what: 'switching the active mod profile', tool: 'kit_admin_action' },
   // Matched like a flag for the same reason as `verdict-key rotate`.
   { command: 'config', sub: null, flag: 'init', what: 'writing the gate configuration', tool: 'kit_admin_action' },
-  { command: 'approvals', sub: 'add', what: 'adding a standing allow-always approval grant' },
+  { command: 'approvals', sub: 'add', what: 'adding a standing allow-always approval grant', tool: 'kit_approvals_add' },
 ];
 
 /** An argv as the user would type it: without the declaration that makes the caller an agent. */

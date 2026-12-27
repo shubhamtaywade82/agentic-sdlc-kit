@@ -131,6 +131,17 @@ Answers that touch documentation or frontend files list them in `textualReferenc
 constant, so no caller was checked. Older RFE builds do not send a verdict; their callers are shown as
 before, with confidence `inferred`.
 
+## Lists that were cut
+
+RFE cuts long lists, such as callers after 50 entries, and says when it did. `kit_code_impact`,
+`kit_code_changed_impact`, `kit_code_symbol`, `kit_code_search` and `kit_code_graph` carry that as
+`truncated`, and so does each focus of `kit_code_context`:
+
+- `true`: at least one list was cut, so more callers, dependencies or tests exist than are shown. The two
+  impact answers also say so in `unverifiedRisks`.
+- `false`: the provider said that every list is whole.
+- Absent: the provider did not say.
+
 ## Known limits
 
 - **Callers are static.** They come from `rails-ai-context`'s static analysis. References it does not

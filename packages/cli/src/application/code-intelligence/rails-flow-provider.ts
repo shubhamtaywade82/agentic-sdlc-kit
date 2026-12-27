@@ -41,6 +41,7 @@ import {
 } from './flow-provider/changed-impact.js';
 import type { RfeChangedImpactPayload, RfeImpactPayload } from './flow-provider/payloads.js';
 import { checkHealth, railsFlowCapabilities } from './flow-provider/status.js';
+import { TRUNCATED_CAVEAT, truncation } from './flow-provider/truncation.js';
 
 export interface RailsFlowProviderOptions {
   readonly caller: CodeIntelligenceToolCaller;
@@ -89,11 +90,13 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
       revision: string;
       notes?: string[];
       matches: RfeNodeItem[];
+      truncated?: boolean;
     }>('rfe_search_feature', { repoId, query, ...(limit ? { limit } : {}) });
     return {
       provenance: this.provenance(res.repository, res.revision),
       notes: res.notes ?? [],
       matches: res.matches.map(toSymbolSummary),
+      ...truncation([res.truncated]),
     };
   }
 
@@ -118,12 +121,14 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
       node: RfeNodeItem;
       incoming: RfeEdgeItem[];
       outgoing: RfeEdgeItem[];
+      truncated?: boolean;
     }>('rfe_get_symbol', { repoId, query, symbol: symbolId });
     return {
       provenance: this.provenance(res.repository, res.revision),
       symbol: toSymbolSummary(res.node),
       incoming: res.incoming.map(toEdgeSummary),
       outgoing: res.outgoing.map(toEdgeSummary),
+      ...truncation([res.truncated]),
     };
   }
 
@@ -224,10 +229,12 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
       unverifiedRisks: [
         ...raw.unverifiedNotes,
         STATIC_CALLER_CAVEAT,
+        ...(raw.truncated === true ? [TRUNCATED_CAVEAT] : []),
         ...(callerVerification?.limitations ?? []),
       ],
       textualReferences: (raw.textualReferences ?? []).map(toSymbolSummary),
       ...(callerVerification ? { callerVerification } : {}),
+      ...truncation([raw.truncated]),
     });
   }
 
@@ -251,11 +258,16 @@ export class RailsFlowExplorerProvider implements CodeIntelligenceProvider {
         confidence: 'inferred',
       })),
       relatedTests: raw.relatedTests.map(toSymbolSummary),
-      unverifiedRisks: [STATIC_CALLER_CAVEAT, ...(verification?.limitations ?? [])],
+      unverifiedRisks: [
+        STATIC_CALLER_CAVEAT,
+        ...(raw.truncated === true ? [TRUNCATED_CAVEAT] : []),
+        ...(verification?.limitations ?? []),
+      ],
       ...(raw.textualReferences
         ? { textualReferences: raw.textualReferences.map(toSymbolSummary) }
         : {}),
       ...(verification ? { callerVerification: toCallerVerification(verification) } : {}),
+      ...truncation([raw.truncated]),
     };
   }
 

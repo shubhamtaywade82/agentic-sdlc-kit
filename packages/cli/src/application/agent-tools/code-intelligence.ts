@@ -23,6 +23,7 @@ import {
 } from '@agentic-sdlc-kit/contracts';
 import { parseProfileFromYaml } from '@agentic-sdlc-kit/core';
 import type { RailsFlowExplorerProvider } from '../code-intelligence/rails-flow-provider.js';
+import { truncation } from '../code-intelligence/flow-provider/truncation.js';
 import {
   createCodeIntelligenceProvider,
   type CreatedCodeIntelligence,
@@ -139,6 +140,8 @@ async function contextPack(
   for (const match of search.matches.slice(0, input.focusLimit ?? CONTEXT_DEFAULT_FOCUS)) {
     const detail = await provider.getSymbol(await repoId(), input.query, match.id);
     const impact = await provider.symbolImpact(await repoId(), input.query, match.id);
+    const edgesDropped =
+      Math.max(detail.incoming.length, detail.outgoing.length) > CONTEXT_EDGE_LIMIT;
     focus.push({
       symbol: match,
       incoming: detail.incoming.slice(0, CONTEXT_EDGE_LIMIT),
@@ -146,6 +149,7 @@ async function contextPack(
       directCallers: impact.directCallers,
       relatedTests: impact.relatedTests,
       unverifiedRisks: impact.unverifiedRisks,
+      ...truncation([detail.truncated, impact.truncated, edgesDropped]),
     });
   }
   return { provenance: search.provenance, notes: search.notes, focus };

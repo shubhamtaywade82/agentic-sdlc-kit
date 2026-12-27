@@ -23,6 +23,7 @@ export interface RfeChangedImpactPayload {
   readonly dataDependents?: RfeNodeItem[];
   readonly relatedTests: RfeNodeItem[];
   readonly unverifiedNotes: string[];
+  readonly truncated?: boolean;
   readonly textualReferences?: RfeNodeItem[];
   readonly verification?: RfeVerificationItem;
 }
@@ -31,6 +32,7 @@ export interface RfeImpactPayload {
   readonly repository: string;
   readonly revision: string;
   readonly focusNodeId: string;
+  readonly truncated?: boolean;
   readonly directCallers: RfeNodeItem[];
   readonly transitiveCallers: RfeNodeItem[];
   readonly dataDependents?: RfeNodeItem[];

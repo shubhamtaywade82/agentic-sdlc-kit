@@ -132,6 +132,8 @@ export const TypedImpactAnalysisSchema = z
     /** Non-Ruby matches, such as documentation and frontend files. They are references, not callers. */
     textualReferences: z.array(CodeSymbolSummarySchema).optional(),
     callerVerification: CallerVerificationSummarySchema.optional(),
+    /** True when the provider cut at least one list, false when it said that all are whole. Absent when it did not say. */
+    truncated: z.boolean().optional(),
   })
   .strict();
 export type TypedImpactAnalysis = z.infer<typeof TypedImpactAnalysisSchema>;
@@ -147,6 +149,8 @@ export const SymbolImpactSchema = z
     unverifiedRisks: z.array(z.string()),
     textualReferences: z.array(CodeSymbolSummarySchema).optional(),
     callerVerification: CallerVerificationSummarySchema.optional(),
+    /** True when the provider cut at least one list, false when it said that all are whole. Absent when it did not say. */
+    truncated: z.boolean().optional(),
   })
   .strict();
 export type SymbolImpact = z.infer<typeof SymbolImpactSchema>;
@@ -157,6 +161,8 @@ export const SymbolDetailSchema = z
     symbol: CodeSymbolSummarySchema,
     incoming: z.array(CodeEdgeSummarySchema),
     outgoing: z.array(CodeEdgeSummarySchema),
+    /** As on an impact analysis: whether the provider cut a list. */
+    truncated: z.boolean().optional(),
   })
   .strict();
 export type SymbolDetail = z.infer<typeof SymbolDetailSchema>;
@@ -175,6 +181,8 @@ export const SearchFeatureResultSchema = z
     provenance: SnapshotProvenanceSchema,
     notes: z.array(z.string()),
     matches: z.array(CodeSymbolSummarySchema),
+    /** As on an impact analysis: whether the provider cut a list. */
+    truncated: z.boolean().optional(),
   })
   .strict();
 export type SearchFeatureResult = z.infer<typeof SearchFeatureResultSchema>;

@@ -10,7 +10,7 @@
 
 ### Features
 
-* **approval:** ask less for five steps that are easy to undo ([#594](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/594)) ([7662b38](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7662b3859ea3183b41a9b999a7bf740d69867e07)). An agent can now activate or reject a lesson, and reject or revert a tuning change, without asking; activating one shows a notice
+* **approval:** ask less for five steps that are easy to undo ([#594](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/594)) ([7662b38](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7662b3859ea3183b41a9b999a7bf740d69867e07)). An agent can now activate or reject a lesson, and reject or revert a tuning change, without asking; activating one shows a notice. `feature run` and `fix run` with `--provider` now start with a notice that the run can use paid usage, instead of a question
 * **approval:** in-session human approval, standing grants, and native host interaction ([#578](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/578)) ([a77d008](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a77d008ab63eb136c06f084aab0604e2d8c7fe7a))
 * **approval:** put every human step to the user inside the AI session ([#588](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/588)) ([357dbff](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/357dbff3ac2eeaaf204d0f1448b136ea13e1530f))
 * **code-intelligence:** ask for a quick answer about a change ([#597](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/597)) ([f208494](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f208494347dc52ea9dbdad2ab7b7a0c03bacd589)). It needs `rfe-mcp` 0.8.0 or later; an older one gives the full answer

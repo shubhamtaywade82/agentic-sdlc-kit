@@ -4,13 +4,14 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { LessonStatus } from '@agentic-sdlc-kit/contracts';
 import {
+  accountConfigDir,
   consumePendingApproval,
   decideTuningProposal,
   elicitationRecordPath,
   exemptionPath,
   isAgentRelayedAllowed,
-  kitUserConfigDir,
   loadElicitationRecord,
+  NO_KEY_HOME,
   QUESTION_BANK,
   recordAnswer,
   REQUIRED_CONFIRM_PHRASES,
@@ -211,7 +212,8 @@ export async function runKitAdminAction(
   );
   if (decision.kind === 'return') return decision.result;
   if (input.action === 'verdict-key-rotate') {
-    const configDir = kitUserConfigDir();
+    const configDir = accountConfigDir();
+    if (configDir === null) return { ok: false, error: NO_KEY_HOME };
     const keyId = rotateVerdictKey(configDir);
     return { ok: true, value: { keyId, path: verdictKeyPath(configDir), trusted: true } };
   }

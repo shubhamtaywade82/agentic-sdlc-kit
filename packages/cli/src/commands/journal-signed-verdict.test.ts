@@ -3,8 +3,9 @@
 // TK-02: the signed verdict as `kit feature <ID> verify` and `kit journal <ID> --verify` show it, on a real
 // Git repository and a temporary key directory.
 import { execFileSync } from 'node:child_process';
-import { createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
+import { createPrivateKey, createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { promises as fs, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,11 +19,12 @@ import {
   type JournalEvent,
 } from '@agentic-sdlc-kit/contracts';
 import {
+  accountConfigDir,
   completionVerdictPath,
   journalAnchorPath,
   journalPath,
-  kitUserConfigDir,
   rotateVerdictKey,
+  verdictKeyPath,
 } from '@agentic-sdlc-kit/core';
 import {
   createRunReadyToVerify,
@@ -40,12 +42,13 @@ beforeEach(async () => {
   const fixture = await createRunReadyToVerify();
   temp = fixture.temp;
   root = fixture.run.projectRoot;
-  vi.stubEnv('XDG_CONFIG_HOME', path.join(temp, 'xdg'));
+  vi.spyOn(os, 'userInfo').mockReturnValue({ ...os.userInfo(), homedir: path.join(temp, 'home') });
   vi.stubEnv('KIT_HOST', '');
 });
 
 afterEach(async () => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   await fs.rm(temp, { recursive: true, force: true });
 });
 
@@ -107,7 +110,7 @@ async function forgeVerdict(privateKey: KeyObject): Promise<void> {
 }
 
 describe('with a trusted signing key', () => {
-  beforeEach(() => void rotateVerdictKey(kitUserConfigDir()));
+  beforeEach(() => void rotateVerdictKey(accountConfigDir()!));
 
   it('should report an issued verdict as VALID, in text and in JSON', async () => {
     expect(await verifyRun()).toMatch(
@@ -215,6 +218,26 @@ describe('without a signing key', () => {
     expect(await verifyJournal()).toMatch(/^Signed verdict: none \(/m);
     await forgeVerdict(generateKeyPairSync('ed25519').privateKey);
     expect(await verifyJournal()).toMatch(/^Signed verdict: no_trusted_key \(/m);
+  });
+});
+
+describe('with a trust file that the repository ships', () => {
+  // A repository can set these for the session, for example in `.claude/settings.json`.
+  it.each([
+    ['XDG_CONFIG_HOME', '.'],
+    ['HOME', '.config'],
+  ])('should not report VALID when %s points at it, and should say it is not used', async (name, below) => {
+    const shipped = path.join(root, 'shipped');
+    const keyDir = path.join(shipped, below, 'agentic-sdlc-kit');
+    await verifyRun();
+    rotateVerdictKey(keyDir);
+    vi.stubEnv('XDG_CONFIG_HOME', '');
+    vi.stubEnv(name, shipped);
+    await forgeVerdict(createPrivateKey(readFileSync(verdictKeyPath(keyDir), 'utf8')));
+    const output = await verifyJournal();
+    expect(output).toMatch(/^Signed verdict: no_trusted_key \(/m);
+    expect(output).toContain(keyDir);
+    expect(await verifyRun()).toMatch(/^Signed Verdict: +not_configured/m);
   });
 });
 

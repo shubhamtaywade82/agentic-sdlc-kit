@@ -4,8 +4,10 @@
 // agent that could replace the key could decide which verdicts the gates believe.
 
 import {
-  kitUserConfigDir,
+  accountConfigDir,
+  ignoredVerdictKeysNote,
   loadVerdictSigner,
+  NO_KEY_HOME,
   rotateVerdictKey,
   verdictKeyPath,
 } from '@agentic-sdlc-kit/core';
@@ -47,6 +49,15 @@ function rotate(ctx: CommandContext, configDir: string): CommandResult {
   return showKey(ctx, configDir);
 }
 
+/** The keys are the account's own: no environment variable can point this command at others. */
+function onAccountKeys(ctx: CommandContext, action: typeof showKey): CommandResult {
+  const configDir = accountConfigDir();
+  if (configDir === null) return fail(ctx, NO_KEY_HOME);
+  const note = ignoredVerdictKeysNote();
+  if (note !== null) ctx.stderr(`${note}\n`);
+  return action(ctx, configDir);
+}
+
 export const verdictKeyCommand: Command = {
   name: 'verdict-key',
   summary: 'Show the completion-verdict signing key; human-only rotate creates or replaces it.',
@@ -60,8 +71,8 @@ export const verdictKeyCommand: Command = {
     // An exact match, so a mistyped argument never replaces the key.
     const declared = resolveDeclaredActor(ctx.argv).kind === 'agent';
     const args = declared ? withoutHost(ctx.argv) : ctx.argv;
-    if (args.length === 0) return showKey(ctx, kitUserConfigDir());
-    if (args.length === 1 && args[0] === 'rotate') return rotate(ctx, kitUserConfigDir());
+    const action = args.length === 0 ? showKey : args.length === 1 && args[0] === 'rotate' ? rotate : undefined;
+    if (action !== undefined) return onAccountKeys(ctx, action);
     return fail(ctx, `unexpected arguments\n${USAGE}`, 2);
   },
 };

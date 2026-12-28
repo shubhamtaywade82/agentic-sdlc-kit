@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { MockRuntime, type RegisterFn } from '@agentic-sdlc-kit/mod-sdk';
 import { register } from '../hooks/register';
-import { decideOpenCodeTool } from '../opencode/guard';
+import { decideOpenCodeTool } from '../opencode/decide';
 import { MAX_TEXT_LENGTH, namesKeyDirectory } from '../policies/key-guard';
 import { ALLOWED_COMMANDS, CONFIG, DENIED_COMMANDS, KEY } from './key-guard-cases';
 

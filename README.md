@@ -371,7 +371,7 @@ quality guardrails can veto an "improvement" that costs first-pass
 success or review cycles.
 
 Human-only commands are one registry (ADR-0040): accept-changes,
-feature accept, lesson encode, tune apply/keep, elicit --exempt,
+lesson encode, tune apply/keep, elicit --exempt,
 bootstrap, mod-profile, config init, verdict-key rotate and approvals
 add are refused with exit 3 when the invocation is declared as an
 agent host (--host/KIT_HOST) — the dispatcher enforces it before dispatch, and the sdlc-guard plugin asks the human
@@ -483,7 +483,7 @@ Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/
 
 When the host cannot show a form, the tool approves nothing and returns a `route`: one line the user types at the same session's prompt, such as `!kit elicit FEATURE-001 --answer 'users=Merchants'`. Claude Code shows the forms. OpenCode 1.19 and the Cursor CLI do not, so the Cursor CLI uses the typed line.
 
-In OpenCode the assistant asks you in chat instead and passes your answer on. Kit cannot check that you said it, so it records the answer as relayed (`relayedBy`, or `trustLevel: agent-relayed` in the journal). This covers the clarification questions, `accept-changes`, a Red exception, a review waiver, `lesson encode`, `tune apply` and `tune keep`, each for that one time. `elicit --exempt`, `mod-profile`, `config init`, `bootstrap`, `verdict-key rotate` and `approvals add` still need the line you type (ADR-0060 Amendment 6).
+In OpenCode the assistant asks you in chat instead and passes your answer on. Kit cannot check that you said it, so it records the answer as relayed (`relayedBy`, or `relayed by opencode` on a lesson). This covers the clarification questions, `lesson encode`, `tune apply` and `tune keep`, each for that one time. `accept-changes`, a review waiver, `elicit --exempt`, `mod-profile`, `config init`, `bootstrap`, `verdict-key rotate` and `approvals add` still need the line you type. A Red exception has no line, so OpenCode cannot approve one (ADR-0060 Amendment 6).
 
 Your `always` approvals are kept in `.config/agentic-sdlc-kit/approvals.json` in your account's home directory. `XDG_CONFIG_HOME` does not move that file, because a project can set it. `kit approvals list` says so if you have approvals elsewhere.
 

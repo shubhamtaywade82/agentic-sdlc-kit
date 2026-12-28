@@ -14,9 +14,7 @@ import {
   elicitationRecordPath,
   exemptionPath,
   featureRunPath,
-  featureRunsDir,
   loadUserGrants,
-  readJournal,
 } from '@agentic-sdlc-kit/core';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
@@ -537,19 +535,6 @@ describe('a relayed answer (ADR-0060 Amendment 6)', () => {
     return (JSON.parse(raw) as { answers: Array<Record<string, string>> }).answers;
   };
 
-  async function seedFeatureRun(): Promise<void> {
-    const state = {
-      schemaVersion: 2,
-      featureId: 'FEATURE-001',
-      createdAt: '2026-12-11T10:00:00.000Z',
-      updatedAt: '2026-12-11T10:00:00.000Z',
-      tasks: { 'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] } },
-    };
-    await fs.mkdir(featureRunsDir(dir.path), { recursive: true });
-    await fs.writeFile(path.join(featureRunsDir(dir.path), 'FEATURE-001.json'), JSON.stringify(state));
-  }
-  const redException = { featureId: 'FEATURE-001', taskId: 'TASK-001' };
-
   async function activeLesson(h: Awaited<ReturnType<typeof host>>): Promise<string> {
     const lesson = await createLesson(dir.path, {
       story: 'F1', target: 'rule', severity: 'high', title: 'Rate limits', tags: [], whatHappened: 'x', rootCause: 'x',
@@ -601,21 +586,6 @@ describe('a relayed answer (ADR-0060 Amendment 6)', () => {
   });
 
   describe('decisions in OpenCode', () => {
-    it('records a Red exception with the relay in its authorization, never as host-attested', async () => {
-      await seedFeatureRun();
-      const h = await host('opencode');
-      const open = interactionOf(await h.call('kit_approve_red_exception', redException));
-      const done = await h.submit(open, { approvedBy: 'Asha', reason: 'legacy module' });
-      expect(done.json).toMatchObject({ taskId: 'TASK-001', trustLevel: 'agent-relayed' });
-      const journal = await readJournal(dir.path, 'FEATURE-001');
-      if (!journal.ok) throw new Error('no journal');
-      const event = journal.value.find((e) => e.kind === 'red.exception');
-      expect(event?.payload['authorization']).toMatchObject({
-        mechanism: 'native-question-relay',
-        trustLevel: 'agent-relayed',
-      });
-    });
-
     it('offers approve once or reject, and names the relay as who decided', async () => {
       const h = await host('opencode');
       const lessonId = await activeLesson(h);
@@ -648,17 +618,15 @@ describe('a relayed answer (ADR-0060 Amendment 6)', () => {
   describe('what stays with the typed line', () => {
     it('lists exactly the operations a relayed answer can approve', () => {
       expect([...RELAYED_OPERATIONS].sort()).toEqual([
-        'accept-changes',
-        'approve-red-exception',
         'elicit',
         'lesson:encode',
-        'review-waive',
         'tune:apply',
         'tune:keep',
       ]);
     });
 
     it.each([
+      ['kit_review_waive', { runId: 'RUN-1', findingId: 'F-1' }],
       ['kit_elicit_exempt', { featureId: 'FEATURE-001', reason: 'legacy spec' }],
       ['kit_admin_action', { action: 'verdict-key-rotate' }],
       ['kit_admin_action', { action: 'bootstrap' }],
@@ -671,6 +639,18 @@ describe('a relayed answer (ADR-0060 Amendment 6)', () => {
       expect(r.json).toMatchObject({ needsHuman: true, route: expect.stringContaining('`!kit ') as string });
       expect(r.json).not.toHaveProperty('interaction');
       await expect(fs.access(exemptionPath(dir.path, 'FEATURE-001'))).rejects.toThrow();
+    });
+
+    // Kit has no command for a Red exception, so without forms there is no line either.
+    it('a Red exception cannot be relayed', async () => {
+      const run = featureRunPath(dir.path, 'FEATURE-001');
+      const at = '2026-12-11T10:00:00.000Z';
+      const tasks = { 'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] } };
+      await fs.mkdir(path.dirname(run), { recursive: true });
+      await fs.writeFile(run, JSON.stringify({ schemaVersion: 2, featureId: 'FEATURE-001', createdAt: at, updatedAt: at, tasks }));
+      const h = await host('opencode');
+      const r = await h.call('kit_approve_red_exception', { featureId: 'FEATURE-001', taskId: 'TASK-001' });
+      expect(r.json).toEqual({ needsHuman: true, reason: 'this host cannot show questions from Kit' });
     });
   });
 

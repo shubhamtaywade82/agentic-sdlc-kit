@@ -13,18 +13,15 @@ import type { ApprovalToolResult, PromptSpec, ToolContextLike } from './elicitat
 const RELAY_HOST = 'opencode';
 
 /**
- * What a relayed answer can decide. Left out: every operation in HIGH_IMPACT_OPS, and adding a standing
- * approval, which switches later questions off. Those keep the line that the user types.
+ * What a relayed answer can decide. Left out by the user's choice: every operation in HIGH_IMPACT_OPS,
+ * adding a standing approval (it switches later questions off), and the three that let work past a quality
+ * gate (accept-changes, approve-red-exception, review-waive).
  */
 export const RELAYED_OPERATIONS: ReadonlySet<string> = new Set([
   'elicit',
   'lesson:encode',
   'tune:apply',
   'tune:keep',
-  // These three each let work past a quality gate.
-  'accept-changes',
-  'approve-red-exception',
-  'review-waive',
 ]);
 
 const OPEN_MS = 30 * 60_000;

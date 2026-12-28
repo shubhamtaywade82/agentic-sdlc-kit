@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { KitGuard, decideOpenCodeTool } from '../opencode/guard';
+import { decideOpenCodeTool } from '../opencode/decide';
+import { KitGuard } from '../opencode/guard';
 
 let root: string;
 
@@ -113,6 +114,18 @@ describe('decideOpenCodeTool: bash', () => {
     expect(
       decideOpenCodeTool(root, 'bash', { command: "sed -i 's/x/y/' opencode.json" }).kind,
     ).toBe('deny');
+  });
+
+  it('refuses a shell command that touches the user-level OpenCode configuration', () => {
+    for (const command of [
+      'rm ~/.config/opencode/plugin/kit-guard.ts',
+      'echo x > ~/.config/opencode/plugin/kit-guard.ts',
+      'cd ~/.config/opencode && rm plugin/kit-guard.ts',
+    ]) {
+      expect(decideOpenCodeTool(root, 'bash', { command }).kind, command).toBe('deny');
+    }
+    const reading = { command: 'cat ~/.config/opencode/opencode.json' };
+    expect(decideOpenCodeTool(root, 'bash', reading).kind).toBe('allow');
   });
 
   it('allows ordinary verification commands', () => {

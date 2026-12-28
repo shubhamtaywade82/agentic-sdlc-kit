@@ -35,6 +35,12 @@ describe('readAutonomy', () => {
     expect(Object.keys(await import('../index.js'))).not.toContain('overrideAutonomySourceForTests');
   });
 
+  it('ships no entry point for replacing its source', async () => {
+    const manifest = await fs.readFile(new URL('../../package.json', import.meta.url), 'utf8');
+    const { exports } = JSON.parse(manifest) as { exports: Record<string, unknown> };
+    expect(Object.keys(exports).filter((key) => key.includes('testing'))).toEqual([]);
+  });
+
   it('is read from a fixed system path', () => {
     expect(AUTONOMY_POLICY_FILE).toBe('/etc/agentic-sdlc-kit/autonomy.json');
   });

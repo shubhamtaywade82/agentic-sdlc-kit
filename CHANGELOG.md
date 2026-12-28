@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.19.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.19.0...v2.19.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **cli:** kit_accept_changes accepts whichever side exists, without half saves ([#615](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/615)) ([74a45d3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/74a45d38123bc4670a3d931edd1b18f6b159aeb4))
+
 ## [2.19.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.18.1...v2.19.0) (2026-12-28)
 
 

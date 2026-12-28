@@ -28,10 +28,6 @@
     "./evidence": {
       "types": "./dist/evidence/entry.d.ts",
       "import": "./dist/evidence/entry.js"
-    },
-    "./testing/autonomy": {
-      "types": "./dist/approval/testing-entry.d.ts",
-      "import": "./dist/approval/testing-entry.js"
     }
   },
   "files": [

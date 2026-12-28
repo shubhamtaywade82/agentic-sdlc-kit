@@ -12,7 +12,8 @@ import {
   reviewRunPath,
   tuningProposalsPath,
 } from '@agentic-sdlc-kit/core';
-import { overrideAutonomySourceForTests } from '@agentic-sdlc-kit/core/testing/autonomy';
+// Not an entry point of core, on purpose. The same built module that core itself loads.
+import { overrideAutonomySourceForTests } from '../../../../core/dist/approval/autonomy-policy.js';
 import { runKitApproveRedException, runKitElicit, runKitReviewWaive } from './human-approval-tools.js';
 import { runKitAdminAction, runKitElicitExempt, runKitTuneDecide } from './extra-approval-tools.js';
 import type { ApprovalToolResult, ToolContextLike } from './elicitation-bridge.js';

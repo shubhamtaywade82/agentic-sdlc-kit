@@ -79,6 +79,8 @@ async function startRun(root: string): Promise<void> {
 
 async function accepted(root: string) {
   const journal = await readJournal(root, FEATURE);
+  // Nothing was ever written for a feature with no lock and no run.
+  if (!journal.ok && journal.error.message.startsWith('No journal found')) return [];
   if (!journal.ok) throw new Error(journal.error.message);
   return journal.value.filter((e) => e.kind === 'criteria.accepted' || e.kind === 'control.accepted');
 }

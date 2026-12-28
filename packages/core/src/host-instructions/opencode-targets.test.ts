@@ -58,9 +58,24 @@ describe('opencode targets', () => {
     });
   });
 
-  it('plans no opencode.json at user scope, or when the CLI resolved no kit entry', () => {
-    expect(planHostTargets('opencode', 'user', { kitMcp: entry })!.some((t) => t.path === 'opencode.json')).toBe(false);
-    expect(planHostTargets('opencode', 'project')!.some((t) => t.path === 'opencode.json')).toBe(false);
+  it('registers the kit MCP server in user-scope opencode.json as mcp.servers.kit', () => {
+    const mcpTargets = planHostTargets('opencode', 'user', { kitMcp: entry })!.filter((t) => t.mode === 'mcp-server');
+    expect(mcpTargets).toHaveLength(1);
+    expect(mcpTargets[0]).toMatchObject({
+      path: '.config/opencode/opencode.json',
+      serverId: 'kit',
+      keyPath: ['mcp', 'servers'],
+    });
+    expect(JSON.parse(mcpTargets[0]!.content)).toEqual({
+      type: 'local',
+      command: ['/usr/local/bin/kit', 'mcp'],
+      environment: { PATH: '/usr/bin:/bin' },
+    });
+  });
+
+  it('plans no MCP target when the CLI resolved no kit entry, at either scope', () => {
+    expect(planHostTargets('opencode', 'user')!.some((t) => t.mode === 'mcp-server')).toBe(false);
+    expect(planHostTargets('opencode', 'project')!.some((t) => t.mode === 'mcp-server')).toBe(false);
   });
 });
 

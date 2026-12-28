@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "featureId": "HOST-001",
+  "lockedAt": "2026-12-27T15:02:23.804Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001",
+        "ACC-002"
+      ],
+      "criteriaHash": "72080d0df0009918184536dad6f4fc37e6ac6d29d68dee13bdc95defed76d249"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-003",
+        "ACC-004"
+      ],
+      "criteriaHash": "153b83a0dd17518cbafcb9a37e434d8171e6b5c08ef10fc86a5d289d7be7de91"
+    }
+  ],
+  "lockHash": "9332420521f946a6772705baaa3284714b66ae0e7dd7ce7a7844c9630691a2fb"
+}

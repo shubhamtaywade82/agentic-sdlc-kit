@@ -16,7 +16,7 @@ What each host receives. These paths were produced by `kit host install` into sc
 | Host | Instructions | `/kit-*` commands | Kit MCP entry |
 |---|---|---|---|
 | Claude Code | `.claude/skills/agentic-sdlc-kit/SKILL.md` | `.claude/commands/kit-feature.md`, `kit-fix.md`, `kit-resume.md` | `.mcp.json`, only when `kit` is on `PATH` |
-| OpenCode | `AGENTS.md` block (project scope) | `.opencode/commands/kit-*.md` (project), `~/.config/opencode/commands/` (user) | `opencode.json` under `mcp.servers` (project scope only), only when `kit` is on `PATH` |
+| OpenCode | `AGENTS.md` block (project scope) | `.opencode/commands/kit-*.md` (project), `~/.config/opencode/commands/` (user) | `opencode.json` (project) and `~/.config/opencode/opencode.json` (user) under `mcp.servers`, only when `kit` is on `PATH` |
 | Cursor | `.cursor/rules/sdlc.mdc` | none. Rules-only: the command format is UNVERIFIED | `.cursor/mcp.json`, only when `kit` is on `PATH` |
 | Agy, Gemini, Codex, Aider | per `targets.ts` | per `targets.ts` | per `targets.ts` |
 
@@ -82,7 +82,7 @@ kit ecosystem status --json
 kit packs list                          # "no installed packs", exit 0
 ```
 
-After `kit host install opencode`, with `kit` on `PATH`, `opencode.json` should contain `mcp.servers.kit` with `"type": "local"` and a `command` array.
+After `kit host install opencode`, with `kit` on `PATH`, the scope's config (`opencode.json` for project, `~/.config/opencode/opencode.json` for user) should contain `mcp.servers.kit` with `"type": "local"` and a `command` array.
 
 ## Where the remaining work is tracked
 

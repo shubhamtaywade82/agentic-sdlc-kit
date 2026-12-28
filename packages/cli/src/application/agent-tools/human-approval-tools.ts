@@ -6,6 +6,8 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
   acceptCriteriaChanges,
+  acceptControlPins,
+  acceptFeatureChanges,
   answeredByUser,
   applicableQuestions,
   computeActionDigest,
@@ -238,31 +240,51 @@ export async function runKitAcceptChanges(
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
+  const idCheck = validateFeatureId(input.featureId);
+  if (!idCheck.ok) return { ok: false, error: idCheck.error.message };
   const host = resolveHostName(ctx);
-  const preview = await acceptCriteriaChanges({
+  const preview = await acceptFeatureChanges({
     projectRoot,
     featureId: input.featureId,
     actor: { kind: 'human', host },
     preview: true,
   });
   if (!preview.ok) return { ok: false, error: preview.error.message };
+  const previewLines: string[] = [];
+  if (preview.value.criteria !== null) previewLines.push(...preview.value.criteria.report);
+  if (preview.value.controlPlane !== null && !preview.value.controlPlane.noOp) {
+    previewLines.push(`Control pins drift: ${preview.value.controlPlane.changed.join(', ')}`);
+  }
   const decision = await requestDecision(
     ctx,
     {
       operation: 'accept-changes',
       argv: ['accept-changes', input.featureId],
-      summary: `Accept criteria changes for ${input.featureId}?\n${preview.value.report.join('\n')}`,
+      summary: `Accept changes for ${input.featureId}?\n${previewLines.join('\n') || 'No drift detected.'}`,
     },
     projectRoot,
   );
   if (decision.kind === 'return') return decision.result;
-  const accepted = await acceptCriteriaChanges({
+  const acceptedCriteria = await acceptCriteriaChanges({
     projectRoot,
     featureId: input.featureId,
     actor: { kind: 'human', host },
     authorization: decision.authorization,
   });
-  return accepted.ok ? { ok: true, value: accepted.value } : { ok: false, error: accepted.error.message };
+  if (!acceptedCriteria.ok) return { ok: false, error: acceptedCriteria.error.message };
+  const acceptedControl = await acceptControlPins({
+    projectRoot,
+    featureId: input.featureId,
+    actor: { kind: 'human', host },
+  });
+  if (!acceptedControl.ok) return { ok: false, error: acceptedControl.error.message };
+  return {
+    ok: true,
+    value: {
+      ...acceptedCriteria.value,
+      controlPlane: acceptedControl.value,
+    },
+  };
 }
 
 export async function runKitApproveRedException(

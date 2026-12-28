@@ -84,7 +84,7 @@ describe('kit human-only subcommands reached through a runner require approval',
     'node node_modules/.bin/kit accept-changes FEAT-1',
     'node packages/cli/dist/index.js accept-changes FEAT-1',
     'bash -c "npx kit accept-changes FEAT-1"',
-    'npx kit feature accept FEAT-1',
+    'npx kit lesson encode L-1',
     'pnpm kit elicit FEAT-1 --exempt',
     'npx kit tune apply T-1 --by me',
   ])('asks for %s interactively and denies headless', (command) => {

@@ -188,6 +188,41 @@ describe('kit human-only classification (PORT-10)', () => {
   });
 });
 
+// The user types this one. An agent is refused even where the guard would ask about other human-only calls,
+// because the agent would have written the approver and the reason.
+describe('kit red-exception from an agent', () => {
+  const line = 'red-exception FEATURE-001 TASK-001 --by Asha --reason legacy';
+  it.each([
+    `kit ${line}`,
+    `KIT_HOST=claude-code kit ${line}`,
+    `kit --json ${line}`,
+    `kit --host x ${line}`,
+    `npx @agentic-sdlc-kit/cli ${line}`,
+    `npx agentic-sdlc-kit@2 ${line}`,
+    `cd packages/cli && node dist/index.js ${line}`,
+    `if true; then kit ${line}; fi`,
+    `sh -c "kit ${line}"`,
+    `kit red-"exception" FEATURE-001 TASK-001`,
+    `$(which kit) ${line}`,
+    `kit \\\n  ${line}`,
+  ])('is refused without asking: %s', (command) => {
+    const decision = decideBash(command, { interactive: true });
+    expect(decision.kind).toBe('deny');
+    const reason = decision.kind === 'deny' ? decision.reason : '';
+    expect(reason).toContain('kit_approve_red_exception');
+    expect(reason).toContain('!kit red-exception');
+  });
+
+  it.each([
+    'git add packages/cli/src/commands/red-exception.ts',
+    'npx vitest run packages/cli/src/commands/red-exception.test.ts',
+    'grep -rn red-exception docs',
+    'git switch -c feat/red-exception-line',
+  ])('is not confused with %s', (command) => {
+    expect(decideBash(command, { interactive: true }).kind).toBe('allow');
+  });
+});
+
 describe('kit verdict-key rotate in any spelling (TK-02)', () => {
   // The token classifier misses wrappers, compound commands and npx forms; rotating the
   // trusted key is the one human-only action an agent must never reach, so match raw text.

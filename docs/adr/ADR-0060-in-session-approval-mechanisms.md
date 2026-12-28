@@ -1,6 +1,6 @@
 # ADR-0060: In-Session Human Approval, Standing Grants, and Native Host Interaction
 
-Status: Accepted (2026-12-26), amended (2026-12-26 to 2026-12-28, see Amendments 1 to 6)
+Status: Accepted (2026-12-26), amended (2026-12-26 to 2026-12-28, see Amendments 1 to 7)
 Amends: ADR-0021, ADR-0029, ADR-0040
 
 ## Context
@@ -127,3 +127,12 @@ OpenCode 1.19.6 connects without declaring form support, so every Kit question t
 `isAgentRelayedAllowed`, `createPendingApproval` and `consumePendingApproval` stay exported from core. Kit no longer uses them.
 
 Not done: Kit's OpenCode plugin could read the user's reply from OpenCode's own `question` tool. That would make it the host's word instead of the assistant's.
+
+## Amendment 7 (2026-12-28): a line for approving a Red exception
+
+A Red exception had a form and no command, so a host without forms, OpenCode included, had no way to approve one. The user asked for a line to type. This replaces what Amendment 6 says about that gap.
+
+- `kit red-exception <feature-id> <task-id> --by <name> --reason <text>` records the exception that `kit_approve_red_exception` records. Where the form cannot open, the tool returns this line, with `<your name>` and `<your reason>` to fill in. The command refuses those two blanks.
+- **Only the user types it.** The approver and the reason are the user's words, and an agent that ran the command would have written them. So `sdlc-guard` refuses the call instead of asking, as for `verdict-key rotate`, and the CLI refuses a declared agent even with a host approval (Mechanism B). No standing approval applies.
+- An answer in OpenCode's chat still cannot approve it.
+- The limit is the one ADR-0021 states: on a host without `sdlc-guard`, an agent that runs the command and does not declare itself counts as the user. The guard reads the command text, so a variable that holds the command name gets past it.

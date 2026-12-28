@@ -44,6 +44,7 @@ describe('the human-only registry', () => {
       'mod-profile',
       'config init',
       'approvals add',
+      'red-exception',
     ]);
   });
 

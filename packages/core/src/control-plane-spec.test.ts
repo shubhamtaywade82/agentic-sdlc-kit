@@ -13,8 +13,8 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SPEC = `${ROOT}docs/architecture/NEMESIS_SPEC.md`;
 const SPEC_DIGEST_FILE = `${ROOT}docs/architecture/NEMESIS_SPEC.sha256`;
 const ADR = `${ROOT}docs/adr/ADR-0046-nemesis-control-plane-conformance.md`;
-const AMENDMENT_ADR = `${ROOT}docs/adr/ADR-0061-nemesis-spec-1-2-standing-approval.md`;
-const EXPECTED_VERSION = '1.2.0';
+const AMENDMENT_ADR = `${ROOT}docs/adr/ADR-0063-nemesis-spec-1-3-merge-and-release.md`;
+const EXPECTED_VERSION = '1.3.0';
 const EXPECTED_SHA256 = '52801e96bd3b0465fd4650bcbb1fd0a024644a419e2be8be3f340a5c52987c2b';
 
 const specText = (): string => readFileSync(SPEC, 'utf8');
@@ -73,7 +73,7 @@ describe(`SPEC v${EXPECTED_VERSION} canonical spec`, () => {
     expect(row).toContain('| DENY |');
   });
 
-  // The risk-band table (§12.1) is the authorization model. v1.1.0 and v1.2.0
+  // The risk-band table (§12.1) is the authorization model. v1.1.0 to v1.3.0
   // leave it exactly as v1.0.0 published it; the standing approval below the
   // table says how R3's approval may be given, never which band an action has.
   it('keeps the §12.1 risk-band rows exactly as v1.0.0 published them', () => {
@@ -100,15 +100,25 @@ describe(`SPEC v${EXPECTED_VERSION} canonical spec`, () => {
     for (const excluded of [
       'push to the default or a protected branch',
       'force-push',
-      'merge',
-      'release',
-      'publish',
+      'publish from an agent',
       'shared-service change',
       'any R4 operation',
     ]) {
       expect(clause).toContain(excluded);
     }
     expect(clause).toMatch(/MUST NOT take a standing approval from a repository file/);
+  });
+
+  // ADR-0063: merge and release join only in autonomous mode, and only on evidence.
+  it('covers merge and release only in autonomous mode, on passed checks and a second review', () => {
+    const clause = specText().split('#### Standing approval\n')[1]?.split('\n### ')[0] ?? '';
+    const [, autonomous = ''] = clause.split('In a repository that autonomous mode covers');
+    expect(autonomous).toContain('`merge`');
+    expect(autonomous).toContain('`release`');
+    expect(autonomous).toContain('every required check has passed on the exact head');
+    expect(autonomous).toContain('a session that did not author');
+    expect(autonomous).toMatch(/failed, stale, missing or unknown check, or a missing review/);
+    expect(clause).toMatch(/Outside autonomous mode it never covers a merge or a release/);
   });
 
   // AGENTS.md is what agents read. It must grant what the clause grants and
@@ -132,5 +142,14 @@ describe(`SPEC v${EXPECTED_VERSION} canonical spec`, () => {
     expect(standing).toContain('open or update its pull request');
     expect(standing).toMatch(/POL-06/);
     expect(standing).toMatch(/covers nothing in the list above/);
+  });
+
+  it('gives agents merge and release only as the autonomous clause does', () => {
+    const agents = readFileSync(`${ROOT}AGENTS.md`, 'utf8');
+    const [, autonomous = ''] = agents.split('**Autonomous mode (ADR-0063)');
+    expect(autonomous).toContain('/etc/agentic-sdlc-kit/autonomy.json');
+    expect(autonomous).toContain('required check');
+    expect(autonomous).toContain('did not author');
+    expect(autonomous).toMatch(/ask the user/);
   });
 });

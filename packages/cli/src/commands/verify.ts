@@ -55,7 +55,7 @@ export const verifyCommand: Command = {
     try {
       yamlContent = await fs.readFile(profilePath, 'utf8');
     } catch {
-      const msg = `Profile not found at ${profilePath}. Run 'kit init' first.`;
+      const msg = await missingProfileMessage(targetArg, targetRoot, profilePath);
       ctx.stderr(`kit verify: ${msg}\n`);
       return { exitCode: 1, message: msg };
     }
@@ -204,6 +204,28 @@ function formatStrengthSummary(strength: StrengthEvidence): string {
     '',
   ];
   return lines.join('\n') + '\n';
+}
+
+/**
+ * `kit verify run <id>` reads `run` as the project path. Name that mistake instead of asking for
+ * `kit init` in a directory that does not exist.
+ */
+async function missingProfileMessage(
+  targetArg: string | undefined,
+  targetRoot: string,
+  profilePath: string,
+): Promise<string> {
+  const isDirectory = await fs.stat(targetRoot).then(
+    (stats) => stats.isDirectory(),
+    () => false,
+  );
+  if (targetArg === undefined || isDirectory) {
+    return `Profile not found at ${profilePath}. Run 'kit init' first.`;
+  }
+  return (
+    `'${targetArg}' is not a directory. kit verify takes an optional project path, not a subcommand ` +
+    'or a run id: run it inside the project (cd <project> && kit verify).'
+  );
 }
 
 function formatHelp(): string {

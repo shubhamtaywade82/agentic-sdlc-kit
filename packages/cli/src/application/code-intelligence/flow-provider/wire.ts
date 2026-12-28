@@ -21,6 +21,8 @@ export interface RfeNodeItem {
   readonly verification?: string;
   readonly relation?: string;
   readonly lines?: number[];
+  /** Set on a caller that the source check added. Older releases show it only in the id. */
+  readonly addedFromSource?: boolean;
 }
 
 /** RFE's caller verification summary, as RFE reports it. */

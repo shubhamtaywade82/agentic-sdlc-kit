@@ -37,6 +37,7 @@ export const AGENT_TOOL_NAMES = [
   'kit_lesson_decide',
   'kit_tune_decide',
   'kit_admin_action',
+  'kit_approvals_add',
   'kit_submit_approval',
   ...CODE_INTELLIGENCE_TOOL_NAMES,
   ...REVIEW_TOOL_NAMES,
@@ -147,6 +148,12 @@ export const KitAdminActionInputSchema = z
   })
   .strict();
 export type KitAdminActionInput = z.infer<typeof KitAdminActionInputSchema>;
+
+/** A grant pattern: `*`, an operation such as `tune:apply`, or a prefix such as `lesson:*`. Nothing else fits. */
+export const KitApprovalsAddInputSchema = z
+  .object({ pattern: z.string().max(64).regex(/^(\*|[a-z][a-z0-9-]*(:[a-z0-9-]+)*(:\*)?)$/) })
+  .strict();
+export type KitApprovalsAddInput = z.infer<typeof KitApprovalsAddInputSchema>;
 
 export const KitSubmitApprovalInputSchema = z
   .object({

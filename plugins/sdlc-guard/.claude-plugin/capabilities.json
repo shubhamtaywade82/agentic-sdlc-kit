@@ -1,6 +1,6 @@
 {
   "id": "sdlc-guard",
-  "version": "0.12.0",
+  "version": "0.12.2",
   "hooks": [
     "tool.call",
     "tool.check",

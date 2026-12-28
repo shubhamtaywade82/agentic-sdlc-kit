@@ -44,7 +44,7 @@ export function protocolBlock(host: string): string {
     '   - Kit questions: pass `kit_elicit` the `drafts` the ticket answers (users, done, rollback). It shows',
     '     them to the user, asks the other questions one at a time and saves each answer.',
     '   - Approvals: `kit_accept_changes`, `kit_elicit_exempt`, `kit_lesson_decide`, `kit_tune_decide`,',
-    '     `kit_admin_action`, `kit_approve_red_exception` or `kit_review_waive`. The user picks in the form.',
+    '     `kit_admin_action`, `kit_approvals_add`, `kit_approve_red_exception` or `kit_review_waive`. The user answers in the form.',
     '   - If a result has `notice`, or a command prints what it did for the user, repeat that to the user.',
     '   - If a tool returns `route`, this host could not show the form: show the user that line and wait.',
     `   - Any other question: ask with ${nativeTool}, offering options.`,

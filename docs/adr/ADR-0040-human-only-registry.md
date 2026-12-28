@@ -41,6 +41,10 @@ refusal at exit 3.
    `lesson reject`, `tune reject`, `tune revert` and both `--provider`
    rows. An agent may make those decisions, and Kit tells the user where
    it matters. See ADR-0060 Amendment 4.
+   *Dated note (2026-12-28):* the `feature accept` row is gone. `kit
+   feature` has no `accept` action, so the row protected no step and its
+   refusal told the user to type a line that fails. A test now runs each
+   row with a subcommand against the CLI.
 
 2. **The dispatcher enforces it before dispatch**: a declared agent
    host never reaches a human-only command; the refusal (exit 3, the

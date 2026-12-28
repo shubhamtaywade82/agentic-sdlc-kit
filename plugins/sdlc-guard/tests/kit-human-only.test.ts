@@ -112,8 +112,9 @@ describe('kit human-only classification (PORT-10)', () => {
     expect(headless.kind).toBe('deny');
   });
 
-  it('a feature or fix run is not human-only, whichever provider it names; accepting one is', () => {
-    expect(decideBash('kit feature accept F-1', { interactive: true }).kind).toBe('ask');
+  // `accept` is no action of `kit feature`: the word there is a feature id, and its actions are agent work.
+  it('no feature or fix command is human-only, whichever provider or feature id it names', () => {
+    expect(decideBash('kit feature accept F-1', { interactive: true }).kind).toBe('allow');
     for (const cmd of ['kit feature F-1 run', 'kit fix B-1 run --provider opencode', 'kit feature F-1 run --provider opencode']) {
       expect(classifyCommand(cmd).some((a) => a.category === 'kit.human-only'), cmd).toBe(false);
     }

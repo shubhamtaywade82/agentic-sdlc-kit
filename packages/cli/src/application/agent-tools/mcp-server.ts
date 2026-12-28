@@ -37,6 +37,7 @@ import {
   KitLessonDecideInputSchema,
   KitTuneDecideInputSchema,
   KitAdminActionInputSchema,
+  KitApprovalsAddInputSchema,
   KitSubmitApprovalInputSchema,
 } from '@agentic-sdlc-kit/contracts';
 import { escapeControls, type ApprovalGrant } from '@agentic-sdlc-kit/core';
@@ -56,6 +57,7 @@ import {
   type ApprovalToolResult,
   type ToolContextLike,
 } from './human-approval-tools.js';
+import { runKitApprovalsAdd } from './approvals-add-tool.js';
 import { REVIEW_TOOL_DEFINITIONS } from './review-tools.js';
 import { ECOSYSTEM_TOOL_DEFINITIONS } from './ecosystem-tools.js';
 import { WORK_TOOL_DEFINITIONS } from './work-tools.js';
@@ -171,6 +173,12 @@ export const TOOLS = [
     inputSchema: KitAdminActionInputSchema,
   },
   {
+    name: 'kit_approvals_add',
+    description:
+      'Add a standing approval (`kit approvals add`). The user types a phrase naming the pattern; nothing else, a standing approval included, answers for them.',
+    inputSchema: KitApprovalsAddInputSchema,
+  },
+  {
     name: 'kit_submit_approval',
     description: 'Submit answers gathered via host-native question UI. Refuses while agent-relayed approval is off, which no repository setting changes.',
     inputSchema: KitSubmitApprovalInputSchema,
@@ -196,6 +204,7 @@ const APPROVAL_TOOLS = new Set([
   'kit_lesson_decide',
   'kit_tune_decide',
   'kit_admin_action',
+  'kit_approvals_add',
   'kit_submit_approval',
 ]);
 
@@ -213,6 +222,7 @@ async function dispatchApprovalTool(
   if (name === 'kit_lesson_decide') return runKitLessonDecide(a as Parameters<typeof runKitLessonDecide>[0], ectx, projectRoot);
   if (name === 'kit_tune_decide') return runKitTuneDecide(a as Parameters<typeof runKitTuneDecide>[0], ectx, projectRoot);
   if (name === 'kit_admin_action') return runKitAdminAction(a as Parameters<typeof runKitAdminAction>[0], ectx, projectRoot);
+  if (name === 'kit_approvals_add') return runKitApprovalsAdd({ pattern: String(a.pattern) }, ectx, projectRoot);
   return runKitSubmitApproval(a as Parameters<typeof runKitSubmitApproval>[0], ectx, projectRoot);
 }
 

@@ -24,6 +24,18 @@ export function mergeCallers(reports: readonly RfeChangedImpactPayload[]): RfeNo
   return [...byId.values()];
 }
 
+/** Newer answers mark such a caller, whatever its id; older ones list it under `source-reference:` only. */
+const addedBySourceCheck = (node: RfeNodeItem): boolean =>
+  node.addedFromSource === true || node.id.startsWith('source-reference:');
+
+/** Caller files that only the source check found, each counted once however many queries or ids list them. */
+function countAddedFromSource(reports: readonly RfeChangedImpactPayload[]): number {
+  const callers = reports.flatMap((r) => r.directCallers);
+  const fileOf = (node: RfeNodeItem): string => node.file ?? node.id;
+  const alreadyHeld = new Set(callers.filter((c) => !addedBySourceCheck(c)).map(fileOf));
+  return new Set(callers.map(fileOf).filter((file) => !alreadyHeld.has(file))).size;
+}
+
 /** The changed-file verdict: counts come from the merged callers, and the status from the weakest report. */
 export function changedCallerVerification(
   raw: RfeChangedImpactPayload,
@@ -39,7 +51,7 @@ export function changedCallerVerification(
     ...(weakest.reason ? { reason: weakest.reason } : {}),
     confirmed: raw.directCallers.filter((c) => c.verification === 'confirmed').length,
     unverified: raw.directCallers.filter((c) => c.verification === 'unverified').length,
-    addedFromSource: raw.directCallers.filter((c) => c.id.startsWith('source-reference:')).length,
+    addedFromSource: countAddedFromSource(reports),
     limitations: [...new Set(summaries.flatMap((s) => s.limitations))],
   });
 }

@@ -87,3 +87,15 @@ The user found that Kit asked them about steps that are easy to undo or that the
 Still the user's: a changed criteria lock, `feature accept`, a Red exception, a review waiver, `lesson encode`, `tune apply` and `tune keep`, standing approvals, every other clarification question, and, with a typed phrase, `bootstrap` and `verdict-key rotate`.
 
 Trade-off: a provider with its own permission system, such as OpenCode, now starts without asking (the reason ADR-0040 gave for the old rule), and an agent can put a line of guidance into later sessions. Both are visible when they happen.
+
+## Amendment 5 (2026-12-27): a form for adding a standing approval
+
+`kit approvals add` had no tool, so the user typed a `!kit` line for it. The user asked for the form.
+
+- `kit_approvals_add` takes one pattern: `*`, an operation name, or a prefix ending in `:*`. The schema refuses anything else, so an agent cannot write prose into the question.
+- The user types `ALLOW <pattern>`. There is no one-pick approval and no `once` or `session` scope.
+- A standing or session grant never answers this form. Otherwise a `*` grant, which leaves high-impact operations alone, could be used to add the exact grants that switch their questions off.
+- The grant covers this repository. The user can pick every repository in the form; the agent cannot ask for it.
+- It is recorded as `host-attested` with the host's name. A decline, a cancel, a wrong phrase or an empty form adds nothing. A host with no forms gets the typed line. Agent-relayed approval stays off.
+
+`feature accept` gets no tool: the CLI never had an `accept` action for `kit feature`. Its registry row is removed (ADR-0040, 2026-12-28), which replaces its mention in Amendment 4. Accepting changed criteria stays `accept-changes`.

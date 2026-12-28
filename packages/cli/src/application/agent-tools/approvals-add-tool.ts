@@ -94,7 +94,7 @@ export async function runKitApprovalsAdd(
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
   const spec = await formSpec(pattern, projectRoot);
-  const asked = await requestApproval(ctx, spec, projectRoot);
+  const asked = await requestApproval(ctx, spec);
   if (asked.kind === 'return') return asked.result;
   const phrase = phraseFor(pattern);
   if (String(asked.content['confirmPhrase'] ?? '').trim() !== phrase) {

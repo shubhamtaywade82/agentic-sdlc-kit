@@ -17,7 +17,7 @@
 // The pieces live under ./accept/: types, refusals, state, outcome, apply.
 
 import { type Result } from '@agentic-sdlc-kit/contracts';
-import { automaticRefusal } from '../../approval/automatic.js';
+import { automaticRefusal, decidesItself } from '../../approval/automatic.js';
 import { acceptanceBlockers } from '../acceptance-blockers.js';
 import { validateFeatureId } from '../../workflows/tdd-run-store.js';
 import { humanOnlyRefusal } from './accept/refusals.js';
@@ -40,7 +40,8 @@ export async function acceptCriteriaChanges(
 ): Promise<Result<AcceptCriteriaReport>> {
   const idCheck = validateFeatureId(opts.featureId);
   if (!idCheck.ok) return idCheck;
-  if (opts.actor.kind === 'agent') return humanOnlyRefusal(opts.featureId);
+  const covered = opts.actor.kind === 'kit' && decidesItself(opts.projectRoot, 'accept-changes');
+  if (opts.actor.kind !== 'human' && !covered) return humanOnlyRefusal(opts.featureId);
   if (opts.actor.kind === 'kit' && !opts.preview) {
     const blockers = await acceptanceBlockers(opts.projectRoot, opts.featureId);
     const unsupported = await automaticRefusal(opts.projectRoot, 'accept-changes', opts.authorization, blockers);

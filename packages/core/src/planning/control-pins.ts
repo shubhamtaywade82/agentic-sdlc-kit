@@ -29,7 +29,7 @@ import {
   type ControlDigests,
 } from './control-digests.js';
 import { inSessionRoute } from '../approval/in-session.js';
-import { automaticRefusal } from '../approval/automatic.js';
+import { automaticRefusal, decidesItself } from '../approval/automatic.js';
 import { acceptanceBlockers } from './acceptance-blockers.js';
 import { readBaseline, refusal } from './control-baseline.js';
 import { appendJournalEvent } from '../workflows/journal.js';
@@ -192,7 +192,8 @@ export async function acceptControlPins(
 ): Promise<Result<ControlPinsReport>> {
   const idCheck = validateFeatureId(opts.featureId);
   if (!idCheck.ok) return idCheck;
-  if (opts.actor.kind === 'agent') return agentRefusal(opts.featureId);
+  const covered = opts.actor.kind === 'kit' && decidesItself(opts.projectRoot, 'accept-changes');
+  if (opts.actor.kind !== 'human' && !covered) return agentRefusal(opts.featureId);
   if (opts.actor.kind === 'kit' && !opts.preview) {
     const blockers = await acceptanceBlockers(opts.projectRoot, opts.featureId);
     const unsupported = await automaticRefusal(opts.projectRoot, 'accept-changes', opts.authorization, blockers);

@@ -12,7 +12,7 @@ import {
   type ReviewRunState,
   type ReviewSeverity,
 } from '@agentic-sdlc-kit/contracts';
-import { automaticRefusal } from '../../../approval/automatic.js';
+import { automaticRefusal, decidesItself } from '../../../approval/automatic.js';
 import { inSessionRoute } from '../../../approval/in-session.js';
 import { summarizeReviewFindings } from '../review-report.js';
 import { loadReviewRunState, saveReviewRunState } from '../review-run-store.js';
@@ -51,7 +51,8 @@ function updateResolvedFinding(
  * actor is refused too: the rule fails closed rather than relying on every caller to pass one.
  */
 function refuseNonHumanWaiver(input: ResolveReviewInput): Result<ReviewRunState> | null {
-  if (input.disposition !== 'waived' || input.actor?.kind === 'human' || input.actor?.kind === 'kit') return null;
+  if (input.disposition !== 'waived' || input.actor?.kind === 'human') return null;
+  if (input.actor?.kind === 'kit' && decidesItself(input.projectRoot, 'review-waive')) return null;
   return {
     ok: false,
     error: Errors.verificationFailed(

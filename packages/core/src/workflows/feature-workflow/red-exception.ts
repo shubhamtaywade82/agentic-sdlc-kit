@@ -5,7 +5,7 @@
 // so the audit can see who authorized what, and when.
 
 import { Errors, type JournalActor, type Result } from '@agentic-sdlc-kit/contracts';
-import { automaticRefusal } from '../../approval/automatic.js';
+import { automaticRefusal, decidesItself } from '../../approval/automatic.js';
 import {
   loadFeatureRunState,
   ownTask,
@@ -75,7 +75,8 @@ function humanActorOf(opts: RedExceptionRequest): Result<JournalActor> {
 }
 
 export async function recordRedException(opts: RedExceptionRequest): Promise<Result<FeatureRunState>> {
-  const automatic = opts.actor?.kind === 'kit' ? opts.actor : undefined;
+  const covered = opts.actor?.kind === 'kit' && decidesItself(opts.projectRoot, 'approve-red-exception');
+  const automatic = covered ? opts.actor : undefined;
   const actor = automatic ? ({ ok: true, value: automatic } as const) : humanActorOf(opts);
   if (!actor.ok) return actor;
   const refusal = exceptionFieldRefusal(opts);

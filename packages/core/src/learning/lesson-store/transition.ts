@@ -18,7 +18,7 @@ import {
   type ProtectedLesson,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
-import { automaticRefusal } from '../../approval/automatic.js';
+import { automaticRefusal, decidesItself } from '../../approval/automatic.js';
 import { appendJournalEvent } from '../../workflows/journal.js';
 import { rewriteField } from './front-matter.js';
 import { loadLessons, type LoadedLessons } from './load.js';
@@ -50,13 +50,12 @@ const ALLOWED: Record<string, ReadonlyArray<LessonStatus>> = {
 const AGENT_TARGETS: ReadonlyArray<LessonStatus> = ['active', 'rejected'];
 
 function mayTransition({ actor, to }: TransitionInput): boolean {
-  if (actor.kind === 'kit') return to === 'encoded';
   return actor.kind === 'human' || (actor.kind === 'agent' && AGENT_TARGETS.includes(to));
 }
 
 /** Refusals that need no I/O: only an actor who may make this transition, and only to a known target. */
-function preflight(input: TransitionInput): Result<ReadonlyArray<LessonStatus>> {
-  if (!mayTransition(input)) {
+function preflight(input: TransitionInput, covered: boolean): Result<ReadonlyArray<LessonStatus>> {
+  if (!covered && !mayTransition(input)) {
     return err(
       Errors.contractInvalid(`HUMAN_ONLY: moving a lesson to '${input.to}' is a human decision (ADR-0038); the invocation is not declared as a human`, {
         id: input.id,
@@ -179,9 +178,10 @@ export async function transitionLesson(
   input: TransitionInput,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<Result<ProtectedLesson>> {
-  const pre = preflight(input);
+  const covered = input.actor.kind === 'kit' && input.to === 'encoded' && decidesItself(projectRoot, 'lesson:encode');
+  const pre = preflight(input, covered);
   if (!pre.ok) return pre;
-  if (input.actor.kind === 'kit') {
+  if (covered) {
     const unsupported = await automaticRefusal(projectRoot, 'lesson:encode', input.authorization);
     if (unsupported) return unsupported;
   }

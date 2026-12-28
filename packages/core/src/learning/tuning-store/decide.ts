@@ -12,7 +12,7 @@ import {
   type TuningProposal,
   type TuningProposalStatus,
 } from '@agentic-sdlc-kit/contracts';
-import { automaticRefusal } from '../../approval/automatic.js';
+import { automaticRefusal, decidesItself } from '../../approval/automatic.js';
 import { appendJournalEvent } from '../../workflows/journal.js';
 import { analyzeTuning } from '../tuning-analyzer.js';
 import { TUNING_JOURNAL_CHAIN, readProposals, writeProposals } from './io.js';
@@ -101,7 +101,8 @@ export async function decideTuningProposal(input: DecisionInput): Promise<Result
 
 function humanOnlyRefusal(input: DecisionInput): Result<TuningProposal> | undefined {
   if (input.actor.kind === 'human') return undefined;
-  if (input.actor.kind === 'kit' && KIT_DECISIONS.has(input.to)) return undefined;
+  const operation = KIT_DECISIONS.get(input.to);
+  if (input.actor.kind === 'kit' && operation !== undefined && decidesItself(input.projectRoot, operation)) return undefined;
   if (input.actor.kind === 'agent' && AGENT_DECISIONS.includes(input.to)) return undefined;
   return err(
     Errors.contractInvalid(

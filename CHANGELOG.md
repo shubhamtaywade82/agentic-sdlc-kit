@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.19.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.18.1...v2.19.0) (2026-12-28)
+
+
+### Features
+
+* **approval:** let OpenCode bring back the user's answer ([c14dfe4](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c14dfe4dd5f2ec99a9011a59d7126e557593560c))
+* **approval:** let OpenCode bring back the user's answer ([2fdcfbe](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2fdcfbe3150ed10840354708b6fa7209b69f73ff))
+* **approvals:** add a standing approval through an in-session form ([e824d73](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e824d73fef13c8ae2ed55a537ba5aef57a529acc))
+* **approvals:** add a standing approval through an in-session form ([6d659e1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6d659e16563546837f5f1d67276f53b1d5c89266))
+* **host:** register kit MCP in OpenCode at user and project scope (HOST-001) ([49ccbb6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/49ccbb660aadd85a0f63c19b7b0c75c64fb90a32))
+* **host:** register kit MCP in OpenCode at user and project scope (HOST-001) ([0ce107f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0ce107f32cf11799c3377cd6ff502170ca872ed3))
+
+
+### Bug Fixes
+
+* **approval:** keep quality-gate approvals out of the OpenCode relay ([24fd51e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/24fd51e68b58fdbfd26e6841cb3c7d5de8aad288))
+* **approval:** refuse a confirm phrase in a relayed answer, drop expired requests ([7ae11da](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7ae11da84416244a6435e0f50ecf2420e3302824))
+* **approval:** remove the feature accept entry, which names no command ([#611](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/611)) ([7ae598b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7ae598bff96f8e452973e1ec2b44425bd807fcde))
+* **approvals:** quote the revoke line in the standing-approval form ([0905f5f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0905f5f4743e1d66df4087993febc6c9d671aa7a))
+* **sdlc-guard:** load the OpenCode guard on OpenCode 2.x and close its path gaps ([8899c56](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8899c56c64d55a9e5f252f289350f81b2b7cef1e))
+* **sdlc-guard:** load the OpenCode guard on OpenCode 2.x and close its path gaps ([0d5e7d6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0d5e7d6804ff9c0c536757a51cc5a0a8e3b4595d))
+
 ## [2.18.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.18.0...v2.18.1) (2026-12-27)
 
 

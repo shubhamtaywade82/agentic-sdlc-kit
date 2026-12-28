@@ -29,6 +29,10 @@ describe('readAutonomy', () => {
   }
   const policy = (repositories: string[]) => ({ schemaVersion: 1, repositories });
 
+  it('has no switch on the public surface of core', async () => {
+    expect(Object.keys(await import('../index.js'))).not.toContain('overrideAutonomySourceForTests');
+  });
+
   it('is read from a fixed system path', () => {
     expect(AUTONOMY_POLICY_FILE).toBe('/etc/agentic-sdlc-kit/autonomy.json');
   });

@@ -86,6 +86,20 @@ describe('automatic decisions', () => {
     expect(await assess(['docs/adr/ADR-1.md'])).toMatchObject({ ok: false });
   });
 
+  it('asks when local refs were moved to hold a file written in this change', async () => {
+    const remote = path.join(trusted, 'origin.git');
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
+    git('remote', 'add', 'origin', remote);
+    git('push', '-q', 'origin', 'main');
+    git('fetch', '-q', 'origin');
+    await put('docs/adr/ADR-2.md', 'anything goes\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'add');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('branch', '-q', '-f', 'main', 'HEAD');
+    expect(await assess(['docs/adr/ADR-2.md'])).toMatchObject({ ok: false });
+  });
+
   it('asks when one of several sources does not hold', async () => {
     expect(await assess(['docs/adr/ADR-1.md', 'docs/adr/MISSING.md'])).toMatchObject({ ok: false });
   });

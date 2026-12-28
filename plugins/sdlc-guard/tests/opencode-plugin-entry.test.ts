@@ -1,7 +1,8 @@
 // plugins/sdlc-guard/tests/opencode-plugin-entry.test.ts
 //
 // One default export loads the guard into both OpenCode majors: 1.x calls `server(ctx)`, 2.x calls
-// `setup(api)`. Both must refuse the same calls and judge every root a session can have.
+// `setup(api)`. Both must refuse the same calls, judge every root a session can have, and declare the
+// kit host for the shells the agent starts.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +11,7 @@ import guard, { KitGuard } from '../opencode/guard';
 
 type Api = Parameters<typeof guard.setup>[0];
 type BeforeHook = Parameters<NonNullable<Api['tool']>['hook']>[1];
+type ShellHook = Parameters<NonNullable<Api['shell']>['hook']>[1];
 
 let root: string;
 
@@ -21,8 +23,9 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-function install(location: Api['location']): { before: BeforeHook } {
+function install(location: Api['location']): { before: BeforeHook; shell: ShellHook } {
   let before: BeforeHook | undefined;
+  let shell: ShellHook | undefined;
   guard.setup({
     location,
     tool: {
@@ -30,9 +33,14 @@ function install(location: Api['location']): { before: BeforeHook } {
         before = fn;
       },
     },
+    shell: {
+      hook: (_name, fn) => {
+        shell = fn;
+      },
+    },
   });
-  if (before === undefined) throw new Error('setup registered no hooks');
-  return { before };
+  if (before === undefined || shell === undefined) throw new Error('setup registered no hooks');
+  return { before, shell };
 }
 
 describe('default export', () => {
@@ -82,6 +90,27 @@ describe('OpenCode 2.x setup', () => {
     expect(() => before(write)).toThrow(/kit-owned state/);
   });
 
+  it('declares the kit host for the shells the agent starts', () => {
+    const { shell } = install({ directory: root });
+    const event = { env: {} as Record<string, string> };
+    shell(event);
+    expect(event.env.KIT_HOST).toBe('opencode');
+  });
+
+  it('still guards tool calls when the api has no shell hook', () => {
+    let before: BeforeHook | undefined;
+    guard.setup({
+      location: { directory: root },
+      tool: {
+        hook: (_name, fn) => {
+          before = fn;
+        },
+      },
+    });
+    const call = { tool: 'shell', input: { command: 'kit accept-changes X-001' } };
+    expect(() => before?.(call)).toThrow(/denied/);
+  });
+
   it('refuses a write into the main checkout from a linked worktree', () => {
     const worktree = path.join(os.tmpdir(), 'kit-oc-linked-worktree');
     const { before } = install({
@@ -100,6 +129,13 @@ describe('OpenCode 1.x server', () => {
     await expect(hooks['tool.execute.before']({ tool: 'write' }, write)).rejects.toThrow(
       /kit-owned state/,
     );
+  });
+
+  it('declares the kit host for the shells the agent starts', async () => {
+    const hooks = await KitGuard({ directory: root });
+    const output = { env: {} as Record<string, string> };
+    await hooks['shell.env']({}, output);
+    expect(output.env.KIT_HOST).toBe('opencode');
   });
 
   it('resolves a relative path from the session directory, not from the worktree', async () => {

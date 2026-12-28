@@ -3,15 +3,16 @@ import { execFileSync } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   featureRunsDir,
-  overrideAutonomySourceForTests,
   recordRedException,
   resolveReviewFinding,
   reviewRunPath,
   tuningProposalsPath,
 } from '@agentic-sdlc-kit/core';
+import { overrideAutonomySourceForTests } from '@agentic-sdlc-kit/core/testing/autonomy';
 import { runKitApproveRedException, runKitElicit, runKitReviewWaive } from './human-approval-tools.js';
 import { runKitAdminAction, runKitElicitExempt, runKitTuneDecide } from './extra-approval-tools.js';
 import type { ApprovalToolResult, ToolContextLike } from './elicitation-bridge.js';
@@ -32,7 +33,8 @@ async function put(rel: string, body: string): Promise<void> {
 
 async function turnOn(): Promise<void> {
   const file = path.join(trusted, 'autonomy.json');
-  await fs.writeFile(file, JSON.stringify({ schemaVersion: 1, repositories: ['*'] }));
+  const entry = { path: repo, base: pathToFileURL(path.join(trusted, 'origin.git')).href };
+  await fs.writeFile(file, JSON.stringify({ schemaVersion: 1, repositories: [entry] }));
   await fs.chmod(file, 0o644);
 }
 
@@ -65,12 +67,16 @@ const asks = (result: ApprovalToolResult): string => {
 beforeEach(async () => {
   trusted = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-tools-etc-'));
   repo = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-tools-repo-'));
-  overrideAutonomySourceForTests({ file: path.join(trusted, 'autonomy.json'), ownerUid: uid, runningUid: uid + 1 });
+  const file = path.join(trusted, 'autonomy.json');
+  overrideAutonomySourceForTests({ file, ownerUid: uid, runningUid: uid + 1, allowFileBase: true });
   git('init', '-q', '-b', 'main');
   await put('docs/adr/ADR-1.md', 'config-only changes need no failing test\n');
   await put('.gitignore', '.ai-kit/\n');
   git('add', '.');
   git('commit', '-q', '-m', 'base');
+  const remote = path.join(trusted, 'origin.git');
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
+  git('push', '-q', remote, 'main');
 });
 afterEach(async () => {
   overrideAutonomySourceForTests(null);

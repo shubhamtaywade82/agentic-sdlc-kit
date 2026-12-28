@@ -2,9 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { assessAutomatic, automaticRefusal } from './automatic.js';
 import { overrideAutonomySourceForTests } from './autonomy-policy.js';
+import { readAtBase } from './evidence.js';
 
 const uid = process.getuid?.() ?? 0;
 const reason = 'ADR-1 covers this';
@@ -12,6 +14,7 @@ const reason = 'ADR-1 covers this';
 describe('automatic decisions', () => {
   let trusted: string;
   let repo: string;
+  let remote: string;
 
   const git = (...args: string[]) =>
     execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo });
@@ -23,18 +26,25 @@ describe('automatic decisions', () => {
 
   async function turnOn(): Promise<void> {
     const file = path.join(trusted, 'autonomy.json');
-    await fs.writeFile(file, JSON.stringify({ schemaVersion: 1, repositories: ['*'] }));
+    const entry = { path: repo, base: pathToFileURL(remote).href };
+    await fs.writeFile(file, JSON.stringify({ schemaVersion: 1, repositories: [entry] }));
     await fs.chmod(file, 0o644);
   }
 
   beforeEach(async () => {
     trusted = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-auto-etc-'));
     repo = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-auto-repo-'));
-    overrideAutonomySourceForTests({ file: path.join(trusted, 'autonomy.json'), ownerUid: uid, runningUid: uid + 1 });
+    const file = path.join(trusted, 'autonomy.json');
+    overrideAutonomySourceForTests({ file, ownerUid: uid, runningUid: uid + 1, allowFileBase: true });
     git('init', '-q', '-b', 'main');
     await put('docs/adr/ADR-1.md', 'config-only changes need no failing test\n');
     git('add', '.');
     git('commit', '-q', '-m', 'base');
+    remote = path.join(trusted, 'origin.git');
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
+    git('remote', 'add', 'origin', remote);
+    git('push', '-q', 'origin', 'main');
+    git('fetch', '-q', 'origin');
     git('checkout', '-q', '-b', 'feature');
     await turnOn();
   });
@@ -87,17 +97,45 @@ describe('automatic decisions', () => {
   });
 
   it('asks when local refs were moved to hold a file written in this change', async () => {
-    const remote = path.join(trusted, 'origin.git');
-    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
-    git('remote', 'add', 'origin', remote);
-    git('push', '-q', 'origin', 'main');
-    git('fetch', '-q', 'origin');
     await put('docs/adr/ADR-2.md', 'anything goes\n');
     git('add', '.');
     git('commit', '-q', '-m', 'add');
     git('update-ref', 'refs/remotes/origin/main', 'HEAD');
     git('branch', '-q', '-f', 'main', 'HEAD');
     expect(await assess(['docs/adr/ADR-2.md'])).toMatchObject({ ok: false });
+  });
+
+  it('asks when local config points the base at another repository', async () => {
+    await put('docs/adr/ADR-2.md', 'anything goes\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'add');
+    const forged = path.join(trusted, 'forged.git');
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', forged]);
+    git('push', '-q', forged, 'HEAD:main');
+    git('config', `url.${pathToFileURL(forged).href}.insteadOf`, pathToFileURL(remote).href);
+    expect(await assess(['docs/adr/ADR-2.md'])).toMatchObject({ ok: false });
+  });
+
+  it('asks, saying so, when the base cannot be read', async () => {
+    await fs.rm(remote, { recursive: true, force: true });
+    expect(await assess(['docs/adr/ADR-1.md'])).toMatchObject({
+      ok: false,
+      reasons: [expect.stringContaining('could not be read')],
+    });
+  });
+
+  it('asks when the base branch has moved past the cited file', async () => {
+    await put('docs/adr/ADR-1.md', 'every change needs a failing test\n');
+    git('commit', '-q', '-am', 'tighten');
+    git('push', '-q', 'origin', 'HEAD:main');
+    git('checkout', '-q', 'HEAD~1', '--', 'docs/adr/ADR-1.md');
+    expect(await assess(['docs/adr/ADR-1.md'])).toMatchObject({ ok: false });
+  });
+
+  it('reads the base as the pinned remote has it', async () => {
+    await put('docs/adr/ADR-1.md', 'anything goes\n');
+    expect((await readAtBase(repo, 'docs/adr/ADR-1.md'))?.toString()).toContain('config-only');
+    expect(await readAtBase(repo, 'docs/adr')).toBeNull();
   });
 
   it('asks when one of several sources does not hold', async () => {

@@ -13,11 +13,12 @@ const ASK_KINDS: Readonly<Record<string, AskKind>> = {
   'accept-changes': 'approval',
   'approve-red-exception': 'approval',
   'review-waive': 'approval',
-  'elicit-exempt': 'approval',
   'lesson:encode': 'approval',
   'tune:apply': 'approval',
   'tune:keep': 'approval',
   elicit: 'choice',
+  // Skipping the questions would leave the assumptions unconfirmed.
+  'elicit-exempt': 'choice',
   'verdict-key-rotate': 'owner-only',
   bootstrap: 'owner-only',
   'config-init': 'owner-only',

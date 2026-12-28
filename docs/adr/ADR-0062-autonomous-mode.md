@@ -37,9 +37,9 @@ systems without user ids. No repository file, environment variable or tool argum
 |---|---|
 | Accept changed criteria | decided, unless a verification command or the project profile changed |
 | Red exception | decided, unless the task's last check did not pass its gate |
-| Review waiver | decided, unless a check is failed, missing or stale, or a tool reported the blocking finding |
-| Exempt a feature from clarification | decided |
-| Encode a lesson; apply or keep a tuning change | decided; a keep is never forced |
+| Review waiver | decided, unless a check is failed, missing or stale, a tool reported the blocking finding, or it is a blocking security finding |
+| Encode a lesson; apply or keep a tuning change | decided; a keep needs an evaluation that held, and is never forced |
+| Exempt a feature from clarification | asked: skipping the questions leaves assumptions unconfirmed |
 | Clarification questions | asked, with the assistant's recommendation |
 | Bootstrap, gate configuration, mod profile, key rotation, standing approvals | asked |
 | Anything not listed | asked |
@@ -55,7 +55,7 @@ recommendation. What the user declines is not decided again in that session.
 ### Record
 
 The decision is signed `kit` (a Red exception as `automatic (autonomous mode)`, a waiver `waivedBy:
-automatic`, an exemption `exemptedBy: automatic`), with `mechanism: autonomous-policy`, `trustLevel:
+automatic`), with `mechanism: autonomous-policy`, `trustLevel:
 automatic`, the reason and each cited file's SHA-256. It is never recorded as a person. The tool result tells
 the assistant to report it. Core checks the mode, the blockers and the cited files again before it writes.
 
@@ -72,4 +72,3 @@ the assistant to report it. Core checks the mode, the blockers and the cited fil
 
 - With the mode off, which is the default, nothing changes.
 - `waivedBy` gains `automatic`. An older Kit refuses to read a review run that holds it.
-- Turning the mode off makes an automatic clarification exemption stop counting.

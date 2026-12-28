@@ -138,7 +138,7 @@ export const KitElicitInputSchema = z
 export type KitElicitInput = z.infer<typeof KitElicitInputSchema>;
 
 export const KitElicitExemptInputSchema = z
-  .object({ featureId: z.string().min(1), reason: z.string().min(5).max(500), basis: AutomaticBasisSchema.optional() })
+  .object({ featureId: z.string().min(1), reason: z.string().min(5).max(500) })
   .strict();
 export type KitElicitExemptInput = z.infer<typeof KitElicitExemptInputSchema>;
 

@@ -6,7 +6,6 @@ describe('askKindOf', () => {
     'accept-changes',
     'approve-red-exception',
     'review-waive',
-    'elicit-exempt',
     'lesson:encode',
     'tune:apply',
     'tune:keep',
@@ -14,8 +13,8 @@ describe('askKindOf', () => {
     expect(askKindOf(operation)).toBe('approval');
   });
 
-  it('a clarification question is a choice the user makes', () => {
-    expect(askKindOf('elicit')).toBe('choice');
+  it.each(['elicit', 'elicit-exempt'])('%s is a choice the user makes', (operation) => {
+    expect(askKindOf(operation)).toBe('choice');
   });
 
   it.each(['verdict-key-rotate', 'bootstrap', 'config-init', 'mod-profile', 'approvals-add'])(

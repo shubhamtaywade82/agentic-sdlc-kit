@@ -10,9 +10,10 @@ import {
   recordRedException,
   resolveReviewFinding,
   reviewRunPath,
+  tuningProposalsPath,
 } from '@agentic-sdlc-kit/core';
 import { runKitApproveRedException, runKitElicit, runKitReviewWaive } from './human-approval-tools.js';
-import { runKitAdminAction, runKitElicitExempt } from './extra-approval-tools.js';
+import { runKitAdminAction, runKitElicitExempt, runKitTuneDecide } from './extra-approval-tools.js';
 import type { ApprovalToolResult, ToolContextLike } from './elicitation-bridge.js';
 
 const uid = process.getuid?.() ?? 0;
@@ -200,6 +201,12 @@ describe('a review waiver', () => {
     asks(await waive());
   });
 
+  it('asks for a blocking security finding, whoever reported it', async () => {
+    await turnOn();
+    await seedReview({ ...finding('agent', 'P0'), classification: 'security' });
+    asks(await waive());
+  });
+
   it('asks when a required scanner did not run', async () => {
     await turnOn();
     await seedReview(finding('agent', 'P2'), [{ scannerId: 'eslint', status: 'skipped', findingCount: 0 }]);
@@ -228,6 +235,41 @@ describe('a review waiver', () => {
   });
 });
 
+describe('keeping a tuning change', () => {
+  async function seedProposal(verdict: string): Promise<void> {
+    const proposal = {
+      schemaVersion: 1,
+      id: 'T-20261228-001',
+      rule: 'r',
+      title: 't',
+      metric: 'first_pass_rate',
+      severity: 'low',
+      target: 'x',
+      action: 'y',
+      evidence: [],
+      status: 'applied',
+      createdAt: '2026-12-11T10:00:00.000Z',
+      baseline: {},
+      evaluation: { at: '2026-12-12T10:00:00.000Z', runsAfter: 5, needed: 5, verdict, recommendation: 'judge manually', guardrailBreaches: [] },
+    };
+    await fs.mkdir(path.dirname(tuningProposalsPath(repo)), { recursive: true });
+    await fs.writeFile(tuningProposalsPath(repo), JSON.stringify([proposal]));
+  }
+  const keep = () => runKitTuneDecide({ proposalId: 'T-20261228-001', action: 'keep', basis }, host(), repo);
+
+  it('is automatic when its evaluation held', async () => {
+    await turnOn();
+    await seedProposal('improved');
+    expect(await keep()).toMatchObject({ ok: true, value: { status: 'kept', automatic: true } });
+  });
+
+  it('asks when the evaluation shows a regression', async () => {
+    await turnOn();
+    await seedProposal('regressed quality');
+    expect(asks(await keep())).toContain('evaluation');
+  });
+});
+
 describe('what stays a question', () => {
   beforeEach(async () => {
     await put('.ai-kit/project.yml', 'schemaVersion: 1\nname: shop\nstack:\n  - node-typescript\ncommands: {}\n');
@@ -247,12 +289,7 @@ describe('what stays a question', () => {
     asks(await runKitAdminAction({ action: 'mod-profile', args: ['strict'] }, host(), repo));
   });
 
-  it('exempts a feature only on evidence', async () => {
-    const result = await runKitElicitExempt(
-      { featureId: 'FEATURE-001', reason: 'predates the gate', basis },
-      host(),
-      repo,
-    );
-    expect(result).toMatchObject({ ok: true, value: { exemptedBy: 'automatic' } });
+  it('asks before a feature skips its clarification questions', async () => {
+    asks(await runKitElicitExempt({ featureId: 'FEATURE-001', reason: 'predates the gate' }, host(), repo));
   });
 });

@@ -52,11 +52,21 @@ const KIT_DECISIONS: ReadonlyMap<Decision, string> = new Map([
   ['kept', 'tune:keep'],
 ]);
 
+/** A keep the kit may make needs an evaluation that ran and shows the change holding up. */
+export async function keepBlockers(projectRoot: string, id: string, env: NodeJS.ProcessEnv = process.env): Promise<string[]> {
+  const existing = await readProposals(projectRoot, env);
+  const evaluation = existing.ok ? existing.value.find((p) => p.id === id)?.evaluation : undefined;
+  const held = evaluation?.verdict === 'improved' || evaluation?.verdict === 'neutral';
+  if (held && evaluation.guardrailBreaches.length === 0) return [];
+  return ['the tuning evaluation does not show the change holding up'];
+}
+
 /** The kit never forces a keep past a missing evaluation: a missing check is not evidence. */
 async function unsupportedKitDecision(input: DecisionInput): Promise<Result<never> | undefined> {
   const operation = KIT_DECISIONS.get(input.to);
   if (input.actor.kind !== 'kit' || operation === undefined) return undefined;
   const blockers = input.force ? ['a forced keep skips its evaluation'] : [];
+  if (input.to === 'kept') blockers.push(...(await keepBlockers(input.projectRoot, input.id, input.env)));
   const refusal = await automaticRefusal(input.projectRoot, operation, input.authorization, blockers);
   return refusal ?? undefined;
 }

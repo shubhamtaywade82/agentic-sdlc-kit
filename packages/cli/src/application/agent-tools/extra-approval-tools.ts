@@ -7,6 +7,7 @@ import {
   accountConfigDir,
   decideTuningProposal,
   exemptionPath,
+  keepBlockers,
   NO_KEY_HOME,
   REQUIRED_CONFIRM_PHRASES,
   rotateVerdictKey,
@@ -43,19 +44,17 @@ async function runCliCapture(
 }
 
 export async function runKitElicitExempt(
-  input: { featureId: string; reason: string; basis?: AutomaticBasisInput },
+  input: { featureId: string; reason: string },
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
   const idCheck = validateFeatureId(input.featureId);
   if (!idCheck.ok) return { ok: false, error: idCheck.error.message };
   if (input.reason.trim().length < 5) return { ok: false, error: 'reason must be at least 5 characters' };
-  const decision = await decideOrAsk(
+  const decision = await requestDecision(
     ctx,
     {
       operation: 'elicit-exempt',
-      target: input.featureId,
-      basis: input.basis,
       argv: ['elicit', input.featureId, '--exempt', '--reason', input.reason],
       summary: `Exempt ${input.featureId} from clarification (${input.reason})`,
     },
@@ -64,23 +63,14 @@ export async function runKitElicitExempt(
   if (decision.kind === 'return') return decision.result;
   const file = exemptionPath(projectRoot, input.featureId);
   await fs.mkdir(path.dirname(file), { recursive: true });
-  const automatic = decision.authorization.trustLevel === 'automatic';
-  const body = {
-    schemaVersion: 1,
-    featureId: input.featureId,
-    reason: input.reason.trim(),
-    exemptedBy: automatic ? 'automatic' : 'human',
-    host: resolveHostName(ctx),
-    exemptedAt: new Date().toISOString(),
-    ...(automatic ? { authorization: decision.authorization } : {}),
-  };
+  const body = { schemaVersion: 1, featureId: input.featureId, reason: input.reason.trim(), exemptedBy: 'human', host: resolveHostName(ctx), exemptedAt: new Date().toISOString() };
   try {
     await fs.writeFile(file, JSON.stringify(body, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'EEXIST') return { ok: false, error: `${input.featureId} is already exempt` };
     throw err;
   }
-  return { ok: true, value: { ...body, ...automaticReport(decision.authorization) } };
+  return { ok: true, value: body };
 }
 
 const LESSON_TARGET: Record<'activate' | 'encode' | 'reject', LessonStatus> = {
@@ -191,6 +181,7 @@ export async function runKitTuneDecide(
       operation: `tune:${input.action}`,
       target: input.proposalId,
       basis: input.basis,
+      blockers: () => (input.action === 'keep' ? keepBlockers(projectRoot, input.proposalId) : []),
       argv: ['tune', input.action, input.proposalId, '--by', '<your name>', ...evidence],
       summary: `Run tune ${input.action} on ${input.proposalId}?`,
     },

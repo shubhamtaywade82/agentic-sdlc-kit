@@ -1,5 +1,6 @@
 // What stops the kit from waiving a finding by itself (ADR-0062): a review check that failed, is missing or
-// is stale. A blocking finding a tool reported is a failed check, not a judgement to set aside.
+// is stale. A blocking finding a tool reported is a failed check, not a judgement to set aside, and a
+// blocking security finding stays the user's whoever reported it.
 
 import type { ReviewRunState } from '@agentic-sdlc-kit/contracts';
 import { computeReviewContentFingerprint } from '../content-fingerprint.js';
@@ -8,6 +9,7 @@ import { blockSeveritiesFor } from './support.js';
 
 /** The only finding source that is an opinion rather than a check. Any other name counts as a check. */
 const JUDGEMENT_TOOL = 'agent';
+const SECURITY_CLASSES: ReadonlySet<string> = new Set(['security', 'authorization', 'authentication']);
 
 async function staleness(projectRoot: string, state: ReviewRunState): Promise<string[]> {
   if (state.stage === 'collect' || state.stage === 'analyze') return ['the review has not completed analysis'];
@@ -28,8 +30,8 @@ export async function waiverBlockers(
   }
   if (state.ciEvidence?.checks.some((check) => check.status !== 'passed')) blockers.push('a CI check did not pass');
   const finding = state.findings.find((f) => f.id === findingId);
-  if (finding === undefined || finding.tool === JUDGEMENT_TOOL) return blockers;
-  const blocking = await blockSeveritiesFor(projectRoot);
-  if (blocking.includes(finding.severity)) blockers.push(`${finding.tool} reported a blocking ${finding.severity} finding`);
+  if (finding === undefined || !(await blockSeveritiesFor(projectRoot)).includes(finding.severity)) return blockers;
+  if (finding.tool !== JUDGEMENT_TOOL) blockers.push(`${finding.tool} reported a blocking ${finding.severity} finding`);
+  if (SECURITY_CLASSES.has(finding.classification)) blockers.push(`it is a blocking security finding (${finding.severity})`);
   return blockers;
 }

@@ -9,13 +9,13 @@ import {
   runKitApproveRedException,
   runKitElicit,
   runKitReviewWaive,
+  runKitSubmitApproval,
 } from './human-approval-tools.js';
 import {
   runKitAdminAction,
   runKitElicitExempt,
-  runKitSubmitApproval,
 } from './extra-approval-tools.js';
-import { resolveHostName, type ApprovalToolResult, type ToolContextLike } from './elicitation-bridge.js';
+import { requestDecision, resolveHostName, type ApprovalToolResult, type ToolContextLike } from './elicitation-bridge.js';
 
 /** A feature run whose only task is TASK-001, so a write path gets past loading the run. */
 async function seedFeatureRun(root: string): Promise<void> {
@@ -258,11 +258,26 @@ describe('APPR-001 TASK-002: options, dynamic host, typed phrases and relay', ()
     expect(badAdmin).toMatchObject({ ok: false });
   });
 
+  it('records an answer the assistant passed on as relayed, never as host-attested', async () => {
+    const spec = { operation: 'lesson:encode', argv: ['L-1'], summary: 'Encode L-1?' };
+    const answered = async (more: Partial<ToolContextLike>) => {
+      const probe: ToolContextLike = { canElicit: true, asked: new Map() };
+      await requestDecision(probe, spec, dir.path);
+      const [key] = [...probe.asked!.keys()];
+      const reply = { action: 'accept', content: { decision: 'Approve once' } } as const;
+      return requestDecision({ ...probe, ...more, inputResponses: { [key!]: reply } }, spec, dir.path);
+    };
+    expect(await answered({})).toMatchObject({ authorization: { trustLevel: 'host-attested' } });
+    expect(await answered({ relayed: true })).toMatchObject({
+      authorization: { mechanism: 'native-question-relay', trustLevel: 'agent-relayed' },
+    });
+  });
+
   it('fails closed on kit_submit_approval when allowAgentRelayed is empty', async () => {
     const r = await runKitSubmitApproval(
       { requestId: 'req-missing', actionDigest: 'abc' },
       { clientName: 'aider' },
-      dir.path,
+      () => Promise.reject(new Error('the tool must not run')),
     );
     expect(r).toMatchObject({ ok: false });
     if ('error' in r) expect(r.error).toMatch(/allowAgentRelayed/);

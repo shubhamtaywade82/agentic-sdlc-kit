@@ -98,7 +98,7 @@ Trade-off: a provider with its own permission system, such as OpenCode, now star
 - The grant covers this repository. The user can pick every repository in the form; the agent cannot ask for it.
 - It is recorded as `host-attested` with the host's name. A decline, a cancel, a wrong phrase or an empty form adds nothing. A host with no forms gets the typed line. Agent-relayed approval stays off.
 
-`feature accept` gets no tool. The registry lists it, but the CLI has no `accept` action for `kit feature`, so there is no operation to put in a form.
+`feature accept` gets no tool: the CLI never had an `accept` action for `kit feature`. Its registry row is removed (ADR-0040, 2026-12-28), which replaces its mention in Amendment 4. Accepting changed criteria stays `accept-changes`.
 
 ## Amendment 6 (2026-12-28): in OpenCode the assistant may pass the user's answer on
 
@@ -113,15 +113,16 @@ OpenCode 1.19.6 connects without declaring form support, so every Kit question t
 |---|---|
 | the clarification questions | `elicit --exempt` |
 | `lesson encode`, `tune apply`, `tune keep` | `mod-profile`, `config init` |
-| `accept-changes`, a Red exception, a review waiver | `bootstrap`, `verdict-key rotate` |
+| | `bootstrap`, `verdict-key rotate` |
 | | `approvals add` |
+| | `accept-changes`, a review waiver |
 
-- The three in the last filled row on the left each let work past a quality gate, so a false answer costs most there.
-- The right-hand column is every high-impact operation plus adding a standing approval, which would switch later questions off.
+- The right-hand column holds every high-impact operation, and adding a standing approval, which would switch later questions off.
+- Its last row and a Red exception let work past a quality gate, so a false answer costs most there. On 2026-12-28 the user chose not to relay these three. Kit has no command for a Red exception, so OpenCode has no way to approve one yet, as before this amendment.
 - **One question, one answer:** Kit opens a request when it asks, keeps it in the memory of that MCP session, and accepts one answer within 30 minutes. A file in the project cannot supply a request. The answer must match an option that was offered, and it goes back through the tool that asked, so a changed action is asked about again.
 - **Once only:** the choices are approve once or reject. A relayed answer creates no session or standing approval.
-- **The record says so:** a clarification answer has `relayedBy: "opencode"`. The journal has `mechanism: native-question-relay` and `trustLevel: agent-relayed`. A lesson or tuning decision is signed `relayed by opencode`. None is ever `host-attested`.
-- The typed line stays in every result, for a user who prefers it.
+- **The record says so:** a clarification answer has `relayedBy: "opencode"`. A lesson or tuning decision is signed `relayed by opencode`. The tool's result says `trustLevel: agent-relayed`. None is ever `host-attested`.
+- The typed line stays beside every question, for a user who prefers it.
 
 `isAgentRelayedAllowed`, `createPendingApproval` and `consumePendingApproval` stay exported from core. Kit no longer uses them.
 

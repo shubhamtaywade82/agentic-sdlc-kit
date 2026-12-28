@@ -42,12 +42,7 @@ import { APPROVE, APPROVE_ALWAYS, APPROVE_SESSION, CHECK_GRANT_SCRIPT, DENY, MIN
 import { extractKitArgv } from '../policies/classify';
 import { decideBash, strictestDecision, type HookDecision } from '../policies/decision';
 import { KEY_DIRECTORY_REASON, namesKeyDirectory, searchesKeyDirectory } from '../policies/key-guard';
-import {
-  decideControlPlaneWrite,
-  featureOfPath,
-  isGlobalKitConfig,
-  repoRelative,
-} from '../policies/write-guard';
+import { decideControlPlaneWrite, featureOfPath, repoRelative } from '../policies/write-guard';
 import type { PolicyContext } from '../policies/types';
 
 // The context state key, declared in contract.d.ts. read() resolves to
@@ -109,6 +104,13 @@ function targetOf(e: { file_path?: unknown; notebook_path?: unknown }): string |
   return typeof target === 'string' ? target : undefined;
 }
 
+const HOME_SHORTHAND = /^~(\/|$)/;
+
+/** Claude Code expands a leading ~ to the home directory, so such a path leaves the repository whatever follows it. */
+function claudeRepoRelative(root: string, target: string): string | undefined {
+  return HOME_SHORTHAND.test(target) ? undefined : repoRelative(root, target);
+}
+
 async function askScope($: EngineInterface, question: string, choices = [APPROVE, DENY]): Promise<string> {
   try {
     return await $.ui.ask(question, choices);
@@ -168,8 +170,8 @@ function denyKeyDirectory($: EngineInterface): ToolCallResult<string> {
 
 /**
  * Governs one agent write to kit-owned control-plane state. Ask when interactive, and refuse when
- * the question is unanswered or the session is non-interactive. Writes outside the repository and
- * writes the rule does not govern are forwarded unchanged.
+ * the question is unanswered or the session is non-interactive. A write the rule does not govern,
+ * inside the repository or outside it, is forwarded unchanged.
  */
 async function governWrite(
   $: EngineInterface,
@@ -181,8 +183,7 @@ async function governWrite(
   }
   if (namesKeyDirectory(target)) return denyKeyDirectory($);
   const root = await $.session.cwd();
-  const rel = repoRelative(root, target);
-  if (rel === undefined && !isGlobalKitConfig(target)) return forward();
+  const rel = claudeRepoRelative(root, target);
   const locked = rel !== undefined && (await featureLockedIn($, root, rel));
   const decision = decideControlPlaneWrite(rel ?? target, await getContext($), locked, rel === undefined);
   if (decision.kind === 'allow') return forward();

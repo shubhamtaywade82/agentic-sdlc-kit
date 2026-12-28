@@ -15,9 +15,9 @@ const load =
 const LOCKED = { stdout: '', exitCode: 0 };
 const UNLOCKED = { stdout: '', exitCode: 1 };
 
-function runtimeWith(): MockRuntime {
+function runtimeWith(cwd = '/project'): MockRuntime {
   const runtime = new MockRuntime();
-  runtime.setSession('session-test', '/project');
+  runtime.setSession('session-test', cwd);
   load(runtime)(register);
   return runtime;
 }
@@ -157,5 +157,42 @@ describe('sdlc-guard control-plane writes', () => {
     expect(runtime.getLogs().some((l) => l.includes('approval required'))).toBe(false);
     const value = result.value as { deny?: string };
     expect(value.deny).toMatch(/non-interactive|fail-closed/);
+  });
+});
+
+// The guard takes the session directory as the repository root. A session started in a subdirectory,
+// a `..` climb or a `~` path puts the repository's kit state outside that root, so the path has to
+// name it.
+describe('sdlc-guard control-plane writes outside the session directory', () => {
+  const SUBDIR = '/project/packages/deep/dir';
+
+  async function headlessWrite(cwd: string, filePath: string): Promise<{ forwarded: boolean; deny?: string }> {
+    const runtime = runtimeWith(cwd);
+    runtime.setState({ plugin: 'sdlc-guard', key: 'context' }, { interactive: false });
+    const result = await runtime.fire('tool.call', {
+      tool: 'Write',
+      tool_use_id: 'o1',
+      file_path: filePath,
+      content: 'x',
+    });
+    return { forwarded: result.forwarded, deny: (result.value as { deny?: string } | undefined)?.deny };
+  }
+
+  it.each([
+    ['a relative climb out of a subdirectory session', SUBDIR, '../../../.ai-kit/state/x.json'],
+    ['an absolute path to the repository state from a subdirectory session', SUBDIR, '/project/.ai-kit/state/x.json'],
+    ['a ~ path that lands in the repository state', '/project', '~/../project/.ai-kit/state/x.json'],
+    ['a criteria lock outside the session directory', SUBDIR, '/project/docs/plans/F-1/criteria-lock.json'],
+    ['the user settings file outside the repository', '/project', '/home/u/.claude/settings.json'],
+    ['the global kit config reached through ~', '/project', '~/.config/agentic-sdlc-kit/config.yml'],
+  ])('denies %s', async (_name, cwd, filePath) => {
+    const result = await headlessWrite(cwd, filePath);
+    expect(result.forwarded).toBe(false);
+    expect(result.deny).toMatch(/sdlc-guard/);
+  });
+
+  it('forwards an ordinary file outside the session directory', async () => {
+    expect((await headlessWrite(SUBDIR, '/project/packages/other/x.ts')).forwarded).toBe(true);
+    expect((await headlessWrite('/project', '/tmp/scratch.txt')).forwarded).toBe(true);
   });
 });

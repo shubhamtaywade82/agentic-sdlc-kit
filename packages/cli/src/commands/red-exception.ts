@@ -47,8 +47,9 @@ export const redExceptionCommand: Command = {
     const refusal = refuseAgent('red-exception', ctx);
     if (refusal !== null) return fail(ctx, refusal, 3);
 
-    const [featureId, taskId] = argv.filter((a, i) => !a.startsWith('-') && !VALUE_FLAGS.includes(argv[i - 1] ?? ''));
+    const [featureId, taskId, extra] = argv.filter((a, i) => !a.startsWith('-') && !VALUE_FLAGS.includes(argv[i - 1] ?? ''));
     if (featureId === undefined || taskId === undefined) return fail(ctx, `name a feature and a task\n${USAGE}`);
+    if (extra !== undefined) return fail(ctx, `put quotes around a name or reason with spaces: '${extra}' stands alone (nothing recorded)`);
     const idCheck = validateFeatureId(featureId);
     if (!idCheck.ok) return fail(ctx, idCheck.error.message);
     const approvedBy = valueOf(argv, '--by');

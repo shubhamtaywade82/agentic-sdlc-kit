@@ -87,6 +87,7 @@ describe('kit red-exception', () => {
     ['no approver', ['red-exception', 'FEATURE-001', 'TASK-001', '--reason', 'legacy']],
     ['no reason', ['red-exception', 'FEATURE-001', 'TASK-001', '--by', 'Asha']],
     ['a flag in place of the approver', ['red-exception', 'FEATURE-001', 'TASK-001', '--by', '--reason', 'legacy']],
+    ['a reason without quotes, which would be cut to its first word', [...LINE.slice(0, 6), 'legacy', 'module']],
     ['a blank reason', ['red-exception', 'FEATURE-001', 'TASK-001', '--by', 'Asha', '--reason', ' ']],
     ['the line with its blanks not filled in', ['red-exception', 'FEATURE-001', 'TASK-001', '--by', '<your name>', '--reason', '<your reason>']],
     ['a task the run does not have', ['red-exception', 'FEATURE-001', 'TASK-009', '--by', 'Asha', '--reason', 'legacy']],

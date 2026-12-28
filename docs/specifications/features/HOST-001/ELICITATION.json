@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "featureId": "HOST-001",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "OpenCode users installing the kit",
+      "source": "user",
+      "answeredAt": "2026-12-27T15:02:09.624Z"
+    },
+    {
+      "questionId": "done",
+      "value": "Both scopes register kit MCP: kit host install opencode writes mcp.servers.kit into ~/.config/opencode/opencode.json at user scope and <project>/opencode.json at project scope, merging existing config, and tests/docs pass",
+      "source": "user",
+      "answeredAt": "2026-12-27T15:02:09.624Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "internal",
+      "source": "user",
+      "answeredAt": "2026-12-27T15:02:09.624Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-27T15:02:09.624Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-27T15:02:09.624Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-27T15:02:09.624Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-27T15:02:09.624Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-27T15:02:09.624Z"
+    }
+  ]
+}

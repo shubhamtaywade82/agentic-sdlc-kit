@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "featureId": "HOST-001",
+  "title": "Register the kit MCP server in OpenCode at user and project scope",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Emit the user-scope OpenCode MCP target",
+      "description": "Update opencodeTargets in packages/core/src/host-instructions/targets.ts so a resolved kitMcp writes .config/opencode/opencode.json at user scope and opencode.json at project scope, with planner tests in opencode-targets.test.ts.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/host-instructions/targets.ts",
+        "packages/core/src/host-instructions/opencode-targets.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/core",
+          "exec",
+          "vitest",
+          "run",
+          "src/host-instructions/opencode-targets.test.ts"
+        ],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Cover user-scope CLI install and document both scopes",
+      "description": "Add packages/cli/src/commands/host-opencode-mcp.test.ts proving user-scope and project-scope installs write/merge opencode.json under mcp.servers.kit without disturbing other settings, and update linking-the-ecosystem.md and HOST_INTEGRATIONS.md.",
+      "acceptanceCriteria": ["ACC-003", "ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/cli/src/commands/host-opencode-mcp.test.ts",
+        "packages/cli/src/application/agent-tools/human-approval-tools.ts",
+        "docs/guides/linking-the-ecosystem.md",
+        "docs/HOST_INTEGRATIONS.md",
+        "docs/specifications/features/HOST-001/SPEC.md",
+        "docs/specifications/features/HOST-001/ELICITATION.json",
+        "docs/plans/HOST-001/plan.json"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@agentic-sdlc-kit/cli",
+          "exec",
+          "vitest",
+          "run",
+          "src/commands/host-opencode-mcp.test.ts"
+        ],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "The CLI install test exercises the user-scope MCP target emitted by the planner"
+    }
+  ],
+  "verticalSlices": [["TASK-001"], ["TASK-002"]]
+}

@@ -191,7 +191,7 @@ const opencodeMcpTarget = (p: string, entry: McpServerEntry): HostTarget => ({
   }),
 });
 
-/** The instruction block stays first (existing path contract); commands are project- or user-scoped; MCP is project-only. */
+/** The instruction block stays first (existing path contract); commands, MCP and guard are project- or user-scoped. */
 function opencodeTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
   const dir = scope === 'user' ? '.config/opencode/commands' : '.opencode/commands';
   const instructions = block(
@@ -203,8 +203,8 @@ function opencodeTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
     file(`${dir}/kit-fix.md`, opencodeCommand(fixPrompt('opencode'))),
     file(`${dir}/kit-resume.md`, opencodeCommand(resumePrompt('opencode'))),
   ];
-  const mcp =
-    options.kitMcp && scope === 'project' ? [opencodeMcpTarget('opencode.json', options.kitMcp)] : [];
+  const mcpPath = scope === 'user' ? '.config/opencode/opencode.json' : 'opencode.json';
+  const mcp = options.kitMcp ? [opencodeMcpTarget(mcpPath, options.kitMcp)] : [];
   const guard = options.opencodeGuard
     ? [
         {

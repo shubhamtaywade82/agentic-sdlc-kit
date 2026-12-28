@@ -371,7 +371,7 @@ quality guardrails can veto an "improvement" that costs first-pass
 success or review cycles.
 
 Human-only commands are one registry (ADR-0040): accept-changes,
-feature accept, lesson encode, tune apply/keep, elicit --exempt,
+lesson encode, tune apply/keep, elicit --exempt,
 bootstrap, mod-profile, config init, verdict-key rotate and approvals
 add are refused with exit 3 when the invocation is declared as an
 agent host (--host/KIT_HOST) — the dispatcher enforces it before dispatch, and the sdlc-guard plugin asks the human

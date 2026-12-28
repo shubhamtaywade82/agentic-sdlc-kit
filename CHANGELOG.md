@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.18.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.18.0...v2.18.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **code-intelligence:** count source-found callers by their marker, not only their id ([#607](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/607)) ([f0deb4a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f0deb4ae7bc8971acf5afc5f1a2c40c7594c90aa))
+
 ## [2.18.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.17.0...v2.18.0) (2026-12-27)
 
 

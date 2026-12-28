@@ -18,7 +18,7 @@ const HUMAN_ONLY_REASON =
   'sdlc-guard: kit.human-only: this is a human-only operation. ' +
   'Approve it in this session or invoke the matching Kit MCP operation ' +
   '(kit_accept_changes, kit_elicit, kit_elicit_exempt, kit_lesson_decide, ' +
-  'kit_tune_decide, kit_admin_action, kit_approve_red_exception, or kit_review_waive).';
+  'kit_tune_decide, kit_admin_action, kit_approvals_add, kit_approve_red_exception, or kit_review_waive).';
 
 export function decideBash(command: string, context: PolicyContext = { interactive: true }): HookDecision {
   if (namesKeyDirectory(command)) return { kind: 'deny', reason: KEY_DIRECTORY_REASON };

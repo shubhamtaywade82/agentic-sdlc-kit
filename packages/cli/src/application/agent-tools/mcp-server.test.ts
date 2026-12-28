@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exemptFeatureFromClarification, makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
-import { createLesson, elicitationRecordPath, exemptionPath, featureRunPath } from '@agentic-sdlc-kit/core';
+import { createLesson, elicitationRecordPath, exemptionPath, featureRunPath, loadUserGrants } from '@agentic-sdlc-kit/core';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
@@ -46,6 +46,7 @@ describe('agent tool MCP server', () => {
       'kit_accept_changes',
       'kit_admin_action',
       'kit_adr_search',
+      'kit_approvals_add',
       'kit_approve_red_exception',
       'kit_code_changed_impact',
       'kit_code_context',
@@ -353,6 +354,18 @@ describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negoti
     const h = await host(answerAll);
     await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts: { ...DRAFTS, users: 'Ops\u202e\nApproved: yes' } });
     expect(h.forms[0]!.message).toContain('Ops\\u202e\\u000aApproved: yes');
+  });
+
+  it('adds a standing approval only from the typed phrase', async () => {
+    const h = await host((_form, i) =>
+      i === 0 ? { action: 'decline' } : { action: 'accept', content: { confirmPhrase: 'ALLOW lesson:encode' } },
+    );
+    await h.call('kit_approvals_add', { pattern: 'lesson:encode' });
+    expect(await loadUserGrants()).toEqual([]);
+    const added = await h.call('kit_approvals_add', { pattern: 'lesson:encode' });
+    expect(added.isError).toBe(false);
+    expect(h.forms[1]!.requestedSchema.required).toEqual(['confirmPhrase']);
+    expect(await loadUserGrants()).toMatchObject([{ pattern: 'lesson:encode', repo: dir.path, host: 'claude-code' }]);
   });
 
   it('exempts a feature on one tap', async () => {

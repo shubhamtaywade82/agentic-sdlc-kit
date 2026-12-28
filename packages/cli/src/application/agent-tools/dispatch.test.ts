@@ -49,6 +49,7 @@ describe('agent tool surface', () => {
       'kit_lesson_decide',
       'kit_tune_decide',
       'kit_admin_action',
+      'kit_approvals_add',
       'kit_submit_approval',
       'kit_code_health',
       'kit_code_search',

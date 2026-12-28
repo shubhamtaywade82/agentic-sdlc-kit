@@ -98,4 +98,4 @@ Trade-off: a provider with its own permission system, such as OpenCode, now star
 - The grant covers this repository. The user can pick every repository in the form; the agent cannot ask for it.
 - It is recorded as `host-attested` with the host's name. A decline, a cancel, a wrong phrase or an empty form adds nothing. A host with no forms gets the typed line. Agent-relayed approval stays off.
 
-`feature accept` gets no tool. The registry lists it, but the CLI has no `accept` action for `kit feature`, so there is no operation to put in a form.
+`feature accept` gets no tool: the CLI never had an `accept` action for `kit feature`. Its registry row is removed (ADR-0040, 2026-12-28), which replaces its mention in Amendment 4. Accepting changed criteria stays `accept-changes`.

@@ -58,7 +58,6 @@ export interface HumanOnlyEntry {
 
 export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
   { command: 'accept-changes', sub: null, what: 're-defining acceptance criteria (ADR-0021)', tool: 'kit_accept_changes' },
-  { command: 'feature', sub: 'accept', what: 'accepting a feature run (ADR-0021)' },
   { command: 'lesson', sub: 'encode', what: 'encoding a lesson (ADR-0038)', tool: 'kit_lesson_decide' },
   { command: 'tune', sub: 'apply', what: 'applying a tuning proposal (ADR-0039)', tool: 'kit_tune_decide' },
   { command: 'tune', sub: 'keep', what: 'keeping a tuning change (ADR-0039)', tool: 'kit_tune_decide' },

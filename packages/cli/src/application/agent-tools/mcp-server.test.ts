@@ -12,6 +12,7 @@ import { exemptFeatureFromClarification, makeTempDir, type TempDir } from '@agen
 import {
   createLesson,
   elicitationRecordPath,
+  ensureCriteriaLock,
   exemptionPath,
   featureRunPath,
   loadUserGrants,
@@ -641,6 +642,23 @@ describe('a relayed answer (ADR-0060 Amendment 6)', () => {
       await expect(fs.access(exemptionPath(dir.path, 'FEATURE-001'))).rejects.toThrow();
     });
 
+    it('changed acceptance criteria get the typed line and cannot be relayed', async () => {
+      const task = {
+        id: 'TASK-001', description: 'Discount', acceptanceCriteria: ['The total shows the discount'],
+        verification: { command: ['go', 'test'], expectedStatus: 'passed' as const },
+        dependencies: [], likelyFiles: ['cart.go'], estimatedScope: 's' as const, risk: 'low' as const,
+      };
+      const plan = { featureId: 'FEATURE-001', tasks: [task], edges: [], verticalSlices: [['TASK-001']] };
+      await ensureCriteriaLock(dir.path, 'FEATURE-001', plan, { kind: 'human' });
+      const file = path.join(dir.path, 'docs', 'plans', 'FEATURE-001', 'plan.json');
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(file, JSON.stringify({ ...plan, tasks: [{ ...task, acceptanceCriteria: ['Anything goes'] }] }));
+      const h = await host('opencode');
+      const r = await h.call('kit_accept_changes', { featureId: 'FEATURE-001' });
+      expect(r.json).toMatchObject({ needsHuman: true, route: expect.stringContaining('`!kit accept-changes') as string });
+      expect(r.json).not.toHaveProperty('interaction');
+    });
+
     // Kit has no command for a Red exception, so without forms there is no line either.
     it('a Red exception cannot be relayed', async () => {
       const run = featureRunPath(dir.path, 'FEATURE-001');
@@ -663,6 +681,17 @@ describe('a relayed answer (ADR-0060 Amendment 6)', () => {
       expect(await h.submit({ ...open, requestId: 'req-1' }, answer)).toMatchObject({ isError: true });
       expect(await h.submit(open, answer)).toMatchObject({ isError: false });
       expect(await h.submit(open, answer)).toMatchObject({ isError: true });
+    });
+
+    it('refuses a confirm phrase, since nothing that needs one can be relayed', async () => {
+      const h = await host('opencode');
+      const open = interactionOf(await h.call('kit_elicit', elicit));
+      const answer = { 'data-sensitivity': 'none' };
+      const r = await h.submit(open, answer, { confirmPhrase: 'ROTATE KEY' });
+      expect(r).toMatchObject({ isError: true });
+      expect(r.text).toMatch(/confirmPhrase/);
+      expect((await savedAnswers()).some((a) => a['source'] === 'user')).toBe(false);
+      expect(await h.submit(open, answer)).toMatchObject({ isError: false });
     });
 
     it('refuses an answer to a question that another session asked', async () => {

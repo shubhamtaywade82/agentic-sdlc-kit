@@ -26,6 +26,8 @@ export const RELAYED_OPERATIONS: ReadonlySet<string> = new Set([
 
 const OPEN_MS = 30 * 60_000;
 
+const expired = (open: OpenRequest): boolean => Date.now() - open.askedAt > OPEN_MS;
+
 /** The Kit tool call that asked, so that the answer goes back through the same checks. */
 export interface ToolCall {
   readonly name: string;
@@ -50,7 +52,9 @@ export function openRelay(ctx: ToolContextLike, spec: PromptSpec): Record<string
   const { openRequests, call } = ctx;
   if (openRequests === undefined || call === undefined) return null;
   if (!isRelayHost(ctx) || !RELAYED_OPERATIONS.has(spec.operation)) return null;
-  for (const [id, open] of openRequests) if (open.spec.key === spec.key) openRequests.delete(id);
+  for (const [id, open] of openRequests) {
+    if (open.spec.key === spec.key || expired(open)) openRequests.delete(id);
+  }
   const requestId = `req-${randomUUID()}`;
   openRequests.set(requestId, { spec, call, askedAt: Date.now() });
   return {
@@ -71,6 +75,7 @@ type SubmitInput = {
   readonly requestId: string;
   readonly actionDigest: string;
   readonly answers?: Readonly<Record<string, string>>;
+  readonly confirmPhrase?: string;
   readonly scope?: 'once' | 'session';
 };
 
@@ -105,7 +110,7 @@ function findRequest(input: SubmitInput, ctx: ToolContextLike): { open: OpenRequ
   }
   const open = ctx.openRequests?.get(input.requestId);
   if (open === undefined) return { error: 'this session has no open question with that requestId' };
-  if (Date.now() - open.askedAt > OPEN_MS) return { error: 'the question has expired; call the Kit tool again' };
+  if (expired(open)) return { error: 'the question has expired; call the Kit tool again' };
   if (open.spec.actionDigest !== input.actionDigest) return { error: 'actionDigest mismatch' };
   return { open };
 }
@@ -122,6 +127,7 @@ export async function runKitSubmitApproval(
   const found = findRequest(input, ctx);
   if ('error' in found) return refuse(found.error);
   if (input.scope === 'session') return refuse('a relayed answer approves this one time only');
+  if (input.confirmPhrase !== undefined) return refuse('no question that takes a confirmPhrase can be relayed');
   const { spec, call, askedAt } = found.open;
   const answers = input.answers ?? {};
   const problem = answersProblem(spec.questions, answers);

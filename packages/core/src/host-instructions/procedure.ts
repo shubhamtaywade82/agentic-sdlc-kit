@@ -21,6 +21,18 @@ export const NATIVE_QUESTION_TOOL: Readonly<Record<string, string>> = {
   aider: 'structured options in chat',
 };
 
+/** What to do when the host could not show Kit's form. Only OpenCode's assistant may bring an answer back. */
+function unshownForm(host: string): string[] {
+  if (host !== 'opencode') {
+    return ['   - If a tool returns `route`, this host could not show the form: show the user that line and wait.'];
+  }
+  return [
+    '   - If a result has `interaction`, ask its questions with `question`, word for word, and pass only what the user',
+    '     picked or typed to `kit_submit_approval`. If they dismiss the question, submit nothing and stop.',
+    '   - If a tool returns `route` and no `interaction`, show the user that line and wait.',
+  ];
+}
+
 /** Short root-instruction block (WORKFLOWS §9C: root files stay short). */
 export function protocolBlock(host: string): string {
   const nativeTool = NATIVE_QUESTION_TOOL[host] ?? 'structured options in chat';
@@ -46,7 +58,7 @@ export function protocolBlock(host: string): string {
     '   - Approvals: `kit_accept_changes`, `kit_elicit_exempt`, `kit_lesson_decide`, `kit_tune_decide`,',
     '     `kit_admin_action`, `kit_approvals_add`, `kit_approve_red_exception` or `kit_review_waive`. The user answers in the form.',
     '   - If a result has `notice`, or a command prints what it did for the user, repeat that to the user.',
-    '   - If a tool returns `route`, this host could not show the form: show the user that line and wait.',
+    ...unshownForm(host),
     `   - Any other question: ask with ${nativeTool}, offering options.`,
     '   Except for those drafts, the answers are the user\'s: never answer for them, never assume blocking',
     '   answers or send the user to a separate terminal.',

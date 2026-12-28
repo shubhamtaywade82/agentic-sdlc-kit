@@ -1,19 +1,13 @@
-// Additional human-only MCP tools & opt-in native-question relay (ADR-0060).
+// Additional human-only MCP tools (ADR-0060).
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { LessonStatus } from '@agentic-sdlc-kit/contracts';
 import {
   accountConfigDir,
-  consumePendingApproval,
   decideTuningProposal,
-  elicitationRecordPath,
   exemptionPath,
-  isAgentRelayedAllowed,
-  loadElicitationRecord,
   NO_KEY_HOME,
-  QUESTION_BANK,
-  recordAnswer,
   REQUIRED_CONFIRM_PHRASES,
   rotateVerdictKey,
   transitionLesson,
@@ -27,9 +21,9 @@ import type { Command, CommandResult } from '../../commands/types.js';
 import type { Decider } from '../human-only.js';
 import { activationNotice } from '../notices.js';
 import {
-  AGENT_RELAY_OPS,
   requestDecision,
   resolveHostName,
+  signedBy,
   type ApprovalToolResult,
   type ToolContextLike,
 } from './elicitation-bridge.js';
@@ -112,7 +106,7 @@ export async function runKitLessonDecide(
     projectRoot,
   );
   if (decision.kind === 'return') return decision.result;
-  return decideLesson(input, { actor: { kind: 'human' }, by: host }, projectRoot);
+  return decideLesson(input, { actor: { kind: 'human' }, by: signedBy(ctx) }, projectRoot);
 }
 
 async function decideLesson(input: LessonDecisionInput, decider: Decider, projectRoot: string): Promise<ApprovalToolResult> {
@@ -166,7 +160,7 @@ export async function runKitTuneDecide(
     projectRoot,
   );
   if (decision.kind === 'return') return decision.result;
-  return decideTuning(input, { actor: { kind: 'human' }, by: host }, projectRoot);
+  return decideTuning(input, { actor: { kind: 'human' }, by: signedBy(ctx) }, projectRoot);
 }
 
 async function decideTuning(input: TuneDecisionInput, decider: Decider, projectRoot: string): Promise<ApprovalToolResult> {
@@ -218,57 +212,4 @@ export async function runKitAdminAction(
     return { ok: true, value: { keyId, path: verdictKeyPath(configDir), trusted: true } };
   }
   return runCliCapture(ADMIN_COMMAND[input.action], argv.slice(1), projectRoot);
-}
-
-export async function runKitSubmitApproval(
-  input: {
-    requestId: string;
-    actionDigest: string;
-    answers?: Record<string, string>;
-    confirmPhrase?: string;
-    scope?: 'once' | 'session';
-  },
-  ctx: ToolContextLike,
-  projectRoot: string,
-): Promise<ApprovalToolResult> {
-  if (AGENT_RELAY_OPS.length === 0) {
-    return {
-      ok: false,
-      error:
-        'agent-relayed approval is off, and allowAgentRelayed in .ai-kit/project.yml cannot switch it on (fail closed)',
-    };
-  }
-  const consumed = await consumePendingApproval(projectRoot, {
-    requestId: input.requestId,
-    actionDigest: input.actionDigest,
-    ...(input.confirmPhrase !== undefined ? { confirmPhrase: input.confirmPhrase } : {}),
-  });
-  if (!consumed.ok) return { ok: false, error: consumed.reason };
-  const req = consumed.request;
-  if (!isAgentRelayedAllowed(req.operation, AGENT_RELAY_OPS)) {
-    return { ok: false, error: `${req.operation} is not open to agent-relayed approval` };
-  }
-  if (req.operation === 'elicit' && input.answers) {
-    const featureId = req.featureId ?? req.summary.split(/\s+/).at(-1) ?? '';
-    const loaded = await loadElicitationRecord(projectRoot, featureId);
-    if (!loaded.ok) return { ok: false, error: loaded.error.message };
-    let current = loaded.value;
-    for (const [id, val] of Object.entries(input.answers)) {
-      const res = recordAnswer(current, QUESTION_BANK, id, val, 'user', new Date());
-      if (!res.ok) return { ok: false, error: `Invalid answer for '${id}': ${JSON.stringify(res.error)}` };
-      current = res.record;
-    }
-    const file = elicitationRecordPath(projectRoot, featureId);
-    await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(file, JSON.stringify(current, null, 2) + '\n', 'utf8');
-  }
-  return {
-    ok: true,
-    value: {
-      requestId: req.requestId,
-      operation: req.operation,
-      trustLevel: 'agent-relayed',
-      host: resolveHostName(ctx),
-    },
-  };
 }

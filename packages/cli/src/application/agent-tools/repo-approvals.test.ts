@@ -115,7 +115,7 @@ describe('approvals in .ai-kit/project.yml', () => {
     const submitted = await runKitSubmitApproval(
       { requestId: 'req-1', actionDigest: 'abc' },
       {},
-      dir.path,
+      () => Promise.reject(new Error('the tool must not run')),
     );
     expect(submitted).toMatchObject({ ok: false });
     if ('error' in submitted) expect(submitted.error).toMatch(/project\.yml cannot switch/);

@@ -9,11 +9,11 @@ import {
   runKitApproveRedException,
   runKitElicit,
   runKitReviewWaive,
+  runKitSubmitApproval,
 } from './human-approval-tools.js';
 import {
   runKitAdminAction,
   runKitElicitExempt,
-  runKitSubmitApproval,
 } from './extra-approval-tools.js';
 import { resolveHostName, type ApprovalToolResult, type ToolContextLike } from './elicitation-bridge.js';
 
@@ -262,7 +262,7 @@ describe('APPR-001 TASK-002: options, dynamic host, typed phrases and relay', ()
     const r = await runKitSubmitApproval(
       { requestId: 'req-missing', actionDigest: 'abc' },
       { clientName: 'aider' },
-      dir.path,
+      () => Promise.reject(new Error('the tool must not run')),
     );
     expect(r).toMatchObject({ ok: false });
     if ('error' in r) expect(r.error).toMatch(/allowAgentRelayed/);

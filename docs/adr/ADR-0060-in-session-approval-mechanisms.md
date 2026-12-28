@@ -1,6 +1,6 @@
 # ADR-0060: In-Session Human Approval, Standing Grants, and Native Host Interaction
 
-Status: Accepted (2026-12-26), amended (2026-12-26, see Amendments 1 to 3)
+Status: Accepted (2026-12-26), amended (2026-12-26 to 2026-12-28, see Amendments 1 to 6)
 Amends: ADR-0021, ADR-0029, ADR-0040
 
 ## Context
@@ -87,3 +87,43 @@ The user found that Kit asked them about steps that are easy to undo or that the
 Still the user's: a changed criteria lock, `feature accept`, a Red exception, a review waiver, `lesson encode`, `tune apply` and `tune keep`, standing approvals, every other clarification question, and, with a typed phrase, `bootstrap` and `verdict-key rotate`.
 
 Trade-off: a provider with its own permission system, such as OpenCode, now starts without asking (the reason ADR-0040 gave for the old rule), and an agent can put a line of guidance into later sessions. Both are visible when they happen.
+
+## Amendment 5 (2026-12-27): a form for adding a standing approval
+
+`kit approvals add` had no tool, so the user typed a `!kit` line for it. The user asked for the form.
+
+- `kit_approvals_add` takes one pattern: `*`, an operation name, or a prefix ending in `:*`. The schema refuses anything else, so an agent cannot write prose into the question.
+- The user types `ALLOW <pattern>`. There is no one-pick approval and no `once` or `session` scope.
+- A standing or session grant never answers this form. Otherwise a `*` grant, which leaves high-impact operations alone, could be used to add the exact grants that switch their questions off.
+- The grant covers this repository. The user can pick every repository in the form; the agent cannot ask for it.
+- It is recorded as `host-attested` with the host's name. A decline, a cancel, a wrong phrase or an empty form adds nothing. A host with no forms gets the typed line. Agent-relayed approval stays off.
+
+`feature accept` gets no tool: the CLI never had an `accept` action for `kit feature`. Its registry row is removed (ADR-0040, 2026-12-28), which replaces its mention in Amendment 4. Accepting changed criteria stays `accept-changes`.
+
+## Amendment 6 (2026-12-28): in OpenCode the assistant may pass the user's answer on
+
+OpenCode 1.19.6 connects without declaring form support, so every Kit question there ended in a line for the user to type. The user asked for OpenCode's assistant to ask in chat and relay the answer, after being told that this is weaker proof that the answer is theirs. This switches Mechanism C on for that host, and replaces "Mechanism C stays off" in Amendment 1 and "Agent-relayed approval stays off" in Amendment 5 for it alone.
+
+**Kit cannot verify a relayed answer.** An assistant that never asked, or that misreads a page as the user, can submit one. The limits below bound what that can do. They do not prove that the user spoke.
+
+- **Which host:** the MCP client names itself `opencode` and declares no forms. Both are read from the connection. `KIT_HOST`, a tool argument and `.ai-kit/project.yml` have no effect, `allowAgentRelayed` included. An OpenCode that declares forms is asked with a form, and a form it declines opens no relay.
+- **Which operations** (a fixed list in `relayed-answers.ts`):
+
+| A relayed answer is accepted for | The user still types the line for |
+|---|---|
+| the clarification questions | `elicit --exempt` |
+| `lesson encode`, `tune apply`, `tune keep` | `mod-profile`, `config init` |
+| | `bootstrap`, `verdict-key rotate` |
+| | `approvals add` |
+| | `accept-changes`, a review waiver |
+
+- The right-hand column holds every high-impact operation, and adding a standing approval, which would switch later questions off.
+- Its last row and a Red exception let work past a quality gate, so a false answer costs most there. On 2026-12-28 the user chose not to relay these three. Kit has no command for a Red exception, so OpenCode has no way to approve one yet, as before this amendment.
+- **One question, one answer:** Kit opens a request when it asks, keeps it in the memory of that MCP session, and accepts one answer within 30 minutes. A file in the project cannot supply a request. The answer must match an option that was offered, and it goes back through the tool that asked, so a changed action is asked about again.
+- **Once only:** the choices are approve once or reject. A relayed answer creates no session or standing approval.
+- **The record says so:** a clarification answer has `relayedBy: "opencode"`. A lesson or tuning decision is signed `relayed by opencode`. The tool's result says `trustLevel: agent-relayed`. None is ever `host-attested`.
+- The typed line stays beside every question, for a user who prefers it.
+
+`isAgentRelayedAllowed`, `createPendingApproval` and `consumePendingApproval` stay exported from core. Kit no longer uses them.
+
+Not done: Kit's OpenCode plugin could read the user's reply from OpenCode's own `question` tool. That would make it the host's word instead of the assistant's.

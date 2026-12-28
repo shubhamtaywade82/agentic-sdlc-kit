@@ -371,7 +371,7 @@ quality guardrails can veto an "improvement" that costs first-pass
 success or review cycles.
 
 Human-only commands are one registry (ADR-0040): accept-changes,
-feature accept, lesson encode, tune apply/keep, elicit --exempt,
+lesson encode, tune apply/keep, elicit --exempt,
 bootstrap, mod-profile, config init, verdict-key rotate and approvals
 add are refused with exit 3 when the invocation is declared as an
 agent host (--host/KIT_HOST) — the dispatcher enforces it before dispatch, and the sdlc-guard plugin asks the human
@@ -478,9 +478,12 @@ Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/
 - `kit_lesson_decide`: activate, encode, or reject a lesson. Only encoding asks you; activating returns a notice for you.
 - `kit_tune_decide`: apply, reject, keep, or revert a tuning proposal. Only applying and keeping ask you.
 - `kit_admin_action`: run high-impact admin actions (`verdict-key-rotate`, `bootstrap`, `config-init`, `mod-profile`). The first two need a typed phrase; the others take one pick.
-- `kit_submit_approval`: submit a native-question relay response bound to `requestId` and `actionDigest`. Off: it always refuses, and `approvals.allowAgentRelayed` in `.ai-kit/project.yml` does not switch it on.
+- `kit_approvals_add`: add a standing approval (`kit approvals add`). You type `ALLOW <pattern>` and choose this repository (the default) or every repository. A standing or session approval never answers this form.
+- `kit_submit_approval`: OpenCode only. The assistant brings back the answer you gave in chat to one question, bound to its `requestId` and `actionDigest`. On every other host it refuses, and `approvals.allowAgentRelayed` in `.ai-kit/project.yml` does not switch it on.
 
-When the host cannot show a form, the tool approves nothing and returns a `route`: one line the user types at the same session's prompt, such as `!kit elicit FEATURE-001 --answer 'users=Merchants'`. Claude Code shows the forms. OpenCode 1.19 and the Cursor CLI do not, so they use the typed line.
+When the host cannot show a form, the tool approves nothing and returns a `route`: one line the user types at the same session's prompt, such as `!kit elicit FEATURE-001 --answer 'users=Merchants'`. Claude Code shows the forms. OpenCode 1.19 and the Cursor CLI do not, so the Cursor CLI uses the typed line.
+
+In OpenCode the assistant asks you in chat instead and passes your answer on. Kit cannot check that you said it, so it records the answer as relayed (`relayedBy`, or `relayed by opencode` on a lesson). This covers the clarification questions, `lesson encode`, `tune apply` and `tune keep`, each for that one time. `accept-changes`, a review waiver, `elicit --exempt`, `mod-profile`, `config init`, `bootstrap`, `verdict-key rotate` and `approvals add` still need the line you type. A Red exception has no line, so OpenCode cannot approve one (ADR-0060 Amendment 6).
 
 Your `always` approvals are kept in `.config/agentic-sdlc-kit/approvals.json` in your account's home directory. `XDG_CONFIG_HOME` does not move that file, because a project can set it. `kit approvals list` says so if you have approvals elsewhere.
 

@@ -258,7 +258,7 @@ trace through the kit's own CLI driver, so it proves the protocol.
 | Cursor | `.cursor/rules/sdlc.mdc` (project) | `.cursor/mcp.json` | No | Yes | No |
 | Antigravity (AGY) | `~/.gemini/skills/agentic-sdlc-kit/` (user) | Yes | No | Yes | Scripted model only (`agy conformance` job: real agy and kit, the skill loads and the kit MCP server answers a tool call) |
 | Gemini CLI | `~/.gemini/GEMINI.md` block (user) | `.gemini/settings.json` | No | Yes | Scripted model only (`gemini conformance` job: real Gemini CLI and kit, the block reaches the model and the kit MCP server answers a tool call) |
-| OpenCode | `~/.config/opencode/AGENTS.md` block + `commands/kit-*.md` (user) | user `~/.config/opencode/opencode.json`; project `opencode.json` | Yes (`sdlc-guard` as an OpenCode plugin, `.opencode/plugin/kit-guard.ts`; refuses what Claude Code would ask about) | Yes | Scripted model only (`opencode conformance` job: real OpenCode and kit, replayed tool calls) |
+| OpenCode | `~/.config/opencode/AGENTS.md` block + `commands/kit-*.md` (user) | user `~/.config/opencode/opencode.json`; project `opencode.json` | Yes (`sdlc-guard` as an OpenCode plugin, `.opencode/plugin/kit-guard.ts`, which loads on OpenCode 1.x and 2.x; refuses what Claude Code would ask about) | Yes | Scripted model only (`opencode conformance` job: real OpenCode 1.19.6 and kit, replayed tool calls; 2.6.4 was checked by hand with the same scripted model, not in CI) |
 | Aider | `CONVENTIONS.md` block (project) | No | No | Yes | Scripted model only (`aider conformance` job: real Aider, confirms the `CONVENTIONS.md` block reaches the model) |
 
 Without hooks the kit cannot stop an agent editing files outside the loop. It can still refuse a

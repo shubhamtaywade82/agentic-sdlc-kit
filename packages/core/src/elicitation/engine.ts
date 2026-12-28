@@ -12,6 +12,8 @@ export interface Answer {
   value: string;
   source: AnswerSource;
   answeredAt: string;
+  /** The host whose assistant passed the user's answer on (ADR-0060 Amendment 6). Absent when Kit got it from the user. */
+  relayedBy?: string;
 }
 
 export interface ElicitationRecord {
@@ -52,6 +54,7 @@ export function recordAnswer(
   value: string,
   source: AnswerSource,
   now: Date,
+  relayedBy?: string,
 ): { ok: true; record: ElicitationRecord } | { ok: false; error: ElicitationError } {
   const question = bank.find((q) => q.id === questionId);
   if (question === undefined) return { ok: false, error: { kind: 'unknown-question', questionId } };
@@ -64,7 +67,7 @@ export function recordAnswer(
     if (!acceptsAssumption(question)) return { ok: false, error: { kind: 'assumption-not-allowed', questionId } };
     if (answeredByUser(record, questionId)) return { ok: false, error: { kind: 'answered-by-user', questionId } };
   }
-  const answer: Answer = { questionId, value: trimmed, source, answeredAt: now.toISOString() };
+  const answer: Answer = { questionId, value: trimmed, source, answeredAt: now.toISOString(), ...(relayedBy ? { relayedBy } : {}) };
   const answers = record.answers.filter((a) => a.questionId !== questionId).concat(answer);
   return { ok: true, record: { ...record, answers } };
 }

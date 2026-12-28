@@ -2,7 +2,6 @@
 // Clarification answers, criteria changes, Red exceptions and review waivers. The asking itself is in
 // elicitation-bridge.ts.
 
-import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
@@ -46,9 +45,9 @@ export {
   runKitAdminAction,
   runKitElicitExempt,
   runKitLessonDecide,
-  runKitSubmitApproval,
   runKitTuneDecide,
 } from './extra-approval-tools.js';
+export { runKitSubmitApproval } from './relayed-answers.js';
 
 /** Hosts cut long field titles, so a form with one question carries it in its message instead. */
 function questionField(q: Question, required: boolean): ElicitField {
@@ -119,12 +118,13 @@ function recordStep(
   record: ElicitationRecord,
   step: ElicitStep,
   content: Record<string, unknown>,
+  relayedBy: string | undefined,
 ): { ok: true; record: ElicitationRecord } | { ok: false; error: string } {
   let current = record;
   for (const q of step.questions) {
     const value = content[q.id];
     if (typeof value !== 'string' || value.trim() === '') continue;
-    const res = recordAnswer(current, QUESTION_BANK, q.id, value, 'user', new Date());
+    const res = recordAnswer(current, QUESTION_BANK, q.id, value, 'user', new Date(), relayedBy);
     if (!res.ok) return { ok: false, error: `Invalid answer for '${q.id}': ${JSON.stringify(res.error)}` };
     current = res.record;
   }
@@ -159,7 +159,9 @@ export async function runKitElicit(
   if (!drafted.ok) return { ok: false, error: `${drafted.error} (nothing asked, nothing saved)` };
   if (drafted.record !== loaded.value) await saveAnswers(projectRoot, drafted.record);
   const notice = draftNotice(drafted.record, Object.keys(input.drafts ?? {}));
-  return withNotice(await askQuestions({ featureId, applicable, notice }, drafted.record, ctx, projectRoot), notice);
+  // The drafts are saved now, so an answer the assistant passes on repeats the call without them.
+  const again: ToolContextLike = { ...ctx, call: { name: 'kit_elicit', args: { featureId, drafts: {} } } };
+  return withNotice(await askQuestions({ featureId, applicable, notice }, drafted.record, again, projectRoot), notice);
 }
 
 interface Asking {
@@ -186,7 +188,7 @@ async function askQuestions(
     const asked = await askStep(ctx, shown(step, asking, ctx), featureId, projectRoot);
     if (asked === null) break;
     if (asked.kind === 'return') return withProgress(asked.result, featureId, applicable, record);
-    const saved = recordStep(record, step, asked.content);
+    const saved = recordStep(record, step, asked.content, ctx.relayed === true ? resolveHostName(ctx) : undefined);
     if (!saved.ok) return { ok: false, error: `${saved.error} (earlier answers are saved)` };
     record = saved.record;
     await saveAnswers(projectRoot, record);
@@ -217,7 +219,7 @@ async function askStep(
 ): Promise<Awaited<ReturnType<typeof requestApproval>> | null> {
   const answering = ctx.inputResponses?.[step.key] !== undefined;
   if (!answering && (ctx.round ?? 0) >= QUESTIONS_PER_CALL) return null;
-  return requestApproval(ctx, stepSpec(featureId, step, projectRoot), projectRoot);
+  return requestApproval(ctx, stepSpec(featureId, step, projectRoot));
 }
 
 /** What is saved so far, so a stop half way loses nothing and the caller knows what is left. */
@@ -267,12 +269,7 @@ export async function runKitAcceptChanges(
     projectRoot,
     featureId: input.featureId,
     actor: { kind: 'human', host },
-    authorization: {
-      mechanism: 'mcp-elicitation',
-      trustLevel: 'host-attested',
-      requestId: decision.requestId,
-      outcome: 'accept',
-    },
+    authorization: decision.authorization,
   });
   if (!acceptedCriteria.ok) return { ok: false, error: acceptedCriteria.error.message };
   const acceptedControl = await acceptControlPins({
@@ -327,7 +324,6 @@ export async function runKitApproveRedException(
       requiredConfirmPhrase: null,
       actionDigest: computeActionDigest(['approve-red-exception', input.featureId, input.taskId], projectRoot),
     },
-    projectRoot,
   );
   if (asked.kind === 'return') return asked.result;
   const approvedBy = String(asked.content.approvedBy ?? '').trim();
@@ -340,7 +336,7 @@ export async function runKitApproveRedException(
     approvedBy,
     reason,
     actor: { kind: 'human', host: resolveHostName(ctx) },
-    authorization: { mechanism: asked.mechanism, trustLevel: 'host-attested', requestId: randomUUID(), outcome: 'accept' },
+    authorization: asked.authorization,
   });
   return res.ok ? { ok: true, value: { featureId: input.featureId, taskId: input.taskId } } : { ok: false, error: res.error.message };
 }
@@ -374,7 +370,6 @@ export async function runKitReviewWaive(
       requiredConfirmPhrase: null,
       actionDigest: computeActionDigest(['review-waive', input.runId, input.findingId], projectRoot),
     },
-    projectRoot,
   );
   if (asked.kind === 'return') return asked.result;
   const waiverReason = String(asked.content.waiverReason ?? '').trim();
@@ -386,7 +381,7 @@ export async function runKitReviewWaive(
     disposition: 'waived',
     waiverReason,
     actor: { kind: 'human', host: resolveHostName(ctx) },
-    authorization: { mechanism: asked.mechanism, trustLevel: 'host-attested', requestId: randomUUID(), outcome: 'accept' },
+    authorization: asked.authorization,
   });
   return res.ok ? { ok: true, value: { runId: input.runId, findingId: input.findingId } } : { ok: false, error: res.error.message };
 }

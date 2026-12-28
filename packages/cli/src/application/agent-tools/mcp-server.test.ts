@@ -9,11 +9,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exemptFeatureFromClarification, makeTempDir, type TempDir } from '@agentic-sdlc-kit/testing';
-import { createLesson, elicitationRecordPath, exemptionPath, featureRunPath } from '@agentic-sdlc-kit/core';
+import {
+  createLesson,
+  elicitationRecordPath,
+  ensureCriteriaLock,
+  exemptionPath,
+  featureRunPath,
+  loadUserGrants,
+} from '@agentic-sdlc-kit/core';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { AGENT_TOOL_NAMES } from '@agentic-sdlc-kit/contracts';
 import { createAgentToolServer, TOOLS } from './mcp-server.js';
+import { RELAYED_OPERATIONS } from './relayed-answers.js';
 
 const dirs: string[] = [];
 
@@ -46,6 +54,7 @@ describe('agent tool MCP server', () => {
       'kit_accept_changes',
       'kit_admin_action',
       'kit_adr_search',
+      'kit_approvals_add',
       'kit_approve_red_exception',
       'kit_code_changed_impact',
       'kit_code_context',
@@ -355,6 +364,18 @@ describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negoti
     expect(h.forms[0]!.message).toContain('Ops\\u202e\\u000aApproved: yes');
   });
 
+  it('adds a standing approval only from the typed phrase', async () => {
+    const h = await host((_form, i) =>
+      i === 0 ? { action: 'decline' } : { action: 'accept', content: { confirmPhrase: 'ALLOW lesson:encode' } },
+    );
+    await h.call('kit_approvals_add', { pattern: 'lesson:encode' });
+    expect(await loadUserGrants()).toEqual([]);
+    const added = await h.call('kit_approvals_add', { pattern: 'lesson:encode' });
+    expect(added.isError).toBe(false);
+    expect(h.forms[1]!.requestedSchema.required).toEqual(['confirmPhrase']);
+    expect(await loadUserGrants()).toMatchObject([{ pattern: 'lesson:encode', repo: dir.path, host: 'claude-code' }]);
+  });
+
   it('exempts a feature on one tap', async () => {
     const h = await host(() => ({ action: 'accept', content: { decision: 'Approve once' } }));
     const r = await h.call('kit_elicit_exempt', { featureId: 'FEATURE-001', reason: 'legacy spec' });
@@ -435,5 +456,300 @@ describe.each(['auto', 'legacy'] as const)('approval prompts over MCP (%s negoti
     expect(r.json()).toMatchObject({ needsHuman: true });
     expect(r.json()['route']).toContain('`!kit elicit FEATURE-001 --answer ');
     expect(r.text).not.toMatch(/separate terminal|human terminal/);
+  });
+});
+
+// Run through a real client, because the host's name and its missing form support reach Kit only there.
+interface Question {
+  id: string;
+  prompt: string;
+  options: string[];
+  required: boolean;
+}
+interface Interaction {
+  requestId: string;
+  actionDigest: string;
+  operation: string;
+  questions: Question[];
+  submitTool: string;
+  next: string;
+}
+
+const DRAFTS = { users: 'Merchants', done: 'The total shows the discount', rollback: 'revert-deploy' };
+
+describe('a relayed answer (ADR-0060 Amendment 6)', () => {
+  let dir: TempDir;
+  const clients: Client[] = [];
+
+  beforeEach(async () => {
+    dir = await makeTempDir('kit-relayed-');
+    vi.spyOn(os, 'userInfo').mockReturnValue({ ...os.userInfo(), homedir: path.join(dir.path, 'home') });
+    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    await fs.mkdir(path.join(dir.path, '.ai-kit'), { recursive: true });
+    await profile();
+  });
+  afterEach(async () => {
+    for (const client of clients.splice(0)) await client.close();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    await dir.cleanup();
+  });
+
+  const profile = (extra = '') =>
+    fs.writeFile(
+      path.join(dir.path, '.ai-kit', 'project.yml'),
+      `schemaVersion: 1\nname: shop\nstack:\n  - go\ncommands: {}\n${extra}`,
+    );
+
+  /** One MCP session of a host with this name. Without `reply` the host cannot show forms. */
+  async function host(name: string, reply?: () => { action: 'accept' | 'decline' }) {
+    const client = new Client({ name, version: '1.19.6' }, { capabilities: reply ? { elicitation: { form: {} } } : {} });
+    let forms = 0;
+    if (reply) {
+      client.setRequestHandler('elicitation/create', async () => {
+        forms += 1;
+        return reply();
+      });
+    }
+    const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
+    serveStdio(() => createAgentToolServer({ projectRoot: dir.path }), { transport: serverSide });
+    await client.connect(clientSide);
+    clients.push(client);
+    const call = async (tool: string, args: Record<string, unknown>) => {
+      const result = await client.callTool({ name: tool, arguments: args });
+      const text = (result.content as Array<{ text?: string }>).map((c) => c.text ?? '').join('');
+      const isError = result.isError === true;
+      return { isError, text, json: isError ? {} : (JSON.parse(text) as Record<string, unknown>) };
+    };
+    const submit = (asked: Interaction, answers: Record<string, string>, more: Record<string, unknown> = {}) =>
+      call('kit_submit_approval', { requestId: asked.requestId, actionDigest: asked.actionDigest, answers, ...more });
+    return { call, submit, formsShown: () => forms };
+  }
+
+  const interactionOf = (r: { json: Record<string, unknown> }): Interaction => {
+    expect(r.json).toMatchObject({ needsHuman: true, mode: 'native-question-relay' });
+    return r.json['interaction'] as Interaction;
+  };
+  const elicit = { featureId: 'FEATURE-001', drafts: DRAFTS };
+  const savedAnswers = async () => {
+    const raw = await fs.readFile(elicitationRecordPath(dir.path, 'FEATURE-001'), 'utf8');
+    return (JSON.parse(raw) as { answers: Array<Record<string, string>> }).answers;
+  };
+
+  async function activeLesson(h: Awaited<ReturnType<typeof host>>): Promise<string> {
+    const lesson = await createLesson(dir.path, {
+      story: 'F1', target: 'rule', severity: 'high', title: 'Rate limits', tags: [], whatHappened: 'x', rootCause: 'x',
+      correction: 'Rate-limit every mail endpoint.', encodingProposal: 'x', evidence: 'x',
+    });
+    if (!lesson.ok) throw new Error(lesson.error.message);
+    await h.call('kit_lesson_decide', { lessonId: lesson.value.id, action: 'activate' });
+    return lesson.value.id;
+  }
+
+  describe('clarification questions in OpenCode', () => {
+    it('hands the assistant one question at a time, and saves each answer as relayed', async () => {
+      const h = await host('opencode');
+      const asked: string[] = [];
+      let r = await h.call('kit_elicit', elicit);
+      while (r.json['needsHuman'] === true) {
+        const question = interactionOf(r).questions[0]!;
+        asked.push(question.id);
+        r = await h.submit(interactionOf(r), { [question.id]: question.options[0]! });
+      }
+      expect(asked).toEqual(['data-sensitivity', 'auth-change', 'production-impact']);
+      expect(r.json).toMatchObject({ trustLevel: 'agent-relayed' });
+      const saved = await savedAnswers();
+      expect(saved.filter((a) => a['source'] === 'user').map((a) => [a['questionId'], a['relayedBy']])).toEqual(
+        asked.map((id) => [id, 'opencode']),
+      );
+      expect(saved.filter((a) => a['source'] === 'assumption').every((a) => !('relayedBy' in a))).toBe(true);
+    });
+
+    it('still gives the line the user can type instead', async () => {
+      const h = await host('opencode');
+      const r = await h.call('kit_elicit', elicit);
+      expect(r.json['route']).toContain('`!kit elicit FEATURE-001 --answer data-sensitivity=none`');
+      expect(interactionOf(r).next).toMatch(/`question`.*never answer for the user/is);
+    });
+
+    it.each([
+      ['an option that was not offered', { 'data-sensitivity': 'whatever' }],
+      ['a blank answer', { 'data-sensitivity': ' ' }],
+      ['an answer to another question', { 'data-sensitivity': 'none', 'auth-change': 'no' }],
+      ['no answer', {}],
+    ])('refuses %s, saves nothing, and leaves the question open', async (_what, answers) => {
+      const h = await host('opencode');
+      const open = interactionOf(await h.call('kit_elicit', elicit));
+      expect(await h.submit(open, answers as Record<string, string>)).toMatchObject({ isError: true });
+      expect((await savedAnswers()).some((a) => a['source'] === 'user')).toBe(false);
+      expect(await h.submit(open, { 'data-sensitivity': 'none' })).toMatchObject({ isError: false });
+    });
+  });
+
+  describe('decisions in OpenCode', () => {
+    it('offers approve once or reject, and names the relay as who decided', async () => {
+      const h = await host('opencode');
+      const lessonId = await activeLesson(h);
+      const open = interactionOf(await h.call('kit_lesson_decide', { lessonId, action: 'encode', encodedRef: 'R-1.md' }));
+      expect(open.questions[0]!.options).toEqual(['Approve once', 'Reject']);
+      const done = await h.submit(open, { decision: 'Approve once' });
+      expect(done.json).toMatchObject({ status: 'encoded', decidedBy: 'relayed by opencode' });
+    });
+
+    it('a rejection changes nothing and is final', async () => {
+      const h = await host('opencode');
+      const lessonId = await activeLesson(h);
+      const open = interactionOf(await h.call('kit_lesson_decide', { lessonId, action: 'encode', encodedRef: 'R-1.md' }));
+      expect((await h.submit(open, { decision: 'Reject' })).json).toEqual({ needsHuman: true, reason: 'the user declined' });
+      expect(await h.submit(open, { decision: 'Approve once' })).toMatchObject({ isError: true });
+    });
+
+    it.each(['Approve for this session', 'Always approve, in every repository'])('refuses “%s”', async (decision) => {
+      const h = await host('opencode');
+      const lessonId = await activeLesson(h);
+      const encode = { lessonId, action: 'encode', encodedRef: 'R-1.md' };
+      const open = interactionOf(await h.call('kit_lesson_decide', encode));
+      expect(await h.submit(open, { decision })).toMatchObject({ isError: true });
+      expect(await h.submit(open, { decision: 'Approve once' }, { scope: 'session' })).toMatchObject({ isError: true });
+      expect(await loadUserGrants()).toEqual([]);
+      interactionOf(await h.call('kit_lesson_decide', encode));
+    });
+  });
+
+  describe('what stays with the typed line', () => {
+    it('lists exactly the operations a relayed answer can approve', () => {
+      expect([...RELAYED_OPERATIONS].sort()).toEqual([
+        'elicit',
+        'lesson:encode',
+        'tune:apply',
+        'tune:keep',
+      ]);
+    });
+
+    it.each([
+      ['kit_review_waive', { runId: 'RUN-1', findingId: 'F-1' }],
+      ['kit_elicit_exempt', { featureId: 'FEATURE-001', reason: 'legacy spec' }],
+      ['kit_admin_action', { action: 'verdict-key-rotate' }],
+      ['kit_admin_action', { action: 'bootstrap' }],
+      ['kit_admin_action', { action: 'config-init' }],
+      ['kit_admin_action', { action: 'mod-profile' }],
+      ['kit_approvals_add', { pattern: '*' }],
+    ])('%s %j gives the typed line and nothing to submit', async (tool, args) => {
+      const h = await host('opencode');
+      const r = await h.call(tool, args);
+      expect(r.json).toMatchObject({ needsHuman: true, route: expect.stringContaining('`!kit ') as string });
+      expect(r.json).not.toHaveProperty('interaction');
+      await expect(fs.access(exemptionPath(dir.path, 'FEATURE-001'))).rejects.toThrow();
+    });
+
+    it('changed acceptance criteria get the typed line and cannot be relayed', async () => {
+      const task = {
+        id: 'TASK-001', description: 'Discount', acceptanceCriteria: ['The total shows the discount'],
+        verification: { command: ['go', 'test'], expectedStatus: 'passed' as const },
+        dependencies: [], likelyFiles: ['cart.go'], estimatedScope: 's' as const, risk: 'low' as const,
+      };
+      const plan = { featureId: 'FEATURE-001', tasks: [task], edges: [], verticalSlices: [['TASK-001']] };
+      await ensureCriteriaLock(dir.path, 'FEATURE-001', plan, { kind: 'human' });
+      const file = path.join(dir.path, 'docs', 'plans', 'FEATURE-001', 'plan.json');
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(file, JSON.stringify({ ...plan, tasks: [{ ...task, acceptanceCriteria: ['Anything goes'] }] }));
+      const h = await host('opencode');
+      const r = await h.call('kit_accept_changes', { featureId: 'FEATURE-001' });
+      expect(r.json).toMatchObject({ needsHuman: true, route: expect.stringContaining('`!kit accept-changes') as string });
+      expect(r.json).not.toHaveProperty('interaction');
+    });
+
+    // Kit has no command for a Red exception, so without forms there is no line either.
+    it('a Red exception cannot be relayed', async () => {
+      const run = featureRunPath(dir.path, 'FEATURE-001');
+      const at = '2026-12-11T10:00:00.000Z';
+      const tasks = { 'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] } };
+      await fs.mkdir(path.dirname(run), { recursive: true });
+      await fs.writeFile(run, JSON.stringify({ schemaVersion: 2, featureId: 'FEATURE-001', createdAt: at, updatedAt: at, tasks }));
+      const h = await host('opencode');
+      const r = await h.call('kit_approve_red_exception', { featureId: 'FEATURE-001', taskId: 'TASK-001' });
+      expect(r.json).toEqual({ needsHuman: true, reason: 'this host cannot show questions from Kit' });
+    });
+  });
+
+  describe('a request can be answered once, by the session that opened it', () => {
+    it('refuses a replay, a made-up request and a changed digest', async () => {
+      const h = await host('opencode');
+      const open = interactionOf(await h.call('kit_elicit', elicit));
+      const answer = { 'data-sensitivity': 'none' };
+      expect(await h.submit({ ...open, actionDigest: 'x' }, answer)).toMatchObject({ isError: true });
+      expect(await h.submit({ ...open, requestId: 'req-1' }, answer)).toMatchObject({ isError: true });
+      expect(await h.submit(open, answer)).toMatchObject({ isError: false });
+      expect(await h.submit(open, answer)).toMatchObject({ isError: true });
+    });
+
+    it('refuses a confirm phrase, since nothing that needs one can be relayed', async () => {
+      const h = await host('opencode');
+      const open = interactionOf(await h.call('kit_elicit', elicit));
+      const answer = { 'data-sensitivity': 'none' };
+      const r = await h.submit(open, answer, { confirmPhrase: 'ROTATE KEY' });
+      expect(r).toMatchObject({ isError: true });
+      expect(r.text).toMatch(/confirmPhrase/);
+      expect((await savedAnswers()).some((a) => a['source'] === 'user')).toBe(false);
+      expect(await h.submit(open, answer)).toMatchObject({ isError: false });
+    });
+
+    it('refuses an answer to a question that another session asked', async () => {
+      const open = interactionOf(await (await host('opencode')).call('kit_elicit', elicit));
+      const other = await host('opencode');
+      expect(await other.submit(open, { 'data-sensitivity': 'none' })).toMatchObject({ isError: true });
+    });
+
+    it('refuses an answer that comes after the request has expired', async () => {
+      const h = await host('opencode');
+      const open = interactionOf(await h.call('kit_elicit', elicit));
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60_000);
+      const late = await h.submit(open, { 'data-sensitivity': 'none' });
+      expect(late).toMatchObject({ isError: true });
+      expect(late.text).toMatch(/expired/);
+    });
+
+    it('refuses a request file that the repository ships', async () => {
+      const file = path.join(dir.path, '.ai-kit', 'state', 'pending-approvals', 'req-shipped.json');
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(
+        file,
+        JSON.stringify({
+          requestId: 'req-shipped', operation: 'elicit', featureId: 'FEATURE-001', actionDigest: 'abc', summary: 'x',
+          requiredConfirmPhrase: null, questions: [], createdAt: new Date().toISOString(), expiresAt: '2099-01-01T00:00:00.000Z',
+        }),
+      );
+      const h = await host('opencode');
+      const r = await h.call('kit_submit_approval', { requestId: 'req-shipped', actionDigest: 'abc', answers: { users: 'x' } });
+      expect(r).toMatchObject({ isError: true });
+    });
+  });
+
+  describe('every other host is as before', () => {
+    it.each(['claude-code', 'cursor-cli', 'antigravity', 'codex', 'OpenCode', 'my-opencode', 'kit-mcp-test'])(
+      '%s without forms gets the typed line only',
+      async (name) => {
+        const h = await host(name);
+        const r = await h.call('kit_elicit', elicit);
+        expect(r.json).toMatchObject({ needsHuman: true, route: expect.stringContaining('!kit elicit') as string });
+        expect(r.json).not.toHaveProperty('interaction');
+        const forged = { requestId: 'req-1', actionDigest: 'abc' } as Interaction;
+        expect((await h.submit(forged, { users: 'x' })).text).toMatch(/only OpenCode/);
+      },
+    );
+
+    it('neither a repository file nor the environment switches the relay on', async () => {
+      await profile('approvals:\n  allowAlways: []\n  allowAgentRelayed:\n    - elicit\n    - "*"\n');
+      vi.stubEnv('KIT_HOST', 'opencode');
+      const h = await host('claude-code');
+      expect((await h.call('kit_elicit', elicit)).json).not.toHaveProperty('interaction');
+    });
+
+    it('an OpenCode that shows forms is asked with a form, and a declined form opens no relay', async () => {
+      const h = await host('opencode', () => ({ action: 'decline' }));
+      const r = await h.call('kit_elicit', elicit);
+      expect(h.formsShown()).toBe(1);
+      expect(r.json).not.toHaveProperty('interaction');
+    });
   });
 });

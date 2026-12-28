@@ -101,7 +101,7 @@ describe('cursor targets', () => {
     );
     expect(t).toBeDefined();
     expect(t!.mode).toBe('file');
-    expect(t!.content.startsWith(`export { KitGuard } from ${JSON.stringify(guard)};\n`)).toBe(true);
+    expect(t!.content.startsWith(`export { default } from ${JSON.stringify(guard)};\n`)).toBe(true);
   });
 
   it('registers the guard plugin in the global plugin directory at user scope', () => {
@@ -116,7 +116,7 @@ describe('cursor targets', () => {
     const lines = t.content.trimEnd().split('\n');
     expect(lines.every((l) => l.startsWith('export ') || l.startsWith('//'))).toBe(true);
     expect(inspectManaged(t.content)).toBe('unmodified');
-    expect(inspectManaged(t.content.replace('KitGuard', 'Other'))).toBe('modified');
+    expect(inspectManaged(t.content.replace('default', 'other'))).toBe('modified');
   });
 
   it('installs no guard plugin when the CLI cannot locate the guard', () => {

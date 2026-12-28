@@ -36,6 +36,8 @@ export interface ToolContextLike {
   readonly inputResponses?: Readonly<Record<string, unknown>>;
   readonly clientName?: string;
   readonly sessionGrants?: ApprovalGrant[];
+  /** What the user turned down in this session. Autonomous mode never decides it over them. */
+  readonly declined?: Set<string>;
   /** When each open question was asked. An answer to a question that is not open is ignored. */
   readonly asked?: Map<string, number>;
   /** How many questions this call has already put to the user. */
@@ -76,6 +78,8 @@ export interface PromptSpec {
   readonly questions: readonly InteractionQuestion[];
   readonly requiredConfirmPhrase: string | null;
   readonly actionDigest: string;
+  /** Remembered in the session when the user turns this down. */
+  readonly declinedKey?: string;
 }
 
 const SAFE_HOST_RE = /^[A-Za-z0-9._-]{1,64}$/;
@@ -88,8 +92,8 @@ export function resolveHostName(ctx: ToolContextLike): string {
 
 /** How an approval is recorded, in the shape the core workflows keep in the journal. */
 export interface ApprovalRecord {
-  readonly mechanism: 'mcp-elicitation' | 'native-question-relay';
-  readonly trustLevel: 'host-attested' | 'agent-relayed';
+  readonly mechanism: 'mcp-elicitation' | 'native-question-relay' | 'autonomous-policy';
+  readonly trustLevel: 'host-attested' | 'agent-relayed' | 'automatic';
   readonly requestId: string;
   readonly outcome: 'accept';
 }
@@ -204,6 +208,7 @@ export async function requestApproval(
     const reason = 'the host turned the question down without showing it to the user';
     return { kind: 'return', result: fallbackResult(ctx, spec, reason) };
   }
+  if (spec.declinedKey !== undefined) ctx.declined?.add(spec.declinedKey);
   const reason = answer.action === 'decline' ? 'the user declined' : 'the user closed the question without answering';
   return { kind: 'return', result: { needsHuman: true, reason } };
 }
@@ -222,6 +227,7 @@ export interface DecisionSpec {
   readonly summary: string;
   /** High-impact operations are approved by typing this, not by picking an option. */
   readonly phrase?: string;
+  readonly declinedKey?: string;
 }
 
 function decisionForm({ summary, phrase }: DecisionSpec, note: string | null): ElicitForm {
@@ -292,11 +298,13 @@ export async function requestDecision(
       ],
       requiredConfirmPhrase: spec.phrase ?? null,
       actionDigest,
+      ...(spec.declinedKey !== undefined ? { declinedKey: spec.declinedKey } : {}),
     },
   );
   if (asked.kind === 'return') return asked;
   const scope = approvedScope(spec, asked.content);
   if (scope === null) {
+    if (spec.declinedKey !== undefined) ctx.declined?.add(spec.declinedKey);
     if (spec.phrase === undefined) return { kind: 'return', result: { needsHuman: true, reason: 'the user declined' } };
     return { kind: 'return', result: { ok: false, error: `confirmation phrase must be '${spec.phrase}'` } };
   }

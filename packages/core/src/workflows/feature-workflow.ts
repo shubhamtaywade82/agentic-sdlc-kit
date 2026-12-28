@@ -34,4 +34,4 @@ export { startFeatureRun } from './feature-workflow/start.js';
 export { runTddPhase } from './feature-workflow/tdd-phase.js';
 export { runStrengthPhase } from './feature-workflow/strength-phase.js';
 export { finalizeFeatureRun, runFeatureWorkflow } from './feature-workflow/finalize.js';
-export { recordRedException } from './feature-workflow/red-exception.js';
+export { AUTOMATIC_APPROVER, recordRedException, redExceptionBlockers } from './feature-workflow/red-exception.js';

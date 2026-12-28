@@ -73,7 +73,8 @@ export const ReviewFindingSchema = z
     evidenceRefs: z.array(z.string().min(1)).default([]),
     action: z.string().min(1),
     waiverReason: z.string().min(5).optional(),
-    waivedBy: z.enum(['human', 'agent']).optional(),
+    /** `automatic`: the kit waived it on cited evidence in autonomous mode (ADR-0062). */
+    waivedBy: z.enum(['human', 'agent', 'automatic']).optional(),
     fixedAtFingerprint: z.string().min(1).optional(),
   })
   .strict()

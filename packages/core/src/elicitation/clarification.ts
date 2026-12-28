@@ -24,6 +24,7 @@ import {
   type ProjectProfile,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
+import { decidesItself } from '../approval/automatic.js';
 import { parseProfileYaml } from '../project-profile/index.js';
 import { assertSafeIdSegment } from '../workflows/tdd-run-store.js';
 import { applicableQuestions, emptyRecord, gateStatus, type ElicitationRecord } from './engine.js';
@@ -205,7 +206,18 @@ async function readIfPresent(file: string): Promise<Result<string | undefined>> 
   }
 }
 
-/** True only for a well-formed exemption that a human recorded with a reason. Anything else refuses. */
+/**
+ * Who recorded the exemption, when that counts: a person, or the kit on cited evidence while autonomous
+ * mode still covers the repository (ADR-0062).
+ */
+function recordedBy(projectRoot: string, e: Record<string, unknown>): boolean {
+  if (e['exemptedBy'] === 'human') return true;
+  const basis = (e['authorization'] as { basis?: unknown } | undefined)?.basis;
+  const cited = Array.isArray(basis) && basis.length > 0;
+  return e['exemptedBy'] === 'automatic' && cited && decidesItself(projectRoot, 'elicit-exempt');
+}
+
+/** True only for a well-formed exemption with a reason, recorded by someone who may. Anything else refuses. */
 async function isExempt(projectRoot: string, featureId: string): Promise<Result<boolean>> {
   const raw = await readIfPresent(exemptionPath(projectRoot, featureId));
   if (!raw.ok) return raw;
@@ -221,7 +233,7 @@ async function isExempt(projectRoot: string, featureId: string): Promise<Result<
     return failure(`exemption for ${featureId} has the wrong schemaVersion or featureId`);
   }
   const reason = e['reason'];
-  if (e['exemptedBy'] !== 'human' || typeof reason !== 'string' || reason.trim().length < 5) {
+  if (!recordedBy(projectRoot, e) || typeof reason !== 'string' || reason.trim().length < 5) {
     return failure(`exemption for ${featureId} was not recorded by a human with a reason`);
   }
   return { ok: true, value: true };

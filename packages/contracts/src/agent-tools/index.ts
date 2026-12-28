@@ -104,6 +104,24 @@ export const KitVerificationStatusInputSchema = z.object({}).strict();
 // Submits one privacy-safe learning event. The strict learning event schema refuses free text.
 export { LearningEventSchema as KitLearningRecordInputSchema } from '../learning/learning-event.js';
 
+/**
+ * What an assistant cites when autonomous mode lets Kit decide a plain approval (ADR-0062). Kit checks each
+ * source is a committed, unchanged file of the repository; an empty list sends the decision to the user.
+ */
+const AutomaticBasisSchema = z
+  .object({
+    sources: z
+      .array(z.string().min(1).max(300))
+      .max(10)
+      .describe('Repository files that support approving: ADRs, specs, skills, lessons. Committed on the base branch.'),
+    reason: z.string().min(5).max(500).describe('Why those sources support approving'),
+    conflicts: z.array(z.string().min(1).max(500)).max(10).optional().describe('Anything that says otherwise'),
+  })
+  .strict();
+
+/** Question id to the answer the assistant would pick. Shown with the question, never recorded. */
+const RecommendationsSchema = z.record(z.string().min(1).max(64), z.string().min(1).max(500));
+
 /** What an assistant may answer from the ticket. Every other clarification answer is the user's. */
 const ElicitDraftsSchema = z
   .object({
@@ -113,11 +131,14 @@ const ElicitDraftsSchema = z
   })
   .strict();
 
-export const KitElicitInputSchema = z.object({ featureId: z.string().min(1), drafts: ElicitDraftsSchema.optional() }).strict();
+/** `recommendations` are shown with the questions they name. Nothing is recorded from them. */
+export const KitElicitInputSchema = z
+  .object({ featureId: z.string().min(1), drafts: ElicitDraftsSchema.optional(), recommendations: RecommendationsSchema.optional() })
+  .strict();
 export type KitElicitInput = z.infer<typeof KitElicitInputSchema>;
 
 export const KitElicitExemptInputSchema = z
-  .object({ featureId: z.string().min(1), reason: z.string().min(5).max(500) })
+  .object({ featureId: z.string().min(1), reason: z.string().min(5).max(500), basis: AutomaticBasisSchema.optional() })
   .strict();
 export type KitElicitExemptInput = z.infer<typeof KitElicitExemptInputSchema>;
 
@@ -127,6 +148,7 @@ export const KitLessonDecideInputSchema = z
     action: z.enum(['activate', 'encode', 'reject']),
     encodedRef: z.string().min(1).max(500).optional(),
     reason: z.string().min(1).max(500).optional(),
+    basis: AutomaticBasisSchema.optional(),
   })
   .strict();
 export type KitLessonDecideInput = z.infer<typeof KitLessonDecideInputSchema>;
@@ -137,6 +159,7 @@ export const KitTuneDecideInputSchema = z
     action: z.enum(['apply', 'reject', 'keep', 'revert']),
     ref: z.string().min(1).max(500).optional(),
     reason: z.string().min(1).max(500).optional(),
+    basis: AutomaticBasisSchema.optional(),
   })
   .strict();
 export type KitTuneDecideInput = z.infer<typeof KitTuneDecideInputSchema>;
@@ -166,13 +189,16 @@ export const KitSubmitApprovalInputSchema = z
   .strict();
 export type KitSubmitApprovalInput = z.infer<typeof KitSubmitApprovalInputSchema>;
 
-export const KitAcceptChangesInputSchema = z.object({ featureId: z.string().min(1) }).strict();
+export const KitAcceptChangesInputSchema = z
+  .object({ featureId: z.string().min(1), basis: AutomaticBasisSchema.optional() })
+  .strict();
 export type KitAcceptChangesInput = z.infer<typeof KitAcceptChangesInputSchema>;
 
 export const KitApproveRedExceptionInputSchema = z
   .object({
     featureId: z.string().min(1),
     taskId: z.string().min(1),
+    basis: AutomaticBasisSchema.optional(),
   })
   .strict();
 export type KitApproveRedExceptionInput = z.infer<typeof KitApproveRedExceptionInputSchema>;
@@ -181,6 +207,7 @@ export const KitReviewWaiveInputSchema = z
   .object({
     runId: z.string().min(1),
     findingId: z.string().min(1),
+    basis: AutomaticBasisSchema.optional(),
   })
   .strict();
 export type KitReviewWaiveInput = z.infer<typeof KitReviewWaiveInputSchema>;

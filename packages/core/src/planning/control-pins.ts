@@ -29,6 +29,8 @@ import {
   type ControlDigests,
 } from './control-digests.js';
 import { inSessionRoute } from '../approval/in-session.js';
+import { automaticRefusal } from '../approval/automatic.js';
+import { acceptanceBlockers } from './acceptance-blockers.js';
 import { readBaseline, refusal } from './control-baseline.js';
 import { appendJournalEvent } from '../workflows/journal.js';
 import { validateFeatureId } from '../workflows/tdd-run-store.js';
@@ -123,6 +125,13 @@ export interface AcceptControlPinsOptions {
   readonly actor: JournalActor;
   /** Report the drift without re-pinning. */
   readonly preview?: boolean;
+  /** How the decision was approved. Recorded; required, and checked again, when the actor is the kit. */
+  readonly authorization?: {
+    readonly mechanism: string;
+    readonly trustLevel: string;
+    readonly requestId: string;
+    readonly outcome: string;
+  };
 }
 
 export interface ControlPinsReport {
@@ -183,7 +192,12 @@ export async function acceptControlPins(
 ): Promise<Result<ControlPinsReport>> {
   const idCheck = validateFeatureId(opts.featureId);
   if (!idCheck.ok) return idCheck;
-  if (opts.actor.kind !== 'human') return agentRefusal(opts.featureId);
+  if (opts.actor.kind === 'agent') return agentRefusal(opts.featureId);
+  if (opts.actor.kind === 'kit' && !opts.preview) {
+    const blockers = await acceptanceBlockers(opts.projectRoot, opts.featureId);
+    const unsupported = await automaticRefusal(opts.projectRoot, 'accept-changes', opts.authorization, blockers);
+    if (unsupported) return unsupported;
+  }
   const baseline = await readBaseline(opts.projectRoot, opts.featureId);
   if (!baseline.ok) return baseline;
   const { pins, started } = baseline.value;
@@ -210,6 +224,7 @@ async function recordAcceptance(
       previous: report.previous,
       digests: { ...report.digests },
       changed: [...report.changed],
+      ...(opts.actor.kind === 'kit' ? { authorization: opts.authorization } : {}),
     },
   });
   if (!appended.ok) return appended;

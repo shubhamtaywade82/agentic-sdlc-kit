@@ -18,6 +18,7 @@ import {
   type ProtectedLesson,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
+import { automaticRefusal } from '../../approval/automatic.js';
 import { appendJournalEvent } from '../../workflows/journal.js';
 import { rewriteField } from './front-matter.js';
 import { loadLessons, type LoadedLessons } from './load.js';
@@ -35,6 +36,8 @@ export interface TransitionInput {
   readonly encodedRef?: string;
   readonly reason?: string;
   readonly now?: Date;
+  /** Recorded in the journal. Required, and checked again, when the actor is the kit. */
+  readonly authorization?: object;
 }
 
 const ALLOWED: Record<string, ReadonlyArray<LessonStatus>> = {
@@ -47,6 +50,7 @@ const ALLOWED: Record<string, ReadonlyArray<LessonStatus>> = {
 const AGENT_TARGETS: ReadonlyArray<LessonStatus> = ['active', 'rejected'];
 
 function mayTransition({ actor, to }: TransitionInput): boolean {
+  if (actor.kind === 'kit') return to === 'encoded';
   return actor.kind === 'human' || (actor.kind === 'agent' && AGENT_TARGETS.includes(to));
 }
 
@@ -139,6 +143,7 @@ async function journalTransition(projectRoot: string, input: TransitionInput, le
       by: input.by,
       ...(input.encodedRef !== undefined ? { encodedRef: input.encodedRef } : {}),
       ...(input.reason !== undefined ? { reason: input.reason } : {}),
+      ...(input.authorization !== undefined ? { authorization: input.authorization } : {}),
     },
   });
   if (!journaled.ok) {
@@ -176,6 +181,10 @@ export async function transitionLesson(
 ): Promise<Result<ProtectedLesson>> {
   const pre = preflight(input);
   if (!pre.ok) return pre;
+  if (input.actor.kind === 'kit') {
+    const unsupported = await automaticRefusal(projectRoot, 'lesson:encode', input.authorization);
+    if (unsupported) return unsupported;
+  }
   const loaded = await loadLessons(projectRoot, env);
   if (!loaded.ok) return loaded;
   const found = locate(loaded.value, input.id);

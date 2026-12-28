@@ -1,6 +1,7 @@
 // packages/core/src/planning/criteria-lock/accept.ts
 //
-// The human decision behind a criteria change (PORT-1): re-lock the plan's
+// The human decision behind a criteria change (PORT-1), which the kit may make on cited evidence in
+// autonomous mode (ADR-0062). It re-locks the plan's
 // acceptance criteria after drift, and journal `criteria.accepted` so the
 // enforcement cross-check recognizes the new lock. Human-only by design —
 // an agent that could re-define "done" could make its own evidence
@@ -16,6 +17,8 @@
 // The pieces live under ./accept/: types, refusals, state, outcome, apply.
 
 import { type Result } from '@agentic-sdlc-kit/contracts';
+import { automaticRefusal } from '../../approval/automatic.js';
+import { acceptanceBlockers } from '../acceptance-blockers.js';
 import { validateFeatureId } from '../../workflows/tdd-run-store.js';
 import { humanOnlyRefusal } from './accept/refusals.js';
 import { fullAcceptance, repairAnchor } from './accept/apply.js';
@@ -37,7 +40,12 @@ export async function acceptCriteriaChanges(
 ): Promise<Result<AcceptCriteriaReport>> {
   const idCheck = validateFeatureId(opts.featureId);
   if (!idCheck.ok) return idCheck;
-  if (opts.actor.kind !== 'human') return humanOnlyRefusal(opts.featureId);
+  if (opts.actor.kind === 'agent') return humanOnlyRefusal(opts.featureId);
+  if (opts.actor.kind === 'kit' && !opts.preview) {
+    const blockers = await acceptanceBlockers(opts.projectRoot, opts.featureId);
+    const unsupported = await automaticRefusal(opts.projectRoot, 'accept-changes', opts.authorization, blockers);
+    if (unsupported) return unsupported;
+  }
 
   const stateRes = await loadAcceptState(opts.projectRoot, opts.featureId);
   if (!stateRes.ok) return stateRes;

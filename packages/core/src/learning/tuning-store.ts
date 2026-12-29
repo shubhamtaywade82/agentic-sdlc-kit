@@ -24,5 +24,5 @@
 
 export { TUNING_JOURNAL_CHAIN, readTuningProposals, tuningProposalsPath } from './tuning-store/io.js';
 export { proposeTuning, type ProposeInput } from './tuning-store/propose.js';
-export { decideTuningProposal, type DecisionInput } from './tuning-store/decide.js';
+export { decideTuningProposal, keepBlockers, type DecisionInput } from './tuning-store/decide.js';
 export { evaluateTuning } from './tuning-store/evaluate.js';

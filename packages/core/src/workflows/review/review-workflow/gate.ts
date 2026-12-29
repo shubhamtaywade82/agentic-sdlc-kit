@@ -19,7 +19,7 @@ import { unverifiedFixes } from '../finding-ownership.js';
  * error) or it failed without producing findings (timeout, truncated or malformed output, crash).
  * A scanner that ran and reported findings is handled by the findings gate, not this one.
  */
-function blockingScannerRuns(runs: readonly ScannerRunSummary[]): ScannerRunSummary[] {
+export function blockingScannerRuns(runs: readonly ScannerRunSummary[]): ScannerRunSummary[] {
   return runs.filter(
     (r) =>
       r.required !== false &&

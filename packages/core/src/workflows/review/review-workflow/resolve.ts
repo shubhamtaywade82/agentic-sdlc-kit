@@ -1,7 +1,8 @@
 // packages/core/src/workflows/review/review-workflow/resolve.ts
 //
 // Resolve transition: record a fix (pending verification against the
-// reviewed content) or a waiver (human only), then route the run.
+// reviewed content) or a waiver (the user, or the kit on cited evidence in
+// autonomous mode, ADR-0062; never an agent), then route the run.
 
 import {
   Errors,
@@ -11,11 +12,18 @@ import {
   type ReviewRunState,
   type ReviewSeverity,
 } from '@agentic-sdlc-kit/contracts';
+import { automaticRefusal, decidesItself } from '../../../approval/automatic.js';
 import { inSessionRoute } from '../../../approval/in-session.js';
 import { summarizeReviewFindings } from '../review-report.js';
 import { loadReviewRunState, saveReviewRunState } from '../review-run-store.js';
 import { blockSeveritiesFor, emitJournal } from './support.js';
+import { waiverBlockers } from './waiver-blockers.js';
 import type { ResolveReviewInput } from './types.js';
+
+const waivedBy = (input: ResolveReviewInput): 'human' | 'agent' | 'automatic' => {
+  if (input.actor?.kind === 'kit') return 'automatic';
+  return input.actor?.kind === 'agent' ? 'agent' : 'human';
+};
 
 // A fix stays pending until a later collection records different content (see finding-ownership).
 function updateResolvedFinding(
@@ -27,7 +35,7 @@ function updateResolvedFinding(
     ...finding,
     disposition: input.disposition === 'waived' ? 'waived' : 'fixed-pending-verify',
     ...(input.disposition === 'waived'
-      ? { waiverReason: input.waiverReason, waivedBy: input.actor?.kind === 'agent' ? 'agent' : 'human' }
+      ? { waiverReason: input.waiverReason, waivedBy: waivedBy(input) }
       : { fixedAtFingerprint: reviewedFingerprint }),
   };
   const parsed = ReviewFindingSchema.safeParse(candidate);
@@ -44,6 +52,7 @@ function updateResolvedFinding(
  */
 function refuseNonHumanWaiver(input: ResolveReviewInput): Result<ReviewRunState> | null {
   if (input.disposition !== 'waived' || input.actor?.kind === 'human') return null;
+  if (input.actor?.kind === 'kit' && decidesItself(input.projectRoot, 'review-waive')) return null;
   return {
     ok: false,
     error: Errors.verificationFailed(
@@ -84,6 +93,16 @@ function refuseUnfingerprintedFix(
   };
 }
 
+/** The kit's own waiver: assessed evidence, and no check of this review failed, missing or stale. */
+async function refuseUnsupportedWaiver(
+  input: ResolveReviewInput,
+  state: ReviewRunState,
+): Promise<Result<ReviewRunState> | null> {
+  if (input.disposition !== 'waived' || input.actor?.kind !== 'kit') return null;
+  const blockers = await waiverBlockers(input.projectRoot, state, input.findingId);
+  return automaticRefusal(input.projectRoot, 'review-waive', input.authorization, blockers);
+}
+
 export async function resolveReviewFinding(
   input: ResolveReviewInput,
 ): Promise<Result<ReviewRunState>> {
@@ -98,6 +117,8 @@ export async function resolveReviewFinding(
   }
   const unfingerprinted = refuseUnfingerprintedFix(input, state);
   if (unfingerprinted !== null) return unfingerprinted;
+  const unsupported = await refuseUnsupportedWaiver(input, state);
+  if (unsupported !== null) return unsupported;
   const updated = updateResolvedFinding(state.findings[idx]!, input, state.contentFingerprint);
   if (!updated.ok) return updated;
   const blockOn = await blockSeveritiesFor(input.projectRoot);

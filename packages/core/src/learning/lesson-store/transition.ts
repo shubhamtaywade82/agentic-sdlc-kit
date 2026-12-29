@@ -18,6 +18,7 @@ import {
   type ProtectedLesson,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
+import { automaticRefusal, decidesItself } from '../../approval/automatic.js';
 import { appendJournalEvent } from '../../workflows/journal.js';
 import { rewriteField } from './front-matter.js';
 import { loadLessons, type LoadedLessons } from './load.js';
@@ -35,6 +36,8 @@ export interface TransitionInput {
   readonly encodedRef?: string;
   readonly reason?: string;
   readonly now?: Date;
+  /** Recorded in the journal. Required, and checked again, when the actor is the kit. */
+  readonly authorization?: object;
 }
 
 const ALLOWED: Record<string, ReadonlyArray<LessonStatus>> = {
@@ -51,8 +54,8 @@ function mayTransition({ actor, to }: TransitionInput): boolean {
 }
 
 /** Refusals that need no I/O: only an actor who may make this transition, and only to a known target. */
-function preflight(input: TransitionInput): Result<ReadonlyArray<LessonStatus>> {
-  if (!mayTransition(input)) {
+function preflight(input: TransitionInput, covered: boolean): Result<ReadonlyArray<LessonStatus>> {
+  if (!covered && !mayTransition(input)) {
     return err(
       Errors.contractInvalid(`HUMAN_ONLY: moving a lesson to '${input.to}' is a human decision (ADR-0038); the invocation is not declared as a human`, {
         id: input.id,
@@ -139,6 +142,7 @@ async function journalTransition(projectRoot: string, input: TransitionInput, le
       by: input.by,
       ...(input.encodedRef !== undefined ? { encodedRef: input.encodedRef } : {}),
       ...(input.reason !== undefined ? { reason: input.reason } : {}),
+      ...(input.authorization !== undefined ? { authorization: input.authorization } : {}),
     },
   });
   if (!journaled.ok) {
@@ -174,8 +178,13 @@ export async function transitionLesson(
   input: TransitionInput,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<Result<ProtectedLesson>> {
-  const pre = preflight(input);
+  const covered = input.actor.kind === 'kit' && input.to === 'encoded' && decidesItself(projectRoot, 'lesson:encode');
+  const pre = preflight(input, covered);
   if (!pre.ok) return pre;
+  if (covered) {
+    const unsupported = await automaticRefusal(projectRoot, 'lesson:encode', input.authorization);
+    if (unsupported) return unsupported;
+  }
   const loaded = await loadLessons(projectRoot, env);
   if (!loaded.ok) return loaded;
   const found = locate(loaded.value, input.id);

@@ -19,4 +19,5 @@ export { startReviewRun } from './review-workflow/start.js';
 export { recordReviewCollection } from './review-workflow/collect.js';
 export { recordReviewAnalysis } from './review-workflow/analyze.js';
 export { resolveReviewFinding } from './review-workflow/resolve.js';
+export { waiverBlockers } from './review-workflow/waiver-blockers.js';
 export { finalizeReviewRun } from './review-workflow/finalize.js';

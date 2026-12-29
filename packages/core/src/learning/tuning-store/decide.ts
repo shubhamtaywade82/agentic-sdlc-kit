@@ -12,6 +12,7 @@ import {
   type TuningProposal,
   type TuningProposalStatus,
 } from '@agentic-sdlc-kit/contracts';
+import { automaticRefusal, decidesItself } from '../../approval/automatic.js';
 import { appendJournalEvent } from '../../workflows/journal.js';
 import { analyzeTuning } from '../tuning-analyzer.js';
 import { TUNING_JOURNAL_CHAIN, readProposals, writeProposals } from './io.js';
@@ -26,6 +27,8 @@ export interface DecisionInput {
   /** apply: the PR/commit where the change landed. reject: why not. */
   readonly ref?: string;
   readonly reason?: string;
+  /** Recorded in the journal. Required, and checked again, when the actor is the kit. */
+  readonly authorization?: object;
   /** keep: skip the usable-evaluation requirement. */
   readonly force?: boolean;
   readonly now?: Date;
@@ -43,6 +46,31 @@ const ALLOWED_FROM: Record<Decision, ReadonlyArray<TuningProposalStatus>> = {
 
 const AGENT_DECISIONS: ReadonlyArray<Decision> = ['rejected', 'reverted'];
 
+/** What the kit may decide itself on cited evidence (ADR-0062), and under which operation name. */
+const KIT_DECISIONS: ReadonlyMap<Decision, string> = new Map([
+  ['applied', 'tune:apply'],
+  ['kept', 'tune:keep'],
+]);
+
+/** A keep the kit may make needs an evaluation that ran and shows the change holding up. */
+export async function keepBlockers(projectRoot: string, id: string, env: NodeJS.ProcessEnv = process.env): Promise<string[]> {
+  const existing = await readProposals(projectRoot, env);
+  const evaluation = existing.ok ? existing.value.find((p) => p.id === id)?.evaluation : undefined;
+  const held = evaluation?.verdict === 'improved' || evaluation?.verdict === 'neutral';
+  if (held && evaluation.guardrailBreaches.length === 0) return [];
+  return ['the tuning evaluation does not show the change holding up'];
+}
+
+/** The kit never forces a keep past a missing evaluation: a missing check is not evidence. */
+async function unsupportedKitDecision(input: DecisionInput): Promise<Result<never> | undefined> {
+  const operation = KIT_DECISIONS.get(input.to);
+  if (input.actor.kind !== 'kit' || operation === undefined) return undefined;
+  const blockers = input.force ? ['a forced keep skips its evaluation'] : [];
+  if (input.to === 'kept') blockers.push(...(await keepBlockers(input.projectRoot, input.id, input.env)));
+  const refusal = await automaticRefusal(input.projectRoot, operation, input.authorization, blockers);
+  return refusal ?? undefined;
+}
+
 const JOURNAL_KIND: Record<Decision, 'tuning.applied' | 'tuning.rejected' | 'tuning.kept' | 'tuning.reverted'> = {
   applied: 'tuning.applied',
   rejected: 'tuning.rejected',
@@ -57,7 +85,7 @@ const JOURNAL_KIND: Record<Decision, 'tuning.applied' | 'tuning.rejected' | 'tun
  * "not audited" without rolling back, exactly like graduation.
  */
 export async function decideTuningProposal(input: DecisionInput): Promise<Result<TuningProposal>> {
-  const actorRefusal = humanOnlyRefusal(input);
+  const actorRefusal = humanOnlyRefusal(input) ?? (await unsupportedKitDecision(input));
   if (actorRefusal !== undefined) return actorRefusal;
   const env = input.env ?? process.env;
   const existing = await readProposals(input.projectRoot, env);
@@ -83,6 +111,8 @@ export async function decideTuningProposal(input: DecisionInput): Promise<Result
 
 function humanOnlyRefusal(input: DecisionInput): Result<TuningProposal> | undefined {
   if (input.actor.kind === 'human') return undefined;
+  const operation = KIT_DECISIONS.get(input.to);
+  if (input.actor.kind === 'kit' && operation !== undefined && decidesItself(input.projectRoot, operation)) return undefined;
   if (input.actor.kind === 'agent' && AGENT_DECISIONS.includes(input.to)) return undefined;
   return err(
     Errors.contractInvalid(
@@ -212,6 +242,7 @@ async function journalDecision(
       ...(input.ref !== undefined ? { ref: input.ref } : {}),
       ...(input.reason !== undefined ? { reason: input.reason } : {}),
       ...(input.to === 'applied' && baseline !== undefined ? { baseline } : {}),
+      ...(input.authorization !== undefined ? { authorization: input.authorization } : {}),
     },
   });
   if (!journaled.ok) {

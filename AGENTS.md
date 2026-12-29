@@ -9,7 +9,7 @@
 - **Architecture:** Modular monorepo under `packages/` and `plugins/`:
   - `packages/contracts`: shared types and zod schemas (depends on nothing).
   - `packages/core`: runtime-independent workflow engine, planning DAG, TDD machine, CLSE engine.
-  - `packages/cli`: `kit` executable CLI commands (59 commands).
+  - `packages/cli`: `kit` executable CLI commands (60 commands).
   - `packages/claude-code-adapter`: adapter boundary separating host runtime from core.
   - `packages/mod-sdk`: mod development framework (MockRuntime, capabilities, middleware).
   - `packages/testing`: shared fixtures, assertions, and contract validators.
@@ -49,6 +49,8 @@ Enforced by `scripts/check-architecture.ts` (fails build on violation):
 4. Publishing packages or modifying external infrastructure.
 
 **Standing approval (ADR-0061):** you may commit to a feature branch, push it, and open or update its pull request without asking, once the checks for that change are current and pass (POL-06). It covers nothing in the list above.
+
+**Autonomous mode (ADR-0063):** only when the owner's `/etc/agentic-sdlc-kit/autonomy.json` lists this repository (read it; never create or edit it). Then you may merge a pull request, and release by merging its release pull request, without asking, when every required check has passed on the exact head and a session that did not author the change has recorded a review of that head. A failed, stale, missing or unknown check, or no such review: do not merge, ask the user. Nothing else in the list above changes.
 
 ## Agent skills
 

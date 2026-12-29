@@ -1,12 +1,12 @@
 {
   "generatedBy": "scripts/ecosystem-observe.ts",
-  "observedOn": "2026-12-24",
+  "observedOn": "2026-12-29",
   "repositories": [
     {
       "name": "agent-memory-kit",
       "repository": "shubhamtaywade82/agent-memory-kit",
       "defaultBranch": "main",
-      "headSha": "d2f71e70b9ac064630d42d95ef3d5a4a2b4f45a9",
+      "headSha": "981826acb1504f7a1d3079242b12db1a1bfe95e3",
       "latestRelease": null,
       "npm": []
     },
@@ -25,12 +25,15 @@
       "name": "agentic-mods",
       "repository": "shubhamtaywade82/agentic-mods",
       "defaultBranch": "main",
-      "headSha": "43f01bb5e71f4d28d1e7581e7166d86333d37633",
-      "latestRelease": null,
+      "headSha": "34e140182d01699f6fdf689e1b7e5ba9b0fc2d7a",
+      "latestRelease": {
+        "tag": "v0.4.1",
+        "version": "0.4.1"
+      },
       "npm": [],
       "facts": {
-        "nativeMods": 49,
-        "totalMods": 53,
+        "nativeMods": 44,
+        "totalMods": 48,
         "vendoredKitPlugins": 4
       }
     },
@@ -38,10 +41,10 @@
       "name": "agentic-rails-pack",
       "repository": "shubhamtaywade82/agentic-rails-pack",
       "defaultBranch": "main",
-      "headSha": "268e195d7d64d4fcc7606dd3e2e793e3319782f3",
+      "headSha": "450b867b631bed7290d5e9ece79eb9ce0e9003c4",
       "latestRelease": {
-        "tag": "v1.9.0",
-        "version": "1.9.0"
+        "tag": "v1.13.0",
+        "version": "1.13.0"
       },
       "npm": []
     },
@@ -59,25 +62,25 @@
       "defaultBranch": "main",
       "headSha": "c0ae201e83dfaf26d1c683117105bcf73a3cc063",
       "latestRelease": {
-        "tag": "v2.15.0",
-        "version": "2.15.0"
+        "tag": "v2.19.1",
+        "version": "2.19.1"
       },
       "npm": [
         {
           "name": "@agentic-sdlc-kit/cli",
-          "version": "2.15.0"
+          "version": "2.19.1"
         },
         {
           "name": "@agentic-sdlc-kit/contracts",
-          "version": "2.15.0"
+          "version": "2.19.1"
         },
         {
           "name": "@agentic-sdlc-kit/core",
-          "version": "2.15.0"
+          "version": "2.19.1"
         },
         {
           "name": "@agentic-sdlc-kit/testing",
-          "version": "2.15.0"
+          "version": "2.19.1"
         }
       ]
     },
@@ -96,7 +99,7 @@
       "name": "ci-agent",
       "repository": "shubhamtaywade82/ci-agent",
       "defaultBranch": "main",
-      "headSha": "3e3cef0e6f365a9ca80be0abb5e4ec4fe255bcc7",
+      "headSha": "d605b06d12c8f07545c8ce0599b04c7c312a862c",
       "latestRelease": {
         "tag": "ci-agent-core-v0.7.0",
         "version": "0.7.0"
@@ -147,7 +150,7 @@
       "name": "contractful-ts",
       "repository": "shubhamtaywade82/contractful-ts",
       "defaultBranch": "main",
-      "headSha": "432f1723c81c7e30b9e9f513ae0c0229563977bf",
+      "headSha": "14b602f5e6186acad083066034bc7d4435ea8a23",
       "latestRelease": {
         "tag": "v0.4.2",
         "version": "0.4.2"
@@ -185,7 +188,7 @@
       "name": "nexum",
       "repository": "shubhamtaywade82/nexum",
       "defaultBranch": "main",
-      "headSha": "cdb98a66f10258ae14649739f6e688d9cd2a1e98",
+      "headSha": "aecc34f1cd369091b0716b4beb4265105019c603",
       "latestRelease": {
         "tag": "v3.0.0",
         "version": "3.0.0"
@@ -207,15 +210,15 @@
       "name": "npm-release-kit",
       "repository": "shubhamtaywade82/npm-release-kit",
       "defaultBranch": "main",
-      "headSha": "836f8e5602f97655b508f24c4225a6058dba71c6",
+      "headSha": "36ac384556ab412aa300aed6ad6c6afa0c4efb42",
       "latestRelease": {
-        "tag": "v0.2.2",
-        "version": "0.2.2"
+        "tag": "v0.3.0",
+        "version": "0.3.0"
       },
       "npm": [
         {
           "name": "@nemesis-oss/npm-release-kit",
-          "version": "0.2.2"
+          "version": "0.3.0"
         }
       ]
     },
@@ -234,15 +237,15 @@
       "name": "ollama-sdk",
       "repository": "shubhamtaywade82/ollama-sdk",
       "defaultBranch": "main",
-      "headSha": "75f1140dc22f5f0867fcc00458eca2fed9b61381",
+      "headSha": "3e0f017ba39eff88eec7c932c300a7450098f099",
       "latestRelease": {
-        "tag": "v1.31.0",
-        "version": "1.31.0"
+        "tag": "v1.32.0",
+        "version": "1.32.0"
       },
       "npm": [
         {
           "name": "@nemesis-oss/ollama-sdk",
-          "version": "1.31.0"
+          "version": "1.32.0"
         }
       ]
     },
@@ -272,10 +275,10 @@
       "name": "rails-flow-explorer",
       "repository": "shubhamtaywade82/rails-flow-explorer",
       "defaultBranch": "main",
-      "headSha": "14798b439eb5e9d12ee690e7ed68cc6ced517447",
+      "headSha": "472853ef49935018c3491bd2c276299246cc352b",
       "latestRelease": {
-        "tag": "v0.5.0",
-        "version": "0.5.0"
+        "tag": "v0.10.0",
+        "version": "0.10.0"
       },
       "npm": []
     },

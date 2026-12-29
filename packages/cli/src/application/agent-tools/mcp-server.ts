@@ -135,7 +135,7 @@ export const TOOLS = [
   },
   {
     name: 'kit_elicit',
-    description: 'Collect clarification answers for a feature. Pass `drafts` with what the ticket says about the users, the done outcome and the rollback; the user is shown them and asked the rest. Returns needs_human when the host cannot ask.',
+    description: 'Collect clarification answers for a feature. Pass `drafts` with what the ticket says about the users, the done outcome and the rollback; the user is shown them and asked the rest. `recommendations` (question id to answer) are shown with those questions. Returns needs_human when the host cannot ask.',
     inputSchema: KitElicitInputSchema,
   },
   {
@@ -150,12 +150,12 @@ export const TOOLS = [
   },
   {
     name: 'kit_approve_red_exception',
-    description: 'Approve a Red exception for a task through in-session MCP elicitation.',
+    description: 'Approve a Red exception for a task through in-session MCP elicitation. In autonomous mode pass `basis`; Kit decides on it, or asks when it does not hold.',
     inputSchema: KitApproveRedExceptionInputSchema,
   },
   {
     name: 'kit_review_waive',
-    description: 'Waive a review finding through in-session MCP elicitation.',
+    description: 'Waive a review finding through in-session MCP elicitation. In autonomous mode pass `basis`; Kit decides on it, or asks when it does not hold.',
     inputSchema: KitReviewWaiveInputSchema,
   },
   {
@@ -216,10 +216,11 @@ async function dispatchApprovalTool(
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
   if (name === 'kit_elicit') return runKitElicit(a as Parameters<typeof runKitElicit>[0], ectx, projectRoot);
-  if (name === 'kit_elicit_exempt') return runKitElicitExempt({ featureId: String(a.featureId), reason: String(a.reason) }, ectx, projectRoot);
-  if (name === 'kit_accept_changes') return runKitAcceptChanges({ featureId: String(a.featureId) }, ectx, projectRoot);
-  if (name === 'kit_approve_red_exception') return runKitApproveRedException({ featureId: String(a.featureId), taskId: String(a.taskId) }, ectx, projectRoot);
-  if (name === 'kit_review_waive') return runKitReviewWaive({ runId: String(a.runId), findingId: String(a.findingId) }, ectx, projectRoot);
+  // The SDK has checked each tool's input against its schema, so the fields go through as they came.
+  if (name === 'kit_elicit_exempt') return runKitElicitExempt(a as Parameters<typeof runKitElicitExempt>[0], ectx, projectRoot);
+  if (name === 'kit_accept_changes') return runKitAcceptChanges(a as Parameters<typeof runKitAcceptChanges>[0], ectx, projectRoot);
+  if (name === 'kit_approve_red_exception') return runKitApproveRedException(a as Parameters<typeof runKitApproveRedException>[0], ectx, projectRoot);
+  if (name === 'kit_review_waive') return runKitReviewWaive(a as Parameters<typeof runKitReviewWaive>[0], ectx, projectRoot);
   if (name === 'kit_lesson_decide') return runKitLessonDecide(a as Parameters<typeof runKitLessonDecide>[0], ectx, projectRoot);
   if (name === 'kit_tune_decide') return runKitTuneDecide(a as Parameters<typeof runKitTuneDecide>[0], ectx, projectRoot);
   if (name === 'kit_admin_action') return runKitAdminAction(a as Parameters<typeof runKitAdminAction>[0], ectx, projectRoot);
@@ -237,6 +238,7 @@ function showsForms(capabilities: ClientCapabilities | undefined): boolean {
 
 interface ApprovalSession {
   readonly sessionGrants: ApprovalGrant[];
+  readonly declined: Set<string>;
   readonly asked: Map<string, number>;
   readonly openRequests: OpenRequests;
 }
@@ -278,7 +280,7 @@ function approvalReply(result: ApprovalToolResult, round: number) {
 export function createAgentToolServer(ctx: AgentToolContext): McpServer {
   // One round more than kit_elicit asks, so its own limit answers first.
   const server = new McpServer({ name: 'agentic-sdlc-kit', version: VERSION }, { inputRequired: { maxRounds: 10 } });
-  const session: ApprovalSession = { sessionGrants: [], asked: new Map(), openRequests: new Map() };
+  const session: ApprovalSession = { sessionGrants: [], declined: new Set(), asked: new Map(), openRequests: new Map() };
   for (const tool of TOOLS) {
     if (APPROVAL_TOOLS.has(tool.name)) {
       server.registerTool(

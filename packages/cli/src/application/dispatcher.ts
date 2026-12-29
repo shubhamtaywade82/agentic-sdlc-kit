@@ -59,6 +59,7 @@ import { catalogCommand } from '../commands/catalog.js';
 import { packsCommand } from '../commands/packs.js';
 import { lockCommand } from '../commands/lock.js';
 import { verdictKeyCommand } from '../commands/verdict-key.js';
+import { redExceptionCommand } from '../commands/red-exception.js';
 import { codeIntelCommand } from '../commands/code-intelligence.js';
 import { journalCommand } from '../commands/journal.js';
 import { skillsCommand } from '../commands/skills.js';
@@ -131,6 +132,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('packs')) registry.register(packsCommand);
   if (!registry.get('lock')) registry.register(lockCommand);
   if (!registry.get('verdict-key')) registry.register(verdictKeyCommand);
+  if (!registry.get('red-exception')) registry.register(redExceptionCommand);
   if (!registry.get('codeintel')) registry.register(codeIntelCommand);
   if (!registry.get('skills')) registry.register(skillsCommand);
   if (!registry.get('attach')) registry.register(attachCommand);
@@ -178,8 +180,8 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
       // Without this the command's own check would refuse the call the user has just approved.
       let approved: Pick<CommandContext, 'approvedInSession'> = {};
       if (humanOnly && declared.kind === 'agent') {
-        const token = await consumeHookApprovalToken(ctx.cwd, argv, ctx.cwd);
-        if (token.ok) {
+        const token = humanOnly.typedOnly ? null : await consumeHookApprovalToken(ctx.cwd, argv, ctx.cwd);
+        if (token?.ok) {
           approved = { approvedInSession: { host: token.token.host } };
         } else {
           const message = humanOnlyRefusal(humanOnly, argv, declared.host ?? 'unknown');

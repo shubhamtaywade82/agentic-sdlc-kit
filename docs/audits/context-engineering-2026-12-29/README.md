@@ -53,15 +53,15 @@ Missing verification stays marked as unverified (current-state audit, section 8;
 
 The revised scope adds `rubycritic-live` as a quality-evidence provider and lists P0, P1 and P2 items. The table maps each item to where it is answered. Nothing in it is built.
 
-| Item                                                            | Answered in                                           | Status                                                  |
-| --------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
-| P0: inventory of quality evidence and its revision provenance   | CG-15; C6 (target architecture, section 4); WP-CTX-04 | Specified. CG-15 has no named owner.                    |
-| P1: RubyCritic evidence record and the single-producer decision | CG-16 (decision 4); CG-29 (adapter definition); C6    | Specified. Producer decision open.                      |
-| P1: selective finding retrieval                                 | CG-30; C7 (target architecture, section 4); WP-CTX-09 | Specified. Per-pack share open (gap matrix decision 8). |
-| P1: RFE and RubyCritic findings combined in task context        | CG-31; roadmap D5; WP-CTX-10                          | Specified. Depends on decision 4 and WP-CTX-09.         |
-| P2: historical quality trends into reviewed engineering memory  | CG-32; WP-CTX-11                                      | Gap and closure test recorded. No contract yet.         |
-| P2: context-aware refactoring workflows                         | CG-33; WP-CTX-12                                      | Gap and closure test recorded. No contract yet.         |
-| CTX-100 measurement of the items above                          | Acceptance plan (specified); roadmap D8               | Not run. Model and spend decisions open.                |
+| Item                                                            | Answered in                                                                     | Status                                                  |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| P0: inventory of quality evidence and its revision provenance   | CG-15; C6 (target architecture, section 4); WP-CTX-04                           | Specified. CG-15 has no named owner.                    |
+| P1: RubyCritic evidence record and the single-producer decision | CG-16 (decision 4); CG-29 (adapter definition); C6                              | Specified. Producer decision open.                      |
+| P1: selective finding retrieval                                 | CG-30; C7 (target architecture, section 4); WP-CTX-09                           | Specified. Per-pack share open (gap matrix decision 8). |
+| P1: RFE and RubyCritic findings combined in task context        | CG-31; roadmap D5; WP-CTX-10                                                    | Specified. Depends on decision 4 and WP-CTX-09.         |
+| P2: historical quality trends into reviewed engineering memory  | CG-32; WP-CTX-11                                                                | Gap and closure test recorded. No contract yet.         |
+| P2: context-aware refactoring workflows                         | CG-33; WP-CTX-12                                                                | Gap and closure test recorded. No contract yet.         |
+| CTX-100 measurement of the items above                          | Roadmap D8 names them; the acceptance plan does not yet contain these scenarios | Not run.                                                |
 
 ## Checks
 
@@ -71,7 +71,7 @@ Run on 2026-12-29 after the last edit:
 node check-citations.mjs --clones <dir holding the eight clones>
 ```
 
-Result: exit 0; 494 citations (441 with line numbers); 0 failures. The checker:
+Result: exit 0; 501 citations (448 with line numbers); 0 failures. The checker:
 
 - matches each pin in the table above to its clone HEAD (8 of 8);
 - confirms that each key-prefixed path exists at its pinned commit;

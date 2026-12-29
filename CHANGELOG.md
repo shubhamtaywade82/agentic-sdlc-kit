@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.20.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.19.1...v2.20.0) (2026-12-29)
+
+
+### Features
+
+* **approval:** add a line the user types to approve a Red exception ([#616](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/616)) ([da9c40d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/da9c40da6317a85bbb13de388d2845ff8a46ec8f))
+* **approval:** autonomous mode decides plain approvals on cited evidence ([#618](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/618)) ([e55c608](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e55c60828e0eadeb87211ae5b2df31c31b72f8e2))
+
 ## [2.19.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.19.0...v2.19.1) (2026-12-28)
 
 

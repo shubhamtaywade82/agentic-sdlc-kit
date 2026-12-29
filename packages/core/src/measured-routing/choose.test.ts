@@ -45,6 +45,12 @@ describe('chooseRouting (kit routing choose, #48)', () => {
     expect(res.ok && res.value).toMatchObject({ model: 'user-pick', precedence: 'explicit', suggestion: null });
   });
 
+  it('refuses a requested model that is not an identifier, as a result rather than a throw', async () => {
+    const res = await chooseRouting(root, { taskType: 'feature', requestedModel: 'not a model!' });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toMatch(/not a model identifier/);
+  });
+
   it('suggest-only names the policy default and reports the cell the table would choose', async () => {
     await appendObservations(root, passing('strong-model', 30));
     const res = await chooseRouting(root, { taskType: 'feature', settings: { defaultModel: 'default-model' } });

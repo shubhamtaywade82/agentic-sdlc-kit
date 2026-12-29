@@ -88,6 +88,20 @@ describe('kit routing choose (#48, ADR-0054)', () => {
     expect((await choose(['--task', 'sprint'])).exitCode).toBe(2);
   });
 
+  it('refuses a --model with no value, rather than deciding without the named model', async () => {
+    const r = await choose(['--task', 'feature', '--model']);
+    expect(r.exitCode).toBe(2);
+    expect(r.out).toBe('');
+    expect(r.err).toMatch(/--model needs a model identifier/);
+  });
+
+  it('refuses --model=<M>, rather than silently deciding the policy default', async () => {
+    const r = await choose(['--task', 'feature', '--model=user-pick']);
+    expect(r.exitCode).toBe(2);
+    expect(r.out).toBe('');
+    expect(r.err).toMatch(/use --model <M>, not --model=<M>/);
+  });
+
   it('returns an explicit model unchanged, with no suggestion', async () => {
     const r = await choose(['--task', 'feature', '--model', 'user-pick', '--json']);
     expect(JSON.parse(r.out)).toMatchObject({ model: 'user-pick', precedence: 'explicit', suggestion: null });

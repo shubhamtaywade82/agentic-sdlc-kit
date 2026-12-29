@@ -28,7 +28,9 @@ a real model follows the procedure, and it does not by itself raise a level in
 4. Golden task `BUG-001` across four OpenCode sessions: spec and plan, the human clarification gate
    (the agent's own answers are refused), Red as an assertion, Green, Refactor, a refused write to the
    locked spec, the MCP `kit_accept_changes` attempt (returns needs-human), a separate review session,
-   and finalisation through the completion gate with review required.
+   and finalisation through the completion gate with review required. The agent runs plain `kit`
+   with no `KIT_HOST` prefix: the guard plugin declares the host for its shells, and the journal's
+   actor must say `opencode`.
 
 ## Run it
 

@@ -8,6 +8,8 @@ import {
   validateRepositoryScan,
   validateVerificationReport,
   validateWorkflowState,
+  validateRoutingChoice,
+  validateRoutingSettings,
   validateWorkOutcome,
 } from './contracts.js';
 import {
@@ -151,5 +153,72 @@ describe('validateWorkOutcome round-trip', () => {
   });
   it('rejects an invalid status', () => {
     expect(() => validateWorkOutcome({ ...sample, status: 'partially_completed' })).toThrow();
+  });
+});
+
+describe('validateRoutingChoice round-trip (#48)', () => {
+  const suggestion = {
+    taskType: 'feature',
+    model: 'large-model',
+    effort: 'high',
+    n: 40,
+    successRate: 0.9,
+    interval95: { low: 0.8, high: 0.95 },
+    medianCostUnits: 3.5,
+  };
+  it('round-trips a measured decision with its suggestion', () => {
+    const c = validateRoutingChoice({
+      schemaVersion: 1,
+      mode: 'measured',
+      model: 'large-model',
+      effort: 'high',
+      precedence: 'measured',
+      reason: 'measured: large-model has the highest lower bound on success',
+      suggestion,
+    });
+    expect(c.model).toBe('large-model');
+  });
+  it('round-trips a decision that names no model', () => {
+    const c = validateRoutingChoice({
+      schemaVersion: 1,
+      mode: 'suggest-only',
+      model: null,
+      effort: null,
+      precedence: 'no-model',
+      reason: 'no policy default is configured',
+      suggestion: null,
+    });
+    expect(c.model).toBeNull();
+  });
+  it('refuses an unknown key, so no free text can ride along', () => {
+    expect(() =>
+      validateRoutingChoice({
+        schemaVersion: 1,
+        mode: 'suggest-only',
+        model: null,
+        effort: null,
+        precedence: 'no-model',
+        reason: 'x',
+        suggestion: null,
+        prompt: 'secret',
+      }),
+    ).toThrow();
+  });
+});
+
+describe('validateRoutingSettings round-trip (#48)', () => {
+  it('round-trips a measured section', () => {
+    const s = validateRoutingSettings({
+      mode: 'measured',
+      defaultModel: 'default-model',
+      defaultEffort: 'medium',
+      costCeilingUnits: 10,
+      minSamples: 30,
+    });
+    expect(s.mode).toBe('measured');
+  });
+  it('refuses a zero cost ceiling and an unknown key', () => {
+    expect(() => validateRoutingSettings({ costCeilingUnits: 0 })).toThrow();
+    expect(() => validateRoutingSettings({ mode: 'suggest-only', surprise: true })).toThrow();
   });
 });

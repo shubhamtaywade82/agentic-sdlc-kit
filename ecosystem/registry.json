@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-24",
+  "updated": "2026-12-29",
   "inventoryEvidence": {
     "scanDate": "2026-12-24",
     "coverage": "Public repositories under shubhamtaywade82 that are evidence-linked in the ecosystem reusability plan (baseline section 2 and source references section 22). The GitHub account has 197 public repositories; this registry records only the evidence-linked subset and does not claim a complete inventory of them.",
@@ -128,7 +128,7 @@
       "capability": "claude-marketplace",
       "ownership": "canonical",
       "repository": "shubhamtaywade82/agentic-mods",
-      "summary": "Claude Code plugin marketplace: 49 mods, four vendored Kit plugins with provenance pinning, marketplace presets, validation and test tooling.",
+      "summary": "Claude Code plugin marketplace: 44 mods, four vendored Kit plugins with provenance pinning, marketplace presets, validation and test tooling.",
       "distributions": [
         {
           "type": "marketplace-plugin",

@@ -342,6 +342,7 @@ function redExceptionSpec(
     operation: 'approve-red-exception',
     summary: message,
     declinedKey: declinedKey('approve-red-exception', `${input.featureId}/${input.taskId}`),
+    route: typedRoute(['red-exception', input.featureId, input.taskId, '--by', '<your name>', '--reason', '<your reason>']),
     form: {
       message,
       requestedSchema: {

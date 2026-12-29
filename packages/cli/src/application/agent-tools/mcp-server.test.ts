@@ -659,8 +659,7 @@ describe('a relayed answer (ADR-0060 Amendment 6)', () => {
       expect(r.json).not.toHaveProperty('interaction');
     });
 
-    // Kit has no command for a Red exception, so without forms there is no line either.
-    it('a Red exception cannot be relayed', async () => {
+    it('a Red exception gets the typed line and cannot be relayed', async () => {
       const run = featureRunPath(dir.path, 'FEATURE-001');
       const at = '2026-12-11T10:00:00.000Z';
       const tasks = { 'TASK-001': { taskId: 'TASK-001', phase: 'red', records: [] } };
@@ -668,7 +667,11 @@ describe('a relayed answer (ADR-0060 Amendment 6)', () => {
       await fs.writeFile(run, JSON.stringify({ schemaVersion: 2, featureId: 'FEATURE-001', createdAt: at, updatedAt: at, tasks }));
       const h = await host('opencode');
       const r = await h.call('kit_approve_red_exception', { featureId: 'FEATURE-001', taskId: 'TASK-001' });
-      expect(r.json).toEqual({ needsHuman: true, reason: 'this host cannot show questions from Kit' });
+      expect(r.json).toMatchObject({ needsHuman: true });
+      expect(r.json['route']).toContain(
+        "`!kit red-exception FEATURE-001 TASK-001 --by '<your name>' --reason '<your reason>'`",
+      );
+      expect(r.json).not.toHaveProperty('interaction');
     });
   });
 

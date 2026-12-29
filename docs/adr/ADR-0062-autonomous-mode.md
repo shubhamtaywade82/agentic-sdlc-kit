@@ -76,6 +76,8 @@ the assistant to report it. Core checks the mode, the blockers and the cited fil
   repository is always asked. A decision fetches a few times, about a second each for a repository this size.
 - Kit trusts its own process. A repository that can set the environment Kit's server starts with can run
   code in it, and get past this as it can every other check Kit makes.
+- A script that loads core can replace the policy source in its own process and record decisions there, as
+  it could write any other record. This does not reach the Kit server.
 - An account with passwordless `sudo` lets an agent write the policy file.
 - Evidence is limited to files on the base branch. Memory (`agent-memory-kit`) and live code facts
   (`rails-flow-explorer`) count once an export of them is committed; no live adapter is added here.

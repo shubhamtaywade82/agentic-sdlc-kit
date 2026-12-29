@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.21.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.20.0...v2.21.0) (2026-12-29)
+
+
+### Features
+
+* **cli:** kit routing choose, a read-only routing decision ([#48](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/48)) ([357907e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/357907e4ec57bde1794bc7758bfeb1a466ce5822))
+* **routing:** kit routing choose decision and routing section in the serializer ([#48](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/48)) ([8e2a4ee](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8e2a4ee0d0eeeab998dd060b0c1a6eac89783f96))
+* **routing:** RoutingChoice contract and routing profile section ([#48](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/48)) ([#624](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/624)) ([77cd6f2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/77cd6f272838109bd3661c6f723bb09c24edbc8e))
+* **sdlc-guard:** declare KIT_HOST=opencode in the shells an OpenCode agent starts ([fa05e80](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/fa05e802d4b566a52c40a79f2e9242be61efef11))
+* **sdlc-guard:** declare KIT_HOST=opencode in the shells an OpenCode agent starts ([23c03d7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/23c03d7cc93d5e9ef80658008bb1f91023e8cb33))
+
+
+### Bug Fixes
+
+* **cli:** kit verify names a subcommand or run id given as the project path ([#622](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/622)) ([f3dd4dc](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f3dd4dcec8815d95b9a34ada608ea422f2970964))
+* **routing:** refuse a requested model that is not an identifier ([6a36fed](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6a36fed264b6cebaf02bd710a35f465d87f8ec97))
+* **sdlc-guard:** govern Claude Code writes to kit state from outside the session directory ([35254a7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/35254a795208248b33353152d98a1face1466a66))
+* **sdlc-guard:** govern Claude Code writes to kit state from outside the session directory ([5a819e6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5a819e64127c1bc890eddbab1fdde815d460904a))
+
 ## [2.20.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.19.1...v2.20.0) (2026-12-29)
 
 

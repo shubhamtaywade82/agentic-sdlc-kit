@@ -47,6 +47,9 @@ export function resolveDeclaredActor(argv: ReadonlyArray<string>, env: NodeJS.Pr
  * a `sub`-based rule can never see the flag. A flag entry ignores `sub`.
  *
  * `tool` names the Kit MCP tool that puts the same decision to the user inside the session.
+ *
+ * `typedOnly`: the user writes the command. An agent call is refused even when the user approved it in the
+ * host, because the agent would have written what the record says the user said.
  */
 export interface HumanOnlyEntry {
   readonly command: string;
@@ -54,6 +57,7 @@ export interface HumanOnlyEntry {
   readonly flag?: string;
   readonly what: string;
   readonly tool?: string;
+  readonly typedOnly?: true;
 }
 
 export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
@@ -69,6 +73,7 @@ export const HUMAN_ONLY_REGISTRY: ReadonlyArray<HumanOnlyEntry> = [
   // Matched like a flag for the same reason as `verdict-key rotate`.
   { command: 'config', sub: null, flag: 'init', what: 'writing the gate configuration', tool: 'kit_admin_action' },
   { command: 'approvals', sub: 'add', what: 'adding a standing allow-always approval grant', tool: 'kit_approvals_add' },
+  { command: 'red-exception', sub: null, what: 'approving a Red exception (SPEC §7.6)', tool: 'kit_approve_red_exception', typedOnly: true },
 ];
 
 /** An argv as the user would type it: without the declaration that makes the caller an agent. */
@@ -87,15 +92,16 @@ export function humanOnlyRefusal(entry: HumanOnlyEntry, argv: ReadonlyArray<stri
 
 /**
  * The refusal for a command reached without the dispatcher's own check, or null when it may run: the
- * caller is the user, or the user approved this exact call in the host (`approvedInSession`).
+ * caller is the user, or the user approved this exact call in the host (`approvedInSession`), which a
+ * `typedOnly` command does not accept.
  */
 export function refuseAgent(command: string, ctx: CommandContext): string | null {
-  const actor = actorOf(ctx);
-  if (actor.kind !== 'agent') return null;
   const argv = [command, ...ctx.argv];
   const sub = ctx.argv.find((a) => !a.startsWith('-')) ?? null;
   const entry = isHumanOnly(command, sub, argv);
-  return entry ? humanOnlyRefusal(entry, argv, actor.host ?? '(unnamed)') : null;
+  if (entry === undefined) return null;
+  const actor = entry.typedOnly ? resolveDeclaredActor(ctx.argv) : actorOf(ctx);
+  return actor.kind === 'agent' ? humanOnlyRefusal(entry, argv, actor.host ?? '(unnamed)') : null;
 }
 
 /** Who a command acts for: the user who approved it in the host, else the declared actor. */

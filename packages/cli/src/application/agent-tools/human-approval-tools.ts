@@ -293,6 +293,7 @@ export async function runKitApproveRedException(
       key: `red-exception:${input.featureId}:${input.taskId}`,
       operation: 'approve-red-exception',
       summary: msg,
+      route: typedRoute(['red-exception', input.featureId, input.taskId, '--by', '<your name>', '--reason', '<your reason>']),
       form: {
         message: msg,
         requestedSchema: {

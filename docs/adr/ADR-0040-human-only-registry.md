@@ -45,6 +45,9 @@ refusal at exit 3.
    feature` has no `accept` action, so the row protected no step and its
    refusal told the user to type a line that fails. A test now runs each
    row with a subcommand against the CLI.
+   *Dated note (2026-12-28):* `red-exception` is new, and is the first
+   `typedOnly` row: an agent call is refused even after the user approved
+   it in the host. See ADR-0060 Amendment 7.
 
 2. **The dispatcher enforces it before dispatch**: a declared agent
    host never reaches a human-only command; the refusal (exit 3, the

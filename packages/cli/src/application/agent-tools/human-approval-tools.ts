@@ -5,8 +5,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
-  acceptCriteriaChanges,
-  acceptControlPins,
   acceptFeatureChanges,
   answeredByUser,
   applicableQuestions,
@@ -265,26 +263,15 @@ export async function runKitAcceptChanges(
     projectRoot,
   );
   if (decision.kind === 'return') return decision.result;
-  const acceptedCriteria = await acceptCriteriaChanges({
+  // The same write as `kit accept-changes`: only the sides this feature has are moved.
+  const accepted = await acceptFeatureChanges({
     projectRoot,
     featureId: input.featureId,
     actor: { kind: 'human', host },
     authorization: decision.authorization,
   });
-  if (!acceptedCriteria.ok) return { ok: false, error: acceptedCriteria.error.message };
-  const acceptedControl = await acceptControlPins({
-    projectRoot,
-    featureId: input.featureId,
-    actor: { kind: 'human', host },
-  });
-  if (!acceptedControl.ok) return { ok: false, error: acceptedControl.error.message };
-  return {
-    ok: true,
-    value: {
-      ...acceptedCriteria.value,
-      controlPlane: acceptedControl.value,
-    },
-  };
+  if (!accepted.ok) return { ok: false, error: accepted.error.message };
+  return { ok: true, value: { ...accepted.value.criteria, controlPlane: accepted.value.controlPlane } };
 }
 
 export async function runKitApproveRedException(

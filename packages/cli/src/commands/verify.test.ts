@@ -44,6 +44,33 @@ describe('verifyCommand', () => {
     }
   });
 
+  it('names a subcommand or run id given as the path instead of asking for kit init', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-verify-run-id-'));
+    try {
+      const ctx = makeCtx(['run', 'run-1798366589345'], tmp);
+      const r = await verifyCommand.run(ctx);
+      expect(r.exitCode).toBe(1);
+      expect(ctx.err[0]).toContain("'run' is not a directory");
+      expect(ctx.err[0]).toContain('cd <project> && kit verify');
+      expect(ctx.err[0]).not.toContain('kit init');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('still asks for kit init when the given project directory has no profile', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-verify-no-profile-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'app'));
+      const ctx = makeCtx(['app'], tmp);
+      const r = await verifyCommand.run(ctx);
+      expect(r.exitCode).toBe(1);
+      expect(ctx.err[0]).toContain('Profile not found');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('executes configured verification commands and passes', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kit-cli-verify-pass-'));
     try {

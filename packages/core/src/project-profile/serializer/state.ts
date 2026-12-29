@@ -26,6 +26,7 @@ export interface ParsedDocument {
   stopGate?: Section<'stopGate'>;
   budgets?: Section<'budgets'>;
   approvals?: Section<'approvals'>;
+  routing?: Section<'routing'>;
 }
 
 /** State threaded through the top-level and nested line readers. */
@@ -45,6 +46,7 @@ export interface ParseState {
   stopGate: Section<'stopGate'> | undefined;
   budgets: Section<'budgets'> | undefined;
   approvals: Section<'approvals'> | undefined;
+  routing: Section<'routing'> | undefined;
   inCommands: boolean;
   currentCategory: CommandCategory | null;
 }
@@ -68,6 +70,7 @@ export function createParseState(): ParseState {
     stopGate: undefined,
     budgets: undefined,
     approvals: undefined,
+    routing: undefined,
     inCommands: false,
     currentCategory: null,
   };
@@ -91,5 +94,6 @@ export function toParsedDocument(state: ParseState): ParsedDocument {
     ...(state.stopGate !== undefined ? { stopGate: state.stopGate } : {}),
     ...(state.budgets !== undefined ? { budgets: state.budgets } : {}),
     ...(state.approvals !== undefined ? { approvals: state.approvals } : {}),
+    ...(state.routing !== undefined ? { routing: state.routing } : {}),
   };
 }

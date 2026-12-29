@@ -119,3 +119,45 @@ describe('the choice', () => {
     expect(choice.reason).toMatch(/keeping the policy default/);
   });
 });
+
+describe('routing without a policy default, and the effort it reports (#48, ADR-0054)', () => {
+  const base = { taskType: 'feature', mode: 'suggest-only' as const, minSamples: 3 };
+  const strong = aggregateObservations(many('strong-model', 0.9, 3, 1, 'high'));
+
+  it('names no model when no default is configured, and still reports the table choice', () => {
+    const choice = chooseModel(strong, { ...base, policyDefaultModel: null });
+    expect(choice.model).toBeNull();
+    expect(choice.precedence).toBe('no-model');
+    expect(choice.suggestion?.model).toBe('strong-model');
+  });
+
+  it('names no model in measured mode without a default, however strong the evidence', () => {
+    const choice = chooseModel(strong, { ...base, mode: 'measured', policyDefaultModel: null });
+    expect(choice.model).toBeNull();
+    expect(choice.precedence).toBe('no-model');
+  });
+
+  it('names no model when there is no evidence and no default', () => {
+    const choice = chooseModel([], { ...base, policyDefaultModel: null });
+    expect(choice.model).toBeNull();
+    expect(choice.suggestion).toBeNull();
+  });
+
+  it('reports the policy default effort when the default stands, and no effort for an explicit model', () => {
+    const standing = chooseModel(strong, { ...base, policyDefaultModel: 'default-model', policyDefaultEffort: 'medium' });
+    expect(standing).toMatchObject({ model: 'default-model', effort: 'medium', precedence: 'policy-default' });
+    const explicit = chooseModel(strong, { ...base, policyDefaultModel: 'default-model', requestedModel: 'user-pick' });
+    expect(explicit).toMatchObject({ model: 'user-pick', effort: null, precedence: 'explicit' });
+  });
+
+  it('marks a measured move as precedence measured and carries the cell effort', () => {
+    const defaultEvidence = aggregateObservations(many('default-model', 0.5, 3, 1, 'low'));
+    const choice = chooseModel([...strong, ...defaultEvidence], {
+      ...base,
+      mode: 'measured',
+      policyDefaultModel: 'default-model',
+      policyDefaultEffort: 'low',
+    });
+    expect(choice).toMatchObject({ model: 'strong-model', effort: 'high', precedence: 'measured' });
+  });
+});

@@ -23,6 +23,7 @@ import {
   parseStopGateSection,
 } from './sections/key-blocks.js';
 import { parseApprovalsSection } from './sections/approvals.js';
+import { parseRoutingSection } from './sections/routing.js';
 import { parseVerificationSection } from './sections/verification.js';
 
 const KNOWN_TOP_LEVEL_KEYS = new Set([
@@ -41,6 +42,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'stopGate',
   'budgets',
   'approvals',
+  'routing',
 ]);
 const TOP_LEVEL_KEY = /^([A-Za-z][\w-]*):(?:\s+(.*))?$/;
 
@@ -55,6 +57,7 @@ const INLINE_EXPECTED: Readonly<Record<string, string>> = {
   reuseDecisions: 'expected "reuseDecisions:" or "reuseDecisions: {}"',
   stopGate: 'expected "stopGate:" or "stopGate: {}"',
   budgets: 'expected "budgets:" or "budgets: {}"',
+  routing: 'expected "routing:" or "routing: {}"',
   approvals: 'expected "approvals:" or "approvals: {}"',
 };
 
@@ -82,6 +85,7 @@ const SECTION_READERS = new Map<string, SectionReader>([
   ['stopGate', readStopGate],
   ['budgets', readBudgets],
   ['approvals', readApprovals],
+  ['routing', readRouting],
 ]);
 
 export function parseYamlLines(yaml: string): ParsedDocument {
@@ -236,6 +240,12 @@ function readBudgets(state: ParseState, following: readonly SectionLine[]): numb
 function readApprovals(state: ParseState, following: readonly SectionLine[]): number {
   const parsed = parseApprovalsSection(following);
   state.approvals = parsed.approvals;
+  return parsed.next;
+}
+
+function readRouting(state: ParseState, following: readonly SectionLine[]): number {
+  const parsed = parseRoutingSection(following);
+  state.routing = parsed.routing;
   return parsed.next;
 }
 

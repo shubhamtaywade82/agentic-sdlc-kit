@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.21.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.21.0...v2.21.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cli:** refuse a --model with no value or in --model=&lt;M&gt; form ([0f3e507](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0f3e507e9ec87439a17417814c1b3edaba2d9ceb))
+
 ## [2.21.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.20.0...v2.21.0) (2026-12-29)
 
 

@@ -8,6 +8,7 @@
 import {
   ROUTING_CHOICE_SCHEMA_VERSION,
   RoutingChoiceSchema,
+  RoutingModelSchema,
   type RoutingChoice,
   type RoutingSettingsSection,
 } from '@agentic-sdlc-kit/contracts';
@@ -35,6 +36,10 @@ export async function chooseRouting(
   projectRoot: string,
   request: RoutingChoiceRequest,
 ): Promise<RoutingChoiceResult> {
+  // An explicit model is returned unchanged, so it is checked here: a bad value is a refusal, not a throw.
+  if (request.requestedModel !== undefined && !RoutingModelSchema.safeParse(request.requestedModel).success) {
+    return { ok: false, error: `requested model "${request.requestedModel}" is not a model identifier` };
+  }
   const read = await readRoutingObservations(projectRoot);
   if (!read.ok) return read;
   const settings = request.settings ?? {};

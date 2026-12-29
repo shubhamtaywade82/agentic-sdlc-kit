@@ -625,4 +625,31 @@ Commands: `kit routing observe --file <obs.json>` validates and appends one obse
 `kit routing table [--task T] [--min-samples N] [--json]` prints the cells, marks those with at least
 `minSamples` observations (default 30), and changes nothing.
 
+### 11.6 RoutingChoice (`kit routing choose`)
+
+The decision output, read-only (`packages/contracts/src/routing/routing-choice.ts`, `schemaVersion: 1`,
+strict). `mode` is `suggest-only` or `measured`. `model` and `effort` are null unless a rule named them.
+`precedence` says which rule decided:
+
+- `explicit`: the request named a model. Measured evidence does not apply.
+- `measured`: the table moved the choice to a cell with evidence.
+- `policy-default`: the policy default stands. A suggestion may still be reported.
+- `no-model`: nothing names a model. No default is configured, or a cost ceiling leaves no fitting evidence.
+
+`suggestion` is the table cell the decision was measured against, or null. It is reported even when it
+was not applied.
+
+### 11.7 Routing section of the profile
+
+`routing:` in `.ai-kit/project.yml` is optional (`packages/contracts/src/routing/routing-settings.ts`).
+Its keys:
+
+- `mode`: `suggest-only` when absent. `measured` is an explicit opt-in.
+- `defaultModel`: the policy default. When absent, no model is named.
+- `defaultEffort`: `low`, `medium` or `high`.
+- `costCeilingUnits`: a positive number. A candidate whose median cost exceeds it is ineligible.
+- `minSamples`: an integer of at least 1. The default is 30.
+
+The section is strict. Any other key is refused.
+
 Round-trip and refusal tests: `packages/testing/src/validators/contracts.test.ts`.

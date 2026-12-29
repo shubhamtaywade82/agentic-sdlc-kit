@@ -1,6 +1,6 @@
 # ADR-0054: Measured routing refines the policy default and never overrides an explicit model
 
-Status: proposed (2026-12-21)
+Status: proposed (2026-12-21, amended 2026-12-29)
 Related ADRs: ADR-0030 (a missing measure is never read as zero; evidence decides, not a guess). Issue #48 (empirical routing). Contract: `docs/contracts/CONTRACTS.md` §11.
 
 ## Context
@@ -33,15 +33,20 @@ the table is built, when measured evidence may change a model, and where the dat
    source excerpt can be stored. Nothing is sent to a service.
 8. **A missing measure is not a zero (ADR-0030).** An infrastructure error or truncated stdout is not recorded,
    because it says nothing about the model. An agent failure is recorded as `failed`.
+9. **Delivery is the Kit's own routing command.** `kit routing choose --task T [--model M] [--json]` makes the
+   decision, read-only, from the recorded evidence and the project's `routing:` section. The model-router hook
+   is unchanged and stays suggest-only. It reads no table, because the plugin rules give it no file-read API,
+   and nothing else reaches it. The policy default is a profile setting (`routing.defaultModel`), not a constant
+   copied from the plugin. With no default, no model is named. Measured mode is opt-in per project, with
+   `routing.mode: measured`.
 
 ## Consequences
 
 - The decision is a pure function (`aggregateObservations`, `chooseModel`). Its tests run offline with fixtures
   and need no host.
-- **`model-router` does not read the table yet.** Its hook reads only its own policy state. It has no file-read
-  API that the plugin rules allow, and nothing delivers the table to it. Measured mode in `model-router` is
-  blocked until that delivery mechanism is chosen. Until then, the table is read through `kit routing table`,
-  which changes nothing.
+- **`model-router` does not read the table, and this ADR does not change that.** Measured routing reaches a
+  project through `kit routing choose` (decision 9). A host that wants the choice applied takes that command's
+  output and passes the model in its own request. Nothing in the host changes.
 - The `suggestOnly` flag in the `model-router` policy stays `true`. This ADR does not change it.
 - Issue #48 names the record `RoutingOutcome`. The code name is `MeasuredRoutingObservation`. The contract
   document covers both names.
@@ -54,3 +59,10 @@ the table is built, when measured evidence may change a model, and where the dat
 - `packages/cli/src/commands/routing.test.ts`: free text is refused and records nothing; `table` marks sparse and
   eligible cells and is read-only.
 - `packages/testing/src/validators/contracts.test.ts`: the round trip, and refusal of a record that carries a prompt.
+- `packages/core/src/measured-routing/choose.test.ts`: no evidence and no default name no model; an explicit model
+  is returned unchanged; suggest-only names the profile default and reports the cell; a corrupt store is refused;
+  every decision satisfies the contract.
+- `packages/core/src/project-profile/serializer.test.ts` and `packages/cli/src/commands/init.test.ts`: the `routing:`
+  section round-trips, refuses unknown keys, and survives `init --force`.
+- `packages/cli/src/commands/routing.test.ts`: `kit routing choose` refuses a bad task, a broken profile and a corrupt
+  store, and returns an explicit model unchanged.

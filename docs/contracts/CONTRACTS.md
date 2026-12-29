@@ -623,7 +623,8 @@ deleted.
 
 Commands: `kit routing observe --file <obs.json>` validates and appends one observation.
 `kit routing table [--task T] [--min-samples N] [--json]` prints the cells, marks those with at least
-`minSamples` observations (default 30), and changes nothing.
+`minSamples` observations (default 30), and changes nothing. `kit routing choose --task T [--model M] [--json]`
+makes one read-only decision from the same evidence and the profile's `routing:` section (§11.6, §11.7).
 
 ### 11.6 RoutingChoice (`kit routing choose`)
 

@@ -1,6 +1,6 @@
 {
   "name": "@agentic-sdlc-kit/cockpit",
-  "version": "2.19.1",
+  "version": "2.20.0",
   "description": "Terminal cockpit for the Agentic SDLC Kit: renders the kit dashboard snapshot.",
   "repository": {
     "type": "git",

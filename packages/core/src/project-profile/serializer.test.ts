@@ -657,3 +657,30 @@ describe('approvals section (ADR-0060)', () => {
     if (!res.ok) expect(res.error.message).toMatch(message);
   });
 });
+
+describe('routing section (ADR-0054, #48)', () => {
+  const base = ['schemaVersion: 1', 'name: demo', 'stack:', '  - node-typescript', 'commands: {}'];
+  const parse = (...section: string[]) => parseProfileFromYaml([...base, ...section, ''].join('\n'));
+
+  it('round-trips every key', () => {
+    const profile: ProjectProfile = {
+      ...sampleProfile,
+      routing: { mode: 'measured', defaultModel: 'default-model', defaultEffort: 'medium', costCeilingUnits: 10, minSamples: 30 },
+    };
+    expect(parseProfileFromYaml(serializeProfileToYaml(profile))).toEqual({ ok: true, value: profile });
+  });
+
+  it('round-trips the empty section', () => {
+    const res = parse('routing: {}');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.routing).toEqual({});
+    expect(parseProfileFromYaml(serializeProfileToYaml(res.value))).toEqual(res);
+  });
+
+  it('refuses an unknown key and out-of-range values', () => {
+    expect(parse('routing:', '  prompt: x').ok).toBe(false);
+    expect(parse('routing:', '  minSamples: 0').ok).toBe(false);
+    expect(parse('routing:', '  mode: sometimes').ok).toBe(false);
+  });
+});

@@ -165,6 +165,8 @@ export const initCommand: Command = {
       // are the project's own too; a re-run keeps them rather than rebuilding them from the scan.
       ...(preserved?.budgets ? { budgets: preserved.budgets } : {}),
       ...(preserved?.approvals ? { approvals: preserved.approvals } : {}),
+      // The routing policy (ADR-0054) is the project's own too, so a re-run keeps it.
+      ...(preserved?.routing ? { routing: preserved.routing } : {}),
       ...(preserved?.review ? { review: preserved.review } : {}),
       // Generator defaults for the reuse rule and the code-intelligence provider apply only where the
       // file is silent. A value the file declares is the project's own choice, so a re-run keeps it.

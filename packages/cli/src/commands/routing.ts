@@ -85,7 +85,15 @@ async function choose(ctx: CommandContext, root: string): Promise<CommandResult>
   if (task === undefined) return fail(ctx, 'choose needs --task <feature|fix|refactor|review|verify>', 2);
   const taskType = LearningTaskTypeSchema.safeParse(task);
   if (!taskType.success) return fail(ctx, `unknown task type "${task}"`, 2);
+  // `flag` reads only the next argument, so a dangling `--model` or `--model=<M>` would be dropped and the
+  // policy default decided in its place. An explicit model is refused in either form, never ignored.
   const model = flag(ctx.argv, '--model');
+  if (ctx.argv.some((a) => a.startsWith('--model='))) {
+    return fail(ctx, 'use --model <M>, not --model=<M>', 2);
+  }
+  if (ctx.argv.includes('--model') && model === undefined) {
+    return fail(ctx, '--model needs a model identifier after it', 2);
+  }
   if (model !== undefined && !RoutingModelSchema.safeParse(model).success) {
     return fail(ctx, `model "${model}" is not a model identifier`, 2);
   }

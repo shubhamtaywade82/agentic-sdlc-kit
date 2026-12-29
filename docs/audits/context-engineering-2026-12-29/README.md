@@ -22,7 +22,7 @@ Each source was shallow-cloned at its default branch (`git clone --depth 1`) and
 ## Deliverables
 
 1. `CONTEXT_ENGINEERING_CURRENT_STATE_AUDIT.md`: pins, executed verification, capability inventory, authority map, lifecycle trace, corrections, unverified items, and reconciliation with the 2026-12-20 Kit audit.
-2. `CONTEXT_ENGINEERING_GAP_MATRIX.md`: prioritized gaps (CG-01 to CG-28) with evidence, proposed owner, roadmap anchor, closure test, and owner decisions.
+2. `CONTEXT_ENGINEERING_GAP_MATRIX.md`: prioritized gaps (CG-01 to CG-33) with evidence, proposed owner, roadmap anchor, closure test, and owner decisions.
 3. `CONTEXT_ENGINEERING_TARGET_ARCHITECTURE.md`: the capability as ownership rules over existing contracts; contract changes; lifecycle events; invariants; quality-provider boundary.
 4. `CONTEXT_ENGINEERING_ACCEPTANCE_PLAN.md`: CTX-100 design, recomputed token arithmetic, arms, metrics, pass rules and test classes. Nothing has been run against a model.
 5. `CONTEXT_ENGINEERING_ROADMAP.md`: D0 to D8 mapping, D0 exit status, and one bounded first work package (WP-CTX-01) with its backlog. Authorizes no work.
@@ -42,12 +42,26 @@ Supporting file: `check-citations.mjs`.
 | 1   | Every relevant existing component has an evidence-backed capability assessment | Current-state audit, sections 3 and 4                                                   | **Met for the eight audited repositories only.** The prior Kit audit counts 19 in-scope repositories (`kit:docs/audits/ecosystem-phase0-2026-12-20/PLAN_CORRECTIONS.md:8`). The other 11 were not assessed, so whether any holds a relevant context capability is unverified. |
 | 2   | Current implementation is distinguishable from proposed architecture           | Current-state audit (evidence tags, verification table); target architecture (proposal) | Met. Current claims carry the evidence tags defined above.                                                                                                                                                                                                                    |
 | 3   | All authority and ownership boundaries are documented                          | Current-state audit, section 5; target architecture, section 2                          | Met. Where no source names an owner, the gap matrix says **owner needed**.                                                                                                                                                                                                    |
-| 4   | Missing runtime capabilities are identified without duplication                | Gap matrix, CG-01 to CG-28; target architecture, sections 1 and 11                      | Met, with one open question: the session-start and per-prompt briefs are composition paths outside the pack contract (CG-28).                                                                                                                                                 |
+| 4   | Missing runtime capabilities are identified without duplication                | Gap matrix, CG-01 to CG-33; target architecture, sections 1, 4 to 6 and 11              | Met, with one open question: the session-start and per-prompt briefs are composition paths outside the pack contract (CG-28).                                                                                                                                                 |
 | 5   | A tool-neutral context lifecycle is specified                                  | Target architecture, section 5                                                          | Met as a specification. Nothing was run against a model.                                                                                                                                                                                                                      |
 | 6   | CTX-100 has reproducible acceptance requirements                               | Acceptance plan: fixture, arms A0 to A4, metrics M1 to M9, pass rules R1 to R5          | Specified, not built or run. The model, provider and spend cap are owner decisions.                                                                                                                                                                                           |
 | 7   | One bounded implementation work package is ready for separate authorization    | Roadmap, WP-CTX-01                                                                      | Met. It is not authorized and has not been started.                                                                                                                                                                                                                           |
 
 Missing verification stays marked as unverified (current-state audit, section 8; gap matrix, section 3). No implementation was started, and nothing was merged, released or deployed.
+
+## Revised scope
+
+The revised scope adds `rubycritic-live` as a quality-evidence provider and lists P0, P1 and P2 items. The table maps each item to where it is answered. Nothing in it is built.
+
+| Item                                                            | Answered in                                           | Status                                                  |
+| --------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| P0: inventory of quality evidence and its revision provenance   | CG-15; C6 (target architecture, section 4); WP-CTX-04 | Specified. CG-15 has no named owner.                    |
+| P1: RubyCritic evidence record and the single-producer decision | CG-16 (decision 4); CG-29 (adapter definition); C6    | Specified. Producer decision open.                      |
+| P1: selective finding retrieval                                 | CG-30; C7 (target architecture, section 4); WP-CTX-09 | Specified. Per-pack share open (gap matrix decision 8). |
+| P1: RFE and RubyCritic findings combined in task context        | CG-31; roadmap D5; WP-CTX-10                          | Specified. Depends on decision 4 and WP-CTX-09.         |
+| P2: historical quality trends into reviewed engineering memory  | CG-32; WP-CTX-11                                      | Gap and closure test recorded. No contract yet.         |
+| P2: context-aware refactoring workflows                         | CG-33; WP-CTX-12                                      | Gap and closure test recorded. No contract yet.         |
+| CTX-100 measurement of the items above                          | Acceptance plan (specified); roadmap D8               | Not run. Model and spend decisions open.                |
 
 ## Checks
 
@@ -57,7 +71,7 @@ Run on 2026-12-29 after the last edit:
 node check-citations.mjs --clones <dir holding the eight clones>
 ```
 
-Result: exit 0; 444 citations (391 with line numbers); 0 failures. The checker:
+Result: exit 0; 494 citations (441 with line numbers); 0 failures. The checker:
 
 - matches each pin in the table above to its clone HEAD (8 of 8);
 - confirms that each key-prefixed path exists at its pinned commit;

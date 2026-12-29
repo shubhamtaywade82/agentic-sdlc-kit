@@ -13,14 +13,14 @@ Evidence date 2026-12-29. Stage definitions are from `ecosystem:docs/architectur
 | Stage | Stage goal (roadmap)                                                                                                                           | Context-engineering work                                                                                                       | Roadmap anchors                                                                                                                                                                                                                               |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | D0    | Audited current state and programme controls (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:156`) | This package. WP-CTX-01 (fixtures). Lead confirmation.                                                                         | D0-AUD-05 memory audit (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:244`); D0-AUD-07 providers (`:246`); D0-AUD-08 PR register (`:247`); D0-AUD-10 fixtures (`:249`); D0-AUD-12 leads (`:251`) |
-| D1    | Minimum contracts and authority foundation (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:157`)   | C1 review rules; C2 query filter; C3 budget contract; C4 pack identity; C6 quality evidence                                    | D1-CON-05 projection (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:383`); D1-CON-07 revision observation (`:385`); D1-CON-10 compatibility (`:388`)                                             |
-| D2    | Read-only orchestration slice (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:158`)                | Bounded task context pack for read-only work, with accepted-only memory                                                        | D2-CTX-01 bounded discovery (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:468`); D2-CTX-02 bounded task context pack (`:473`)                                                                   |
-| D3    | Governed write execution and recovery (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:159`)        | C5 archive before reduction; recovery plan wired; delegate isolation                                                           | D3-REC-03 crash recovery and checkpoint reconciliation (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:579`)                                                                                      |
-| D4    | Core adapters and single-scope scenarios (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:160`)     | Memory adapter composed by the host; trust tests; Track E memory exit tests                                                    | Adapters required by scenarios (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:645`); Track E memory work (`:748-753`); exit tests (`:755-761`)                                                   |
-| D5    | Cross-repository and skill-pack coordination (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:161`) | Cross-repository plan consumer; quality evidence joined in task context, only after the producer decision                      | D5 composite scenario (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:211`)                                                                                                                       |
+| D1    | Minimum contracts and authority foundation (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:157`)   | C1 review rules; C2 query filter; C3 budget contract; C4 pack identity; C6 quality evidence and its adapter (CG-29)            | D1-CON-05 projection (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:383`); D1-CON-07 revision observation (`:385`); D1-CON-10 compatibility (`:388`)                                             |
+| D2    | Read-only orchestration slice (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:158`)                | Bounded task context pack for read-only work, with accepted-only memory and selected quality findings (C7, CG-30)              | D2-CTX-01 bounded discovery (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:468`); D2-CTX-02 bounded task context pack (`:473`)                                                                   |
+| D3    | Governed write execution and recovery (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:159`)        | C5 archive before reduction; recovery plan wired; delegate isolation; refactoring workflow (CG-33)                             | D3-REC-03 crash recovery and checkpoint reconciliation (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:579`)                                                                                      |
+| D4    | Core adapters and single-scope scenarios (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:160`)     | Memory adapter composed by the host; trust tests; Track E memory exit tests; reviewed trend proposals (CG-32)                  | Adapters required by scenarios (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:645`); Track E memory work (`:748-753`); exit tests (`:755-761`)                                                   |
+| D5    | Cross-repository and skill-pack coordination (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:161`) | Cross-repository plan consumer; quality evidence joined in task context, only after the producer decision (CG-31)              | D5 composite scenario (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:211`)                                                                                                                       |
 | D6    | Consolidate duplicates and verify support (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:162`)    | One mapping function; one budget estimator; one RubyCritic producer; one execution runtime of record; one durable memory owner | Execution runtime provisionally Nexum (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:1105`); durable memory owner (`:1107`)                                                                      |
 | D7    | Lifecycle and delivery, selectively (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:163`)          | Context lifecycle events; verified Claude Code host capability                                                                 | Track E host work (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:740-746`)                                                                                                                       |
-| D8    | Continuous evaluation and improvement (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:164`)        | CTX-100 as a versioned regression suite; the context-efficiency metric                                                         | Context efficiency metric (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:1449`)                                                                                                                  |
+| D8    | Continuous evaluation and improvement (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:164`)        | CTX-100 as a versioned regression suite; the context-efficiency metric; selection and refactoring scenarios (CG-30, CG-33)     | Context efficiency metric (`ecosystem:docs/architecture/universal-engineering-orchestration/IMPLEMENTATION_ROADMAP.md:1449`)                                                                                                                  |
 
 ## 3. D0 exit status
 
@@ -118,12 +118,43 @@ Closes CG-05 (D4). The CLI composes a real `AgentMemoryPort` and passes it to `o
 
 - **Depends on:** WP-CTX-02 (trust rules first), CG-06 (version alignment), and a decision on the database location and project identity.
 
+### WP-CTX-08: RubyCritic evidence adapter (backlog, after D0 exit)
+
+Closes CG-29. Defines and tests the adapter that emits C6 records from RubyCritic output: the fields in the target architecture (section 4), the status set, and the rejection rules. Fixtures come first.
+
+- **Depends on:** WP-CTX-04 (revision provenance) and roadmap decision 5 (single producer). It is product code, so it waits for D0 exit or an exception.
+
+### WP-CTX-09: selective finding retrieval (backlog)
+
+Closes CG-30. Implements C7 in Kit composition, with its share of the character budget, behind a flag.
+
+- **Depends on:** WP-CTX-08 (C6 records), WP-CTX-05 (pack identity and budget), and roadmap decision 8 (per-pack share).
+
+### WP-CTX-10: findings in task context (backlog)
+
+Closes CG-31. The Kit composes RFE graph scope and C6 findings for one task, through the C7 rule only. Stage D5.
+
+- **Depends on:** WP-CTX-09 and roadmap decision 5.
+
+### WP-CTX-11: reviewed trend proposals (backlog)
+
+Closes CG-32. Derives trend records from C6 records at two or more revisions and proposes them to Memory Kit as pending records. No store is added. Before any new function is written, check whether the tuning-store `metricTrend` can be reused.
+
+- **Depends on:** WP-CTX-08 (revision-bound records), WP-CTX-02 (trust rules), and the Memory Kit review path (CG-03).
+
+### WP-CTX-12: context-aware refactoring workflow (backlog)
+
+Closes CG-33. A Kit work kind that takes the C7 selection for a task and returns targets with record IDs and a verification plan. To be measured as a CTX-100 scenario, which the acceptance plan does not yet contain.
+
+- **Depends on:** WP-CTX-10 (scoped findings), WP-CTX-01 (CTX-100 fixture), and a product-scope decision (CG-33).
+
 ## 5. Dependency order
 
 1. WP-CTX-01 (measurement) and WP-CTX-03 (security containment) run first and independently.
 2. WP-CTX-02 (trust rules) before WP-CTX-07 (wiring). Wiring without trust rules would activate CG-01.
 3. WP-CTX-04 (revision provenance) before any quality evidence reaches the gate or the pack.
 4. WP-CTX-05 (delegate pack) and WP-CTX-06 (archive before reduction) after measurement, and after the owner decisions they name.
+5. WP-CTX-08 (C6 adapter) after WP-CTX-04. WP-CTX-09 (C7) after WP-CTX-08 and WP-CTX-05. WP-CTX-10 (findings in task context) after WP-CTX-09. WP-CTX-11 (trend proposals) after WP-CTX-08 and WP-CTX-02. WP-CTX-12 (refactoring workflow) after WP-CTX-10.
 
 ## 6. Owner decisions
 
@@ -135,6 +166,8 @@ Closes CG-05 (D4). The CLI composes a real `AgentMemoryPort` and passes it to `o
 6. **Containment owner for CG-14 and CG-15** (gap matrix decision 5; no default; no source names one).
 7. **Session-start and per-prompt briefs** (gap matrix decision 7; CG-28). Default: keep both as separate composition paths, register their caps in the budget schema (CG-12), and define the lesson freshness rule with the owner. No default is set here for the rule itself.
 
+8. **Per-pack share for quality findings** (gap matrix decision 8; CG-30). Default: a stated share of the pack's character budget, defined in the budget schema. No share is set here.
+
 Model, provider, spend cap and the accuracy margin are in the acceptance plan, section 10, not in this list.
 
 ## 7. Risks
@@ -144,6 +177,7 @@ Model, provider, spend cap and the accuracy margin are in the acceptance plan, s
 - **Scope creep into an evaluation framework.** Mitigation: WP-CTX-01's stop conditions.
 - **Divergence from the prior audit.** Mitigation: the reconciliation table (current-state audit, section 9) and the citation checker.
 - **Unknown blockers in memory-kit PR #16.** It is merged, and its blockers were not rechecked (current-state audit, section 8).
+- **Findings crowding out memory.** A selected quality set can take budget from accepted memory or the brief. Mitigation: decision 8, and a CTX-100 comparison with and without findings.
 
 ## 8. Not in this roadmap
 

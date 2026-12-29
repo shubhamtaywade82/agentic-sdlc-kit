@@ -1,9 +1,11 @@
 // packages/core/src/workflows/feature-workflow/red-exception.ts
 //
-// Human-approved exception to the Red requirement (SPEC §7.6). The exception is appended to the task
-// state (never rewritten) and journaled, so the audit can see who authorized what, and when.
+// Approved exception to the Red requirement (SPEC §7.6): by the user, or by the kit in autonomous mode on
+// cited evidence (ADR-0062). The exception is appended to the task state (never rewritten) and journaled,
+// so the audit can see who authorized what, and when.
 
 import { Errors, type JournalActor, type Result } from '@agentic-sdlc-kit/contracts';
+import { automaticRefusal, decidesItself } from '../../approval/automatic.js';
 import {
   loadFeatureRunState,
   ownTask,
@@ -14,6 +16,15 @@ import {
 } from '../tdd-run-store.js';
 import { journal, unknownTaskRefusal } from './context.js';
 import type { RedExceptionRequest } from './types.js';
+
+export const AUTOMATIC_APPROVER = 'automatic (autonomous mode)';
+
+/** A check that ran in the task's current phase and did not move it on is a failed check, never evidence. */
+export function redExceptionBlockers(task: TaskRunState | undefined): string[] {
+  const last = task?.records.filter((record) => record.strength === undefined).at(-1);
+  if (task === undefined || last === undefined || last.phase !== task.phase) return [];
+  return [`the last ${task.phase} check of ${task.taskId} did not pass its gate`];
+}
 
 /**
  * Approver and reason are mandatory: an unrecorded exception is a silent pass, which the gate refuses.
@@ -37,7 +48,8 @@ function appendRedException(
   opts: RedExceptionRequest,
 ): RedException {
   const exception: RedException = {
-    approvedBy: opts.approvedBy,
+    // The kit never signs with a person's name.
+    approvedBy: opts.actor?.kind === 'kit' ? AUTOMATIC_APPROVER : opts.approvedBy,
     reason: opts.reason,
     recordedAt: new Date().toISOString(),
   };
@@ -63,7 +75,9 @@ function humanActorOf(opts: RedExceptionRequest): Result<JournalActor> {
 }
 
 export async function recordRedException(opts: RedExceptionRequest): Promise<Result<FeatureRunState>> {
-  const actor = humanActorOf(opts);
+  const covered = opts.actor?.kind === 'kit' && decidesItself(opts.projectRoot, 'approve-red-exception');
+  const automatic = covered ? opts.actor : undefined;
+  const actor = automatic ? ({ ok: true, value: automatic } as const) : humanActorOf(opts);
   if (!actor.ok) return actor;
   const refusal = exceptionFieldRefusal(opts);
   if (refusal) return refusal;
@@ -74,6 +88,11 @@ export async function recordRedException(opts: RedExceptionRequest): Promise<Res
 
   const task = ownTask(state, opts.taskId);
   if (!task) return unknownTaskRefusal(opts.featureId, opts.taskId);
+  if (automatic) {
+    const blockers = redExceptionBlockers(task);
+    const unsupported = await automaticRefusal(opts.projectRoot, 'approve-red-exception', opts.authorization, blockers);
+    if (unsupported) return unsupported;
+  }
 
   const exception = appendRedException(state, task, opts);
   await saveFeatureRunState(opts.projectRoot, state);

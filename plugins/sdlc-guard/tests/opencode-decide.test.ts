@@ -78,6 +78,11 @@ describe('home directory shorthand', () => {
     expect(decideOpenCodeTool(root, 'edit', { path: userConfig }).kind).toBe('deny');
   });
 
+  it('refuses a tilde path that climbs back into kit state when 1.x reads the tilde as a directory name', () => {
+    // 1.x creates a directory called `~` in the session directory, so one `..` leaves the kit state in reach.
+    expect(decideOpenCodeTool(root, 'write', { path: '~/../.ai-kit/state/x.json' }, root).kind).toBe('deny');
+  });
+
   it('allows a tilde path that lands anywhere else', () => {
     expect(decideOpenCodeTool(root, 'write', { path: '~/notes.txt' }).kind).toBe('allow');
   });

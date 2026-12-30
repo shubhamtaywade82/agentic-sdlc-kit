@@ -28,6 +28,7 @@ import {
   type Question,
   type QuestionStack,
 } from '@agentic-sdlc-kit/core';
+import type { ClarificationQuestion } from '@agentic-sdlc-kit/contracts';
 import { refuseAgent, resolveDeclaredActor } from '../application/human-only.js';
 import { draftNotice } from '../application/notices.js';
 import { loadCockpit } from './cockpit.js';
@@ -170,7 +171,9 @@ async function interactive(
   return current;
 }
 
-function report(ctx: CommandContext, featureId: string, file: string, applicable: any[], record: ElicitationRecord, json: boolean): number {
+type ApplicableQuestion = Question | ClarificationQuestion;
+
+function report(ctx: CommandContext, featureId: string, file: string, applicable: readonly ApplicableQuestion[], record: ElicitationRecord, json: boolean): number {
   const gate = gateStatus(applicable, record);
   if (json) {
     ctx.stdout(JSON.stringify({ featureId, record: file, gate, answered: record.answers.length }, null, 2) + '\n');
@@ -249,7 +252,7 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     return { exitCode: 1, message: 'unknown stack' };
   }
   const file = path.join(ctx.cwd, 'docs', 'specifications', 'features', positional, 'ELICITATION.json');
-  let applicable = applicableQuestions(QUESTION_BANK, stacks);
+  let applicable: readonly ApplicableQuestion[] = applicableQuestions(QUESTION_BANK, stacks);
   // KIT-029: a corrupt or unreadable record is refused, never read as empty and overwritten.
   const loaded = await loadElicitationRecord(ctx.cwd, positional);
   if (!loaded.ok) {
@@ -259,7 +262,7 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
   let record = loaded.value;
   // v2 records use proposal questions, not bank-based applicable questions
   if (record.schemaVersion === 2 && record.proposal) {
-    applicable = record.proposal.questions as never;
+    applicable = record.proposal.questions;
   }
   const json = ctx.argv.includes('--json');
 

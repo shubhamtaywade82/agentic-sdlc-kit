@@ -13,6 +13,7 @@ export type SectionStatus = 'ok' | 'partial' | 'unavailable';
 export type WorkflowStatus = 'pending' | 'in_progress' | 'blocked' | 'completed' | 'failed';
 export type RequiredAction =
   | 'feature.start'
+  | 'agent.clarification-proposal'
   | 'task.red'
   | 'task.green'
   | 'task.refactor'

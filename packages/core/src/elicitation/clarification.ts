@@ -21,6 +21,7 @@ import {
   NEXT_ACTION_SCHEMA_VERSION,
   type NextAction,
   type NextActionConstraints,
+  type ClarificationQuestion,
   type ProjectProfile,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
@@ -177,7 +178,7 @@ export async function clarificationStatus(
   // v2: questions come from the proposal
   if (record.value.schemaVersion === 2 && record.value.proposal) {
     const proposal = record.value.proposal;
-    const questions = proposal.questions as import('@agentic-sdlc-kit/contracts').ClarificationQuestion[];
+    const questions: ClarificationQuestion[] = proposal.questions;
     // Attestation: questions is empty → gate open if basis is non-empty
     if (questions.length === 0) {
       if (!proposal.basis || proposal.basis.length === 0) {

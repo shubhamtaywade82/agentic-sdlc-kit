@@ -32,6 +32,7 @@ import {
   type InteractionQuestion,
   type Question,
 } from '@agentic-sdlc-kit/core';
+import type { ClarificationQuestion } from '@agentic-sdlc-kit/contracts';
 import {
   requestApproval,
   resolveHostName,
@@ -59,16 +60,22 @@ export {
 } from './extra-approval-tools.js';
 export { runKitSubmitApproval } from './relayed-answers.js';
 
+type ApplicableQuestion = Question | ClarificationQuestion;
+
+function questionWhy(q: ApplicableQuestion): string {
+  return 'why' in q ? q.why : q.rationale;
+}
+
 /** Hosts cut long field titles, so a form with one question carries it in its message instead. */
-function questionField(q: Question, required: boolean): ElicitField {
+function questionField(q: ApplicableQuestion, required: boolean): ElicitField {
   const text = required
     ? { type: 'string' as const, title: 'Your answer' }
-    : { type: 'string' as const, title: q.prompt, description: q.why };
+    : { type: 'string' as const, title: q.prompt, description: questionWhy(q) };
   return q.options.length > 0 ? { ...text, enum: [...q.options] } : text;
 }
 
-function toInteraction(q: Question, required: boolean): InteractionQuestion {
-  return { id: q.id, prompt: q.prompt, why: q.why, options: q.options, required };
+function toInteraction(q: ApplicableQuestion, required: boolean): InteractionQuestion {
+  return { id: q.id, prompt: q.prompt, why: questionWhy(q), options: q.options, required };
 }
 
 // A host may stop a tool call that keeps asking: the MCP client SDK gives up after 10 rounds.
@@ -77,18 +84,18 @@ const QUESTIONS_PER_CALL = 9;
 interface ElicitStep {
   readonly key: string;
   readonly message: string;
-  readonly questions: readonly Question[];
+  readonly questions: readonly ApplicableQuestion[];
   readonly required: boolean;
 }
 
 /** One blocking question per form, in bank order; the optional ones share a last form. */
-function nextStep(featureId: string, applicable: readonly any[], record: ElicitationRecord): ElicitStep | null {
+function nextStep(featureId: string, applicable: readonly ApplicableQuestion[], record: ElicitationRecord): ElicitStep | null {
   const missing = new Set(gateStatus(applicable, record).missingBlocking);
   const blocking = applicable.filter((q) => q.blocking && (missing.has(q.id) || answeredByUser(record, q.id)));
   const index = blocking.findIndex((q) => missing.has(q.id));
   const q = blocking[index];
   if (q !== undefined) {
-    const message = `${featureId}, question ${index + 1} of ${blocking.length}: ${q.prompt} ${q.why}`;
+    const message = `${featureId}, question ${index + 1} of ${blocking.length}: ${q.prompt} ${questionWhy(q)}`;
     return { key: `elicit:${featureId}:${q.id}`, message, questions: [q], required: true };
   }
   const answered = new Set(record.answers.map((a) => a.questionId));
@@ -186,8 +193,8 @@ export async function runKitElicit(
   // v2: if record has a proposal, use proposal questions
   const record = loaded.value;
   const isV2 = record.schemaVersion === 2 && record.proposal;
-  const applicable = isV2
-    ? (record.proposal!.questions as unknown[])
+  const applicable: readonly ApplicableQuestion[] = isV2
+    ? record.proposal!.questions
     : applicableQuestions(QUESTION_BANK, stacksRes.value);
 
   if (input.drafts === undefined && !isV2) {
@@ -202,13 +209,13 @@ export async function runKitElicit(
   const notice = isV2 ? null : draftNotice(drafted.record, Object.keys(input.drafts ?? {}));
   // The drafts are saved now, so an answer the assistant passes on repeats the call without them.
   const again: ToolContextLike = { ...ctx, call: { name: 'kit_elicit', args: { featureId, drafts: {} } } };
-  const asking = { featureId, applicable: applicable as never, notice, recommendations: input.recommendations ?? {} };
+  const asking = { featureId, applicable, notice, recommendations: input.recommendations ?? {} };
   return withNotice(await askQuestions(asking, drafted.record, again, projectRoot), notice);
 }
 
 interface Asking {
   readonly featureId: string;
-  readonly applicable: readonly (Question | { id: string; prompt: string; options: string[]; blocking: boolean; rationale: string; evidence: string[]; riskTags?: ('schema' | 'auth' | 'production' | 'data-sensitivity')[]; proposedAnswer?: string })[];
+  readonly applicable: readonly ApplicableQuestion[];
   /** What was filled in for the user. The first question of a call shows it. */
   readonly notice: string | null;
   /** The answer the assistant would pick, by question id. Shown, never recorded. */
@@ -274,7 +281,7 @@ async function askStep(
 function withProgress(
   result: ApprovalToolResult,
   featureId: string,
-  applicable: readonly any[],
+  applicable: readonly ApplicableQuestion[],
   record: ElicitationRecord,
 ): ApprovalToolResult {
   if (!('needsHuman' in result)) return result;

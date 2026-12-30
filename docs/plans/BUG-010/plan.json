@@ -1,0 +1,75 @@
+{
+  "featureId": "BUG-010",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Remove redundant model-router: prefix from all $.ui.log() messages in model-router and update register tests",
+      "acceptanceCriteria": [
+        "ACC-002: model-router $.ui.log() calls omit the model-router: prefix and all model-router tests pass."
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--dir",
+          "plugins/model-router",
+          "exec",
+          "vitest",
+          "run",
+          "tests/register.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "plugins/model-router/hooks/register.ts",
+        "plugins/model-router/tests/register.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Remove redundant secret-guard: prefix from all $.ui.log() calls in secret-guard while preserving { deny } strings and add log-prefix assertions",
+      "acceptanceCriteria": [
+        "ACC-001: secret-guard $.ui.log() calls omit the secret-guard: prefix while { deny } messages still retain secret-guard: .",
+        "ACC-003: plugins/secret-guard and plugins/model-router tests, typecheck, and plugin version checks pass."
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--dir",
+          "plugins/secret-guard",
+          "exec",
+          "vitest",
+          "run",
+          "tests/register.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [
+        "TASK-001"
+      ],
+      "likelyFiles": [
+        "plugins/secret-guard/hooks/register.ts",
+        "plugins/secret-guard/tests/register.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "Isolate plugin log-prefix verification one plugin at a time"
+    }
+  ],
+  "verticalSlices": [
+    [
+      "TASK-001"
+    ],
+    [
+      "TASK-002"
+    ]
+  ]
+}

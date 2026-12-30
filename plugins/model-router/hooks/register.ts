@@ -82,8 +82,8 @@ export function register(on: On): void {
     const policy = await getPolicy($);
     const decision = route(buildContext('main-turn'), policy);
     const message = policy.suggestOnly
-      ? `model-router: suggest model=${decision.model} effort=${decision.effort} (${decision.reason})`
-      : `model-router: apply model=${decision.model} effort=${decision.effort}`;
+      ? `suggest model=${decision.model} effort=${decision.effort} (${decision.reason})`
+      : `apply model=${decision.model} effort=${decision.effort}`;
     if (message !== lastTurnStepLog) {
       $.ui.log(message);
       lastTurnStepLog = message;
@@ -103,18 +103,18 @@ export function register(on: On): void {
     const policy = await getPolicy($);
     // Preserve an explicit model selection (post-M7 §6 invariant).
     if (e.model !== undefined) {
-      $.ui.log(`model-router: subagent ${e.name ?? '<unnamed>'} keeps explicit model ${e.model}`);
+      $.ui.log(`subagent ${e.name ?? '<unnamed>'} keeps explicit model ${e.model}`);
       return next(e);
     }
     const { ctx, because } = spawnContext(e);
     const decision = route(ctx, policy);
     if (policy.suggestOnly) {
       $.ui.log(
-        `model-router: suggest subagent ${e.name ?? '<unnamed>'} model=${decision.model}${because}`,
+        `suggest subagent ${e.name ?? '<unnamed>'} model=${decision.model}${because}`,
       );
       return next(e);
     }
-    $.ui.log(`model-router: apply subagent ${e.name ?? '<unnamed>'} model=${decision.model}${because}`);
+    $.ui.log(`apply subagent ${e.name ?? '<unnamed>'} model=${decision.model}${because}`);
     return next({ ...e, model: decision.model });
     // Fail open: routing is advisory, never a safety gate. If the handler or
     // the downstream chain throws, return nothing so the host proceeds with

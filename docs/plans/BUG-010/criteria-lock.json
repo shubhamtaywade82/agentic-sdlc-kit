@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-010",
+  "lockedAt": "2026-12-30T10:34:19.854Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "gemini"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-002: model-router $.ui.log() calls omit the model-router: prefix and all model-router tests pass."
+      ],
+      "criteriaHash": "d0afacf90e49d771ea38d8a806ca53ac9c7243fa377afb0b66ef693dc8b04fc4"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-001: secret-guard $.ui.log() calls omit the secret-guard: prefix while { deny } messages still retain secret-guard: .",
+        "ACC-003: plugins/secret-guard and plugins/model-router tests, typecheck, and plugin version checks pass."
+      ],
+      "criteriaHash": "3dc17f40f5b843182e8492d7470307115dcda6b1e6875e377c2f3f5d6995fa03"
+    }
+  ],
+  "lockHash": "7906267e360be0db2546414286d0a9cb78dd42ace97f981e3cb65a2c2d9a636e"
+}

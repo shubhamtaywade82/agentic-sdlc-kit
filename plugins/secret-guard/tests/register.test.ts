@@ -44,6 +44,8 @@ describe('secret-guard register', () => {
     const value = result.value as { deny?: string };
     expect(value.deny).toMatch(/secret-guard/);
     expect(value.deny).toMatch(/aws-access-key/);
+    expect(runtime.getLogs().some((l) => l.startsWith('blocked write'))).toBe(true);
+    expect(runtime.getLogs().some((l) => l.startsWith('secret-guard:'))).toBe(false);
   });
 
   it('denies an Edit whose new_string adds a GitHub token', async () => {
@@ -147,7 +149,8 @@ describe('secret-guard register', () => {
     expect(value.text).not.toContain(SLACK_TOKEN_SAMPLE);
     expect(value.text).not.toContain(AWS_KEY_SAMPLE);
     expect(value.text).toContain('[REDACTED:');
-    expect(runtime.getLogs().some((l) => l.includes('redacted 2 secret(s)'))).toBe(true);
+    expect(runtime.getLogs().some((l) => l.startsWith('redacted 2 secret(s)'))).toBe(true);
+    expect(runtime.getLogs().some((l) => l.startsWith('secret-guard:'))).toBe(false);
   });
 
   it('leaves a denied tool result untouched (no double handling)', async () => {

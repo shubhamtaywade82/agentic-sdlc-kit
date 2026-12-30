@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-009",
+  "lockedAt": "2026-12-29T19:19:39.252Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "gemini"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001: Calling turn.step multiple times in a row in model-router with the default suggest-only policy logs the fallback suggestion only once.",
+        "ACC-002: Calling turn.step after the policy changes to a different decision logs the new message once."
+      ],
+      "criteriaHash": "db7b873abfe7432b4b2987db70751505e02bbd49a8141c8ae2df6954103de9fb"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-003: sdlc-guard interactive Bash and Edit/Write approvals and refusals forward or deny as before while emitting no approval required, user approved, user refused, or approved by standing grant log lines.",
+        "ACC-004: sdlc-guard denials log a single denied — <reason> message with no sdlc-guard: prefix inside the log string.",
+        "ACC-005: plugins/model-router and plugins/sdlc-guard tests, typecheck, and architecture checks pass."
+      ],
+      "criteriaHash": "145415f249649659aa9fcd154f0d490f192b0e80d706e179d0b0535b0ecab69d"
+    }
+  ],
+  "lockHash": "5d9e42688e06772c849dd6ba2449c459bf6ca4ff8ae36eef7e15bf70c02c1f07"
+}

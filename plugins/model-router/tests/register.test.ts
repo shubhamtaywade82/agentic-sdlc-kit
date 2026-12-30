@@ -77,6 +77,27 @@ describe('model-router register', () => {
     expect(runtime.getLogs().some((l) => l.includes('model-router: apply'))).toBe(true);
   });
 
+  it('logs an unchanged turn.step fallback suggestion only once across repeated steps', async () => {
+    const runtime = new MockRuntime();
+    load(runtime)(register);
+    await runtime.fire('turn.step', { model: 'sonnet', effort: 'medium' });
+    await runtime.fire('turn.step', { model: 'sonnet', effort: 'medium' });
+    await runtime.fire('turn.step', { model: 'sonnet', effort: 'medium' });
+    expect(runtime.getLogs().filter((l) => l.includes('model-router: suggest'))).toHaveLength(1);
+  });
+
+  it('logs again when the turn.step decision changes', async () => {
+    const runtime = new MockRuntime();
+    load(runtime)(register);
+    await runtime.fire('turn.step', { model: 'sonnet', effort: 'medium' });
+    runtime.setState({ plugin: 'model-router', key: 'policy' }, APPLY_POLICY);
+    await runtime.fire('turn.step', { model: 'haiku', effort: 'low' });
+    await runtime.fire('turn.step', { model: 'haiku', effort: 'low' });
+    expect(runtime.getLogs()).toHaveLength(2);
+    expect(runtime.getLogs()[0]).toContain('model-router: suggest');
+    expect(runtime.getLogs()[1]).toContain('model-router: apply');
+  });
+
   it('preserves an explicit subagent model', async () => {
     const runtime = new MockRuntime();
     load(runtime)(register);

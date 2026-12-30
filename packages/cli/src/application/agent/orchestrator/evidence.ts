@@ -3,10 +3,17 @@
 // Judges what an execution claimed. A non-completed execution is terminal for
 // this invocation and never advances the phase. A `completed` claim is handed to
 // the SAME evidence gate Mode 2 uses (runTddPhase), which is the only authority:
-// a provider `completed` result is never sufficient (ADR-0018).
+// a provider `completed` result is never sufficient (ADR-0018). A rejected claim
+// is retried only while the recovery policy still offers feedback (ADR-0065).
 
 import type { Result } from '@agentic-sdlc-kit/contracts';
-import { captureRunStateDigest, getFeatureRunState, runTddPhase } from '@agentic-sdlc-kit/core';
+import {
+  assessRecovery,
+  captureRunStateDigest,
+  getFeatureRunState,
+  runBudgetExhausted,
+  runTddPhase,
+} from '@agentic-sdlc-kit/core';
 import type { StoredAgentExecution } from '../execution-store.js';
 import { buildReport, summaryMessage } from './report.js';
 import { controlPlaneRefusal, persistState, type PendingPhase, type RunContext, type Step } from './run-context.js';
@@ -22,6 +29,16 @@ async function stopNonCompleted(run: RunContext, execution: StoredAgentExecution
     message: summaryMessage(execution),
   });
   return { kind: 'exit', result };
+}
+
+async function mayRetry(run: RunContext, pending: PendingPhase): Promise<boolean> {
+  const current = await getFeatureRunState(run.worktreeRoot, run.opts.featureId);
+  if (!current.ok) return false;
+  const task = current.value.tasks[pending.taskId];
+  // No new record means the gate refused without running the check, so retrying would never end.
+  if (!task || task.records.length <= pending.runTask.records.length) return false;
+  if (assessRecovery(task).hint === null) return false;
+  return !(await runBudgetExhausted(run.worktreeRoot, run.opts.featureId));
 }
 
 async function verifyClaim(run: RunContext, pending: PendingPhase): Promise<Step> {
@@ -42,8 +59,12 @@ async function verifyClaim(run: RunContext, pending: PendingPhase): Promise<Step
   await persistState(run, 'running');
   if (!gateRes.ok) {
     const message = gateRes.error.message;
-    await persistState(run, 'phase_gate_rejected');
     run.progress(`${pending.taskId} ${pending.phase}: REJECTED by the evidence gate — ${message}`);
+    if (await mayRetry(run, pending)) {
+      run.progress(`${pending.taskId} ${pending.phase}: retrying with the gate's feedback`);
+      return { kind: 'continue' };
+    }
+    await persistState(run, 'phase_gate_rejected');
     return { kind: 'rejected', message };
   }
   run.progress(`${pending.taskId} ${pending.phase}: evidence accepted — phase advanced`);

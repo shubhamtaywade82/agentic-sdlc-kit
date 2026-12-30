@@ -8,6 +8,7 @@ export * from './state-root.js';
 export * from './journal.js';
 export * from './journal-reconciliation.js';
 export * from './next-action.js';
+export { runBudgetExhausted } from './next-action/profile-budget.js';
 export * from './continuation.js';
 export * from './stop-continuation.js';
 export { runIdsInToolCall, recordSessionRuns } from './session-runs.js';

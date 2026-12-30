@@ -80,6 +80,22 @@ describe('stop-gate plugin manifest', () => {
     expect(groups[0]!.matcher).toBe('startup');
   });
 
+  it.each(['PostToolUse', 'PostToolUseFailure'])(
+    'tells the kit which run the session works on at %s',
+    async (event) => {
+      const manifest = JSON.parse(await fs.readFile(path.join(hooksDir, 'hooks.json'), 'utf8')) as {
+        hooks?: Record<string, MatcherGroup[] | undefined>;
+      };
+      const groups = manifest.hooks?.[event] ?? [];
+      const hook = onlyHook(groups);
+      expect(hook.type).toBe('command');
+      expect(hook.command).toBe('kit');
+      expect(hook.args).toEqual(['stop-gate', '--tool-use']);
+      expect(hook.timeout).toBe(30);
+      expect(groups[0]!.matcher).toBe('Bash|mcp__.*kit_(workflow|phase)');
+    },
+  );
+
   it('ships plugin.json with the required fields', async () => {
     const plugin = JSON.parse(
       await fs.readFile(path.join(pluginRoot, '.claude-plugin', 'plugin.json'), 'utf8'),
@@ -97,7 +113,7 @@ describe('stop-gate plugin manifest', () => {
       await fs.readFile(path.join(pluginRoot, '.claude-plugin', 'capabilities.json'), 'utf8'),
     ) as Record<string, unknown>;
     expect(caps['id']).toBe('stop-gate');
-    expect(caps['hooks']).toEqual(['Stop', 'SessionStart']);
+    expect(caps['hooks']).toEqual(['Stop', 'SessionStart', 'PostToolUse', 'PostToolUseFailure']);
     // The hook spawns the kit as a subprocess — the one capability it needs.
     expect(caps['processExecution']).toBe(true);
     // No host state, no network, no tool-call or model modification.

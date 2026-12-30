@@ -1,7 +1,8 @@
 // packages/cli/src/commands/stop-gate-continuation.test.ts
 //
 // The Stop hook holds a session that leaves a run it was working on unfinished,
-// and lets every other stop stand.
+// and lets every other stop stand. Which run a session works on comes from that
+// session's own tool calls, under the session id the host gives every hook.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -46,15 +47,27 @@ async function hook(root: string, flag: string, payload: object): Promise<string
   return out.join('');
 }
 
-const sessionStart = (root: string) =>
-  hook(root, '--session-start', { session_id: 'a', source: 'startup' });
-const stop = (root: string) => hook(root, '--stop-hook', { session_id: 'a' });
+const sessionStart = (root: string, session = 'a') =>
+  hook(root, '--session-start', { session_id: session, source: 'startup' });
+const stop = (root: string, session = 'a') => hook(root, '--stop-hook', { session_id: session });
+
+/** What the host sends after a tool call. */
+const used = (root: string, toolName: string, toolInput: object, session = 'a') =>
+  hook(root, '--tool-use', { session_id: session, tool_name: toolName, tool_input: toolInput });
+const ran = (root: string, command: string, session = 'a') =>
+  used(root, 'Bash', { command }, session);
+
+/** Start the run the way a session does: the command runs, then the host reports it. */
+async function startIn(root: string, featureId: string, session = 'a'): Promise<void> {
+  await start(root, featureId);
+  await ran(root, `KIT_HOST=claude-code kit feature ${featureId} start`, session);
+}
 
 describe('kit stop-gate --stop-hook with an unfinished run', () => {
   it('holds the stop and names the next step', async () => {
     const { root, featureId } = await project();
     await sessionStart(root);
-    await start(root, featureId);
+    await startIn(root, featureId);
 
     const out = await stop(root);
 
@@ -66,17 +79,57 @@ describe('kit stop-gate --stop-hook with an unfinished run', () => {
 
   it('lets the stop stand for a run this session never touched', async () => {
     const { root, featureId } = await project();
-    await start(root, featureId);
-    await new Promise((resolve) => setTimeout(resolve, 20));
     await sessionStart(root);
+    await start(root, featureId);
 
     expect(await stop(root)).toBe('');
+  });
+
+  it('holds only the session that works on the run, in a shared checkout', async () => {
+    const { root, featureId } = await project();
+    await sessionStart(root, 'a');
+    await sessionStart(root, 'b');
+    await startIn(root, featureId, 'b');
+
+    expect(await stop(root, 'a')).toBe('');
+    expect(await stop(root, 'b')).toContain('"decision":"block"');
+  });
+
+  it.each([
+    ['mcp__kit__kit_workflow', { operation: 'advance' }],
+    ['mcp__plugin_kit_kit__kit_phase', { taskId: 'TASK-001', phase: 'red' }],
+  ])('counts work done through %s', async (tool, input) => {
+    const { root, featureId } = await project();
+    await sessionStart(root);
+    await start(root, featureId);
+    await used(root, tool, { featureId, ...input });
+
+    expect(await stop(root)).toContain('"decision":"block"');
+  });
+
+  it('does not count reading a run as working on it', async () => {
+    const { root, featureId } = await project();
+    await sessionStart(root);
+    await start(root, featureId);
+    await ran(root, `kit next ${featureId} --json && kit feature ${featureId} status`);
+    await used(root, 'mcp__kit__kit_workflow', { featureId, operation: 'status' });
+
+    expect(await stop(root)).toBe('');
+  });
+
+  it('writes nothing for a command that names no run of this project', async () => {
+    const { root } = await project();
+
+    expect(await ran(root, 'kit feature NOPE-404 green TASK-001')).toBe('');
+
+    const state = path.join(root, '.ai-kit', 'state', 'stop-gate-sessions');
+    await expect(fs.access(state)).rejects.toThrow();
   });
 
   it('gives up after the same step has been asked for three times', async () => {
     const { root, featureId } = await project();
     await sessionStart(root);
-    await start(root, featureId);
+    await startIn(root, featureId);
 
     for (let i = 0; i < 3; i += 1) expect(await stop(root)).toContain('"decision":"block"');
     expect(await stop(root)).toBe('');

@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.22.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.21.1...v2.22.0) (2026-12-30)
+
+
+### Features
+
+* agent-derived, evidence-gated clarification (ADR-0064) ([8b44f09](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8b44f090339a269270fe26868462e3c68abab67b))
+* **elicitation:** ADR-0064, migration converter, TASK-010 ([37742b3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/37742b39482ac40088b089d58762f2fd4c28fa17))
+* **elicitation:** agent-derived clarification v2 (ADR-0064) — contracts, engine, gate ([eae7ede](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/eae7ede33b7b63a073ba10b4e9e2247f507c748a))
+* **elicitation:** CLI --questions flag, host instructions for agent-derived clarification ([e7350d3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e7350d30e0a8265c597717494d51430d982240fe))
+* **elicitation:** demote question bank to legacy-only (TASK-008) ([09d9b35](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/09d9b3571924b493c40cc70e3fd1ec7f0600a94f))
+* **elicitation:** MCP kit_elicit proposal mode (TASK-007) ([3c9bdcd](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/3c9bdcda6a3dad08407714a2a8baf45ed157fc96))
+
+
+### Bug Fixes
+
+* **plugins:** deduplicate model-router turn.step logs and quiet sdlc-guard (BUG-009) ([#635](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/635)) ([ed7d2f4](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/ed7d2f44490ea919a02be91503d05ee2ebb36854))
+* resolve lint and type errors for agent-derived clarification ([b7cd678](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b7cd678790463c4d800ec6232de332e9dec44537))
+* resolve lint type errors in human-approval-tools for proposal mode ([b460625](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/b4606253d561077474b91fefcc222ae38943dd42))
+
 ## [2.21.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.21.0...v2.21.1) (2026-12-29)
 
 

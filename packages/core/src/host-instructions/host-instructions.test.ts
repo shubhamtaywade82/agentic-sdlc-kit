@@ -65,7 +65,7 @@ describe('protocolBlock', () => {
       expect(text, host).not.toContain('On ANY rejection: stop');
       expect(text, host).toContain('recoveryHint');
       expect(text, host).toContain('blockingQuestions');
-      expect(text, host).toContain('with neither, stop and report the reason');
+      expect(text, host).toMatch(/with neither, stop and\s+report the reason/);
       expect(text, host).toMatch(/never ask whether to continue/i);
     }
   });

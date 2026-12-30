@@ -47,3 +47,33 @@ Notes found while building it: OpenCode resolves its project from `$PWD`, so the
 `--dir` and the real working directory; OpenCode refuses writes outside the project directory when
 headless, so scratch files live in a git-ignored `.scratch/` inside the workspace; OpenCode adds a
 `$schema` key to `opencode.json` on its first start.
+
+## OpenCode 2.x
+
+This runner drives 1.x only, so CI covers 1.x and 2.x is checked by hand. As of 2026-12-30 npm
+publishes 2.x as `@opencode/cli` (version 2.7.0 latest, 2.6.4 checked here); `opencode-ai` stops at
+1.19.6. What was run on 2.6.4 by hand: the guard plugin and `KIT_HOST` against the same scripted
+model, and one scripted turn in the runner's workspace, whose log says
+`message="mcp connected" server=kit tools=40` about three seconds after start (a turn that ends
+sooner exits before the line is written). Not run on 2.x: the kit commands and the golden task.
+
+What stops the runner on 2.6.4:
+
+- `opencode run` has neither `--dir` nor `--command` (`opencode run --help` on 2.6.4 lists
+  neither). The runner passes `--dir` on every run and `--command` for the kit commands:
+  "Unrecognized flag: --dir", "Unrecognized flag: --command".
+- Without `--standalone` the CLI talks to a background service (`opencode serve --service`) that
+  listens on one port. With its own `HOME`, as the runner sets it, a CLI on a machine that already
+  runs that service exits 1 with "Managed service port … is already in use".
+- `opencode debug config --standalone` prints a list of config documents, not one resolved object,
+  so `host.loads-commands` and `host.loads-kit-mcp` find nothing to read.
+- `opencode mcp list --standalone` printed "No MCP servers configured" with the kit entry in the
+  project file and in the global file, under `mcp.servers` and under the older flat `mcp.kit` alike,
+  although the run log shows the server connected. The command may simply ask before the
+  three-second connect (not tested), so `host.kit-mcp-connected` needs another probe; that log
+  line is one candidate.
+- The tool list of the first request names `shell` where 1.x says `bash`, and lists no kit tool
+  (the kit server connected about three seconds after start, near the end of that run). It also
+  has an `execute` tool that was not examined. The replay scripts need a 2.x form.
+
+A 2.x job needs a branch in the driver for these before it can go into CI.

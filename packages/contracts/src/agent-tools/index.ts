@@ -112,7 +112,7 @@ const ElicitDraftsSchema = z
   })
   .strict();
 
-export const KitElicitInputSchema = z.object({ featureId: z.string().min(1), drafts: ElicitDraftsSchema.optional() }).strict();
+export const KitElicitInputSchema = z.object({ featureId: z.string().min(1), drafts: ElicitDraftsSchema.optional(), proposal: z.object({ questions: z.array(z.unknown()), basis: z.array(z.string()) }).optional() }).strict();
 export type KitElicitInput = z.infer<typeof KitElicitInputSchema>;
 
 export const KitElicitExemptInputSchema = z

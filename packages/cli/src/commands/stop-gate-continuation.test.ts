@@ -34,11 +34,11 @@ async function start(root: string, featureId: string): Promise<void> {
 }
 
 /** Run one hook mode and return what it printed. */
-async function hook(root: string, flag: string, payload: object): Promise<string> {
+async function hook(root: string, flags: string | string[], payload: object): Promise<string> {
   const out: string[] = [];
   const command = createStopGateCommand(async () => JSON.stringify(payload));
   const ctx = {
-    argv: [flag],
+    argv: [flags].flat(),
     cwd: root,
     stdout: (text: string) => out.push(text),
     stderr: () => {},
@@ -75,6 +75,20 @@ describe('kit stop-gate --stop-hook with an unfinished run', () => {
     expect(out).toContain('task.red TASK-001');
     expect(out).toContain(`kit feature ${featureId} red TASK-001`);
     expect(out).toMatch(/do not ask whether to continue/i);
+  });
+
+  it('records the run when the hook also passes --session-start for older kits', async () => {
+    const { root, featureId } = await project();
+    await sessionStart(root);
+    await start(root, featureId);
+
+    await hook(root, ['--session-start', '--tool-use'], {
+      session_id: 'a',
+      tool_name: 'Bash',
+      tool_input: { command: `kit feature ${featureId} start` },
+    });
+
+    expect(await stop(root)).toContain('"decision":"block"');
   });
 
   it('lets the stop stand for a run this session never touched', async () => {

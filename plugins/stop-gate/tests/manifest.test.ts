@@ -90,9 +90,9 @@ describe('stop-gate plugin manifest', () => {
       const hook = onlyHook(groups);
       expect(hook.type).toBe('command');
       expect(hook.command).toBe('kit');
-      expect(hook.args).toEqual(['stop-gate', '--tool-use']);
+      expect(hook.args).toEqual(['stop-gate', '--session-start', '--tool-use']);
       expect(hook.timeout).toBe(30);
-      expect(groups[0]!.matcher).toBe('Bash|mcp__.*kit_(workflow|phase)');
+      expect(groups[0]!.matcher).toBe('^(Bash|mcp__.*kit_(workflow|phase))$');
     },
   );
 

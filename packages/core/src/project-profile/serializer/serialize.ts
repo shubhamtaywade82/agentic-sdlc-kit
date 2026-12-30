@@ -66,6 +66,7 @@ function appendOptionalSections(lines: string[], profile: ProjectProfile): void 
   appendStopGate(lines, profile);
   appendBudgets(lines, profile);
   appendApprovals(lines, profile);
+  appendRouting(lines, profile);
   if (profile.constitution) {
     lines.push('constitution:');
     lines.push(`  required: ${profile.constitution.required}`);
@@ -117,6 +118,24 @@ function appendApprovals(lines: string[], profile: ProjectProfile): void {
   lines.push('approvals:');
   lines.push(`  allowAlways: [${allowAlways.map(quoteYamlSingle).join(', ')}]`);
   lines.push(`  allowAgentRelayed: [${allowAgentRelayed.map(quoteYamlSingle).join(', ')}]`);
+}
+
+function appendRouting(lines: string[], profile: ProjectProfile): void {
+  if (!profile.routing) return;
+  const { mode, defaultModel, defaultEffort, costCeilingUnits, minSamples } = profile.routing;
+  const keys = [
+    mode !== undefined ? `  mode: ${mode}` : null,
+    defaultModel !== undefined ? `  defaultModel: ${defaultModel}` : null,
+    defaultEffort !== undefined ? `  defaultEffort: ${defaultEffort}` : null,
+    costCeilingUnits !== undefined ? `  costCeilingUnits: ${costCeilingUnits}` : null,
+    minSamples !== undefined ? `  minSamples: ${minSamples}` : null,
+  ].filter((line): line is string => line !== null);
+  if (keys.length === 0) {
+    // Empty overlay: emit the empty mapping so the round-trip keeps the section (parse accepts `routing: {}`).
+    lines.push('routing: {}');
+    return;
+  }
+  lines.push('routing:', ...keys);
 }
 
 function appendVerification(lines: string[], verification: Verification | undefined): void {

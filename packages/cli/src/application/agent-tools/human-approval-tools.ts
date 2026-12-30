@@ -2,42 +2,51 @@
 // Clarification answers, criteria changes, Red exceptions and review waivers. The asking itself is in
 // elicitation-bridge.ts.
 
-import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
-  acceptCriteriaChanges,
-  acceptControlPins,
+  acceptanceBlockers,
   acceptFeatureChanges,
   answeredByUser,
   applicableQuestions,
+  AUTOMATIC_APPROVER,
   computeActionDigest,
   elicitationRecordPath,
   escapeControls,
   gateStatus,
   loadElicitationRecord,
   loadFeatureRunState,
+  loadReviewRunState,
   ownTask,
   QUESTION_BANK,
   readQuestionStacks,
   recordAnswer,
   recordRedException,
+  redExceptionBlockers,
   resolveReviewFinding,
   typedRoute,
   validateFeatureId,
+  waiverBlockers,
+  type AutomaticBasisInput,
   type ElicitationRecord,
   type InteractionQuestion,
   type Question,
 } from '@agentic-sdlc-kit/core';
 import {
   requestApproval,
-  requestDecision,
   resolveHostName,
   type ApprovalToolResult,
   type ElicitField,
   type PromptSpec,
   type ToolContextLike,
 } from './elicitation-bridge.js';
+import {
+  automaticDecision,
+  automaticReport,
+  decideOrAsk,
+  decidingActor,
+  declinedKey,
+} from './automatic-bridge.js';
 import { draftNotice } from '../notices.js';
 import { draftsNeeded, withDrafts, type Drafts } from './elicit-drafts.js';
 
@@ -46,9 +55,9 @@ export {
   runKitAdminAction,
   runKitElicitExempt,
   runKitLessonDecide,
-  runKitSubmitApproval,
   runKitTuneDecide,
 } from './extra-approval-tools.js';
+export { runKitSubmitApproval } from './relayed-answers.js';
 
 /** Hosts cut long field titles, so a form with one question carries it in its message instead. */
 function questionField(q: Question, required: boolean): ElicitField {
@@ -119,12 +128,13 @@ function recordStep(
   record: ElicitationRecord,
   step: ElicitStep,
   content: Record<string, unknown>,
+  relayedBy: string | undefined,
 ): { ok: true; record: ElicitationRecord } | { ok: false; error: string } {
   let current = record;
   for (const q of step.questions) {
     const value = content[q.id];
     if (typeof value !== 'string' || value.trim() === '') continue;
-    const res = recordAnswer(current, QUESTION_BANK, q.id, value, 'user', new Date());
+    const res = recordAnswer(current, QUESTION_BANK, q.id, value, 'user', new Date(), relayedBy);
     if (!res.ok) return { ok: false, error: `Invalid answer for '${q.id}': ${JSON.stringify(res.error)}` };
     current = res.record;
   }
@@ -139,7 +149,7 @@ async function saveAnswers(projectRoot: string, record: ElicitationRecord): Prom
 }
 
 export async function runKitElicit(
-  input: { featureId: string; drafts?: Drafts; proposal?: { questions: unknown[]; basis: string[] } },
+  input: { featureId: string; drafts?: Drafts; proposal?: { questions: unknown[]; basis: string[] }; recommendations?: Readonly<Record<string, string>> },
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
@@ -190,14 +200,19 @@ export async function runKitElicit(
   if (!drafted.ok) return { ok: false, error: `${drafted.error} (nothing asked, nothing saved)` };
   if (drafted.record !== loaded.value) await saveAnswers(projectRoot, drafted.record);
   const notice = isV2 ? null : draftNotice(drafted.record, Object.keys(input.drafts ?? {}));
-  return withNotice(await askQuestions({ featureId, applicable: applicable as any, notice }, drafted.record, ctx, projectRoot), notice);
+  // The drafts are saved now, so an answer the assistant passes on repeats the call without them.
+  const again: ToolContextLike = { ...ctx, call: { name: 'kit_elicit', args: { featureId, drafts: {} } } };
+  const asking = { featureId, applicable: applicable as any, notice, recommendations: input.recommendations ?? {} };
+  return withNotice(await askQuestions(asking, drafted.record, again, projectRoot), notice);
 }
 
 interface Asking {
   readonly featureId: string;
-  readonly applicable: readonly Question[];
+  readonly applicable: readonly any[];
   /** What was filled in for the user. The first question of a call shows it. */
   readonly notice: string | null;
+  /** The answer the assistant would pick, by question id. Shown, never recorded. */
+  readonly recommendations: Readonly<Record<string, string>>;
 }
 
 /** The host calls again with each answer, so every pass saves one step and asks for the next. */
@@ -217,7 +232,7 @@ async function askQuestions(
     const asked = await askStep(ctx, shown(step, asking, ctx), featureId, projectRoot);
     if (asked === null) break;
     if (asked.kind === 'return') return withProgress(asked.result, featureId, applicable, record);
-    const saved = recordStep(record, step, asked.content);
+    const saved = recordStep(record, step, asked.content, ctx.relayed === true ? resolveHostName(ctx) : undefined);
     if (!saved.ok) return { ok: false, error: `${saved.error} (earlier answers are saved)` };
     record = saved.record;
     await saveAnswers(projectRoot, record);
@@ -228,8 +243,12 @@ async function askQuestions(
   return { ok: true, value: { featureId, answered: record.answers.length, host: resolveHostName(ctx), ...next } };
 }
 
-function shown(step: ElicitStep, { notice }: Asking, ctx: ToolContextLike): ElicitStep {
-  return notice === null || (ctx.round ?? 0) > 0 ? step : { ...step, message: `${step.message}\n\n${notice}` };
+function shown(step: ElicitStep, { notice, recommendations }: Asking, ctx: ToolContextLike): ElicitStep {
+  const picks = step.questions
+    .filter((q) => Object.hasOwn(recommendations, q.id))
+    .map((q) => `Recommended: ${escapeControls(recommendations[q.id]!)}`);
+  const extra = [...picks, ...(notice === null || (ctx.round ?? 0) > 0 ? [] : [notice])];
+  return extra.length === 0 ? step : { ...step, message: [step.message, ...extra].join('\n\n') };
 }
 
 /** Repeats the notice in the result, for a host that showed no question. */
@@ -248,7 +267,7 @@ async function askStep(
 ): Promise<Awaited<ReturnType<typeof requestApproval>> | null> {
   const answering = ctx.inputResponses?.[step.key] !== undefined;
   if (!answering && (ctx.round ?? 0) >= QUESTIONS_PER_CALL) return null;
-  return requestApproval(ctx, stepSpec(featureId, step, projectRoot), projectRoot);
+  return requestApproval(ctx, stepSpec(featureId, step, projectRoot));
 }
 
 /** What is saved so far, so a stop half way loses nothing and the caller knows what is left. */
@@ -265,7 +284,7 @@ function withProgress(
 }
 
 export async function runKitAcceptChanges(
-  input: { featureId: string },
+  input: { featureId: string; basis?: AutomaticBasisInput },
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
@@ -284,45 +303,33 @@ export async function runKitAcceptChanges(
   if (preview.value.controlPlane !== null && !preview.value.controlPlane.noOp) {
     previewLines.push(`Control pins drift: ${preview.value.controlPlane.changed.join(', ')}`);
   }
-  const decision = await requestDecision(
+  const decision = await decideOrAsk(
     ctx,
     {
       operation: 'accept-changes',
+      target: input.featureId,
+      basis: input.basis,
+      blockers: () => acceptanceBlockers(projectRoot, input.featureId),
       argv: ['accept-changes', input.featureId],
       summary: `Accept changes for ${input.featureId}?\n${previewLines.join('\n') || 'No drift detected.'}`,
     },
     projectRoot,
   );
   if (decision.kind === 'return') return decision.result;
-  const acceptedCriteria = await acceptCriteriaChanges({
+  // The same write as `kit accept-changes`: only the sides this feature has are moved.
+  const accepted = await acceptFeatureChanges({
     projectRoot,
     featureId: input.featureId,
-    actor: { kind: 'human', host },
-    authorization: {
-      mechanism: 'mcp-elicitation',
-      trustLevel: 'host-attested',
-      requestId: decision.requestId,
-      outcome: 'accept',
-    },
+    actor: decidingActor(decision.authorization, host),
+    authorization: decision.authorization,
   });
-  if (!acceptedCriteria.ok) return { ok: false, error: acceptedCriteria.error.message };
-  const acceptedControl = await acceptControlPins({
-    projectRoot,
-    featureId: input.featureId,
-    actor: { kind: 'human', host },
-  });
-  if (!acceptedControl.ok) return { ok: false, error: acceptedControl.error.message };
-  return {
-    ok: true,
-    value: {
-      ...acceptedCriteria.value,
-      controlPlane: acceptedControl.value,
-    },
-  };
+  if (!accepted.ok) return { ok: false, error: accepted.error.message };
+  const value = { ...accepted.value.criteria, controlPlane: accepted.value.controlPlane };
+  return { ok: true, value: { ...value, ...automaticReport(decision.authorization) } };
 }
 
 export async function runKitApproveRedException(
-  input: { featureId: string; taskId: string },
+  input: { featureId: string; taskId: string; basis?: AutomaticBasisInput },
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
@@ -330,94 +337,151 @@ export async function runKitApproveRedException(
   if (!idCheck.ok) return { ok: false, error: idCheck.error.message };
   const run = await loadFeatureRunState(projectRoot, input.featureId);
   if (!run.ok) return { ok: false, error: run.error.message };
-  if (ownTask(run.value, input.taskId) === undefined) {
+  const task = ownTask(run.value, input.taskId);
+  if (task === undefined) {
     return { ok: false, error: `Unknown task '${escapeControls(input.taskId)}' in feature run ${input.featureId}` };
   }
-  const msg = `Approve a Red exception for ${input.featureId}/${escapeControls(input.taskId)}?`;
-  const asked = await requestApproval(
+  const target = `${input.featureId}/${input.taskId}`;
+  const auto = await automaticDecision(
     ctx,
-    {
-      key: `red-exception:${input.featureId}:${input.taskId}`,
-      operation: 'approve-red-exception',
-      summary: msg,
-      form: {
-        message: msg,
-        requestedSchema: {
-          type: 'object',
-          properties: {
-            approvedBy: { type: 'string', title: 'Approver' },
-            reason: { type: 'string', title: 'Reason' },
-          },
-          required: ['approvedBy', 'reason'],
-        },
-      },
-      questions: [
-        { id: 'approvedBy', prompt: 'Approver', why: 'Recorded on the exception', options: [], required: true },
-        { id: 'reason', prompt: 'Reason', why: 'Explains why Red cannot fail first', options: [], required: true },
-      ],
-      requiredConfirmPhrase: null,
-      actionDigest: computeActionDigest(['approve-red-exception', input.featureId, input.taskId], projectRoot),
-    },
+    { operation: 'approve-red-exception', target, basis: input.basis, blockers: () => redExceptionBlockers(task) },
     projectRoot,
   );
+  if (auto.kind === 'return') return auto.result;
+  if (auto.kind === 'automatic') {
+    const by = { approvedBy: AUTOMATIC_APPROVER, reason: auto.authorization.reason };
+    return saveRedException(input, by, auto.authorization, ctx, projectRoot);
+  }
+  const msg = `Approve a Red exception for ${input.featureId}/${escapeControls(input.taskId)}?`;
+  const asked = await requestApproval(ctx, redExceptionSpec(input, withNote(msg, auto.note), projectRoot));
   if (asked.kind === 'return') return asked.result;
   const approvedBy = String(asked.content.approvedBy ?? '').trim();
   const reason = String(asked.content.reason ?? '').trim();
   if (!approvedBy || !reason) return { needsHuman: true, reason: 'elicitation response was incomplete' };
-  const res = await recordRedException({
-    projectRoot,
-    featureId: input.featureId,
-    taskId: input.taskId,
-    approvedBy,
-    reason,
-    actor: { kind: 'human', host: resolveHostName(ctx) },
-    authorization: { mechanism: asked.mechanism, trustLevel: 'host-attested', requestId: randomUUID(), outcome: 'accept' },
-  });
-  return res.ok ? { ok: true, value: { featureId: input.featureId, taskId: input.taskId } } : { ok: false, error: res.error.message };
+  return saveRedException(input, { approvedBy, reason }, asked.authorization, ctx, projectRoot);
+}
+
+const withNote = (message: string, note: string | null): string => (note === null ? message : `${message}\n\n${note}`);
+
+function redExceptionSpec(
+  input: { featureId: string; taskId: string },
+  message: string,
+  projectRoot: string,
+): PromptSpec {
+  return {
+    key: `red-exception:${input.featureId}:${input.taskId}`,
+    operation: 'approve-red-exception',
+    summary: message,
+    declinedKey: declinedKey('approve-red-exception', `${input.featureId}/${input.taskId}`),
+    route: typedRoute(['red-exception', input.featureId, input.taskId, '--by', '<your name>', '--reason', '<your reason>']),
+    form: {
+      message,
+      requestedSchema: {
+        type: 'object',
+        properties: {
+          approvedBy: { type: 'string', title: 'Approver' },
+          reason: { type: 'string', title: 'Reason' },
+        },
+        required: ['approvedBy', 'reason'],
+      },
+    },
+    questions: [
+      { id: 'approvedBy', prompt: 'Approver', why: 'Recorded on the exception', options: [], required: true },
+      { id: 'reason', prompt: 'Reason', why: 'Explains why Red cannot fail first', options: [], required: true },
+    ],
+    requiredConfirmPhrase: null,
+    actionDigest: computeActionDigest(['approve-red-exception', input.featureId, input.taskId], projectRoot),
+  };
+}
+
+async function saveRedException(
+  { featureId, taskId }: { featureId: string; taskId: string },
+  by: { approvedBy: string; reason: string },
+  authorization: Parameters<typeof recordRedException>[0]['authorization'] & { trustLevel: string },
+  ctx: ToolContextLike,
+  projectRoot: string,
+): Promise<ApprovalToolResult> {
+  const actor = decidingActor(authorization, resolveHostName(ctx));
+  const res = await recordRedException({ projectRoot, featureId, taskId, ...by, actor, authorization });
+  if (!res.ok) return { ok: false, error: res.error.message };
+  return { ok: true, value: { featureId, taskId, ...automaticReport(authorization) } };
 }
 
 export async function runKitReviewWaive(
-  input: { runId: string; findingId: string },
+  input: { runId: string; findingId: string; basis?: AutomaticBasisInput },
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
   const idCheck = validateFeatureId(input.runId);
   if (!idCheck.ok) return { ok: false, error: idCheck.error.message };
-  const msg = `Waive review finding ${escapeControls(input.findingId)} in run ${escapeControls(input.runId)}?`;
-  const asked = await requestApproval(
+  const target = `${input.runId}/${input.findingId}`;
+  const auto = await automaticDecision(
     ctx,
-    {
-      key: `review-waive:${input.runId}:${input.findingId}`,
-      operation: 'review-waive',
-      summary: msg,
-      route: typedRoute(['review', input.runId, 'resolve', input.findingId, '--waive', '--reason', '<your reason>']),
-      form: {
-        message: msg,
-        requestedSchema: {
-          type: 'object',
-          properties: {
-            waiverReason: { type: 'string', title: 'Waiver reason' },
-          },
-          required: ['waiverReason'],
-        },
-      },
-      questions: [{ id: 'waiverReason', prompt: 'Waiver reason', why: 'Audited waiver rationale', options: [], required: true }],
-      requiredConfirmPhrase: null,
-      actionDigest: computeActionDigest(['review-waive', input.runId, input.findingId], projectRoot),
-    },
+    { operation: 'review-waive', target, basis: input.basis, blockers: () => reviewBlockers(input, projectRoot) },
     projectRoot,
   );
+  if (auto.kind === 'return') return auto.result;
+  if (auto.kind === 'automatic') {
+    return saveWaiver(input, auto.authorization.reason, auto.authorization, ctx, projectRoot);
+  }
+  const msg = `Waive review finding ${escapeControls(input.findingId)} in run ${escapeControls(input.runId)}?`;
+  const asked = await requestApproval(ctx, waiverSpec(input, withNote(msg, auto.note), projectRoot));
   if (asked.kind === 'return') return asked.result;
   const waiverReason = String(asked.content.waiverReason ?? '').trim();
   if (!waiverReason) return { needsHuman: true, reason: 'elicitation response was incomplete' };
+  return saveWaiver(input, waiverReason, asked.authorization, ctx, projectRoot);
+}
+
+async function reviewBlockers(
+  { runId, findingId }: { runId: string; findingId: string },
+  projectRoot: string,
+): Promise<string[]> {
+  const run = await loadReviewRunState(projectRoot, runId);
+  return run.ok ? waiverBlockers(projectRoot, run.value, findingId) : ['the review run could not be read'];
+}
+
+function waiverSpec(
+  input: { runId: string; findingId: string },
+  message: string,
+  projectRoot: string,
+): PromptSpec {
+  return {
+    key: `review-waive:${input.runId}:${input.findingId}`,
+    operation: 'review-waive',
+    summary: message,
+    declinedKey: declinedKey('review-waive', `${input.runId}/${input.findingId}`),
+    route: typedRoute(['review', input.runId, 'resolve', input.findingId, '--waive', '--reason', '<your reason>']),
+    form: {
+      message,
+      requestedSchema: {
+        type: 'object',
+        properties: { waiverReason: { type: 'string', title: 'Waiver reason' } },
+        required: ['waiverReason'],
+      },
+    },
+    questions: [{ id: 'waiverReason', prompt: 'Waiver reason', why: 'Audited waiver rationale', options: [], required: true }],
+    requiredConfirmPhrase: null,
+    actionDigest: computeActionDigest(['review-waive', input.runId, input.findingId], projectRoot),
+  };
+}
+
+async function saveWaiver(
+  { runId, findingId }: { runId: string; findingId: string },
+  waiverReason: string,
+  authorization: Parameters<typeof resolveReviewFinding>[0]['authorization'] & { trustLevel: string },
+  ctx: ToolContextLike,
+  projectRoot: string,
+): Promise<ApprovalToolResult> {
+  const actor = decidingActor(authorization, resolveHostName(ctx));
   const res = await resolveReviewFinding({
     projectRoot,
-    runId: input.runId,
-    findingId: input.findingId,
+    runId,
+    findingId,
     disposition: 'waived',
     waiverReason,
-    actor: { kind: 'human', host: resolveHostName(ctx) },
-    authorization: { mechanism: asked.mechanism, trustLevel: 'host-attested', requestId: randomUUID(), outcome: 'accept' },
+    actor,
+    authorization,
   });
-  return res.ok ? { ok: true, value: { runId: input.runId, findingId: input.findingId } } : { ok: false, error: res.error.message };
+  if (!res.ok) return { ok: false, error: res.error.message };
+  return { ok: true, value: { runId, findingId, ...automaticReport(authorization) } };
 }

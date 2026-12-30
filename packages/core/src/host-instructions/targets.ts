@@ -212,7 +212,7 @@ function opencodeTargets(scope: HostScope, options: PlanOptions): HostTarget[] {
           mode: 'file' as const,
           content: withCodeTrailer(
             [
-              `export { KitGuard } from ${JSON.stringify(options.opencodeGuard)};`,
+              `export { default } from ${JSON.stringify(options.opencodeGuard)};`,
               '// Installed by `kit host install opencode`: routes every OpenCode tool call through the kit guard.',
             ].join('\n'),
           ),

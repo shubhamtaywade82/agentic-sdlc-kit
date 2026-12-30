@@ -37,6 +37,7 @@ import {
   KitLessonDecideInputSchema,
   KitTuneDecideInputSchema,
   KitAdminActionInputSchema,
+  KitApprovalsAddInputSchema,
   KitSubmitApprovalInputSchema,
 } from '@agentic-sdlc-kit/contracts';
 import { escapeControls, type ApprovalGrant } from '@agentic-sdlc-kit/core';
@@ -56,6 +57,8 @@ import {
   type ApprovalToolResult,
   type ToolContextLike,
 } from './human-approval-tools.js';
+import type { OpenRequests } from './relayed-answers.js';
+import { runKitApprovalsAdd } from './approvals-add-tool.js';
 import { REVIEW_TOOL_DEFINITIONS } from './review-tools.js';
 import { ECOSYSTEM_TOOL_DEFINITIONS } from './ecosystem-tools.js';
 import { WORK_TOOL_DEFINITIONS } from './work-tools.js';
@@ -132,7 +135,7 @@ export const TOOLS = [
   },
   {
     name: 'kit_elicit',
-    description: 'Collect clarification answers for a feature. Pass `drafts` with what the ticket says about the users, the done outcome and the rollback; the user is shown them and asked the rest. Returns needs_human when the host cannot ask.',
+    description: 'Collect clarification answers for a feature. Pass `drafts` with what the ticket says about the users, the done outcome and the rollback; the user is shown them and asked the rest. `recommendations` (question id to answer) are shown with those questions. Returns needs_human when the host cannot ask.',
     inputSchema: KitElicitInputSchema,
   },
   {
@@ -147,12 +150,12 @@ export const TOOLS = [
   },
   {
     name: 'kit_approve_red_exception',
-    description: 'Approve a Red exception for a task through in-session MCP elicitation.',
+    description: 'Approve a Red exception for a task through in-session MCP elicitation. In autonomous mode pass `basis`; Kit decides on it, or asks when it does not hold.',
     inputSchema: KitApproveRedExceptionInputSchema,
   },
   {
     name: 'kit_review_waive',
-    description: 'Waive a review finding through in-session MCP elicitation.',
+    description: 'Waive a review finding through in-session MCP elicitation. In autonomous mode pass `basis`; Kit decides on it, or asks when it does not hold.',
     inputSchema: KitReviewWaiveInputSchema,
   },
   {
@@ -171,8 +174,14 @@ export const TOOLS = [
     inputSchema: KitAdminActionInputSchema,
   },
   {
+    name: 'kit_approvals_add',
+    description:
+      'Add a standing approval (`kit approvals add`). The user types a phrase naming the pattern; nothing else, a standing approval included, answers for them.',
+    inputSchema: KitApprovalsAddInputSchema,
+  },
+  {
     name: 'kit_submit_approval',
-    description: 'Submit answers gathered via host-native question UI. Refuses while agent-relayed approval is off, which no repository setting changes.',
+    description: 'OpenCode only: bring back the answer the user gave you to the question in a Kit result’s `interaction`. It is recorded as relayed. Refuses on every other host, and no project setting changes that.',
     inputSchema: KitSubmitApprovalInputSchema,
   },
   ...CODE_TOOL_DEFINITIONS,
@@ -196,6 +205,7 @@ const APPROVAL_TOOLS = new Set([
   'kit_lesson_decide',
   'kit_tune_decide',
   'kit_admin_action',
+  'kit_approvals_add',
   'kit_submit_approval',
 ]);
 
@@ -206,14 +216,18 @@ async function dispatchApprovalTool(
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
   if (name === 'kit_elicit') return runKitElicit(a as Parameters<typeof runKitElicit>[0], ectx, projectRoot);
-  if (name === 'kit_elicit_exempt') return runKitElicitExempt({ featureId: String(a.featureId), reason: String(a.reason) }, ectx, projectRoot);
-  if (name === 'kit_accept_changes') return runKitAcceptChanges({ featureId: String(a.featureId) }, ectx, projectRoot);
-  if (name === 'kit_approve_red_exception') return runKitApproveRedException({ featureId: String(a.featureId), taskId: String(a.taskId) }, ectx, projectRoot);
-  if (name === 'kit_review_waive') return runKitReviewWaive({ runId: String(a.runId), findingId: String(a.findingId) }, ectx, projectRoot);
+  // The SDK has checked each tool's input against its schema, so the fields go through as they came.
+  if (name === 'kit_elicit_exempt') return runKitElicitExempt(a as Parameters<typeof runKitElicitExempt>[0], ectx, projectRoot);
+  if (name === 'kit_accept_changes') return runKitAcceptChanges(a as Parameters<typeof runKitAcceptChanges>[0], ectx, projectRoot);
+  if (name === 'kit_approve_red_exception') return runKitApproveRedException(a as Parameters<typeof runKitApproveRedException>[0], ectx, projectRoot);
+  if (name === 'kit_review_waive') return runKitReviewWaive(a as Parameters<typeof runKitReviewWaive>[0], ectx, projectRoot);
   if (name === 'kit_lesson_decide') return runKitLessonDecide(a as Parameters<typeof runKitLessonDecide>[0], ectx, projectRoot);
   if (name === 'kit_tune_decide') return runKitTuneDecide(a as Parameters<typeof runKitTuneDecide>[0], ectx, projectRoot);
   if (name === 'kit_admin_action') return runKitAdminAction(a as Parameters<typeof runKitAdminAction>[0], ectx, projectRoot);
-  return runKitSubmitApproval(a as Parameters<typeof runKitSubmitApproval>[0], ectx, projectRoot);
+  if (name === 'kit_approvals_add') return runKitApprovalsAdd({ pattern: String(a.pattern) }, ectx, projectRoot);
+  return runKitSubmitApproval(a as Parameters<typeof runKitSubmitApproval>[0], ectx, (call, again) =>
+    dispatchApprovalTool(call.name, call.args, again, projectRoot),
+  );
 }
 
 /** A client that declares elicitation without naming a mode supports forms (MCP specification). */
@@ -224,7 +238,9 @@ function showsForms(capabilities: ClientCapabilities | undefined): boolean {
 
 interface ApprovalSession {
   readonly sessionGrants: ApprovalGrant[];
+  readonly declined: Set<string>;
   readonly asked: Map<string, number>;
+  readonly openRequests: OpenRequests;
 }
 
 /**
@@ -264,15 +280,16 @@ function approvalReply(result: ApprovalToolResult, round: number) {
 export function createAgentToolServer(ctx: AgentToolContext): McpServer {
   // One round more than kit_elicit asks, so its own limit answers first.
   const server = new McpServer({ name: 'agentic-sdlc-kit', version: VERSION }, { inputRequired: { maxRounds: 10 } });
-  const session: ApprovalSession = { sessionGrants: [], asked: new Map() };
+  const session: ApprovalSession = { sessionGrants: [], declined: new Set(), asked: new Map(), openRequests: new Map() };
   for (const tool of TOOLS) {
     if (APPROVAL_TOOLS.has(tool.name)) {
       server.registerTool(
         tool.name,
         { description: tool.description, inputSchema: tool.inputSchema },
         async (args: unknown, call: ServerContext) => {
-          const ectx = approvalContext(server, call, session);
-          const result = await dispatchApprovalTool(tool.name, args as Record<string, unknown>, ectx, ctx.projectRoot);
+          const input = args as Record<string, unknown>;
+          const ectx = { ...approvalContext(server, call, session), call: { name: tool.name, args: input } };
+          const result = await dispatchApprovalTool(tool.name, input, ectx, ctx.projectRoot);
           return approvalReply(result, ectx.round ?? 0);
         },
       );

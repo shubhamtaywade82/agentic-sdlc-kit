@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { CodeIntelligenceConfigSchema } from '../code-intelligence/provider.js';
 import { STRICTNESS_MODES } from '../control-plane/autonomy-vocabulary.js';
 import { ReviewSettingsSectionSchema } from '../review/findings.js';
+import { RoutingSettingsSectionSchema } from '../routing/routing-settings.js';
 import { StrengthSettingsSchema } from '../verification/strength.js';
 
 /**
@@ -213,6 +214,8 @@ export const ProjectProfileSchema = z
       })
       .strict()
       .optional(),
+    // Optional routing policy (issue #48, ADR-0054). Absent means suggest-only with no policy default.
+    routing: RoutingSettingsSectionSchema.optional(),
   })
   .strict();
 

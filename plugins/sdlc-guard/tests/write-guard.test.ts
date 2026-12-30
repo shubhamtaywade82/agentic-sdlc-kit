@@ -73,6 +73,21 @@ describe('control-plane write: kit-owned state', () => {
   });
 });
 
+describe('control-plane write: kit-owned state outside the session directory', () => {
+  it('governs a .ai-kit directory reached through a climb out of the session directory', () => {
+    expect(decideControlPlaneWrite('../../../.ai-kit/state/x.json', HEADLESS, false, true).kind).toBe('deny');
+  });
+
+  it('asks about an absolute .ai-kit path outside the session directory', () => {
+    expect(decideControlPlaneWrite('/work/repo/.ai-kit/state/x.json', INTERACTIVE, false, true).kind).toBe('ask');
+  });
+
+  it('leaves other outside paths alone, including a sibling with the same prefix', () => {
+    expect(decideControlPlaneWrite('/work/repo/notes.md', HEADLESS, false, true).kind).toBe('allow');
+    expect(decideControlPlaneWrite('/work/repo/.ai-kitty/x', HEADLESS, false, true).kind).toBe('allow');
+  });
+});
+
 describe('control-plane write: plans and specs are free until the criteria lock', () => {
   it('allows a plan write before the feature is locked', () => {
     expect(decideControlPlaneWrite('docs/plans/F-1/plan.json', INTERACTIVE, false).kind).toBe('allow');

@@ -47,7 +47,8 @@ export async function fullAcceptance(
   opts: AcceptCriteriaOptions,
   state: AcceptState,
 ): Promise<Result<AcceptCriteriaReport>> {
-  const newLock = buildCriteriaLock(state.featureId, state.plan, { kind: 'human' });
+  const lockedBy = { kind: opts.actor.kind === 'kit' ? ('kit' as const) : ('human' as const) };
+  const newLock = buildCriteriaLock(state.featureId, state.plan, lockedBy);
   const written = await writeCriteriaLock(opts.projectRoot, newLock);
   if (!written.ok) return written;
   const appended = await appendJournalEvent(opts.projectRoot, {

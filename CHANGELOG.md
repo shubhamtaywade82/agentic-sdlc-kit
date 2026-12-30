@@ -1,5 +1,75 @@
 # Changelog
 
+## [2.21.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.21.0...v2.21.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cli:** refuse a --model with no value or in --model=&lt;M&gt; form ([0f3e507](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0f3e507e9ec87439a17417814c1b3edaba2d9ceb))
+
+## [2.21.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.20.0...v2.21.0) (2026-12-29)
+
+
+### Features
+
+* **cli:** kit routing choose, a read-only routing decision ([#48](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/48)) ([357907e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/357907e4ec57bde1794bc7758bfeb1a466ce5822))
+* **routing:** kit routing choose decision and routing section in the serializer ([#48](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/48)) ([8e2a4ee](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8e2a4ee0d0eeeab998dd060b0c1a6eac89783f96))
+* **routing:** RoutingChoice contract and routing profile section ([#48](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/48)) ([#624](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/624)) ([77cd6f2](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/77cd6f272838109bd3661c6f723bb09c24edbc8e))
+* **sdlc-guard:** declare KIT_HOST=opencode in the shells an OpenCode agent starts ([fa05e80](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/fa05e802d4b566a52c40a79f2e9242be61efef11))
+* **sdlc-guard:** declare KIT_HOST=opencode in the shells an OpenCode agent starts ([23c03d7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/23c03d7cc93d5e9ef80658008bb1f91023e8cb33))
+
+
+### Bug Fixes
+
+* **cli:** kit verify names a subcommand or run id given as the project path ([#622](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/622)) ([f3dd4dc](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f3dd4dcec8815d95b9a34ada608ea422f2970964))
+* **routing:** refuse a requested model that is not an identifier ([6a36fed](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6a36fed264b6cebaf02bd710a35f465d87f8ec97))
+* **sdlc-guard:** govern Claude Code writes to kit state from outside the session directory ([35254a7](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/35254a795208248b33353152d98a1face1466a66))
+* **sdlc-guard:** govern Claude Code writes to kit state from outside the session directory ([5a819e6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/5a819e64127c1bc890eddbab1fdde815d460904a))
+
+## [2.20.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.19.1...v2.20.0) (2026-12-29)
+
+
+### Features
+
+* **approval:** add a line the user types to approve a Red exception ([#616](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/616)) ([da9c40d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/da9c40da6317a85bbb13de388d2845ff8a46ec8f))
+* **approval:** autonomous mode decides plain approvals on cited evidence ([#618](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/618)) ([e55c608](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e55c60828e0eadeb87211ae5b2df31c31b72f8e2))
+
+## [2.19.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.19.0...v2.19.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **cli:** kit_accept_changes accepts whichever side exists, without half saves ([#615](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/615)) ([74a45d3](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/74a45d38123bc4670a3d931edd1b18f6b159aeb4))
+
+## [2.19.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.18.1...v2.19.0) (2026-12-28)
+
+
+### Features
+
+* **approval:** let OpenCode bring back the user's answer ([c14dfe4](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/c14dfe4dd5f2ec99a9011a59d7126e557593560c))
+* **approval:** let OpenCode bring back the user's answer ([2fdcfbe](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/2fdcfbe3150ed10840354708b6fa7209b69f73ff))
+* **approvals:** add a standing approval through an in-session form ([e824d73](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e824d73fef13c8ae2ed55a537ba5aef57a529acc))
+* **approvals:** add a standing approval through an in-session form ([6d659e1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/6d659e16563546837f5f1d67276f53b1d5c89266))
+* **host:** register kit MCP in OpenCode at user and project scope (HOST-001) ([49ccbb6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/49ccbb660aadd85a0f63c19b7b0c75c64fb90a32))
+* **host:** register kit MCP in OpenCode at user and project scope (HOST-001) ([0ce107f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0ce107f32cf11799c3377cd6ff502170ca872ed3))
+
+
+### Bug Fixes
+
+* **approval:** keep quality-gate approvals out of the OpenCode relay ([24fd51e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/24fd51e68b58fdbfd26e6841cb3c7d5de8aad288))
+* **approval:** refuse a confirm phrase in a relayed answer, drop expired requests ([7ae11da](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7ae11da84416244a6435e0f50ecf2420e3302824))
+* **approval:** remove the feature accept entry, which names no command ([#611](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/611)) ([7ae598b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/7ae598bff96f8e452973e1ec2b44425bd807fcde))
+* **approvals:** quote the revoke line in the standing-approval form ([0905f5f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0905f5f4743e1d66df4087993febc6c9d671aa7a))
+* **sdlc-guard:** load the OpenCode guard on OpenCode 2.x and close its path gaps ([8899c56](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/8899c56c64d55a9e5f252f289350f81b2b7cef1e))
+* **sdlc-guard:** load the OpenCode guard on OpenCode 2.x and close its path gaps ([0d5e7d6](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/0d5e7d6804ff9c0c536757a51cc5a0a8e3b4595d))
+
+## [2.18.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.18.0...v2.18.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **code-intelligence:** count source-found callers by their marker, not only their id ([#607](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/607)) ([f0deb4a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/f0deb4ae7bc8971acf5afc5f1a2c40c7594c90aa))
+
 ## [2.18.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.17.0...v2.18.0) (2026-12-27)
 
 

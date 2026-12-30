@@ -1,35 +1,31 @@
-// Additional human-only MCP tools & opt-in native-question relay (ADR-0060).
+// Additional human-only MCP tools (ADR-0060).
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { LessonStatus } from '@agentic-sdlc-kit/contracts';
 import {
   accountConfigDir,
-  consumePendingApproval,
   decideTuningProposal,
-  elicitationRecordPath,
   exemptionPath,
-  isAgentRelayedAllowed,
-  loadElicitationRecord,
+  keepBlockers,
   NO_KEY_HOME,
-  QUESTION_BANK,
-  recordAnswer,
   REQUIRED_CONFIRM_PHRASES,
   rotateVerdictKey,
   transitionLesson,
   validateFeatureId,
   verdictKeyPath,
+  type AutomaticBasisInput,
 } from '@agentic-sdlc-kit/core';
 import { bootstrapCommand } from '../../commands/bootstrap.js';
 import { configCommand } from '../../commands/config.js';
 import { modProfileCommand } from '../../commands/mod-profile.js';
 import type { Command, CommandResult } from '../../commands/types.js';
-import type { Decider } from '../human-only.js';
+import { automaticReport, decideOrAsk, decidingActor } from './automatic-bridge.js';
 import { activationNotice } from '../notices.js';
 import {
-  AGENT_RELAY_OPS,
   requestDecision,
   resolveHostName,
+  signedBy,
   type ApprovalToolResult,
   type ToolContextLike,
 } from './elicitation-bridge.js';
@@ -88,7 +84,21 @@ type LessonDecisionInput = {
   readonly action: 'activate' | 'encode' | 'reject';
   readonly encodedRef?: string;
   readonly reason?: string;
+  readonly basis?: AutomaticBasisInput;
 };
+
+/** Who a lesson or tuning decision is recorded under, and how it was approved. */
+interface Decider {
+  readonly actor: { kind: 'human' } | { kind: 'agent'; host: string } | { kind: 'kit' };
+  readonly by: string;
+  readonly authorization?: object;
+}
+
+function decidedBy(authorization: { readonly trustLevel: string }, ctx: ToolContextLike): Decider {
+  const { kind } = decidingActor(authorization, resolveHostName(ctx));
+  if (kind === 'kit') return { actor: { kind: 'kit' }, by: 'automatic', authorization };
+  return { actor: { kind: 'human' }, by: signedBy(ctx) };
+}
 
 /** Asks the user before a lesson is marked encoded. Activating one, with a notice, and rejecting one need no question. */
 export async function runKitLessonDecide(
@@ -102,17 +112,25 @@ export async function runKitLessonDecide(
     ...(input.encodedRef ? ['--ref', input.encodedRef] : []),
     ...(input.reason ? ['--reason', input.reason] : []),
   ];
-  const decision = await requestDecision(
+  const decision = await decideOrAsk(
     ctx,
     {
       operation: `lesson:${input.action}`,
+      target: input.lessonId,
+      basis: input.basis,
       argv: ['lesson', input.action, input.lessonId, '--by', '<your name>', ...evidence],
       summary: `Run lesson ${input.action} on ${input.lessonId}?`,
     },
     projectRoot,
   );
   if (decision.kind === 'return') return decision.result;
-  return decideLesson(input, { actor: { kind: 'human' }, by: host }, projectRoot);
+  const result = await decideLesson(input, decidedBy(decision.authorization, ctx), projectRoot);
+  return withReport(result, decision.authorization);
+}
+
+function withReport(result: ApprovalToolResult, authorization: { readonly trustLevel: string }): ApprovalToolResult {
+  if (!('ok' in result) || !result.ok) return result;
+  return { ok: true, value: { ...(result.value as object), ...automaticReport(authorization) } };
 }
 
 async function decideLesson(input: LessonDecisionInput, decider: Decider, projectRoot: string): Promise<ApprovalToolResult> {
@@ -140,6 +158,7 @@ type TuneDecisionInput = {
   readonly action: 'apply' | 'reject' | 'keep' | 'revert';
   readonly ref?: string;
   readonly reason?: string;
+  readonly basis?: AutomaticBasisInput;
 };
 
 /** Asks the user before a tuning change is applied or kept. Rejecting or reverting one needs no question. */
@@ -156,17 +175,21 @@ export async function runKitTuneDecide(
     ...(input.ref ? ['--ref', input.ref] : []),
     ...(input.reason ? ['--reason', input.reason] : []),
   ];
-  const decision = await requestDecision(
+  const decision = await decideOrAsk(
     ctx,
     {
       operation: `tune:${input.action}`,
+      target: input.proposalId,
+      basis: input.basis,
+      blockers: () => (input.action === 'keep' ? keepBlockers(projectRoot, input.proposalId) : []),
       argv: ['tune', input.action, input.proposalId, '--by', '<your name>', ...evidence],
       summary: `Run tune ${input.action} on ${input.proposalId}?`,
     },
     projectRoot,
   );
   if (decision.kind === 'return') return decision.result;
-  return decideTuning(input, { actor: { kind: 'human' }, by: host }, projectRoot);
+  const result = await decideTuning(input, decidedBy(decision.authorization, ctx), projectRoot);
+  return withReport(result, decision.authorization);
 }
 
 async function decideTuning(input: TuneDecisionInput, decider: Decider, projectRoot: string): Promise<ApprovalToolResult> {
@@ -218,57 +241,4 @@ export async function runKitAdminAction(
     return { ok: true, value: { keyId, path: verdictKeyPath(configDir), trusted: true } };
   }
   return runCliCapture(ADMIN_COMMAND[input.action], argv.slice(1), projectRoot);
-}
-
-export async function runKitSubmitApproval(
-  input: {
-    requestId: string;
-    actionDigest: string;
-    answers?: Record<string, string>;
-    confirmPhrase?: string;
-    scope?: 'once' | 'session';
-  },
-  ctx: ToolContextLike,
-  projectRoot: string,
-): Promise<ApprovalToolResult> {
-  if (AGENT_RELAY_OPS.length === 0) {
-    return {
-      ok: false,
-      error:
-        'agent-relayed approval is off, and allowAgentRelayed in .ai-kit/project.yml cannot switch it on (fail closed)',
-    };
-  }
-  const consumed = await consumePendingApproval(projectRoot, {
-    requestId: input.requestId,
-    actionDigest: input.actionDigest,
-    ...(input.confirmPhrase !== undefined ? { confirmPhrase: input.confirmPhrase } : {}),
-  });
-  if (!consumed.ok) return { ok: false, error: consumed.reason };
-  const req = consumed.request;
-  if (!isAgentRelayedAllowed(req.operation, AGENT_RELAY_OPS)) {
-    return { ok: false, error: `${req.operation} is not open to agent-relayed approval` };
-  }
-  if (req.operation === 'elicit' && input.answers) {
-    const featureId = req.featureId ?? req.summary.split(/\s+/).at(-1) ?? '';
-    const loaded = await loadElicitationRecord(projectRoot, featureId);
-    if (!loaded.ok) return { ok: false, error: loaded.error.message };
-    let current = loaded.value;
-    for (const [id, val] of Object.entries(input.answers)) {
-      const res = recordAnswer(current, QUESTION_BANK, id, val, 'user', new Date());
-      if (!res.ok) return { ok: false, error: `Invalid answer for '${id}': ${JSON.stringify(res.error)}` };
-      current = res.record;
-    }
-    const file = elicitationRecordPath(projectRoot, featureId);
-    await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(file, JSON.stringify(current, null, 2) + '\n', 'utf8');
-  }
-  return {
-    ok: true,
-    value: {
-      requestId: req.requestId,
-      operation: req.operation,
-      trustLevel: 'agent-relayed',
-      host: resolveHostName(ctx),
-    },
-  };
 }

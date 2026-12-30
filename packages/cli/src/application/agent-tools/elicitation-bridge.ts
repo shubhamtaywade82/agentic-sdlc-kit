@@ -5,9 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   computeActionDigest,
-  createPendingApproval,
   ignoredApprovalsNote,
-  isAgentRelayedAllowed,
   loadUserGrants,
   matchGrant,
   saveGrant,
@@ -15,6 +13,7 @@ import {
   type ApprovalGrant,
   type InteractionQuestion,
 } from '@agentic-sdlc-kit/core';
+import { openRelay, type OpenRequests, type ToolCall } from './relayed-answers.js';
 
 /** One form field. MCP forms take text and single choices; `enum` makes a field a choice. */
 export interface ElicitField {
@@ -37,10 +36,17 @@ export interface ToolContextLike {
   readonly inputResponses?: Readonly<Record<string, unknown>>;
   readonly clientName?: string;
   readonly sessionGrants?: ApprovalGrant[];
+  /** What the user turned down in this session. Autonomous mode never decides it over them. */
+  readonly declined?: Set<string>;
   /** When each open question was asked. An answer to a question that is not open is ignored. */
   readonly asked?: Map<string, number>;
   /** How many questions this call has already put to the user. */
   readonly round?: number;
+  /** The questions handed to OpenCode's assistant, and the call that asks. See relayed-answers.ts. */
+  readonly openRequests?: OpenRequests;
+  readonly call?: ToolCall;
+  /** The answer in this call was passed on by the assistant, not taken from a form. */
+  readonly relayed?: boolean;
 }
 
 export type ApprovalToolResult =
@@ -72,6 +78,8 @@ export interface PromptSpec {
   readonly questions: readonly InteractionQuestion[];
   readonly requiredConfirmPhrase: string | null;
   readonly actionDigest: string;
+  /** Remembered in the session when the user turns this down. */
+  readonly declinedKey?: string;
 }
 
 const SAFE_HOST_RE = /^[A-Za-z0-9._-]{1,64}$/;
@@ -82,11 +90,24 @@ export function resolveHostName(ctx: ToolContextLike): string {
   return SAFE_HOST_RE.test(normalized) ? normalized : 'mcp-client';
 }
 
-/**
- * The operations an agent may answer on the user's behalf (ADR-0060 Mechanism C). None: a repository
- * file cannot loosen who approves, and no user-owned setting for it exists yet.
- */
-export const AGENT_RELAY_OPS: readonly string[] = [];
+/** How an approval is recorded, in the shape the core workflows keep in the journal. */
+export interface ApprovalRecord {
+  readonly mechanism: 'mcp-elicitation' | 'native-question-relay' | 'autonomous-policy';
+  readonly trustLevel: 'host-attested' | 'agent-relayed' | 'automatic';
+  readonly requestId: string;
+  readonly outcome: 'accept';
+}
+
+function approvalRecord(ctx: ToolContextLike, requestId: string = randomUUID()): ApprovalRecord {
+  return ctx.relayed === true
+    ? { mechanism: 'native-question-relay', trustLevel: 'agent-relayed', requestId, outcome: 'accept' }
+    : { mechanism: 'mcp-elicitation', trustLevel: 'host-attested', requestId, outcome: 'accept' };
+}
+
+/** The name a decision is signed with. A relayed one never reads as the user's own. */
+export function signedBy(ctx: ToolContextLike): string {
+  return ctx.relayed === true ? `relayed by ${resolveHostName(ctx)}` : resolveHostName(ctx);
+}
 
 /** Standing grants come from this session or the user's own configuration, never from the repository. */
 export async function findActiveGrant(
@@ -130,35 +151,14 @@ export async function recordScopeGrant(
   return saved.ok ? saved.grant : null;
 }
 
-async function fallbackResult(
-  projectRoot: string,
-  spec: PromptSpec,
-  reason: string,
-): Promise<ApprovalToolResult> {
+function fallbackResult(ctx: ToolContextLike, spec: PromptSpec, reason: string): ApprovalToolResult {
   process.stderr.write(`kit mcp approval fallback (${spec.operation}): ${reason}\n`);
-  if (!isAgentRelayedAllowed(spec.operation, AGENT_RELAY_OPS)) {
-    return { needsHuman: true, reason, ...(spec.route ? { route: spec.route } : {}) };
-  }
-  const pending = await createPendingApproval(projectRoot, {
-    operation: spec.operation,
-    ...(spec.featureId ? { featureId: spec.featureId } : {}),
-    actionDigest: spec.actionDigest,
-    summary: spec.summary,
-    requiredConfirmPhrase: spec.requiredConfirmPhrase,
-    questions: spec.questions,
-  });
+  const interaction = openRelay(ctx, spec);
   return {
     needsHuman: true,
-    mode: 'native-question-relay',
     reason,
-    interaction: {
-      requestId: pending.requestId,
-      actionDigest: pending.actionDigest,
-      summary: pending.summary,
-      requiredConfirmPhrase: pending.requiredConfirmPhrase,
-      questions: pending.questions,
-      submitTool: 'kit_submit_approval',
-    },
+    ...(spec.route ? { route: spec.route } : {}),
+    ...(interaction ? { mode: 'native-question-relay', interaction } : {}),
   };
 }
 
@@ -185,16 +185,15 @@ function takeAnswer(
 export async function requestApproval(
   ctx: ToolContextLike,
   spec: PromptSpec,
-  projectRoot: string,
 ): Promise<
-  | { kind: 'accepted'; content: Record<string, unknown>; mechanism: 'mcp-elicitation' }
+  | { kind: 'accepted'; content: Record<string, unknown>; authorization: ApprovalRecord }
   | { kind: 'return'; result: ApprovalToolResult }
 > {
   const answer = takeAnswer(ctx, spec.key);
   if (answer === undefined) {
     if (ctx.canElicit !== true || ctx.asked === undefined) {
       const reason = 'this host cannot show questions from Kit';
-      return { kind: 'return', result: await fallbackResult(projectRoot, spec, reason) };
+      return { kind: 'return', result: fallbackResult(ctx, spec, reason) };
     }
     ctx.asked.set(spec.key, Date.now());
     const { message, requestedSchema } = spec.form;
@@ -202,13 +201,14 @@ export async function requestApproval(
   }
   if (answer.action === 'accept') {
     const content = answer.content ?? {};
-    if (Object.keys(content).length > 0) return { kind: 'accepted', content, mechanism: 'mcp-elicitation' };
-    return { kind: 'return', result: await fallbackResult(projectRoot, spec, 'the form came back empty') };
+    if (Object.keys(content).length > 0) return { kind: 'accepted', content, authorization: approvalRecord(ctx) };
+    return { kind: 'return', result: fallbackResult(ctx, spec, 'the form came back empty') };
   }
   if (answer.elapsedMs < UNSEEN_MS) {
     const reason = 'the host turned the question down without showing it to the user';
-    return { kind: 'return', result: await fallbackResult(projectRoot, spec, reason) };
+    return { kind: 'return', result: fallbackResult(ctx, spec, reason) };
   }
+  if (spec.declinedKey !== undefined) ctx.declined?.add(spec.declinedKey);
   const reason = answer.action === 'decline' ? 'the user declined' : 'the user closed the question without answering';
   return { kind: 'return', result: { needsHuman: true, reason } };
 }
@@ -227,6 +227,7 @@ export interface DecisionSpec {
   readonly summary: string;
   /** High-impact operations are approved by typing this, not by picking an option. */
   readonly phrase?: string;
+  readonly declinedKey?: string;
 }
 
 function decisionForm({ summary, phrase }: DecisionSpec, note: string | null): ElicitForm {
@@ -272,9 +273,9 @@ export async function requestDecision(
   ctx: ToolContextLike,
   spec: DecisionSpec,
   projectRoot: string,
-): Promise<{ kind: 'approved'; requestId: string } | { kind: 'return'; result: ApprovalToolResult }> {
+): Promise<{ kind: 'approved'; authorization: ApprovalRecord } | { kind: 'return'; result: ApprovalToolResult }> {
   const grant = await findActiveGrant(spec.operation, ctx, projectRoot);
-  if (grant) return { kind: 'approved', requestId: grant.id };
+  if (grant) return { kind: 'approved', authorization: approvalRecord(ctx, grant.id) };
   const actionDigest = computeActionDigest([...spec.argv, spec.summary], projectRoot);
   const asked = await requestApproval(
     ctx,
@@ -290,21 +291,23 @@ export async function requestDecision(
           id: spec.phrase === undefined ? 'decision' : 'confirmPhrase',
           prompt: spec.summary,
           why: `Approves ${spec.operation}`,
-          options: spec.phrase === undefined ? Object.values(DECISIONS) : [],
+          // For an answer the assistant passes on, which never lasts longer than this once.
+          options: spec.phrase === undefined ? [DECISIONS.once, DECISIONS.reject] : [],
           required: true,
         },
       ],
       requiredConfirmPhrase: spec.phrase ?? null,
       actionDigest,
+      ...(spec.declinedKey !== undefined ? { declinedKey: spec.declinedKey } : {}),
     },
-    projectRoot,
   );
   if (asked.kind === 'return') return asked;
   const scope = approvedScope(spec, asked.content);
   if (scope === null) {
+    if (spec.declinedKey !== undefined) ctx.declined?.add(spec.declinedKey);
     if (spec.phrase === undefined) return { kind: 'return', result: { needsHuman: true, reason: 'the user declined' } };
     return { kind: 'return', result: { ok: false, error: `confirmation phrase must be '${spec.phrase}'` } };
   }
   await recordScopeGrant(spec.operation, scope, ctx, projectRoot);
-  return { kind: 'approved', requestId: randomUUID() };
+  return { kind: 'approved', authorization: asked.authorization };
 }

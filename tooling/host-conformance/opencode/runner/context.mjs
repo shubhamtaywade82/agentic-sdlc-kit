@@ -82,4 +82,6 @@ export const bash = (command) => ({
   tool: 'bash',
   args: { command: `${command}; echo "EXIT=$?"`, description: 'kit step' },
 });
-export const K = 'KIT_HOST=opencode kit';
+// No KIT_HOST prefix: the guard plugin declares the host for every shell the agent starts, and
+// kit.journal-actor-is-opencode fails when the host stops applying that.
+export const K = 'kit';

@@ -112,8 +112,9 @@ describe('kit human-only classification (PORT-10)', () => {
     expect(headless.kind).toBe('deny');
   });
 
-  it('a feature or fix run is not human-only, whichever provider it names; accepting one is', () => {
-    expect(decideBash('kit feature accept F-1', { interactive: true }).kind).toBe('ask');
+  // `accept` is no action of `kit feature`: the word there is a feature id, and its actions are agent work.
+  it('no feature or fix command is human-only, whichever provider or feature id it names', () => {
+    expect(decideBash('kit feature accept F-1', { interactive: true }).kind).toBe('allow');
     for (const cmd of ['kit feature F-1 run', 'kit fix B-1 run --provider opencode', 'kit feature F-1 run --provider opencode']) {
       expect(classifyCommand(cmd).some((a) => a.category === 'kit.human-only'), cmd).toBe(false);
     }
@@ -184,6 +185,41 @@ describe('kit human-only classification (PORT-10)', () => {
     expect(extractKitArgv('KIT_HOST=claude-code kit tune apply T-1')).toEqual(['tune', 'apply', 'T-1']);
     expect(extractKitArgv('npx @agentic-sdlc-kit/cli accept-changes F-1')).toEqual(['accept-changes', 'F-1']);
     expect(extractKitArgv('kit tune apply T-1 && echo ok')).toBeNull();
+  });
+});
+
+// The user types this one. An agent is refused even where the guard would ask about other human-only calls,
+// because the agent would have written the approver and the reason.
+describe('kit red-exception from an agent', () => {
+  const line = 'red-exception FEATURE-001 TASK-001 --by Asha --reason legacy';
+  it.each([
+    `kit ${line}`,
+    `KIT_HOST=claude-code kit ${line}`,
+    `kit --json ${line}`,
+    `kit --host x ${line}`,
+    `npx @agentic-sdlc-kit/cli ${line}`,
+    `npx agentic-sdlc-kit@2 ${line}`,
+    `cd packages/cli && node dist/index.js ${line}`,
+    `if true; then kit ${line}; fi`,
+    `sh -c "kit ${line}"`,
+    `kit red-"exception" FEATURE-001 TASK-001`,
+    `$(which kit) ${line}`,
+    `kit \\\n  ${line}`,
+  ])('is refused without asking: %s', (command) => {
+    const decision = decideBash(command, { interactive: true });
+    expect(decision.kind).toBe('deny');
+    const reason = decision.kind === 'deny' ? decision.reason : '';
+    expect(reason).toContain('kit_approve_red_exception');
+    expect(reason).toContain('!kit red-exception');
+  });
+
+  it.each([
+    'git add packages/cli/src/commands/red-exception.ts',
+    'npx vitest run packages/cli/src/commands/red-exception.test.ts',
+    'grep -rn red-exception docs',
+    'git switch -c feat/red-exception-line',
+  ])('is not confused with %s', (command) => {
+    expect(decideBash(command, { interactive: true }).kind).toBe('allow');
   });
 });
 

@@ -16,6 +16,7 @@ import { Errors, type JournalActor, type Result } from '@agentic-sdlc-kit/contra
 import {
   acceptCriteriaChanges,
   readCriteriaLock,
+  type AcceptCriteriaOptions,
   type AcceptCriteriaReport,
 } from './criteria-lock.js';
 import {
@@ -27,9 +28,11 @@ import {
 export interface AcceptFeatureChangesOptions {
   readonly projectRoot: string;
   readonly featureId: string;
-  /** The DECLARED actor (ADR-0021); anything other than human refuses in both gates. */
+  /** The DECLARED actor (ADR-0021); an agent refuses in both gates. */
   readonly actor: JournalActor;
   readonly preview?: boolean;
+  /** Host-attested approval, recorded on the criteria acceptance. Audit only, never authorization. */
+  readonly authorization?: AcceptCriteriaOptions['authorization'];
 }
 
 export interface FeatureAcceptanceReport {

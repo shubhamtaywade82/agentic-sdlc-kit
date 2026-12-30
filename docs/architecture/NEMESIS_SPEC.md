@@ -1,10 +1,10 @@
 ---
 id: NEMESIS-SPEC
 title: "NEMESIS — Policy-Governed, Evidence-Driven Agentic Software Engineering Control Plane for Claude Code CLI"
-version: 1.2.0
+version: 1.3.0
 schema_version: 1
 status: implementation-ready
-date: 2026-12-26
+date: 2026-12-28
 owner: nemesis
 supersedes: "NEMESIS-BLUEPRINT-0.9 (2026-12-12 draft)"
 runtime_target: "Claude Code CLI >= 2.1.330 (feature floors noted per capability)"
@@ -690,7 +690,14 @@ R3's explicit human approval MAY be a standing one. The owner records it in an A
 - `push` to a branch that is neither the default branch nor protected;
 - `pull-request`: opening a pull request or updating its text.
 
-POL-06 still applies to each action, so failed, stale, missing or unknown evidence is a DENY, and lockdown still denies all of them. A standing approval never covers a push to the default or a protected branch, a force-push, a merge, a release, a publish, a shared-service change or any R4 operation. It never raises the autonomy ceiling. Hosts MUST NOT take a standing approval from a repository file that an agent can edit.
+In a repository that autonomous mode covers, it also counts for:
+
+- `merge` of a pull request into its base branch;
+- `release` by merging the release pull request, including what the publish workflow then does.
+
+Both need that every required check has passed on the exact head, and that a review of that head is recorded by a session that did not author the change. A failed, stale, missing or unknown check, or a missing review, is a DENY. The mode is set only by the owner's system policy file (ADR-0062), never by a repository. Where the author and the reviewer share one forge account the forge cannot prove that they differ, so this review is a matter of procedure.
+
+POL-06 still applies to each action, so failed, stale, missing or unknown evidence is a DENY, and lockdown still denies all of them. A standing approval never covers a push to the default or a protected branch, a force-push, a publish from an agent's own shell, a shared-service change or any R4 operation. Outside autonomous mode it never covers a merge or a release. It never raises the autonomy ceiling. Hosts MUST NOT take a standing approval from a repository file that an agent can edit.
 
 ### 12.2 Policy rules (central authority; deterministic)
 
@@ -1225,3 +1232,12 @@ Recorded in ADR-0061, which decides backlog REG-015. Minor version: no ID, state
 - §12.1 gains the "Standing approval" clause. The owner's approval for R3 may be recorded once for commits, pushes to feature branches and opening pull requests, instead of being asked for each time.
 - The risk-band table keeps its v1.0.0 text, and Appendix E's open question about a lower band is closed: the actions stay in R3.
 - The engine has no input for an approval, so it neither checks nor enforces one. That is unchanged from v1.1.0.
+
+---
+
+## 30. Appendix G — revision notes (v1.3.0 amendment)
+
+Recorded in ADR-0063. Minor version: no ID, state, gate, rule, risk band or verdict changes.
+
+- §12.1 "Standing approval" also covers `merge` and `release` in a repository that autonomous mode covers, once the required checks have passed on the exact head and a second session has reviewed it. Outside that mode nothing changes.
+- The engine still has no input for an approval, so it neither checks nor enforces one.

@@ -16,7 +16,7 @@ import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { featureRunPath, getFeatureRunState, readJournal } from '@agentic-sdlc-kit/core';
 import { MockAgentProvider } from '@agentic-sdlc-kit/testing';
 import { AgentGateway } from './gateway.js';
@@ -220,17 +220,22 @@ describe('orchestration honest failures', () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     // Red passes honestly (the test fails for the right reason), then the
-    // agent claims green without implementing: runTddPhase's verification
-    // fails, the phase gate rejects, the orchestration stops.
+    // agent claims green without implementing: the gate rejects every claim,
+    // and the orchestration stops at the recovery policy's attempt limit.
     expect(res.value.status).toBe('phase_gate_rejected');
     expect(res.value.message).toContain('evidence gate rejected');
-    expect(res.value.executions.map((e) => e.phase)).toEqual(['red', 'green']);
+    expect(res.value.executions.map((e) => e.phase)).toEqual(['red', 'green', 'green', 'green']);
     const runState = await getFeatureRunState(res.value.worktreePath, fixture.featureId);
-    // TASK-001 is stuck in green with one red record and one failed green attempt.
+    // TASK-001 is stuck in green with one red record and three failed green attempts.
     expect(runState.ok && runState.value.tasks['TASK-001']?.phase).toBe('green');
     if (runState.ok) {
       const records = runState.value.tasks['TASK-001']?.records ?? [];
-      expect(records.map((r) => `${r.phase}:${r.status}`)).toEqual(['red:failed', 'green:failed']);
+      expect(records.map((r) => `${r.phase}:${r.status}`)).toEqual([
+        'red:failed',
+        'green:failed',
+        'green:failed',
+        'green:failed',
+      ]);
     }
   });
 
@@ -364,22 +369,73 @@ describe('PR3: the next attempt is told why the gate rejected the last one (item
       },
     });
     const gateway = gatewayFor(fixture, provider);
-    const run = () =>
-      runFeatureOrchestration({
-        projectRoot: fixture.root,
-        featureId: fixture.featureId,
-        gateway,
-        providerId: 'mock',
-      });
+    await runFeatureOrchestration({
+      projectRoot: fixture.root,
+      featureId: fixture.featureId,
+      gateway,
+      providerId: 'mock',
+    });
 
-    await run();
-    await run();
-
-    expect(instructions).toHaveLength(2);
+    expect(instructions).toHaveLength(3);
     expect(instructions[0]).not.toMatch(/Previous attempt/);
     expect(instructions[1]).toMatch(
       /Previous attempt 1 of 3 was rejected by the evidence gate \(classification: compilation\)/,
     );
+    expect(instructions[2]).toMatch(/Previous attempt 2 of 3 was rejected/);
+  }, 60_000);
+});
+
+describe('bounded retry of a rejected phase', () => {
+  it('retries in the same invocation and completes once the agent does the work', async () => {
+    const fixture = await buildOrchestrationFixture();
+    let greenAttempts = 0;
+    const provider = new MockAgentProvider({
+      performWork: async (request) => {
+        if (!request.instructions.includes('Phase: green')) return;
+        greenAttempts += 1;
+        if (greenAttempts === 1) return; // claims done, does nothing
+        await fs.writeFile(markerPath(request.workspace.rootPath, request.taskId), 'implemented\n');
+      },
+    });
+
+    const res = await runFeatureOrchestration({
+      projectRoot: fixture.root,
+      featureId: fixture.featureId,
+      gateway: gatewayFor(fixture, provider),
+      providerId: 'mock',
+    });
+
+    if (!res.ok) throw new Error(res.error.message);
+    expect(res.value.status).toBe('completed');
+    expect(res.value.executions.map((e) => e.executionId)).toContain('exec-RUN-001-TASK-001-green-2');
+  }, 60_000);
+
+  it('does not retry once the run wall-clock budget is used up', async () => {
+    const fixture = await buildOrchestrationFixture();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const provider = new MockAgentProvider({
+        performWork: async (request) => {
+          if (request.instructions.includes('Phase: green')) {
+            // The default budget is 120 minutes.
+            vi.setSystemTime(Date.now() + 3 * 60 * 60 * 1000);
+          }
+        },
+      });
+
+      const res = await runFeatureOrchestration({
+        projectRoot: fixture.root,
+        featureId: fixture.featureId,
+        gateway: gatewayFor(fixture, provider),
+        providerId: 'mock',
+      });
+
+      if (!res.ok) throw new Error(res.error.message);
+      expect(res.value.status).toBe('phase_gate_rejected');
+      expect(res.value.executions.map((e) => e.phase)).toEqual(['red', 'green']);
+    } finally {
+      vi.useRealTimers();
+    }
   }, 60_000);
 });
 

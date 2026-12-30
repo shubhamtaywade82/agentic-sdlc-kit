@@ -21,7 +21,12 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { parseProfileYaml, recordStopGateSessionStart, runStopGate } from '@agentic-sdlc-kit/core';
+import {
+  parseProfileYaml,
+  recordStopGateSessionStart,
+  runStopGate,
+  stopContinuationReason,
+} from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
 import { readProcessStdin, type StdinReader } from './work.js';
 
@@ -117,9 +122,13 @@ async function runStopGateCommand(
     // output + exit 0 lets the stop stand. Everything else (skipped,
     // passed, nothing configured, failures already present when the
     // session started — ADR-0052) is "let it stop".
-    if (outcome.verdict === 'failed') {
-      ctx.stdout(`${JSON.stringify({ decision: 'block', reason: outcome.feedback })}\n`);
-    }
+    // With nothing failing, an unfinished run of this session still holds the
+    // stop (ADR-0066). Any error there lets it stand, like the rest of the hook.
+    const reason =
+      outcome.verdict === 'failed'
+        ? outcome.feedback
+        : await stopContinuationReason(profileRes.value, targetRoot, sessionId).catch(() => null);
+    if (reason !== null) ctx.stdout(`${JSON.stringify({ decision: 'block', reason })}\n`);
     return { exitCode: 0 };
   }
 
@@ -167,7 +176,8 @@ function formatHelp(): string {
     'MODES:',
     '  (default)   Human/report mode: verdict + progress + capped feedback.',
     '  --stop-hook Claude Code Stop-hook mode: {"decision":"block","reason"}',
-    '              JSON while checks fail; exit 0 always.',
+    '              JSON while checks fail, or while a feature run this session',
+    '              worked on is unfinished (stopGate.continueRun); exit 0 always.',
     '  --session-start  SessionStart hook: record the starting tree, so failures',
     '              already present then are reported, not blocked',
     '              (stopGate.preexisting; ADR-0052). Silent; exit 0 always.',

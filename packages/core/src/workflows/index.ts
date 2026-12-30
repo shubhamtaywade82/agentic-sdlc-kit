@@ -9,6 +9,7 @@ export * from './journal.js';
 export * from './journal-reconciliation.js';
 export * from './next-action.js';
 export * from './continuation.js';
+export * from './stop-continuation.js';
 export * from './app-workflow.js';
 export * as ApplicationWorkflow from './application/index.js';
 export * as BugFixWorkflow from './bug-fix/index.js';

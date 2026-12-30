@@ -37,6 +37,15 @@ The gate runs `test`, `lint`, and `typecheck` from
 `.ai-kit/project.yml`; `build` joins the set via `stopGate.build: true`
 in the profile.
 
+## Unfinished runs
+
+With no check failing, a stop is also held when the feature run this session
+last worked on has a next step that needs no person (ADR-0066). The plugin
+learns which run that is after a shell command or a `kit_workflow` or
+`kit_phase` call, so it runs the kit once after each of those. Another session
+in the same checkout is not held for it. `stopGate.continueRun: false` in the
+profile turns this off.
+
 ## Limits
 
 - A failure the agent cannot fix keeps blocking. Claude Code ends the
@@ -47,6 +56,15 @@ in the profile.
   does not block.
 - A repository with no commit yet has no fingerprint: failures present
   at startup block.
+
+## 0.12.0
+
+Adds the `PostToolUse` and `PostToolUseFailure` hooks above. They run
+`kit stop-gate --session-start --tool-use`: a kit without this change ignores
+`--tool-use`, and `--session-start` keeps it silent (the hook input has no
+`source`, so it records nothing). `--tool-use` alone would make it run the
+project's checks after every call. Unfinished runs are held only once the kit
+itself is updated.
 
 ## 0.11.0
 

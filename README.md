@@ -471,6 +471,8 @@ Workflow facade:
 Human approval tools (in-session dual-era MCP elicitation with `once`/`session`/`always` standing grants, which only you can give; `.ai-kit/project.yml` cannot approve for you):
 
 - `kit_elicit`: ask the user the clarification questions for a feature, one at a time, with options where a question has them. Each answer is saved as it is given, and the optional questions share one last form. The agent fills in who uses the feature, what done means and how to roll back from the ticket (`drafts`), and you see what it wrote.
+  - For a new feature, `kit next` first returns `agent.clarification-proposal`: the agent reads the ticket, SPEC, plan and repo, then proposes questions (each with rationale + evidence refs) via `kit elicit <ID> --questions <file>`, or records an attestation (questions: [] + non-empty basis) when there is no open ambiguity. No question without evidence is accepted.
+  - The agent may never answer its own blocking question (exit 3). Only proposed blocking questions are asked.
 - `kit_elicit_exempt`: exempt a feature from clarification.
 - `kit_accept_changes`: accept criteria changes for a feature.
 - `kit_approve_red_exception`: approve a Red exception for a task. Without a form, you type `!kit red-exception <feature> <task> --by '<your name>' --reason '<your reason>'`. An agent cannot run that line, not even with your approval in the host, because it would be writing your reason (ADR-0060 Amendment 7).

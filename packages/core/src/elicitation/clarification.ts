@@ -21,13 +21,14 @@ import {
   NEXT_ACTION_SCHEMA_VERSION,
   type NextAction,
   type NextActionConstraints,
+  type ClarificationQuestion,
   type ProjectProfile,
   type Result,
 } from '@agentic-sdlc-kit/contracts';
 import { parseProfileYaml } from '../project-profile/index.js';
 import { assertSafeIdSegment } from '../workflows/tdd-run-store.js';
 import { applicableQuestions, emptyRecord, gateStatus, type ElicitationRecord } from './engine.js';
-import { QUESTION_BANK, type Question, type QuestionStack } from './question-bank.js';
+import { QUESTION_BANK, type Question, type QuestionStack } from './legacy-question-bank.js';
 
 /**
  * Stacks the question bank scopes questions to. Derived from the bank's own
@@ -44,7 +45,9 @@ export interface ClarificationStatus {
   /** True while an applicable blocking question has no answer that clears it. */
   readonly blocked: boolean;
   /** The unanswered blocking questions, in question-bank order. */
-  readonly missing: readonly Question[];
+  readonly missing: readonly (Question | { id: string; prompt: string; blocking: boolean })[];
+  /** Phase: 'awaiting-proposal' when no record exists yet, 'awaiting-answers' when questions are pending, 'open' when gate is clear. */
+  readonly phase?: 'awaiting-proposal' | 'awaiting-answers' | 'open';
 }
 
 const NOT_GATED: ClarificationStatus = { enforced: false, blocked: false, missing: [] };
@@ -104,7 +107,7 @@ function isAnswer(value: unknown): value is AnswerRecord {
   );
 }
 
-/** Parses a record and checks it belongs to this feature. Anything else is refused. */
+/** Parses a record and checks it belongs to this feature. Handles both v1 and v2. */
 function parseRecord(raw: string, featureId: string): Result<ElicitationRecord> {
   let data: unknown;
   try {
@@ -112,14 +115,34 @@ function parseRecord(raw: string, featureId: string): Result<ElicitationRecord> 
   } catch {
     return failure(`elicitation record for ${featureId} is not valid JSON`);
   }
-  const rec = data as Partial<ElicitationRecord> | null;
-  if (rec === null || typeof rec !== 'object' || rec.schemaVersion !== 1 || rec.featureId !== featureId) {
-    return failure(`elicitation record for ${featureId} has the wrong schemaVersion or featureId`);
+  const rec = data as Record<string, unknown> | null;
+  if (rec === null || typeof rec !== 'object') {
+    return failure(`elicitation record for ${featureId} is not a valid object`);
+  }
+  if (rec.featureId !== featureId) {
+    return failure(`elicitation record for ${featureId} has the wrong featureId`);
   }
   if (!Array.isArray(rec.answers) || !rec.answers.every(isAnswer)) {
     return failure(`elicitation record for ${featureId} has malformed answers`);
   }
-  return { ok: true, value: rec as ElicitationRecord };
+  if (rec.schemaVersion === 2) {
+    // v2: must have a valid proposal
+    const proposal = rec.proposal as Record<string, unknown> | undefined;
+    if (!proposal || typeof proposal !== 'object') {
+      return failure(`elicitation record for ${featureId} has no proposal`);
+    }
+    if (!Array.isArray(proposal.questions)) {
+      return failure(`elicitation record for ${featureId} has malformed proposal questions`);
+    }
+    if (!Array.isArray(proposal.basis)) {
+      return failure(`elicitation record for ${featureId} has malformed proposal basis`);
+    }
+    return { ok: true, value: rec as unknown as ElicitationRecord };
+  }
+  if (rec.schemaVersion === 1) {
+    return { ok: true, value: rec as unknown as ElicitationRecord };
+  }
+  return failure(`elicitation record for ${featureId} has the wrong schemaVersion`);
 }
 
 /**
@@ -152,19 +175,43 @@ export async function clarificationStatus(
   if (raw.value === undefined) return newFeatureStatus(projectRoot, featureId);
   const record = parseRecord(raw.value, featureId);
   if (!record.ok) return record;
+  // v2: questions come from the proposal
+  if (record.value.schemaVersion === 2 && record.value.proposal) {
+    const proposal = record.value.proposal;
+    const questions: ClarificationQuestion[] = proposal.questions;
+    // Attestation: questions is empty → gate open if basis is non-empty
+    if (questions.length === 0) {
+      if (!proposal.basis || proposal.basis.length === 0) {
+        return { ok: true, value: { enforced: true, blocked: true, missing: [], phase: 'awaiting-proposal' } };
+      }
+      return { ok: true, value: { enforced: true, blocked: false, missing: [], phase: 'open' } };
+    }
+    const applicable = questions;
+    const gate = gateStatus(applicable, record.value);
+    const missing = applicable.filter((q) => gate.missingBlocking.includes(q.id));
+    const phase = gate.open ? 'open' : 'awaiting-answers';
+    return { ok: true, value: { enforced: true, blocked: !gate.open, missing, phase } };
+  }
+  // v1: legacy bank path
   const applicable = await applicableFor(projectRoot, featureId);
   if (!applicable.ok) return applicable;
   return { ok: true, value: statusFor(applicable.value, record.value) };
 }
 
-/** A feature with no record has answered nothing: gated, unless a human exempted it. */
+/** A feature with no record: agent must propose questions first. Fails closed if no profile. */
 async function newFeatureStatus(projectRoot: string, featureId: string): Promise<Result<ClarificationStatus>> {
   const exempt = await isExempt(projectRoot, featureId);
   if (!exempt.ok) return exempt;
   if (exempt.value) return { ok: true, value: NOT_GATED };
-  const applicable = await applicableFor(projectRoot, featureId);
-  if (!applicable.ok) return applicable;
-  return { ok: true, value: statusFor(applicable.value, emptyRecord(featureId)) };
+  const profile = await readProfile(projectRoot);
+  if (!profile.ok) return profile;
+  if (profile.value === null) {
+    return failure(
+      `${featureId} cannot be checked: .ai-kit/project.yml is missing, so no stack can be ` +
+        `matched to its questions; the gate fails closed`,
+    );
+  }
+  return { ok: true, value: { enforced: true, blocked: true, missing: [], phase: 'awaiting-proposal' } };
 }
 
 /** The questions that apply to the project's stacks. With no profile no stack can be matched, so it fails closed. */
@@ -186,6 +233,7 @@ function statusFor(applicable: readonly Question[], record: ElicitationRecord): 
     enforced: true,
     blocked: !gate.open,
     missing: applicable.filter((q) => gate.missingBlocking.includes(q.id)),
+    phase: gate.open ? 'open' : 'awaiting-answers',
   };
 }
 
@@ -230,7 +278,7 @@ async function isExempt(projectRoot: string, featureId: string): Promise<Result<
 /** The `kit next` answer while a feature is held: one human action, nothing to implement. */
 export function clarificationHoldAction(
   featureId: string,
-  missing: readonly Question[],
+  missing: readonly { id: string; prompt: string }[],
   constraints: NextActionConstraints,
 ): NextAction {
   return {

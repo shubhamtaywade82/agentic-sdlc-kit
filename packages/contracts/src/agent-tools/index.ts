@@ -133,7 +133,12 @@ const ElicitDraftsSchema = z
 
 /** `recommendations` are shown with the questions they name. Nothing is recorded from them. */
 export const KitElicitInputSchema = z
-  .object({ featureId: z.string().min(1), drafts: ElicitDraftsSchema.optional(), recommendations: RecommendationsSchema.optional() })
+  .object({
+    featureId: z.string().min(1),
+    drafts: ElicitDraftsSchema.optional(),
+    proposal: z.object({ questions: z.array(z.unknown()), basis: z.array(z.string()) }).optional(),
+    recommendations: RecommendationsSchema.optional(),
+  })
   .strict();
 export type KitElicitInput = z.infer<typeof KitElicitInputSchema>;
 

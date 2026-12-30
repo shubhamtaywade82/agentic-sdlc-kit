@@ -23,7 +23,7 @@ describe('sdlc-guard single approval prompt (#406)', () => {
 
     const call = await runtime.fire('tool.call', { tool: 'Bash', command });
     expect(call.forwarded).toBe(true);
-    expect(runtime.getLogs().some((l) => l.includes('user approved'))).toBe(true);
+    expect(runtime.getLogs()).toEqual([]);
   });
 
   it('still refuses a recursive delete when nobody answers the single prompt', async () => {

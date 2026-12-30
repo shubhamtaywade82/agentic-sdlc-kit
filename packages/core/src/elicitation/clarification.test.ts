@@ -95,7 +95,8 @@ describe('clarification gate', () => {
     if (!res.ok) return;
     expect(res.value.enforced).toBe(true);
     expect(res.value.blocked).toBe(true);
-    expect(res.value.missing.map((q) => q.id)).toEqual([...GENERIC_BLOCKING, 'schema-change', 'rails-surface']);
+    expect(res.value.phase).toBe('awaiting-proposal');
+    expect(res.value.missing).toEqual([]);
   });
 
   it('fails closed on a feature with no record and no profile, since no stack can be matched', async () => {
@@ -152,7 +153,7 @@ describe('clarification gate', () => {
     await writeProfile(root, 'ruby-rails');
     await writeRecord(root, [...GENERIC_BLOCKING, 'schema-change', 'rails-surface'].map((questionId) => ({ questionId })));
     const res = await clarificationStatus(root, FEATURE);
-    expect(res).toEqual({ ok: true, value: { enforced: true, blocked: false, missing: [] } });
+    expect(res).toEqual({ ok: true, value: { enforced: true, blocked: false, missing: [], phase: 'open' } });
   });
 
   it('scopes stack questions to the profile: a go project is not held by ruby-only questions', async () => {

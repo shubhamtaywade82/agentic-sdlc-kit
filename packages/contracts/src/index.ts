@@ -8,6 +8,7 @@
 // scripts/check-architecture.ts gate.
 
 // M1 surface:
+export * from './elicitation/index.js';
 export * from './common/index.js';
 export * from './project/index.js';
 export * from './workflow/index.js';

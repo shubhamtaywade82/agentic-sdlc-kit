@@ -95,7 +95,7 @@
       "ruby": 3,
       "rust": 1
     },
-    "packages/core/src/elicitation/question-bank.ts": {
+    "packages/core/src/elicitation/legacy-question-bank.ts": {
       "node-typescript": 3,
       "python": 2,
       "rails": 4,

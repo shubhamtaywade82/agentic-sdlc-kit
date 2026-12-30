@@ -63,7 +63,8 @@ describe('model-router register', () => {
     expect(result.chunks).toEqual(['chunk-a', 'chunk-b']);
     // The event reached the host unmodified.
     expect(result.terminalEvent).toEqual({ model: 'sonnet', effort: 'medium' });
-    expect(runtime.getLogs().some((l) => l.includes('model-router: suggest'))).toBe(true);
+    expect(runtime.getLogs().some((l) => l.startsWith('suggest model='))).toBe(true);
+    expect(runtime.getLogs().some((l) => l.startsWith('model-router:'))).toBe(false);
   });
 
   it('rewrites the model via yield* next({ ...e, model }) in apply mode', async () => {
@@ -74,7 +75,30 @@ describe('model-router register', () => {
     const result = await runtime.fire('turn.step', { model: 'haiku', effort: 'low' });
     expect(result.forwarded).toBe(true);
     expect(result.terminalEvent).toMatchObject({ model: 'sonnet', effort: 'medium' });
-    expect(runtime.getLogs().some((l) => l.includes('model-router: apply'))).toBe(true);
+    expect(runtime.getLogs().some((l) => l.startsWith('apply model='))).toBe(true);
+    expect(runtime.getLogs().some((l) => l.startsWith('model-router:'))).toBe(false);
+  });
+
+  it('logs an unchanged turn.step fallback suggestion only once across repeated steps', async () => {
+    const runtime = new MockRuntime();
+    load(runtime)(register);
+    await runtime.fire('turn.step', { model: 'sonnet', effort: 'medium' });
+    await runtime.fire('turn.step', { model: 'sonnet', effort: 'medium' });
+    await runtime.fire('turn.step', { model: 'sonnet', effort: 'medium' });
+    expect(runtime.getLogs().filter((l) => l.startsWith('suggest model='))).toHaveLength(1);
+    expect(runtime.getLogs().some((l) => l.startsWith('model-router:'))).toBe(false);
+  });
+
+  it('logs again when the turn.step decision changes', async () => {
+    const runtime = new MockRuntime();
+    load(runtime)(register);
+    await runtime.fire('turn.step', { model: 'sonnet', effort: 'medium' });
+    runtime.setState({ plugin: 'model-router', key: 'policy' }, APPLY_POLICY);
+    await runtime.fire('turn.step', { model: 'haiku', effort: 'low' });
+    await runtime.fire('turn.step', { model: 'haiku', effort: 'low' });
+    expect(runtime.getLogs()).toHaveLength(2);
+    expect(runtime.getLogs()[0]).toMatch(/^suggest model=/);
+    expect(runtime.getLogs()[1]).toMatch(/^apply model=/);
   });
 
   it('preserves an explicit subagent model', async () => {
@@ -91,7 +115,7 @@ describe('model-router register', () => {
     const result = await runtime.fire('agent.spawn', { name: 'researcher', resume: true });
     expect(result.forwarded).toBe(true);
     expect(result.terminalEvent).toEqual({ name: 'researcher', resume: true });
-    expect(runtime.getLogs().some((l) => l.includes('model-router:'))).toBe(false);
+    expect(runtime.getLogs()).toEqual([]);
   });
 
   it('suggests (not applies) for a subagent without a model by default', async () => {
@@ -100,7 +124,8 @@ describe('model-router register', () => {
     const result = await runtime.fire('agent.spawn', { name: 'code-reviewer' });
     expect(result.forwarded).toBe(true);
     expect(result.terminalEvent).toEqual({ name: 'code-reviewer' });
-    expect(runtime.getLogs().some((l) => l.includes('model-router: suggest subagent'))).toBe(true);
+    expect(runtime.getLogs().some((l) => l.startsWith('suggest subagent'))).toBe(true);
+    expect(runtime.getLogs().some((l) => l.startsWith('model-router:'))).toBe(false);
   });
 
   it('applies a model to a fresh subagent spawn in apply mode', async () => {

@@ -75,6 +75,8 @@ interface WorkflowState {
 
 ```
 kit elicit <id>                              requirements as structured blocking questions
+kit elicit <id> --questions <file>           import agent-proposed questions (ADR-0064)
+kit elicit <id> --check                      report gate status without asking
 kit validate-spec [path]                     schema, quality and risk invariants
 kit validate-plan [path]                     schema, DAG acyclicity, task references
 kit feature <id> start                       validate spec and plan, create the run state
@@ -84,6 +86,13 @@ kit feature <id> refactor <task>             the suite must stay green
 kit feature <id> verify                      audit chain + whole-profile verification
 kit review …                                 independent, evidence-gated review (§8)
 ```
+
+Clarification (ADR-0064): a new feature with no record enters `agent.clarification-proposal`
+state. The agent reads the ticket, SPEC, plan and repo, then proposes questions (each with
+rationale + evidence refs) via `kit elicit <id> --questions <file>`, or records an attestation
+(questions: [] + non-empty basis) when there is no open ambiguity. No question without evidence
+is accepted. Only proposed blocking questions are asked. An agent never answers its own blocking
+question (exit 3). v1 bank-era records continue to govern via the legacy question bank.
 
 Every transition appends a hash-chained event to the run's journal (`kit journal`), and `kit next`
 tells the driving agent what the engine expects next (ADR-0021). `kit accept-changes` is the

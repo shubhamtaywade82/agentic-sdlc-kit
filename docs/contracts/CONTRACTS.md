@@ -654,3 +654,35 @@ Its keys:
 The section is strict. Any other key is refused.
 
 Round-trip and refusal tests: `packages/testing/src/validators/contracts.test.ts`.
+
+## Elicitation (ADR-0064)
+
+Elicitation records live at `docs/specifications/features/<ID>/ELICITATION.json`.
+
+### v1 (legacy, bank-scoped)
+```json
+{ "schemaVersion": 1, "featureId": "<ID>", "answers": [{ "questionId", "value", "source", "answeredAt" }] }
+```
+Questions are drawn from the static bank (`legacy-question-bank.ts`), scoped by project stacks.
+
+### v2 (agent-derived, evidence-gated)
+```json
+{
+  "schemaVersion": 2,
+  "featureId": "<ID>",
+  "proposal": {
+    "proposedBy": { "kind": "agent" | "human", "host?": "string" },
+    "proposedAt": "ISO-8601",
+    "questions": [{ "id", "prompt", "options", "blocking", "rationale", "evidence": ["path:line"], "riskTags?", "proposedAnswer?" }],
+    "basis": ["string"]
+  },
+  "answers": [{ "questionId", "value", "source", "answeredAt", "confirmedProposal?" }]
+}
+```
+
+### Gate semantics
+- No record → `AWAITING_PROPOSAL` state. Agent proposes questions or attests (questions: [] + non-empty basis).
+- No question without evidence (validated `path:line` refs).
+- Coverage backstop: evidence touching migrations → schema question; auth files → auth question; external calls → production question.
+- Blocking questions remain human-cleared. Agent never answers its own blocking question (exit 3).
+- v1 records keep legacy bank-scoped path (backward compat). No automatic rewrite.

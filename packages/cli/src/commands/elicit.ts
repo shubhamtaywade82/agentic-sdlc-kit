@@ -12,6 +12,7 @@ import path from 'node:path';
 import readline from 'node:readline/promises';
 import {
   applicableQuestions,
+  emptyRecordV2,
   exemptionPath,
   gateStatus,
   loadElicitationRecord,
@@ -21,11 +22,13 @@ import {
   recordAnswer,
   typedRoute,
   unanswered,
+  validateProposal,
   type AnswerSource,
   type ElicitationRecord,
   type Question,
   type QuestionStack,
 } from '@agentic-sdlc-kit/core';
+import type { ClarificationQuestion } from '@agentic-sdlc-kit/contracts';
 import { refuseAgent, resolveDeclaredActor } from '../application/human-only.js';
 import { draftNotice } from '../application/notices.js';
 import { loadCockpit } from './cockpit.js';
@@ -33,7 +36,7 @@ import type { Command, CommandContext, CommandResult } from './types.js';
 
 const FEATURE_ID = /^[A-Za-z][A-Za-z0-9-]{1,63}$/;
 
-const VALUE_FLAGS: ReadonlySet<string> = new Set(['--stack', '--answer', '--answers', '--reason']);
+const VALUE_FLAGS: ReadonlySet<string> = new Set(['--stack', '--answer', '--answers', '--reason', '--questions']);
 const MIN_EXEMPTION_REASON = 5;
 
 /** First argument that is neither a flag nor the value of a value-taking flag. */
@@ -118,30 +121,31 @@ function inlineAnswers(argv: ReadonlyArray<string>): AnswerEntry[] | null {
 }
 
 /** What is still open, and how to answer it without a TTY. */
-function pendingHelp(featureId: string, pending: readonly Question[]): string {
+function pendingHelp(featureId: string, pending: readonly { id: string; prompt?: string; blocking: boolean; options?: readonly string[] }[]): string {
   const next = pending.find((q) => q.blocking) ?? pending[0];
   if (next === undefined) return '';
-  const example = typedRoute(['elicit', featureId, '--answer', `${next.id}=${next.options[0] ?? '<your answer>'}`]);
-  const list = pending.map((q) => formatQuestion(q, true)).join('\n');
+  const example = typedRoute(['elicit', featureId, '--answer', `${next.id}=${next.options?.[0] ?? '<your answer>'}`]);
+  const list = pending.map((q) => formatQuestion(q as { id: string; prompt: string; blocking?: boolean; options?: readonly string[]; why?: string }, true)).join('\n');
   return `${pending.length} question(s) pending; no TTY, so nothing was asked.\n${list}\n\nAgents: call the Kit tool \`kit_elicit\`, which asks the user in this session. ${example}. Repeat --answer for more questions.\n`;
 }
 
-function formatQuestion(q: Question, listOptions: boolean): string {
-  const opts = listOptions && q.options.length > 0 ? `  [${q.options.join(' | ')}]` : '';
+function formatQuestion(q: { id: string; prompt: string; blocking?: boolean; options?: readonly string[]; why?: string }, listOptions: boolean): string {
+  const opts = listOptions && (q.options?.length ?? 0) > 0 ? `  [${q.options!.join(' | ')}]` : '';
   const tag = q.blocking ? 'BLOCKING' : 'optional';
-  return `\n${q.id} (${tag}): ${q.prompt}${opts}\n  why: ${q.why}`;
+  const why = q.why ? `\n  why: ${q.why}` : '';
+  return `\n${q.id} (${tag}): ${q.prompt}${opts}${why}`;
 }
 
 async function interactive(
-  questions: Question[],
+  questions: (Question | { id: string; prompt: string; blocking: boolean; options?: readonly string[] })[],
   file: string,
   record: ElicitationRecord,
   ctx: CommandContext,
 ): Promise<ElicitationRecord> {
   const cockpit = await loadCockpit();
   const rl = cockpit === null ? readline.createInterface({ input: process.stdin, output: process.stdout }) : null;
-  const ask = async (q: Question): Promise<string> =>
-    cockpit !== null ? cockpit.askAnswer(q.options) : ((await rl?.question('> ')) ?? '').trim();
+  const ask = async (q: { options?: readonly string[] }): Promise<string> =>
+    cockpit !== null ? cockpit.askAnswer(q.options ?? []) : ((await rl?.question('> ')) ?? '').trim();
   let current = record;
   try {
     for (const q of questions) {
@@ -152,7 +156,8 @@ async function interactive(
         if (q.blocking) ctx.stdout('  blocking question; it stays open until answered\n');
         continue;
       }
-      const res = recordAnswer(current, QUESTION_BANK, q.id, answer, 'user', new Date());
+      const questionBank = record.schemaVersion === 2 && record.proposal ? record.proposal.questions : QUESTION_BANK;
+      const res = recordAnswer(current, questionBank as never, q.id, answer, 'user', new Date());
       if (!res.ok) {
         ctx.stdout(`  not accepted: ${JSON.stringify(res.error)}\n`);
         continue;
@@ -166,7 +171,9 @@ async function interactive(
   return current;
 }
 
-function report(ctx: CommandContext, featureId: string, file: string, applicable: Question[], record: ElicitationRecord, json: boolean): number {
+type ApplicableQuestion = Question | ClarificationQuestion;
+
+function report(ctx: CommandContext, featureId: string, file: string, applicable: readonly ApplicableQuestion[], record: ElicitationRecord, json: boolean): number {
   const gate = gateStatus(applicable, record);
   if (json) {
     ctx.stdout(JSON.stringify({ featureId, record: file, gate, answered: record.answers.length }, null, 2) + '\n');
@@ -245,7 +252,7 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     return { exitCode: 1, message: 'unknown stack' };
   }
   const file = path.join(ctx.cwd, 'docs', 'specifications', 'features', positional, 'ELICITATION.json');
-  const applicable = applicableQuestions(QUESTION_BANK, stacks);
+  let applicable: readonly ApplicableQuestion[] = applicableQuestions(QUESTION_BANK, stacks);
   // KIT-029: a corrupt or unreadable record is refused, never read as empty and overwritten.
   const loaded = await loadElicitationRecord(ctx.cwd, positional);
   if (!loaded.ok) {
@@ -253,10 +260,57 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     return { exitCode: 1, message: 'elicitation record unreadable' };
   }
   let record = loaded.value;
+  // v2 records use proposal questions, not bank-based applicable questions
+  if (record.schemaVersion === 2 && record.proposal) {
+    applicable = record.proposal.questions;
+  }
   const json = ctx.argv.includes('--json');
 
   if (ctx.argv.includes('--check')) {
     return { exitCode: report(ctx, positional, file, applicable, record, json) };
+  }
+
+  const questionsIdx = ctx.argv.indexOf('--questions');
+  const questionsPath = questionsIdx === -1 ? undefined : ctx.argv[questionsIdx + 1];
+  if (questionsIdx !== -1 && (questionsPath === undefined || questionsPath.trim() === '' || questionsPath.startsWith('-'))) {
+    ctx.stderr('kit elicit: --questions requires a file path\n');
+    return { exitCode: 1, message: 'missing questions file' };
+  }
+  if (questionsPath !== undefined) {
+    const actor = resolveDeclaredActor(ctx.argv);
+    if (actor.kind === 'agent') {
+      // Agents may propose questions (import a proposal), but the proposal itself is not an answer
+    }
+    let proposalData: { questions?: unknown[]; basis?: string[] };
+    try {
+      proposalData = JSON.parse(await fs.readFile(path.resolve(ctx.cwd, questionsPath), 'utf8')) as { questions?: unknown[]; basis?: string[] };
+    } catch (err) {
+      ctx.stderr(`kit elicit: cannot read questions file: ${(err as Error).message}\n`);
+      return { exitCode: 1, message: 'unreadable questions file' };
+    }
+    const questions = Array.isArray(proposalData.questions) ? proposalData.questions : [];
+    const basis = Array.isArray(proposalData.basis) ? proposalData.basis : [];
+    // Validate proposal
+    const validation = validateProposal(questions as never);
+    if (!validation.ok) {
+      ctx.stderr(`kit elicit: proposal rejected: ${validation.reason}\n`);
+      return { exitCode: 1, message: 'invalid proposal' };
+    }
+    // Attestation: questions empty requires non-empty basis
+    if (questions.length === 0 && basis.length === 0) {
+      ctx.stderr('kit elicit: attestation requires non-empty basis\n');
+      return { exitCode: 1, message: 'attestation requires basis' };
+    }
+    const v2Record = emptyRecordV2(positional);
+    v2Record.proposal = {
+      proposedBy: { kind: actor.kind === 'agent' ? 'agent' : 'human', host: actor.host },
+      proposedAt: new Date().toISOString(),
+      questions: questions as never,
+      basis,
+    };
+    await saveRecord(file, v2Record);
+    ctx.stdout(`kit elicit: ${positional} proposal saved (${questions.length} question(s))\n`);
+    return { exitCode: 0 };
   }
 
   const answersIdx = ctx.argv.indexOf('--answers');

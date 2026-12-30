@@ -1,11 +1,9 @@
 // packages/core/src/elicitation/question-bank.ts
 //
-// Requirements elicitation questions. A blocking question must be answered by
-// a person before the spec can advance, unless it is `draftable`: the ticket
-// usually says it, so an assistant may fill it in and show the user what it
-// wrote. A draft and the answer to a non-blocking question may be recorded as
-// an explicit assumption, so the record shows what was assumed.
-// Stack-scoped questions only apply when that stack is in the project.
+// LEGACY (v1 only): Requirements elicitation questions for bank-era features.
+// New features (v2) use agent-proposed questions with evidence refs.
+// This module is retained for backward compatibility with v1 records only.
+// Do not use for new features.
 
 export type QuestionStack = 'ruby' | 'ruby-rails' | 'node-typescript' | 'react-typescript' | 'python' | 'go';
 

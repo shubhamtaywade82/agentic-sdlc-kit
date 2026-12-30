@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QUESTION_BANK, type Question } from './question-bank.js';
+import { QUESTION_BANK, type Question } from './legacy-question-bank.js';
 import {
   applicableQuestions,
   emptyRecord,

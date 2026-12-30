@@ -35,6 +35,8 @@ export const NEXT_ACTION_SCHEMA_VERSION = 1 as const;
 export const NextRequiredActionSchema = z.enum([
   /** No run state exists for this feature — start one. */
   'feature.start',
+  /** Agent must propose clarification questions (or attestation) before the gate opens. */
+  'agent.clarification-proposal',
   /** Write the failing test for `taskId`, then run its red phase. */
   'task.red',
   /** Implement `taskId` minimally, then run its green phase. */

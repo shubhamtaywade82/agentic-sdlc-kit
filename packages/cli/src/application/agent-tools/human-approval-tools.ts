@@ -32,6 +32,7 @@ import {
   type InteractionQuestion,
   type Question,
 } from '@agentic-sdlc-kit/core';
+import type { ClarificationQuestion } from '@agentic-sdlc-kit/contracts';
 import {
   requestApproval,
   resolveHostName,
@@ -59,16 +60,22 @@ export {
 } from './extra-approval-tools.js';
 export { runKitSubmitApproval } from './relayed-answers.js';
 
+type ApplicableQuestion = Question | ClarificationQuestion;
+
+function questionWhy(q: ApplicableQuestion): string {
+  return 'why' in q ? q.why : q.rationale;
+}
+
 /** Hosts cut long field titles, so a form with one question carries it in its message instead. */
-function questionField(q: Question, required: boolean): ElicitField {
+function questionField(q: ApplicableQuestion, required: boolean): ElicitField {
   const text = required
     ? { type: 'string' as const, title: 'Your answer' }
-    : { type: 'string' as const, title: q.prompt, description: q.why };
+    : { type: 'string' as const, title: q.prompt, description: questionWhy(q) };
   return q.options.length > 0 ? { ...text, enum: [...q.options] } : text;
 }
 
-function toInteraction(q: Question, required: boolean): InteractionQuestion {
-  return { id: q.id, prompt: q.prompt, why: q.why, options: q.options, required };
+function toInteraction(q: ApplicableQuestion, required: boolean): InteractionQuestion {
+  return { id: q.id, prompt: q.prompt, why: questionWhy(q), options: q.options, required };
 }
 
 // A host may stop a tool call that keeps asking: the MCP client SDK gives up after 10 rounds.
@@ -77,18 +84,18 @@ const QUESTIONS_PER_CALL = 9;
 interface ElicitStep {
   readonly key: string;
   readonly message: string;
-  readonly questions: readonly Question[];
+  readonly questions: readonly ApplicableQuestion[];
   readonly required: boolean;
 }
 
 /** One blocking question per form, in bank order; the optional ones share a last form. */
-function nextStep(featureId: string, applicable: readonly Question[], record: ElicitationRecord): ElicitStep | null {
+function nextStep(featureId: string, applicable: readonly ApplicableQuestion[], record: ElicitationRecord): ElicitStep | null {
   const missing = new Set(gateStatus(applicable, record).missingBlocking);
   const blocking = applicable.filter((q) => q.blocking && (missing.has(q.id) || answeredByUser(record, q.id)));
   const index = blocking.findIndex((q) => missing.has(q.id));
   const q = blocking[index];
   if (q !== undefined) {
-    const message = `${featureId}, question ${index + 1} of ${blocking.length}: ${q.prompt} ${q.why}`;
+    const message = `${featureId}, question ${index + 1} of ${blocking.length}: ${q.prompt} ${questionWhy(q)}`;
     return { key: `elicit:${featureId}:${q.id}`, message, questions: [q], required: true };
   }
   const answered = new Set(record.answers.map((a) => a.questionId));
@@ -149,7 +156,7 @@ async function saveAnswers(projectRoot: string, record: ElicitationRecord): Prom
 }
 
 export async function runKitElicit(
-  input: { featureId: string; drafts?: Drafts; recommendations?: Readonly<Record<string, string>> },
+  input: { featureId: string; drafts?: Drafts; proposal?: { questions: unknown[]; basis: string[] }; recommendations?: Readonly<Record<string, string>> },
   ctx: ToolContextLike,
   projectRoot: string,
 ): Promise<ApprovalToolResult> {
@@ -158,17 +165,48 @@ export async function runKitElicit(
   if (!idCheck.ok) return { ok: false, error: idCheck.error.message };
   const stacksRes = await readQuestionStacks(projectRoot);
   if (!stacksRes.ok) return { ok: false, error: stacksRes.error.message };
-  const applicable = applicableQuestions(QUESTION_BANK, stacksRes.value);
   const loaded = await loadElicitationRecord(projectRoot, featureId);
   if (!loaded.ok) return { ok: false, error: `${loaded.error.message} (nothing asked, nothing saved)` };
-  if (input.drafts === undefined) {
-    const needed = draftsNeeded(featureId, applicable, loaded.value);
+
+  // v2: if a proposal is provided, save it as a v2 record
+  if (input.proposal) {
+    const { emptyRecordV2 } = await import('@agentic-sdlc-kit/core');
+    const { validateProposal } = await import('@agentic-sdlc-kit/core');
+    const questions = Array.isArray(input.proposal.questions) ? input.proposal.questions as { id: string; prompt: string; options: string[]; blocking: boolean; rationale: string; evidence: string[]; riskTags?: ('schema' | 'auth' | 'production' | 'data-sensitivity')[]; proposedAnswer?: string }[] : [];
+    const basis = Array.isArray(input.proposal.basis) ? input.proposal.basis : [];
+    const validation = validateProposal(questions as unknown as Parameters<typeof validateProposal>[0]);
+    if (!validation.ok) return { ok: false, error: `Invalid proposal: ${validation.reason}` };
+    if (questions.length === 0 && basis.length === 0) {
+      return { ok: false, error: 'Attestation requires non-empty basis' };
+    }
+    const v2Record = emptyRecordV2(featureId);
+    v2Record.proposal = {
+      proposedBy: { kind: 'agent', host: resolveHostName(ctx) },
+      proposedAt: new Date().toISOString(),
+      questions: questions as never,
+      basis,
+    };
+    await saveAnswers(projectRoot, v2Record);
+    return { ok: true, value: { featureId, status: 'proposal-saved', questions: questions.length } };
+  }
+
+  // v2: if record has a proposal, use proposal questions
+  const record = loaded.value;
+  const isV2 = record.schemaVersion === 2 && record.proposal;
+  const applicable: readonly ApplicableQuestion[] = isV2
+    ? record.proposal!.questions
+    : applicableQuestions(QUESTION_BANK, stacksRes.value);
+
+  if (input.drafts === undefined && !isV2) {
+    const needed = draftsNeeded(featureId, applicable as never, record);
     if (needed !== null) return needed;
   }
-  const drafted = withDrafts(loaded.value, input.drafts ?? {});
+  const drafted = isV2
+    ? { ok: true as const, record }
+    : withDrafts(record, input.drafts ?? {});
   if (!drafted.ok) return { ok: false, error: `${drafted.error} (nothing asked, nothing saved)` };
   if (drafted.record !== loaded.value) await saveAnswers(projectRoot, drafted.record);
-  const notice = draftNotice(drafted.record, Object.keys(input.drafts ?? {}));
+  const notice = isV2 ? null : draftNotice(drafted.record, Object.keys(input.drafts ?? {}));
   // The drafts are saved now, so an answer the assistant passes on repeats the call without them.
   const again: ToolContextLike = { ...ctx, call: { name: 'kit_elicit', args: { featureId, drafts: {} } } };
   const asking = { featureId, applicable, notice, recommendations: input.recommendations ?? {} };
@@ -177,7 +215,7 @@ export async function runKitElicit(
 
 interface Asking {
   readonly featureId: string;
-  readonly applicable: readonly Question[];
+  readonly applicable: readonly ApplicableQuestion[];
   /** What was filled in for the user. The first question of a call shows it. */
   readonly notice: string | null;
   /** The answer the assistant would pick, by question id. Shown, never recorded. */
@@ -243,7 +281,7 @@ async function askStep(
 function withProgress(
   result: ApprovalToolResult,
   featureId: string,
-  applicable: readonly Question[],
+  applicable: readonly ApplicableQuestion[],
   record: ElicitationRecord,
 ): ApprovalToolResult {
   if (!('needsHuman' in result)) return result;

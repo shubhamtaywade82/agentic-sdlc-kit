@@ -4,6 +4,7 @@
 
 import { promises as fs } from 'node:fs';
 import type { NextAction, Result } from '@agentic-sdlc-kit/contracts';
+import { NEXT_ACTION_SCHEMA_VERSION } from '@agentic-sdlc-kit/contracts';
 import { clarificationHoldAction, clarificationStatus } from '../../elicitation/clarification.js';
 import { computeReviewNextAction } from '../review/review-next-action.js';
 import { reviewRunPath } from '../review/review-run-store.js';
@@ -60,6 +61,23 @@ async function computeFeatureAction(
   const clarification = await clarificationStatus(opts.projectRoot, opts.featureId);
   if (!clarification.ok) return clarification;
   if (clarification.value.blocked) {
+    if (clarification.value.phase === 'awaiting-proposal') {
+      return {
+        ok: true,
+        value: {
+          schemaVersion: NEXT_ACTION_SCHEMA_VERSION,
+          featureId: opts.featureId,
+          status: 'blocked',
+          requiredAction: 'agent.clarification-proposal',
+          verificationCommand: [],
+          nextInvocation: `kit elicit ${opts.featureId} --questions <file>`,
+          nextTool: { name: 'kit_elicit', input: { featureId: opts.featureId } },
+          blockingQuestions: [],
+          advisoryLessons: [],
+          constraints: protocolConstraints(),
+        },
+      };
+    }
     return {
       ok: true,
       value: clarificationHoldAction(

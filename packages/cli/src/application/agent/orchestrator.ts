@@ -23,8 +23,9 @@
 // across invocations. Re-running `kit feature <id> run` after a
 // cancellation or crash resumes from the first incomplete task/phase —
 // derived from the run state, which is the authority, not from a cached
-// pointer. Each pending phase gets ONE fresh execution attempt per
-// invocation (bounded by the human, not by a retry loop).
+// pointer. A claim the gate rejects is retried within the same invocation only
+// while the recovery policy offers feedback and the run budget lasts
+// (ADR-0065); otherwise the invocation ends for a person to look.
 //
 // Cancellation: pass an AbortSignal (the CLI wires SIGINT). In-flight
 // executions are cancelled through the gateway; the orchestration state

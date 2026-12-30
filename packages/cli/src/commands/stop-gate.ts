@@ -21,7 +21,14 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { parseProfileYaml, recordStopGateSessionStart, runStopGate } from '@agentic-sdlc-kit/core';
+import {
+  parseProfileYaml,
+  recordSessionRuns,
+  recordStopGateSessionStart,
+  runIdsInToolCall,
+  runStopGate,
+  stopContinuationReason,
+} from '@agentic-sdlc-kit/core';
 import type { Command, CommandContext, CommandResult } from './types.js';
 import { readProcessStdin, type StdinReader } from './work.js';
 
@@ -29,6 +36,27 @@ import { readProcessStdin, type StdinReader } from './work.js';
 interface HookSession {
   readonly sessionId?: string;
   readonly source?: string;
+}
+
+/**
+ * PostToolUse: note which run this session worked on (ADR-0066). Silent and
+ * always exit 0: a hook that fails only means the stop is not held.
+ */
+async function recordToolUse(targetRoot: string, raw: string): Promise<CommandResult> {
+  try {
+    const call = JSON.parse(raw) as {
+      session_id?: unknown;
+      tool_name?: unknown;
+      tool_input?: unknown;
+    };
+    if (typeof call.session_id === 'string' && call.session_id !== '') {
+      const ids = runIdsInToolCall(String(call.tool_name), call.tool_input);
+      if (ids.length > 0) await recordSessionRuns(targetRoot, call.session_id, ids);
+    }
+  } catch {
+    return { exitCode: 0 };
+  }
+  return { exitCode: 0 };
 }
 
 /** Anything unreadable is an unknown session: no baseline is recorded or trusted. */
@@ -61,6 +89,7 @@ async function runStopGateCommand(
   const isJson = ctx.argv.includes('--json');
   const targetArg = ctx.argv.find((a) => !a.startsWith('-'));
   const targetRoot = path.resolve(ctx.cwd, targetArg ?? '.');
+  if (ctx.argv.includes('--tool-use')) return recordToolUse(targetRoot, await readStdin());
 
   const profilePath = path.join(targetRoot, '.ai-kit', 'project.yml');
   let yamlContent: string;
@@ -117,9 +146,13 @@ async function runStopGateCommand(
     // output + exit 0 lets the stop stand. Everything else (skipped,
     // passed, nothing configured, failures already present when the
     // session started — ADR-0052) is "let it stop".
-    if (outcome.verdict === 'failed') {
-      ctx.stdout(`${JSON.stringify({ decision: 'block', reason: outcome.feedback })}\n`);
-    }
+    // With nothing failing, an unfinished run of this session still holds the
+    // stop (ADR-0066). Any error there lets it stand, like the rest of the hook.
+    const reason =
+      outcome.verdict === 'failed'
+        ? outcome.feedback
+        : await stopContinuationReason(profileRes.value, targetRoot, sessionId).catch(() => null);
+    if (reason !== null) ctx.stdout(`${JSON.stringify({ decision: 'block', reason })}\n`);
     return { exitCode: 0 };
   }
 
@@ -156,7 +189,7 @@ function formatHelp(): string {
     'kit stop-gate — Stop-hook quality gate (PORT-2, ADR-0034).',
     '',
     'USAGE:',
-    '  kit stop-gate [--stop-hook | --session-start] [--json] [path]',
+    '  kit stop-gate [--stop-hook | --session-start | --tool-use] [--json] [path]',
     '',
     'Runs test/lint/typecheck (build opt-in via stopGate.build in the profile)',
     'when the agent stops. Failure output is digested: a DIFFERENT failure is',
@@ -167,12 +200,17 @@ function formatHelp(): string {
     'MODES:',
     '  (default)   Human/report mode: verdict + progress + capped feedback.',
     '  --stop-hook Claude Code Stop-hook mode: {"decision":"block","reason"}',
-    '              JSON while checks fail; exit 0 always.',
+    '              JSON while checks fail, or while a feature run this session',
+    '              worked on is unfinished (stopGate.continueRun); exit 0 always.',
     '  --session-start  SessionStart hook: record the starting tree, so failures',
     '              already present then are reported, not blocked',
     '              (stopGate.preexisting; ADR-0052). Silent; exit 0 always.',
     '',
-    'Both hook modes read the hook JSON on stdin. A starting tree is recorded',
+    '  --tool-use  PostToolUse hook: note the feature run a tool call works on,',
+    '              so only that session is held for it. Silent; exit 0 always.',
+    '              The plugin passes --session-start too, so an older kit stays silent.',
+    '',
+    'The hook modes read the hook JSON on stdin. A starting tree is recorded',
     'only for source "startup", once per session_id, and trusted only by a stop',
     'of that session.',
     '  --json      Machine-readable outcome (report mode).',

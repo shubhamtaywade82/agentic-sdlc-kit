@@ -3,9 +3,10 @@
 // Recovery policy for rejected TDD attempts (item 1, Option A).
 //
 // When the evidence gate rejects an attempt, the kit decides whether the
-// agent may try again with feedback. Retries stay bounded by the human: the
-// policy only shapes the next attempt's instructions. It never advances a
-// phase, and the gate remains the sole authority over transitions.
+// agent may try again with feedback. The policy shapes the next attempt's
+// instructions, and `kit feature <id> run` takes that attempt itself while
+// feedback is offered (ADR-0065). It never advances a phase, and the gate
+// remains the sole authority over transitions.
 //
 // Three rules:
 //   - Feedback only where the agent can fix the cause within its own scope.
@@ -14,8 +15,8 @@
 //   - Feedback text is this module's fixed guidance, never stored or captured
 //     output. Test output is untrusted, and passing it into prompts would open
 //     a prompt-injection path.
-//   - The attempt limit bounds automatic feedback. It does not stop a human
-//     from starting another run.
+//   - The attempt limit bounds automatic feedback and automatic retries. It
+//     does not stop a human from starting another run.
 
 import type { RecoveryHint } from '@agentic-sdlc-kit/contracts';
 import type { TddPhase, TddStepRecord } from '../tdd/cycle.js';

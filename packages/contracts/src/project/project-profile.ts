@@ -125,6 +125,11 @@ export const StopGateSettingsSchema = z
      * the agent edits before its first stop.
      */
     baseline: z.enum(['fingerprint', 'checks']).optional(),
+    /**
+     * `false` turns off holding a stop that leaves the session's feature run
+     * unfinished (ADR-0066). Absent or `true` holds it.
+     */
+    continueRun: z.boolean().optional(),
   })
   .strict();
 export type StopGateSettings = z.infer<typeof StopGateSettingsSchema>;

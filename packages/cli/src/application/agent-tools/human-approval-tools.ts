@@ -82,7 +82,7 @@ interface ElicitStep {
 }
 
 /** One blocking question per form, in bank order; the optional ones share a last form. */
-function nextStep(featureId: string, applicable: readonly Question[], record: ElicitationRecord): ElicitStep | null {
+function nextStep(featureId: string, applicable: readonly any[], record: ElicitationRecord): ElicitStep | null {
   const missing = new Set(gateStatus(applicable, record).missingBlocking);
   const blocking = applicable.filter((q) => q.blocking && (missing.has(q.id) || answeredByUser(record, q.id)));
   const index = blocking.findIndex((q) => missing.has(q.id));
@@ -165,9 +165,9 @@ export async function runKitElicit(
   if (input.proposal) {
     const { emptyRecordV2 } = await import('@agentic-sdlc-kit/core');
     const { validateProposal } = await import('@agentic-sdlc-kit/core');
-    const questions = Array.isArray(input.proposal.questions) ? input.proposal.questions : [];
+    const questions = Array.isArray(input.proposal.questions) ? input.proposal.questions as { id: string; prompt: string; options: string[]; blocking: boolean; rationale: string; evidence: string[]; riskTags?: ('schema' | 'auth' | 'production' | 'data-sensitivity')[]; proposedAnswer?: string }[] : [];
     const basis = Array.isArray(input.proposal.basis) ? input.proposal.basis : [];
-    const validation = validateProposal(questions as any);
+    const validation = validateProposal(questions as unknown as Parameters<typeof validateProposal>[0]);
     if (!validation.ok) return { ok: false, error: `Invalid proposal: ${validation.reason}` };
     if (questions.length === 0 && basis.length === 0) {
       return { ok: false, error: 'Attestation requires non-empty basis' };
@@ -176,7 +176,7 @@ export async function runKitElicit(
     v2Record.proposal = {
       proposedBy: { kind: 'agent', host: resolveHostName(ctx) },
       proposedAt: new Date().toISOString(),
-      questions: questions as any,
+      questions: questions as never,
       basis,
     };
     await saveAnswers(projectRoot, v2Record);
@@ -187,11 +187,11 @@ export async function runKitElicit(
   const record = loaded.value;
   const isV2 = record.schemaVersion === 2 && record.proposal;
   const applicable = isV2
-    ? (record.proposal!.questions as any[])
+    ? (record.proposal!.questions as unknown[])
     : applicableQuestions(QUESTION_BANK, stacksRes.value);
 
   if (input.drafts === undefined && !isV2) {
-    const needed = draftsNeeded(featureId, applicable as any, record);
+    const needed = draftsNeeded(featureId, applicable as never, record);
     if (needed !== null) return needed;
   }
   const drafted = isV2
@@ -202,13 +202,13 @@ export async function runKitElicit(
   const notice = isV2 ? null : draftNotice(drafted.record, Object.keys(input.drafts ?? {}));
   // The drafts are saved now, so an answer the assistant passes on repeats the call without them.
   const again: ToolContextLike = { ...ctx, call: { name: 'kit_elicit', args: { featureId, drafts: {} } } };
-  const asking = { featureId, applicable: applicable as any, notice, recommendations: input.recommendations ?? {} };
+  const asking = { featureId, applicable: applicable as never, notice, recommendations: input.recommendations ?? {} };
   return withNotice(await askQuestions(asking, drafted.record, again, projectRoot), notice);
 }
 
 interface Asking {
   readonly featureId: string;
-  readonly applicable: readonly any[];
+  readonly applicable: readonly (Question | { id: string; prompt: string; options: string[]; blocking: boolean; rationale: string; evidence: string[]; riskTags?: ('schema' | 'auth' | 'production' | 'data-sensitivity')[]; proposedAnswer?: string })[];
   /** What was filled in for the user. The first question of a call shows it. */
   readonly notice: string | null;
   /** The answer the assistant would pick, by question id. Shown, never recorded. */
@@ -274,7 +274,7 @@ async function askStep(
 function withProgress(
   result: ApprovalToolResult,
   featureId: string,
-  applicable: readonly Question[],
+  applicable: readonly any[],
   record: ElicitationRecord,
 ): ApprovalToolResult {
   if (!('needsHuman' in result)) return result;

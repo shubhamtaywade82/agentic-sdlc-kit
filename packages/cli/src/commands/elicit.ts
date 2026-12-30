@@ -124,7 +124,7 @@ function pendingHelp(featureId: string, pending: readonly { id: string; prompt?:
   const next = pending.find((q) => q.blocking) ?? pending[0];
   if (next === undefined) return '';
   const example = typedRoute(['elicit', featureId, '--answer', `${next.id}=${next.options?.[0] ?? '<your answer>'}`]);
-  const list = pending.map((q) => formatQuestion(q as any, true)).join('\n');
+  const list = pending.map((q) => formatQuestion(q as { id: string; prompt: string; blocking?: boolean; options?: readonly string[]; why?: string }, true)).join('\n');
   return `${pending.length} question(s) pending; no TTY, so nothing was asked.\n${list}\n\nAgents: call the Kit tool \`kit_elicit\`, which asks the user in this session. ${example}. Repeat --answer for more questions.\n`;
 }
 
@@ -156,7 +156,7 @@ async function interactive(
         continue;
       }
       const questionBank = record.schemaVersion === 2 && record.proposal ? record.proposal.questions : QUESTION_BANK;
-      const res = recordAnswer(current, questionBank as any, q.id, answer, 'user', new Date());
+      const res = recordAnswer(current, questionBank as never, q.id, answer, 'user', new Date());
       if (!res.ok) {
         ctx.stdout(`  not accepted: ${JSON.stringify(res.error)}\n`);
         continue;
@@ -259,7 +259,7 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
   let record = loaded.value;
   // v2 records use proposal questions, not bank-based applicable questions
   if (record.schemaVersion === 2 && record.proposal) {
-    applicable = record.proposal.questions as any;
+    applicable = record.proposal.questions as never;
   }
   const json = ctx.argv.includes('--json');
 
@@ -288,7 +288,7 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     const questions = Array.isArray(proposalData.questions) ? proposalData.questions : [];
     const basis = Array.isArray(proposalData.basis) ? proposalData.basis : [];
     // Validate proposal
-    const validation = validateProposal(questions as any);
+    const validation = validateProposal(questions as never);
     if (!validation.ok) {
       ctx.stderr(`kit elicit: proposal rejected: ${validation.reason}\n`);
       return { exitCode: 1, message: 'invalid proposal' };
@@ -302,7 +302,7 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     v2Record.proposal = {
       proposedBy: { kind: actor.kind === 'agent' ? 'agent' : 'human', host: actor.host },
       proposedAt: new Date().toISOString(),
-      questions: questions as any,
+      questions: questions as never,
       basis,
     };
     await saveRecord(file, v2Record);

@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-010",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Claude Code users running agentic-sdlc-kit secret-guard and model-router plugins",
+      "source": "user",
+      "answeredAt": "2026-12-30T10:32:51.989Z"
+    },
+    {
+      "questionId": "done",
+      "value": "All secret-guard and model-router $.ui.log() lines omit redundant plugin-name prefixes while { deny } return strings and tests pass",
+      "source": "user",
+      "answeredAt": "2026-12-30T10:32:51.990Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-30T10:32:51.990Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-30T10:32:51.990Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-30T10:32:51.990Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-30T10:32:51.990Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-30T10:32:51.990Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-30T10:32:51.990Z"
+    }
+  ]
+}

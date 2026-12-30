@@ -59,6 +59,17 @@ describe('protocolBlock', () => {
     expect(t).not.toContain('Do not use `kit fix`');
   });
 
+  it('a rejection with a recovery hint is retried, not reported back as a stop', () => {
+    for (const host of HOST_IDS) {
+      const text = protocolBlock(host);
+      expect(text, host).not.toContain('On ANY rejection: stop');
+      expect(text, host).toContain('recoveryHint');
+      expect(text, host).toContain('blockingQuestions');
+      expect(text, host).toMatch(/with neither, stop and\s+report the reason/);
+      expect(text, host).toMatch(/never ask whether to continue/i);
+    }
+  });
+
   it('APPR-001: maps each host to its native question tool and keeps approvals in-session', () => {
     const expected: Record<string, string> = {
       'claude-code': 'AskUserQuestion',

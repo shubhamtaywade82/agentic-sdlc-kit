@@ -91,6 +91,7 @@ function appendStopGate(lines: string[], profile: ProjectProfile): void {
   if (stopGate.build !== undefined) entries.push(`  build: ${stopGate.build}`);
   if (stopGate.preexisting !== undefined) entries.push(`  preexisting: ${stopGate.preexisting}`);
   if (stopGate.baseline !== undefined) entries.push(`  baseline: ${stopGate.baseline}`);
+  if (stopGate.continueRun !== undefined) entries.push(`  continueRun: ${stopGate.continueRun}`);
   if (entries.length === 0) {
     // Empty overlay: emit the empty mapping explicitly so the
     // round-trip preserves it (parse accepts `stopGate: {}`).

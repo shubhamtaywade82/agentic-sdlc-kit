@@ -2,7 +2,8 @@
 //
 // Block sections whose body is a fixed set of scalar keys:
 //   constitution / reuseDecisions  `required: true|false`   (ADR-0023)
-//   stopGate                       `build`, `preexisting`, `baseline`  (PORT-2, ADR-0034; ADR-0052)
+//   stopGate                       `build`, `preexisting`, `baseline`, `continueRun`
+//                                  (PORT-2, ADR-0034; ADR-0052; ADR-0066)
 //   budgets                        `runMinutes: <5..2880>`  (PORT-4, ADR-0036)
 //   release                        `channel: <name>`
 // Unknown keys are hard errors so a typo cannot silently weaken a policy.
@@ -47,7 +48,8 @@ const BASELINE_MODES = ['fingerprint', 'checks'] as const;
 
 /**
  * stopGate: (PORT-2, ADR-0034; ADR-0052) — an optional overlay of scalar keys:
- * `build: true|false`, `preexisting: advise|block`, `baseline: fingerprint|checks`.
+ * `build: true|false`, `preexisting: advise|block`, `baseline: fingerprint|checks`,
+ * `continueRun: true|false`.
  * An empty section ({}) is valid and keeps the defaults. Every key the schema accepts
  * must parse here: a file that declares an unparsed key fails to load, and a forced
  * `kit init` re-run then loses the whole profile.
@@ -62,7 +64,7 @@ export function parseStopGateSection(lines: readonly SectionLine[]): {
     const kv = KEY_VALUE.exec(line);
     if (!kv || indent !== 2) {
       throw new ProfileParseError(
-        `line ${lineNo}: unsupported key under stopGate: (expected build, preexisting or baseline, got "${kv?.[1] ?? line}")`,
+        `line ${lineNo}: unsupported key under stopGate: (expected build, preexisting, baseline or continueRun, got "${kv?.[1] ?? line}")`,
       );
     }
     Object.assign(stopGate, parseStopGateEntry(kv[1]!, kv[2] ?? '', lineNo));
@@ -78,9 +80,11 @@ function parseStopGateEntry(key: string, raw: string, lineNo: number): StopGate 
       return { preexisting: parseEnumValue(raw, lineNo, key, PREEXISTING_MODES) };
     case 'baseline':
       return { baseline: parseEnumValue(raw, lineNo, key, BASELINE_MODES) };
+    case 'continueRun':
+      return { continueRun: parseStrictBoolean(raw, lineNo, 'continueRun') };
     default:
       throw new ProfileParseError(
-        `line ${lineNo}: unsupported key under stopGate: (expected build, preexisting or baseline, got "${key}")`,
+        `line ${lineNo}: unsupported key under stopGate: (expected build, preexisting, baseline or continueRun, got "${key}")`,
       );
   }
 }

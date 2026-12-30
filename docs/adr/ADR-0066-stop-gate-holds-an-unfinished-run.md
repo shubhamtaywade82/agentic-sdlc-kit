@@ -11,6 +11,8 @@ When no check is failing, hold the stop if the feature or fix run this session l
 
 "This session" is the host's `session_id`, which every Claude Code hook receives. A `PostToolUse` or `PostToolUseFailure` hook records the run named by a `kit feature|fix|refactor <ID> <step>` command or a `kit_workflow` or `kit_phase` call. Reading a run (`status`, `next`) records nothing.
 
+The plugin ships from the repository, so it can reach a person before the matching kit release does. A released kit ignores an unknown `--tool-use` and would run `kit stop-gate` in report mode, with the project's checks, after every call. The hooks therefore pass `--session-start --tool-use`: the older kit takes the session-start path, finds no `source` in the hook input and exits without doing anything.
+
 Let the stop stand when:
 
 - the session is unknown or has no recorded starting point;

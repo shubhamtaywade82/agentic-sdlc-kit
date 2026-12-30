@@ -1,5 +1,5 @@
 {
-  "description": "stop-gate: the classic Stop command hook (PORT-2). When Claude stops, run `kit stop-gate --stop-hook` and let its JSON decide \u2014 block with the capped failure feedback while checks fail, stay silent when they pass, are skipped, or the kit is missing (fail open: a broken gate never holds the session hostage). At the start of a new session (SessionStart, matcher `startup`) it runs `kit stop-gate --session-start` to record the starting tree, so failures already present then are reported, not blocked (ADR-0052). After a shell or kit tool call it runs `kit stop-gate --tool-use`, so a stop is held only for the feature run this session works on (ADR-0066).",
+  "description": "stop-gate: the classic Stop command hook (PORT-2). When Claude stops, run `kit stop-gate --stop-hook` and let its JSON decide \u2014 block with the capped failure feedback while checks fail, stay silent when they pass, are skipped, or the kit is missing (fail open: a broken gate never holds the session hostage). At the start of a new session (SessionStart, matcher `startup`) it runs `kit stop-gate --session-start` to record the starting tree, so failures already present then are reported, not blocked (ADR-0052). After a shell or kit tool call it runs `kit stop-gate --session-start --tool-use`, so a stop is held only for the feature run this session works on (ADR-0066). The extra --session-start keeps an older kit, which ignores --tool-use, silent: without it that kit would run the project's checks after every call.",
   "hooks": {
     "Stop": [
       {
@@ -15,12 +15,12 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Bash|mcp__.*kit_(workflow|phase)",
+        "matcher": "^(Bash|mcp__.*kit_(workflow|phase))$",
         "hooks": [
           {
             "type": "command",
             "command": "kit",
-            "args": ["stop-gate", "--tool-use"],
+            "args": ["stop-gate", "--session-start", "--tool-use"],
             "timeout": 30
           }
         ]
@@ -28,12 +28,12 @@
     ],
     "PostToolUseFailure": [
       {
-        "matcher": "Bash|mcp__.*kit_(workflow|phase)",
+        "matcher": "^(Bash|mcp__.*kit_(workflow|phase))$",
         "hooks": [
           {
             "type": "command",
             "command": "kit",
-            "args": ["stop-gate", "--tool-use"],
+            "args": ["stop-gate", "--session-start", "--tool-use"],
             "timeout": 30
           }
         ]

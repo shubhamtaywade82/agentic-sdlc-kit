@@ -208,6 +208,7 @@ function formatHelp(): string {
     '',
     '  --tool-use  PostToolUse hook: note the feature run a tool call works on,',
     '              so only that session is held for it. Silent; exit 0 always.',
+    '              The plugin passes --session-start too, so an older kit stays silent.',
     '',
     'The hook modes read the hook JSON on stdin. A starting tree is recorded',
     'only for source "startup", once per session_id, and trusted only by a stop',

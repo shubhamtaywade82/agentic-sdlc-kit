@@ -59,7 +59,12 @@ profile turns this off.
 
 ## 0.12.0
 
-Adds the `PostToolUse` and `PostToolUseFailure` hooks above.
+Adds the `PostToolUse` and `PostToolUseFailure` hooks above. They run
+`kit stop-gate --session-start --tool-use`: a kit without this change ignores
+`--tool-use`, and `--session-start` keeps it silent (the hook input has no
+`source`, so it records nothing). `--tool-use` alone would make it run the
+project's checks after every call. Unfinished runs are held only once the kit
+itself is updated.
 
 ## 0.11.0
 

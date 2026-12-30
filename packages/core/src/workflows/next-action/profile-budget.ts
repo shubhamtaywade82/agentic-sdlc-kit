@@ -35,3 +35,14 @@ export async function budgetFor(
 ): Promise<NextActionBudget | null> {
   return computeBudget(scope.projectRoot, scope.featureId, profile, records, phase);
 }
+
+/**
+ * True once the run has used its whole wall-clock budget. A run whose elapsed
+ * time cannot be established is not called exhausted: the attempt limit still
+ * bounds it.
+ */
+export async function runBudgetExhausted(projectRoot: string, featureId: string): Promise<boolean> {
+  const profile = await readProfileForBudget(projectRoot);
+  const budget = await budgetFor({ projectRoot, featureId }, profile, null, null);
+  return budget !== null && budget.usedRatio >= 1;
+}

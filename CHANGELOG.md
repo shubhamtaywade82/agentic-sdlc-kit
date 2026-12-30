@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.22.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.22.0...v2.22.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **plugins:** remove duplicate prefixes from model-router and secret-guard ui.log (BUG-010) ([#636](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/636)) ([909345d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/909345d7783b0050e5d4acdfb813ad61975db296))
+
 ## [2.22.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.21.1...v2.22.0) (2026-12-30)
 
 

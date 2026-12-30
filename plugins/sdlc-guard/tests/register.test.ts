@@ -37,7 +37,7 @@ describe('sdlc-guard register', () => {
     });
     expect(result.forwarded).toBe(true);
     expect(result.answered).toBe(false);
-    expect(runtime.getLogs().some((l) => l.includes('user approved'))).toBe(true);
+    expect(runtime.getLogs()).toEqual([]);
   });
 
   it('refuses a force-push when the user refuses (or nobody answers)', async () => {
@@ -51,7 +51,7 @@ describe('sdlc-guard register', () => {
     expect(result.answered).toBe(true);
     const value = result.value as { deny?: string };
     expect(value.deny).toMatch(/sdlc-guard/);
-    expect(runtime.getLogs().some((l) => l.includes('user refused'))).toBe(true);
+    expect(runtime.getLogs()).toEqual([]);
   });
 
   it('DENIES a force-push in non-interactive mode (fail-closed, no ask)', async () => {
@@ -66,8 +66,10 @@ describe('sdlc-guard register', () => {
     const value = result.value as { deny?: string };
     expect(value.deny).toMatch(/sdlc-guard/);
     expect(value.deny).toMatch(/fail-closed/);
-    // Non-interactive deny never asks: no approval log, no queued answer consumed.
-    expect(runtime.getLogs().some((l) => l.includes('approval required'))).toBe(false);
+    // Non-interactive deny never asks: no approval log, no queued answer consumed, single denied line without duplicate prefix.
+    expect(runtime.getLogs()).toHaveLength(1);
+    expect(runtime.getLogs()[0]).toMatch(/^denied — /);
+    expect(runtime.getLogs()[0]).not.toMatch(/sdlc-guard:/);
   });
 
   it("defers a force-push to tool.call: tool.check answers { decision: 'allow' } (#406)", async () => {

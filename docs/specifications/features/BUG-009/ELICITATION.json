@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-009",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Claude Code users running agentic-sdlc-kit model-router and sdlc-guard plugins",
+      "source": "user",
+      "answeredAt": "2026-12-29T19:19:21.823Z"
+    },
+    {
+      "questionId": "done",
+      "value": "Unchanged turn.step fallback logs once in model-router, sdlc-guard emits no approval/refusal echo logs, denial logs have no duplicate sdlc-guard prefix, and plugin tests pass",
+      "source": "user",
+      "answeredAt": "2026-12-29T19:19:21.823Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-29T19:19:21.823Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T19:19:21.823Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T19:19:21.823Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T19:19:21.823Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T19:19:21.823Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T19:19:21.824Z"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "featureId": "BUG-009",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Deduplicate repeated identical turn.step ui.log messages in model-router so unchanged fallback suggestions stay silent after the first log",
+      "acceptanceCriteria": [
+        "ACC-001: Calling turn.step multiple times in a row in model-router with the default suggest-only policy logs the fallback suggestion only once.",
+        "ACC-002: Calling turn.step after the policy changes to a different decision logs the new message once."
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--dir",
+          "plugins/model-router",
+          "exec",
+          "vitest",
+          "run",
+          "tests/register.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "plugins/model-router/hooks/register.ts",
+        "plugins/model-router/tests/register.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Stop sdlc-guard from logging approval/refusal echo lines and remove duplicate sdlc-guard: prefixes from denial and token mint error ui.log entries",
+      "acceptanceCriteria": [
+        "ACC-003: sdlc-guard interactive Bash and Edit/Write approvals and refusals forward or deny as before while emitting no approval required, user approved, user refused, or approved by standing grant log lines.",
+        "ACC-004: sdlc-guard denials log a single denied — <reason> message with no sdlc-guard: prefix inside the log string.",
+        "ACC-005: plugins/model-router and plugins/sdlc-guard tests, typecheck, and architecture checks pass."
+      ],
+      "verification": {
+        "command": [
+          "pnpm",
+          "--dir",
+          "plugins/sdlc-guard",
+          "exec",
+          "vitest",
+          "run",
+          "tests/register.test.ts",
+          "tests/single-prompt.test.ts",
+          "tests/control-plane-register.test.ts",
+          "tests/control-plane-bash-register.test.ts"
+        ],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [
+        "TASK-001"
+      ],
+      "likelyFiles": [
+        "plugins/sdlc-guard/policies/approval-prompt.ts",
+        "plugins/sdlc-guard/hooks/register.ts",
+        "plugins/sdlc-guard/tests/register.test.ts",
+        "plugins/sdlc-guard/tests/single-prompt.test.ts",
+        "plugins/sdlc-guard/tests/control-plane-register.test.ts",
+        "plugins/sdlc-guard/tests/control-plane-bash-register.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "Apply plugin logging fixes sequentially to keep verification isolated per plugin"
+    }
+  ],
+  "verticalSlices": [
+    [
+      "TASK-001"
+    ],
+    [
+      "TASK-002"
+    ]
+  ]
+}

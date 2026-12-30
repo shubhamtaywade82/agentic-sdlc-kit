@@ -34,7 +34,7 @@ describe('sdlc-guard control-plane writes', () => {
       new_string: 'b',
     });
     expect(result.forwarded).toBe(true);
-    expect(runtime.getLogs().some((l) => l.includes('user approved the write'))).toBe(true);
+    expect(runtime.getLogs()).toEqual([]);
   });
 
   it('refuses the write when nobody answers the question', async () => {

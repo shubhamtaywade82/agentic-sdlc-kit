@@ -38,7 +38,7 @@ describe('sdlc-guard Bash control-plane writes', () => {
       command: "echo '{}' > .ai-kit/state/x.json",
     } as never);
     expect(result.forwarded).toBe(true);
-    expect(runtime.getLogs().some((l) => l.includes('user approved the command'))).toBe(true);
+    expect(runtime.getLogs()).toEqual([]);
   });
 
   it('refuses the shell write when nobody answers the question', async () => {
@@ -59,7 +59,9 @@ describe('sdlc-guard Bash control-plane writes', () => {
       tool: 'Bash',
       command: 'cp /tmp/a .ai-kit/a',
     } as never);
-    expect(runtime.getLogs().some((l) => l.includes('approval required'))).toBe(false);
+    expect(runtime.getLogs()).toHaveLength(1);
+    expect(runtime.getLogs()[0]).toMatch(/^denied — /);
+    expect(runtime.getLogs()[0]).not.toMatch(/sdlc-guard:/);
     const value = result.value as { deny?: string };
     expect(value.deny).toMatch(/fail-closed/);
     expect(result.forwarded).toBe(false);

@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.23.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.22.1...v2.23.0) (2026-12-30)
+
+
+### Features
+
+* **cli:** retry a rejected phase up to the recovery limit in one run ([#641](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/641)) ([87dfe0b](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/87dfe0b37b928dfdb8995eca913ac90003cf45ee))
+* **core:** decide from the next action whether a run may continue ([#640](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/640)) ([9e61042](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9e610423d62d6f47dad0789a5eda2ba41cd13dd2))
+* **core:** hold a stop that leaves the session's run unfinished ([#642](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/642)) ([07679c8](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/07679c869a94dfdda56446cc4d3cf447ee60a35a))
+
+
+### Bug Fixes
+
+* **hosts:** retry a rejected phase when the kit offers a recovery hint ([#639](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/639)) ([a6dd85f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/a6dd85fc813671c1f136d1f5d3cd018ac90dab1a))
+
 ## [2.22.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.22.0...v2.22.1) (2026-12-30)
 
 

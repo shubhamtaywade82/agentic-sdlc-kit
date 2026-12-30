@@ -4,7 +4,7 @@
 // whether the gate for advancing the spec is open. Persistence lives in the CLI.
 // Supports both v1 (bank-era, legacy) and v2 (agent-derived, evidence-gated) records.
 
-import type { Question, QuestionStack } from './question-bank.js';
+import type { Question, QuestionStack } from './legacy-question-bank.js';
 import type {
   ClarificationQuestion as V2Question,
 } from '@agentic-sdlc-kit/contracts';

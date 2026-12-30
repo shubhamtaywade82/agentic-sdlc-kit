@@ -27,7 +27,7 @@ import {
 import { parseProfileYaml } from '../project-profile/index.js';
 import { assertSafeIdSegment } from '../workflows/tdd-run-store.js';
 import { applicableQuestions, emptyRecord, gateStatus, type ElicitationRecord } from './engine.js';
-import { QUESTION_BANK, type Question, type QuestionStack } from './question-bank.js';
+import { QUESTION_BANK, type Question, type QuestionStack } from './legacy-question-bank.js';
 
 /**
  * Stacks the question bank scopes questions to. Derived from the bank's own

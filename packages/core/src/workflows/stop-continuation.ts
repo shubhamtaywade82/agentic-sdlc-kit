@@ -1,8 +1,9 @@
 // packages/core/src/workflows/stop-continuation.ts
 //
 // Whether a stopping session should be held because it leaves the feature run it
-// was working on unfinished (ADR-0066). The step comes from the kit's own next
-// action. Every uncertainty answers "let it stop".
+// was working on unfinished (ADR-0066). The run is the latest one this session's
+// own tool calls worked on, and the step comes from the kit's next action. Every
+// uncertainty answers "let it stop".
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -13,32 +14,13 @@ import { STOP_GATE_MAX_ATTEMPTS } from '../verification/stop-gate/types.js';
 import { decideContinuation } from './continuation.js';
 import { readJournal } from './journal.js';
 import { computeNextAction } from './next-action/compute.js';
-import { listFeatureRunStates } from './next-action/list.js';
+import { readSessionRuns } from './session-runs.js';
 import { kitStateRoot } from './state-root.js';
 
 export interface StopContinuationOptions {
   readonly env?: NodeJS.ProcessEnv;
   /** The host's session id. Without one nothing is held. */
   readonly sessionId?: string;
-}
-
-interface TouchedRun {
-  readonly featureId: string;
-  readonly lastEventAt: number;
-  readonly events: number;
-}
-
-/** The run whose journal moved most recently since the session started, if any. */
-async function latestTouchedRun(projectRoot: string, since: number): Promise<TouchedRun | null> {
-  let latest: TouchedRun | null = null;
-  for (const { featureId } of await listFeatureRunStates(projectRoot)) {
-    const journal = await readJournal(projectRoot, featureId);
-    if (!journal.ok) continue;
-    const lastEventAt = Math.max(0, ...journal.value.map((event) => Date.parse(event.ts) || 0));
-    if (lastEventAt < since || lastEventAt <= (latest?.lastEventAt ?? 0)) continue;
-    latest = { featureId, lastEventAt, events: journal.value.length };
-  }
-  return latest;
 }
 
 /** Counts holds on one unchanged step; false once it has been asked for too often. */
@@ -57,21 +39,26 @@ async function mayHold(file: string, step: string): Promise<boolean> {
 }
 
 /** The next step of the session's run, when the kit says it may be taken without a person. */
-async function pendingStep(projectRoot: string, since: number) {
-  const run = await latestTouchedRun(projectRoot, since);
-  if (run === null) return null;
-  const next = await computeNextAction({ projectRoot, featureId: run.featureId });
+async function pendingStep(projectRoot: string, featureId: string) {
+  const next = await computeNextAction({ projectRoot, featureId });
   if (!next.ok) return null;
   const decision = decideContinuation(next.value);
   if (decision.kind !== 'continue') return null;
-  return { run, action: next.value, invocation: decision.nextInvocation };
+  const journal = await readJournal(projectRoot, featureId);
+  if (!journal.ok) return null;
+  return {
+    featureId,
+    action: next.value,
+    invocation: decision.nextInvocation,
+    events: journal.value.length,
+  };
 }
 
 function holdReason(step: NonNullable<Awaited<ReturnType<typeof pendingStep>>>): string {
   const { taskId, requiredAction } = step.action;
   const target = taskId ? ` ${taskId}` : '';
   return (
-    `kit: ${step.run.featureId} is not finished (next: ${requiredAction}${target}). ` +
+    `kit: ${step.featureId} is not finished (next: ${requiredAction}${target}). ` +
     `Do the work, then run \`${step.invocation}\`. Do not ask whether to continue. ` +
     'If something only a person can decide blocks you, say what it is and stop.'
   );
@@ -87,11 +74,13 @@ export async function stopContinuationReason(
   const env = opts.env ?? process.env;
   const baseline = await readStopGateBaseline(projectRoot, env, opts.sessionId);
   if (baseline === null) return null;
-  const step = await pendingStep(projectRoot, Date.parse(baseline.at));
+  const featureId = (await readSessionRuns(projectRoot, baseline.sessionId, env)).at(-1);
+  if (featureId === undefined) return null;
+  const step = await pendingStep(projectRoot, featureId);
   if (step === null) return null;
   const state = path.join(kitStateRoot(projectRoot, env), 'state', 'stop-gate-continuations');
-  const { run, action } = step;
-  const key = [run.featureId, action.taskId, action.requiredAction, run.events].join('|');
+  const { action, events } = step;
+  const key = [featureId, action.taskId, action.requiredAction, events].join('|');
   if (!(await mayHold(path.join(state, `${sha256(baseline.sessionId)}.json`), key))) return null;
   return holdReason(step);
 }

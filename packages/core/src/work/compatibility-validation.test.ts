@@ -47,7 +47,21 @@ describe('validateCompatibility', () => {
     expect(r.value.violations.length).toBeGreaterThan(0);
   });
 
-  it('incompatible when evidence commit mismatches revision', () => {
+  it('incompatible when target revision mismatches', () => {
+    const r = validateCompatibility({
+      sourceComponent: 'producer',
+      targetComponent: 'consumer',
+      relationship: REL,
+      sourceRevisionSha: REV.commitSha,
+      targetRevisionSha: 'e'.repeat(40),
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.result).toBe('incompatible');
+    expect(r.value.violations.some((v) => v.includes('target revision mismatch'))).toBe(true);
+  });
+
+  it('inconclusive when the evidence commit mismatches the revision (no contract evidence compared)', () => {
     const badRel = { ...REL, evidence: { file: 'x', commitSha: 'd'.repeat(40) } };
     const r = validateCompatibility({
       sourceComponent: 'producer',
@@ -58,7 +72,12 @@ describe('validateCompatibility', () => {
     });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.value.result).toBe('incompatible');
+    // Evidence read at another commit cannot validate the bound revision, so
+    // no contract evidence was compared: never present this as passing.
+    expect(r.value.result).toBe('inconclusive');
+    expect(r.value.violations).toEqual([]);
+    expect(r.value.limitations.length).toBeGreaterThan(0);
+    expect(r.value.limitations.some((l) => l.includes('no contract evidence compared'))).toBe(true);
   });
 });
 

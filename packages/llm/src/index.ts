@@ -10,6 +10,7 @@ export interface LlmAssistOptions {
   host?: string;
   apiKey?: string;
   model?: string;
+  timeoutMs?: number;
 }
 
 export type LlmAssist = ModelAssistanceProvider;
@@ -19,7 +20,8 @@ export async function createOllamaAssist(opts: LlmAssistOptions = {}): Promise<L
   const baseUrl = opts.host ?? process.env.OLLAMA_HOST ?? 'http://localhost:11434';
   const apiKey = opts.apiKey ?? process.env.OLLAMA_API_KEY;
   const model = opts.model ?? process.env.OLLAMA_MODEL ?? 'llama3.2';
-  const client = new OllamaClient({ baseUrl, apiKey });
+  const timeoutMs = opts.timeoutMs ?? Number(process.env.OLLAMA_TIMEOUT_MS ?? 120000);
+  const client = new OllamaClient({ baseUrl, apiKey, timeoutMs });
   return {
     id: 'ollama',
     async healthCheck(): Promise<ModelAssistanceHealth> {

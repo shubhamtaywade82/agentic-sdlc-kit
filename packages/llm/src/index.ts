@@ -4,16 +4,15 @@
 // Core and CLI stay provider-agnostic; they consume the LlmAssist port below.
 // The adapter is optional: callers must handle its absence gracefully.
 
+import type { ModelAssistanceProvider, ModelAssistanceRequest, ModelAssistanceResponse, ModelAssistanceHealth } from '@agentic-sdlc-kit/contracts';
+
 export interface LlmAssistOptions {
   host?: string;
   apiKey?: string;
   model?: string;
 }
 
-export interface LlmAssist {
-  readonly provider: string;
-  complete(prompt: string): Promise<string>;
-}
+export type LlmAssist = ModelAssistanceProvider;
 
 export async function createOllamaAssist(opts: LlmAssistOptions = {}): Promise<LlmAssist> {
   const { OllamaClient } = await import('@nemesis-oss/ollama-sdk');
@@ -22,9 +21,18 @@ export async function createOllamaAssist(opts: LlmAssistOptions = {}): Promise<L
   const model = opts.model ?? process.env.OLLAMA_MODEL ?? 'llama3.2';
   const client = new OllamaClient({ baseUrl, apiKey });
   return {
-    provider: 'ollama',
-    async complete(prompt: string): Promise<string> {
-      return client.chatText({ model, messages: [{ role: 'user', content: prompt }] });
+    id: 'ollama',
+    async healthCheck(): Promise<ModelAssistanceHealth> {
+      try {
+        await client.chatText({ model, messages: [{ role: 'user', content: 'ping' }] });
+        return { available: true };
+      } catch (err) {
+        return { available: false, message: (err as Error).message };
+      }
+    },
+    async complete(request: ModelAssistanceRequest): Promise<ModelAssistanceResponse> {
+      const content = await client.chatText({ model, messages: [{ role: 'user', content: request.prompt }] });
+      return { provider: 'ollama', model, content };
     },
   };
 }

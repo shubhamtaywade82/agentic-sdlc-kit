@@ -18,7 +18,7 @@ export const llmCommand: Command = {
           ctx.stdout('llm assist: disabled (KIT_LLM_PROVIDER=none or unsupported provider)');
           return { exitCode: 0 };
         }
-        ctx.stdout(`llm assist: available (${assist.provider})`);
+        ctx.stdout(`llm assist: available (${assist.id})`);
         return { exitCode: 0 };
       } catch (err) {
         ctx.stdout(`llm assist: unavailable (${(err as Error).message})`);
@@ -38,8 +38,8 @@ export const llmCommand: Command = {
           ctx.stdout('llm assist: disabled');
           return { exitCode: 0 };
         }
-        const out = await assist.complete(prompt);
-        ctx.stdout(out);
+        const out = await assist.complete({ task: 'assist', prompt });
+        ctx.stdout(out.content);
         return { exitCode: 0 };
       } catch (err) {
         ctx.stderr(`llm assist failed: ${(err as Error).message}`);

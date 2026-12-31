@@ -102,6 +102,12 @@ standing instructions written by `kit host`, and `kit mcp`.
 The Mod development framework: typed event registration, capability manifests, middleware, a
 Claude Code shim and a `MockRuntime` for tests. It imports from contracts and core.
 
+### 2.9 `packages/llm`
+
+Optional LLM assistance adapter (`kit llm`). It is the only package that may depend on a
+concrete provider SDK (Ollama). Core, contracts and the CLI stay provider-agnostic; the CLI
+loads it dynamically and degrades gracefully when it is absent.
+
 ### 2.7 Runtime plugins (`plugins/`)
 
 Claude Code plugins built from Kit code. Each imports only from contracts, mod-sdk and, for the

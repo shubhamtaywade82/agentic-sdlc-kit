@@ -361,6 +361,9 @@ importers:
       '@agentic-sdlc-kit/core':
         specifier: workspace:*
         version: link:../core
+      '@agentic-sdlc-kit/llm':
+        specifier: workspace:*
+        version: link:../llm
       '@modelcontextprotocol/client':
         specifier: 2.5.0
         version: 2.5.0
@@ -440,6 +443,25 @@ importers:
 
   packages/external-mod-adapters:
     devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.0.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/llm:
+    dependencies:
+      '@agentic-sdlc-kit/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@nemesis-oss/ollama-sdk':
+        specifier: ^1.32.0
+        version: 1.32.0(@modelcontextprotocol/client@2.5.0)(@opentelemetry/api@1.9.1)(zod@4.6.7)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -623,6 +645,9 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.0.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
 packages:
+
+  '@agentic-sdlc-kit/contracts@2.22.1':
+    resolution: {integrity: sha512-eUIr+6AcQcv2zQSiEFI+HI7GW6vf9RKYMdTT0uA2UW1bzgxdO+TiOLAyHKlfeG6uHUE2is57IS8kdw5ozGY3Cg==}
 
   '@alcalzone/ansi-tokenize@0.3.2':
     resolution: {integrity: sha512-GZdcaU9RV2Gn9SAg1hcsSoQ4nIWZfutPqIvxayUYsOzfBPJioJ+aQIXnMJiGDz+35Gg2pskkPxioYnSblPELEw==}
@@ -1177,6 +1202,19 @@ packages:
   '@modelcontextprotocol/server@2.5.0':
     resolution: {integrity: sha512-+dFfxiExDbgLF9rvHgEHbgXUwtl2aGjHNcnPZpnlakm8CSqGj6a47tOJhHAvyk2dwiwZurvtszEtmfrfn3iI5g==}
     engines: {node: '>=20'}
+
+  '@nemesis-oss/ollama-sdk@1.32.0':
+    resolution: {integrity: sha512-FT/XXDVVdPo4GailDWxdrFYhKnr2ggGFGTgLolsjGrwqAWMOKxVm5Xdubcz8QzC51kLPDRed52egKGeTfOzhFQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      '@modelcontextprotocol/client': ^2.1.0
+      '@opentelemetry/api': ^1.9.0
+      zod: ^3.22.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@modelcontextprotocol/client':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
 
   '@nemesis-oss/termina-core@0.3.0':
     resolution: {integrity: sha512-0kxMaTqBDJ4SSYE5jze6OBT+f4Q7TeBJQkMpG3HFaBk2S17/Spd3A+XM3MNQxMH1wc5WN11gn5jVCcaJbqRhXQ==}
@@ -3074,6 +3112,10 @@ packages:
 
 snapshots:
 
+  '@agentic-sdlc-kit/contracts@2.22.1':
+    dependencies:
+      zod: 4.6.7
+
   '@alcalzone/ansi-tokenize@0.3.2':
     dependencies:
       ansi-styles: 6.2.3
@@ -3502,6 +3544,14 @@ snapshots:
       '@modelcontextprotocol/core': 2.5.0
       '@opentelemetry/api': 1.9.1
       zod: 4.6.7
+
+  '@nemesis-oss/ollama-sdk@1.32.0(@modelcontextprotocol/client@2.5.0)(@opentelemetry/api@1.9.1)(zod@4.6.7)':
+    dependencies:
+      '@agentic-sdlc-kit/contracts': 2.22.1
+      zod: 4.6.7
+    optionalDependencies:
+      '@modelcontextprotocol/client': 2.5.0
+      '@opentelemetry/api': 1.9.1
 
   '@nemesis-oss/termina-core@0.3.0(@types/react@19.3.3)(react@19.3.1)':
     dependencies:

@@ -12,7 +12,9 @@ export const llmCommand: Command = {
     const sub = ctx.argv[0];
     if (sub === 'status') {
       try {
-        const mod: any = await import('@agentic-sdlc-kit/llm');
+        const mod = (await import('@agentic-sdlc-kit/llm')) as unknown as {
+          createAssistFromEnv: () => Promise<{ id: string; complete: (r: { task: string; prompt: string }) => Promise<{ content: string }> } | null>;
+        };
         const assist = await mod.createAssistFromEnv();
         if (!assist) {
           ctx.stdout('llm assist: disabled (KIT_LLM_PROVIDER=none or unsupported provider)');
@@ -32,7 +34,9 @@ export const llmCommand: Command = {
         return { exitCode: 2 };
       }
       try {
-        const mod: any = await import('@agentic-sdlc-kit/llm');
+        const mod = (await import('@agentic-sdlc-kit/llm')) as unknown as {
+          createAssistFromEnv: () => Promise<{ id: string; complete: (r: { task: string; prompt: string }) => Promise<{ content: string }> } | null>;
+        };
         const assist = await mod.createAssistFromEnv();
         if (!assist) {
           ctx.stdout('llm assist: disabled');

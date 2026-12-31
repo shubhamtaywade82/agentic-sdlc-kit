@@ -361,9 +361,6 @@ importers:
       '@agentic-sdlc-kit/core':
         specifier: workspace:*
         version: link:../core
-      '@agentic-sdlc-kit/llm':
-        specifier: workspace:*
-        version: link:../llm
       '@modelcontextprotocol/client':
         specifier: 2.5.0
         version: 2.5.0
@@ -383,6 +380,10 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.0.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+    optionalDependencies:
+      '@agentic-sdlc-kit/llm':
+        specifier: workspace:*
+        version: link:../llm
 
   packages/cockpit:
     dependencies:

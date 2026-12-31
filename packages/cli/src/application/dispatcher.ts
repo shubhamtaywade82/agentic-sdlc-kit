@@ -65,6 +65,7 @@ import { journalCommand } from '../commands/journal.js';
 import { skillsCommand } from '../commands/skills.js';
 import { attachCommand } from '../commands/attach.js';
 import { hostCommand } from '../commands/host.js';
+import { llmCommand } from '../commands/llm.js';
 import type { Command, CommandContext, CommandResult } from '../commands/types.js';
 import { createCommandRegistry, type CommandRegistry } from './registry.js';
 import { VERSION } from './version.js';
@@ -137,6 +138,7 @@ export function createDispatcher(opts: DispatcherOptions = {}): {
   if (!registry.get('skills')) registry.register(skillsCommand);
   if (!registry.get('attach')) registry.register(attachCommand);
   if (!registry.get('host')) registry.register(hostCommand);
+  if (!registry.get('llm')) registry.register(llmCommand);
   if (!registry.get('start')) registry.register(startCommand);
   if (!registry.get('security')) registry.register(securityCommand);
   if (!registry.get('status')) registry.register(statusCommand);

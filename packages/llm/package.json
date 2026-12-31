@@ -1,0 +1,28 @@
+{
+  "name": "@agentic-sdlc-kit/llm",
+  "version": "2.23.0",
+  "description": "Optional LLM assist adapter for the Agentic SDLC Kit (Ollama local/cloud).",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@agentic-sdlc-kit/contracts": "workspace:*",
+    "@nemesis-oss/ollama-sdk": "^1.32.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

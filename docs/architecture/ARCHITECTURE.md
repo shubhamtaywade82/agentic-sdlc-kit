@@ -76,7 +76,7 @@ that lists the default commands. `kit --version` prints the version from `packag
 | Setup | `kit start`, `kit init`, `kit bootstrap`, `kit config`, `kit mod-profile`, `kit inspect`, `kit install`, `kit uninstall`, `kit attach`, `kit host`, `kit onboard`, `kit state-root`, `kit tdd-gate`, `kit doctor`, `kit version`, `kit help` |
 | Lifecycle | `kit work`, `kit feature`, `kit fix`, `kit new`, `kit refactor`, `kit optimize`, `kit review`, `kit next`, `kit elicit`, `kit import` |
 | Validation and evidence | `kit validate-spec`, `kit validate-plan`, `kit accept-changes`, `kit red-exception`, `kit verify`, `kit quick-check`, `kit stop-gate`, `kit journal`, `kit dashboard`, `kit cockpit`, `kit catalog`, `kit security` |
-| Rules and packs | `kit rules`, `kit packs`, `kit lock`, `kit verdict-key`, `kit approvals`, `kit skills`, `kit codeintel`, `kit code` |
+| Rules and packs | `kit rules`, `kit packs`, `kit lock`, `kit verdict-key`, `kit approvals`, `kit skills`, `kit codeintel`, `kit code`, `kit llm` |
 | Learning and memory | `kit learning`, `kit lesson`, `kit knowledge`, `kit memory`, `kit tune`, `kit improve`, `kit evolve`, `kit routing`, `kit bench` |
 | Integration | `kit mcp`, `kit ecosystem`, `kit status`, `kit context`, `kit audit` |
 
@@ -101,6 +101,12 @@ standing instructions written by `kit host`, and `kit mcp`.
 
 The Mod development framework: typed event registration, capability manifests, middleware, a
 Claude Code shim and a `MockRuntime` for tests. It imports from contracts and core.
+
+### 2.9 `packages/llm`
+
+Optional LLM assistance adapter (`kit llm`). It is the only package that may depend on a
+concrete provider SDK (Ollama). Core, contracts and the CLI stay provider-agnostic; the CLI
+loads it dynamically and degrades gracefully when it is absent.
 
 ### 2.7 Runtime plugins (`plugins/`)
 

@@ -1,20 +1,20 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { llmCommand } from './llm.js';
 import type { CommandContext } from './types.js';
 
 function ctx(argv: string[], env: Record<string, string> = {}): CommandContext & { out: string[]; err: string[] } {
   const out: string[] = [];
   const err: string[] = [];
-  const base: any = {
+  const base = {
     cwd: process.cwd(),
     argv,
     stdout: (s: string) => out.push(s),
     stderr: (s: string) => err.push(s),
     env: { ...process.env, ...env },
   };
-  (base as any).out = out;
-  (base as any).err = err;
-  return base;
+  (base as Record<string, unknown>).out = out;
+  (base as Record<string, unknown>).err = err;
+  return base as unknown as CommandContext & { out: string[]; err: string[] };
 }
 
 describe('kit llm', () => {

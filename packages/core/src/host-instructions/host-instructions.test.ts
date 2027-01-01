@@ -85,7 +85,7 @@ describe('protocolBlock', () => {
       expect(text, host).toContain(expected[host]!);
       expect(text, host).toContain('kit_elicit');
       expect(text, host).toContain('kit_admin_action');
-      expect(text, host).toMatch(/never assume blocking\s+answers or send the user to a separate terminal/);
+      expect(text, host).toMatch(/never assume an\s+answer or send the user to a separate terminal/);
       expect(text, host).not.toMatch(/run (?:it|this|that) in (?:a |their )?(?:separate|own) terminal/i);
     }
   });
@@ -97,6 +97,17 @@ describe('protocolBlock', () => {
       expect(text, host).toContain('never answer for them');
       // Only OpenCode has the relay, so advising it elsewhere sends the agent into a refusal.
       if (host !== 'opencode') expect(text, host).not.toContain('kit_submit_approval');
+    }
+  });
+
+  it('waits for the user: no timeout, dismissal or unshown question lets the agent choose', () => {
+    for (const host of HOST_IDS) {
+      const text = protocolBlock(host);
+      expect(text, host).toContain('with a recommended option first');
+      expect(text, host).toMatch(/A recommended option is not an answer until the\s+user picks it/);
+      expect(text, host).toMatch(/no answer, is dismissed or cancelled, or cannot be shown, stop/);
+      expect(text, host).toMatch(/even when the host says to continue without an answer/);
+      expect(text, host).not.toMatch(/within \d+\s?s\b|record it as an\s+assumption/);
     }
   });
 

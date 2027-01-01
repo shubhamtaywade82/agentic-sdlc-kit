@@ -129,8 +129,9 @@ function pendingHelp(featureId: string, pending: readonly { id: string; prompt?:
   return `${pending.length} question(s) pending; no TTY, so nothing was asked.\n${list}\n\nAgents: call the Kit tool \`kit_elicit\`, which asks the user in this session. ${example}. Repeat --answer for more questions.\n`;
 }
 
-function formatQuestion(q: { id: string; prompt: string; blocking?: boolean; options?: readonly string[]; why?: string }, listOptions: boolean): string {
-  const opts = listOptions && (q.options?.length ?? 0) > 0 ? `  [${q.options!.join(' | ')}]` : '';
+function formatQuestion(q: { id: string; prompt: string; blocking?: boolean; options?: readonly string[]; multiSelect?: boolean; why?: string }, listOptions: boolean): string {
+  const many = q.multiSelect === true ? ' (one or more, comma-separated)' : '';
+  const opts = listOptions && (q.options?.length ?? 0) > 0 ? `  [${q.options!.join(' | ')}]${many}` : '';
   const tag = q.blocking ? 'BLOCKING' : 'optional';
   const why = q.why ? `\n  why: ${q.why}` : '';
   return `\n${q.id} (${tag}): ${q.prompt}${opts}${why}`;
@@ -144,13 +145,16 @@ async function interactive(
 ): Promise<ElicitationRecord> {
   const cockpit = await loadCockpit();
   const rl = cockpit === null ? readline.createInterface({ input: process.stdin, output: process.stdout }) : null;
-  const ask = async (q: { options?: readonly string[] }): Promise<string> =>
-    cockpit !== null ? cockpit.askAnswer(q.options ?? []) : ((await rl?.question('> ')) ?? '').trim();
+  // The select takes one option, so a multiple choice is typed, comma-separated.
+  const ask = async (q: { options?: readonly string[]; multiSelect?: boolean }): Promise<string> =>
+    cockpit !== null
+      ? cockpit.askAnswer(q.multiSelect === true ? [] : (q.options ?? []))
+      : ((await rl?.question('> ')) ?? '').trim();
   let current = record;
   try {
     for (const q of questions) {
       // The termina select already shows the options; only the readline fallback needs them inline.
-      ctx.stdout(formatQuestion(q, cockpit === null) + '\n');
+      ctx.stdout(formatQuestion(q, cockpit === null || ('multiSelect' in q && q.multiSelect === true)) + '\n');
       const answer = await ask(q);
       if (answer === '' || answer.toLowerCase() === 'skip') {
         if (q.blocking) ctx.stdout('  blocking question; it stays open until answered\n');
@@ -334,7 +338,8 @@ async function run(ctx: CommandContext): Promise<CommandResult> {
     let next = record;
     for (const e of entries) {
       if (actor.kind === 'agent' && e.source === 'user') return refuseAgentAnswers(ctx, actor.host);
-      const res = recordAnswer(next, QUESTION_BANK, e.id, e.value, e.source, new Date());
+      const bank = record.schemaVersion === 2 && record.proposal ? record.proposal.questions : QUESTION_BANK;
+      const res = recordAnswer(next, bank, e.id, e.value, e.source, new Date());
       if (!res.ok) {
         ctx.stderr(`kit elicit: rejected ${e.id}: ${JSON.stringify(res.error)} (nothing saved)\n`);
         return { exitCode: 1, message: 'answer rejected' };

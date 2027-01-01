@@ -187,7 +187,7 @@ export const KitSubmitApprovalInputSchema = z
   .object({
     requestId: z.string().min(1).max(128),
     actionDigest: z.string().min(1).max(128),
-    answers: z.record(z.string(), z.string()).optional(),
+    answers: z.record(z.string(), z.union([z.string(), z.array(z.string()).max(50)])).optional(),
     confirmPhrase: z.string().max(128).optional(),
     scope: z.enum(['once', 'session']).optional(),
   })

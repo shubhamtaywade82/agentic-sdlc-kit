@@ -10,6 +10,8 @@ export const ClarificationQuestionSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
   prompt: z.string().min(1),
   options: z.array(z.string()).default([]),
+  /** More than one option can apply. The stored answer joins the picked options with commas. */
+  multiSelect: z.boolean().optional(),
   blocking: z.boolean(),
   rationale: z.string().min(1),
   evidence: z.array(z.string().min(1)).min(1),
@@ -27,6 +29,8 @@ export const AnswerSchema = z.object({
   source: AnswerSourceSchema,
   answeredAt: z.string().min(1),
   confirmedProposal: z.boolean().optional(),
+  /** The user took the assistant's recommendation: for this question, or unasked after "don't ask again". */
+  fromRecommendation: z.enum(['picked', 'unasked']).optional(),
 });
 
 export type Answer = z.infer<typeof AnswerSchema>;

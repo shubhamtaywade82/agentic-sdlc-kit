@@ -11,6 +11,11 @@ function installedEntries() {
     output: 'All code changes go through the agentic-sdlc-kit. KIT_HOST=agy',
   };
   const mcp = { name: 'call_mcp_tool', isError: false, output: '{"governedRun": "fix"}' };
+  const named = {
+    name: 'call_mcp_tool',
+    isError: true,
+    output: "this session has no open question; this client is 'antigravity-client', forms: yes",
+  };
   return [
     {
       kind: 'models',
@@ -44,6 +49,16 @@ function installedEntries() {
       turn: 2,
       tools: ['read_file', 'call_mcp_tool'],
       toolResults: [read, mcp],
+      userText: PROMPT,
+      hasKitSkillCatalog: true,
+    },
+    {
+      kind: 'turn',
+      method: 'POST',
+      path: '/v1beta/models/gemini:streamGenerateContent',
+      turn: 3,
+      tools: ['read_file', 'call_mcp_tool'],
+      toolResults: [read, mcp, named],
       userText: PROMPT,
       hasKitSkillCatalog: true,
     },
@@ -84,6 +99,7 @@ test('sessionVerdicts passes when the skill is catalogued, readable and the kit 
   assert.ok(verdicts.some((v) => v.id === 'host.loads-skill-catalog'));
   assert.ok(verdicts.some((v) => v.id === 'host.skill-readable'));
   assert.ok(verdicts.some((v) => v.id === 'host.kit-mcp-call'));
+  assert.ok(verdicts.some((v) => v.id === 'host.kit-relay-client-name'));
 });
 
 test('sessionVerdicts fails when the skill catalog entry is missing', () => {
@@ -153,5 +169,6 @@ test('scriptFor reads the installed skill then calls the kit MCP tool lazily', (
   assert.equal(script[1].tool, 'call_mcp_tool');
   assert.equal(script[1].args.ServerName, 'kit');
   assert.equal(script[1].args.ToolName, 'kit_work_route');
-  assert.equal(script[2].text, FINISHED);
+  assert.equal(script[2].args.ToolName, 'kit_submit_approval');
+  assert.equal(script[3].text, FINISHED);
 });

@@ -13,15 +13,13 @@ import {
   type ApprovalGrant,
   type InteractionQuestion,
 } from '@agentic-sdlc-kit/core';
-import { openRelay, type OpenRequests, type ToolCall } from './relayed-answers.js';
+import type { Unasked } from './clarification-choices.js';
+import { fallsBackFromForm, openRelay, type OpenRequests, type ToolCall } from './relayed-answers.js';
 
-/** One form field. MCP forms take text and single choices; `enum` makes a field a choice. */
-export interface ElicitField {
-  type: 'string';
-  title?: string;
-  description?: string;
-  enum?: string[];
-}
+/** One form field. `enum` makes a text field a single choice; a multiple choice is a box per option. */
+export type ElicitField =
+  | { type: 'string'; title?: string; description?: string; enum?: string[] }
+  | { type: 'boolean'; title?: string; description?: string };
 
 export interface ElicitForm {
   readonly message: string;
@@ -42,11 +40,15 @@ export interface ToolContextLike {
   readonly asked?: Map<string, number>;
   /** How many questions this call has already put to the user. */
   readonly round?: number;
-  /** The questions handed to OpenCode's assistant, and the call that asks. See relayed-answers.ts. */
+  /** The questions handed to the assistant, and the call that asks. See relayed-answers.ts. */
   readonly openRequests?: OpenRequests;
   readonly call?: ToolCall;
   /** The answer in this call was passed on by the assistant, not taken from a form. */
   readonly relayed?: boolean;
+  /** Clients whose form was turned down before anyone could read it. They are not sent one again. */
+  readonly formUnshown?: Set<string>;
+  /** Features the user told Kit not to ask about again. See clarification-choices.ts. */
+  readonly unasked?: Unasked;
 }
 
 export type ApprovalToolResult =
@@ -179,6 +181,16 @@ function takeAnswer(
 }
 
 /**
+ * A host that declares forms and cannot draw them is treated as having none, for the rest of the session,
+ * where its assistant can ask instead. Otherwise the relayed answer would meet another unshown form.
+ */
+function withoutForms(ctx: ToolContextLike): ToolContextLike {
+  if (ctx.clientName === undefined || !fallsBackFromForm(ctx.clientName)) return ctx;
+  ctx.formUnshown?.add(ctx.clientName);
+  return { ...ctx, canElicit: false };
+}
+
+/**
  * Puts one question to the user. The first call returns the form for the host to show; the host calls
  * the tool again with the answer, and only an accepted form with content gets past `return`.
  */
@@ -202,11 +214,12 @@ export async function requestApproval(
   if (answer.action === 'accept') {
     const content = answer.content ?? {};
     if (Object.keys(content).length > 0) return { kind: 'accepted', content, authorization: approvalRecord(ctx) };
-    return { kind: 'return', result: fallbackResult(ctx, spec, 'the form came back empty') };
+    const host = answer.elapsedMs < UNSEEN_MS ? withoutForms(ctx) : ctx;
+    return { kind: 'return', result: fallbackResult(host, spec, 'the form came back empty') };
   }
   if (answer.elapsedMs < UNSEEN_MS) {
     const reason = 'the host turned the question down without showing it to the user';
-    return { kind: 'return', result: fallbackResult(ctx, spec, reason) };
+    return { kind: 'return', result: fallbackResult(withoutForms(ctx), spec, reason) };
   }
   if (spec.declinedKey !== undefined) ctx.declined?.add(spec.declinedKey);
   const reason = answer.action === 'decline' ? 'the user declined' : 'the user closed the question without answering';

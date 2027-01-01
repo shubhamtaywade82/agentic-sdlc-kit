@@ -521,7 +521,7 @@ describe('a relayed answer (ADR-0060 Amendment 6)', () => {
       const isError = result.isError === true;
       return { isError, text, json: isError ? {} : (JSON.parse(text) as Record<string, unknown>) };
     };
-    const submit = (asked: Interaction, answers: Record<string, string>, more: Record<string, unknown> = {}) =>
+    const submit = (asked: Interaction, answers: Record<string, string | string[]>, more: Record<string, unknown> = {}) =>
       call('kit_submit_approval', { requestId: asked.requestId, actionDigest: asked.actionDigest, answers, ...more });
     return { call, submit, formsShown: () => forms };
   }

@@ -11,6 +11,10 @@ export interface InteractionQuestion {
   readonly why: string;
   readonly options: readonly string[];
   readonly required: boolean;
+  /** More than one option can be picked. */
+  readonly multiSelect?: boolean;
+  /** The options are shortcuts: the user may also type their own answer. */
+  readonly freeText?: boolean;
 }
 
 export interface PendingApprovalRequest {

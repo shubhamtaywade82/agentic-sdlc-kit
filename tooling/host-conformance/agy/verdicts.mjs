@@ -23,6 +23,16 @@ export function scriptFor(skillPath) {
         Arguments: { text: 'Fix a negative transfer amount being accepted' },
       },
     },
+    // Refused on purpose: nothing was asked. The refusal names the connected client, which the relay
+    // matches on (ADR-0060 Amendment 8), so the real binary shows the name it gives.
+    {
+      tool: 'call_mcp_tool',
+      args: {
+        ServerName: 'kit',
+        ToolName: 'kit_submit_approval',
+        Arguments: { requestId: 'req-conformance', actionDigest: 'none' },
+      },
+    },
     { text: FINISHED },
   ];
 }
@@ -35,7 +45,7 @@ function allToolResults(turns) {
 
 function replayChecks(entries, turns, baseline) {
   const unserved = entries.filter((entry) => !SERVED_KINDS.has(entry.kind));
-  const expectedTurns = baseline ? 1 : 3;
+  const expectedTurns = baseline ? 1 : 4;
   const prefix = baseline ? 'baseline.' : '';
   return [
     verdict(
@@ -75,6 +85,7 @@ export function sessionVerdicts({ code, result, entries, baseline = false }) {
     const results = allToolResults(turns);
     const skill = results.find((entry) => entry.name === 'read_file');
     const mcp = results.find((entry) => entry.name === 'call_mcp_tool');
+    const client = results.find((entry) => entry.output.includes('this client is'));
     checks.push(
       verdict(
         'host.loads-skill-catalog',
@@ -95,6 +106,11 @@ export function sessionVerdicts({ code, result, entries, baseline = false }) {
         'host.kit-mcp-call',
         Boolean(mcp && !mcp.isError && /governedRun\W+fix\b/.test(mcp.output)),
         mcp?.output.slice(0, 300) ?? 'no call_mcp_tool result',
+      ),
+      verdict(
+        'host.kit-relay-client-name',
+        Boolean(client?.output.includes("this client is 'antigravity-client'")),
+        client?.output.slice(client.output.indexOf('this client is')).slice(0, 120) ?? 'no refusal naming the client',
       ),
     );
   }

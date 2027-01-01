@@ -96,7 +96,7 @@ describe('protocolBlock', () => {
       expect(text, host).toContain('If a tool returns `route`');
       expect(text, host).toContain('never answer for them');
       // Only OpenCode has the relay, so advising it elsewhere sends the agent into a refusal.
-      if (host !== 'opencode') expect(text, host).not.toContain('kit_submit_approval');
+      if (!['opencode', 'cursor', 'agy'].includes(host)) expect(text, host).not.toContain('kit_submit_approval');
     }
   });
 
@@ -116,6 +116,16 @@ describe('protocolBlock', () => {
     expect(text).toMatch(/If a result has `interaction`, ask its questions with `question`, word for word/);
     expect(text).toMatch(/only what the user\s+picked or typed to `kit_submit_approval`/);
     expect(text).toMatch(/`route` and no `interaction`/);
+  });
+
+  it.each([
+    ['cursor', '`AskQuestion`'],
+    ['agy', '`ask_question`'],
+  ])('tells %s to ask the question itself when no form can be shown', (host, tool) => {
+    const text = protocolBlock(host);
+    expect(text).toContain(`ask its questions with ${tool}`);
+    expect(text).toContain('`kit_submit_approval`');
+    expect(text).toContain('multiSelect');
   });
 
   it('APPR-001: includes Codex MCP config guidance for ~/.codex/config.toml', () => {

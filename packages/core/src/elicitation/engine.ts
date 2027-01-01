@@ -5,6 +5,7 @@
 // Supports both v1 (bank-era, legacy) and v2 (agent-derived, evidence-gated) records.
 
 import type { Question, QuestionStack } from './legacy-question-bank.js';
+import { canonicalAnswer, optionsProblem } from './recommendation.js';
 import type {
   ClarificationQuestion as V2Question,
 } from '@agentic-sdlc-kit/contracts';
@@ -19,6 +20,8 @@ export interface Answer {
   answeredAt: string;
   /** The host whose assistant passed the user's answer on (ADR-0060 Amendment 6). Absent when Kit got it from the user. */
   relayedBy?: string;
+  /** Taken from the assistant's recommendation: picked for this question, or applied unasked. */
+  fromRecommendation?: 'picked' | 'unasked';
 }
 
 export interface ElicitationRecord {
@@ -87,20 +90,28 @@ export function recordAnswer(
   source: AnswerSource,
   now: Date,
   relayedBy?: string,
+  fromRecommendation?: Answer['fromRecommendation'],
 ): { ok: true; record: ElicitationRecord } | { ok: false; error: ElicitationError } {
   const question = questions.find((q) => q.id === questionId);
   if (question === undefined) return { ok: false, error: { kind: 'unknown-question', questionId } };
   const trimmed = value.trim();
   if (trimmed === '') return { ok: false, error: { kind: 'empty-answer', questionId } };
-  const options = question.options || [];
-  if (options.length > 0 && !options.includes(trimmed)) {
-    return { ok: false, error: { kind: 'invalid-option', questionId, allowed: options } };
+  const canonical = canonicalAnswer(question, trimmed);
+  if (canonical === null) {
+    return { ok: false, error: { kind: 'invalid-option', questionId, allowed: question.options } };
   }
   if (source === 'assumption') {
     if (!acceptsAssumption(question)) return { ok: false, error: { kind: 'assumption-not-allowed', questionId } };
     if (answeredByUser(record, questionId)) return { ok: false, error: { kind: 'answered-by-user', questionId } };
   }
-  const answer: Answer = { questionId, value: trimmed, source, answeredAt: now.toISOString(), ...(relayedBy ? { relayedBy } : {}) };
+  const answer: Answer = {
+    questionId,
+    value: canonical,
+    source,
+    answeredAt: now.toISOString(),
+    ...(relayedBy ? { relayedBy } : {}),
+    ...(fromRecommendation ? { fromRecommendation } : {}),
+  };
   const answers = record.answers.filter((a) => a.questionId !== questionId).concat(answer);
   return { ok: true, record: { ...record, answers } };
 }
@@ -142,6 +153,8 @@ export function validateProposal(questions: V2Question[]): { ok: true } | { ok: 
     if (!q.evidence || q.evidence.length === 0) {
       return { ok: false, reason: `Question '${q.id}' has no evidence refs` };
     }
+    const problem = optionsProblem(q.id, q);
+    if (problem !== null) return { ok: false, reason: problem };
   }
   const ids = new Set<string>();
   for (const q of questions) {

@@ -58,6 +58,7 @@ import {
   type ToolContextLike,
 } from './human-approval-tools.js';
 import type { OpenRequests } from './relayed-answers.js';
+import type { Unasked } from './clarification-choices.js';
 import { runKitApprovalsAdd } from './approvals-add-tool.js';
 import { REVIEW_TOOL_DEFINITIONS } from './review-tools.js';
 import { ECOSYSTEM_TOOL_DEFINITIONS } from './ecosystem-tools.js';
@@ -135,7 +136,7 @@ export const TOOLS = [
   },
   {
     name: 'kit_elicit',
-    description: 'Collect clarification answers for a feature. Pass `drafts` with what the ticket says about the users, the done outcome and the rollback; the user is shown them and asked the rest. `recommendations` (question id to answer) are shown with those questions. Returns needs_human when the host cannot ask.',
+    description: 'Collect clarification answers for a feature. Pass `drafts` with what the ticket says about the users, the done outcome and the rollback; the user is shown them and asked the rest. `recommendations` (question id to answer, commas between several) are shown with those questions, and the user may pick to continue with them. A proposed question with `multiSelect: true` takes several options. Returns needs_human when the host cannot ask.',
     inputSchema: KitElicitInputSchema,
   },
   {
@@ -181,7 +182,7 @@ export const TOOLS = [
   },
   {
     name: 'kit_submit_approval',
-    description: 'OpenCode only: bring back the answer the user gave you to the question in a Kit result’s `interaction`. It is recorded as relayed. Refuses on every other host, and no project setting changes that.',
+    description: 'OpenCode, Cursor and Antigravity, without forms: bring back the answer the user gave you to the question in a Kit result’s `interaction`. It is recorded as relayed. Refuses on every other host, and no project setting changes that.',
     inputSchema: KitSubmitApprovalInputSchema,
   },
   ...CODE_TOOL_DEFINITIONS,
@@ -241,6 +242,8 @@ interface ApprovalSession {
   readonly declined: Set<string>;
   readonly asked: Map<string, number>;
   readonly openRequests: OpenRequests;
+  readonly formUnshown: Set<string>;
+  readonly unasked: Unasked;
 }
 
 /**
@@ -255,9 +258,10 @@ function approvalContext(server: McpServer, call: ServerContext, session: Approv
     [CLIENT_CAPABILITIES_META_KEY]?: ClientCapabilities;
   };
   const clientName = (envelope[CLIENT_INFO_META_KEY] ?? server.server.getClientVersion())?.name;
+  const declared = showsForms(envelope[CLIENT_CAPABILITIES_META_KEY] ?? server.server.getClientCapabilities());
   return {
     ...session,
-    canElicit: showsForms(envelope[CLIENT_CAPABILITIES_META_KEY] ?? server.server.getClientCapabilities()),
+    canElicit: declared && !(clientName !== undefined && session.formUnshown.has(clientName)),
     round: Number.parseInt(requestState<string>() ?? '0', 10) || 0,
     ...(inputResponses ? { inputResponses } : {}),
     ...(clientName ? { clientName } : {}),
@@ -280,7 +284,14 @@ function approvalReply(result: ApprovalToolResult, round: number) {
 export function createAgentToolServer(ctx: AgentToolContext): McpServer {
   // One round more than kit_elicit asks, so its own limit answers first.
   const server = new McpServer({ name: 'agentic-sdlc-kit', version: VERSION }, { inputRequired: { maxRounds: 10 } });
-  const session: ApprovalSession = { sessionGrants: [], declined: new Set(), asked: new Map(), openRequests: new Map() };
+  const session: ApprovalSession = {
+    sessionGrants: [],
+    declined: new Set(),
+    asked: new Map(),
+    openRequests: new Map(),
+    formUnshown: new Set(),
+    unasked: new Map(),
+  };
   for (const tool of TOOLS) {
     if (APPROVAL_TOOLS.has(tool.name)) {
       server.registerTool(

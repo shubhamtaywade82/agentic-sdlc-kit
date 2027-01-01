@@ -21,14 +21,23 @@ export const NATIVE_QUESTION_TOOL: Readonly<Record<string, string>> = {
   aider: 'structured options in chat',
 };
 
-/** What to do when the host could not show Kit's form. Only OpenCode's assistant may bring an answer back. */
+/** The hosts whose assistant may bring an answer back (ADR-0060 Amendments 6 and 8), and how it asks. */
+const RELAY_ASK: Readonly<Record<string, string>> = {
+  opencode: '`question`',
+  cursor: '`AskQuestion` (numbered options in chat if you have none)',
+  agy: '`ask_question`',
+};
+
+/** What to do when the host could not show Kit's form. */
 function unshownForm(host: string): string[] {
-  if (host !== 'opencode') {
+  const ask = RELAY_ASK[host];
+  if (ask === undefined) {
     return ['   - If a tool returns `route`, this host could not show the form: show the user that line and wait.'];
   }
   return [
-    '   - If a result has `interaction`, ask its questions with `question`, word for word, and pass only what the user',
+    `   - If a result has \`interaction\`, ask its questions with ${ask}, word for word, and pass only what the user`,
     '     picked or typed to `kit_submit_approval`. If they dismiss the question, submit nothing and stop.',
+    '     Where a question has `multiSelect`, let them pick several and pass a list.',
     '   - If a tool returns `route` and no `interaction`, show the user that line and wait.',
   ];
 }
@@ -66,6 +75,8 @@ export function protocolBlock(host: string): string {
     '     open ambiguity. No question without evidence is accepted; a coverage gap on migrations/auth/',
     '     external calls is refused. Only proposed blocking questions are asked; an agent never answers its',
     '     own blocking question (exit 3).',
+    '   - Give a question `multiSelect: true` when several options can apply, and `proposedAnswer` (or `recommendations`',
+    '     on `kit_elicit`) with what you would pick: the user may choose to continue with it.',
     '   - Approvals: `kit_accept_changes`, `kit_elicit_exempt`, `kit_lesson_decide`, `kit_tune_decide`,',
     '     `kit_admin_action`, `kit_approvals_add`, `kit_approve_red_exception` or `kit_review_waive`. The user answers in the form.',
     '   - If a result has `notice`, or a command prints what it did for the user, repeat that to the user.',

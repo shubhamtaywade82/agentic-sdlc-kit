@@ -29,7 +29,6 @@ import {
   waiverBlockers,
   type AutomaticBasisInput,
   type ElicitationRecord,
-  type InteractionQuestion,
   type Question,
 } from '@agentic-sdlc-kit/core';
 import type { ClarificationQuestion } from '@agentic-sdlc-kit/contracts';
@@ -37,7 +36,6 @@ import {
   requestApproval,
   resolveHostName,
   type ApprovalToolResult,
-  type ElicitField,
   type PromptSpec,
   type ToolContextLike,
 } from './elicitation-bridge.js';
@@ -49,6 +47,18 @@ import {
   declinedKey,
 } from './automatic-bridge.js';
 import { draftNotice } from '../notices.js';
+import {
+  applyUnasked,
+  choiceFields,
+  choiceQuestion,
+  EVERY_FEATURE,
+  readPick,
+  recommendationFor,
+  requiredFields,
+  suggested,
+  unaskedNotice,
+  type Recommendations,
+} from './clarification-choices.js';
 import { draftsNeeded, withDrafts, type Drafts } from './elicit-drafts.js';
 
 export type { ApprovalToolResult, ToolContextLike } from './elicitation-bridge.js';
@@ -67,15 +77,8 @@ function questionWhy(q: ApplicableQuestion): string {
 }
 
 /** Hosts cut long field titles, so a form with one question carries it in its message instead. */
-function questionField(q: ApplicableQuestion, required: boolean): ElicitField {
-  const text = required
-    ? { type: 'string' as const, title: 'Your answer' }
-    : { type: 'string' as const, title: q.prompt, description: questionWhy(q) };
-  return q.options.length > 0 ? { ...text, enum: [...q.options] } : text;
-}
-
-function toInteraction(q: ApplicableQuestion, required: boolean): InteractionQuestion {
-  return { id: q.id, prompt: q.prompt, why: questionWhy(q), options: q.options, required };
+function fieldText(q: ApplicableQuestion, required: boolean): { title: string; description?: string } {
+  return required ? { title: 'Your answer' } : { title: q.prompt, description: questionWhy(q) };
 }
 
 // A host may stop a tool call that keeps asking: the MCP client SDK gives up after 10 rounds.
@@ -107,10 +110,17 @@ function nextStep(featureId: string, applicable: readonly ApplicableQuestion[], 
 
 const optionalKey = (featureId: string): string => `elicit:${featureId}:optional`;
 
-function stepSpec(featureId: string, step: ElicitStep, projectRoot: string): PromptSpec {
+function stepSpec(
+  featureId: string,
+  step: ElicitStep,
+  projectRoot: string,
+  recommendations: Recommendations,
+): PromptSpec {
   const first = step.questions[0]!;
-  const example = `${first.id}=${first.options[0] ?? '<your answer>'}`;
+  const recommended = (q: ApplicableQuestion): string | null => recommendationFor(q, recommendations);
+  const example = `${first.id}=${recommended(first) ?? first.options[0] ?? '<your answer>'}`;
   const ids = step.questions.map((q) => q.id);
+  const required = step.required ? step.questions.flatMap((q) => requiredFields(q, recommended(q))) : [];
   return {
     key: step.key,
     operation: 'elicit',
@@ -121,32 +131,50 @@ function stepSpec(featureId: string, step: ElicitStep, projectRoot: string): Pro
       message: step.message,
       requestedSchema: {
         type: 'object',
-        properties: Object.fromEntries(step.questions.map((q) => [q.id, questionField(q, step.required)])),
-        ...(step.required ? { required: ids } : {}),
+        properties: Object.assign(
+          {},
+          ...step.questions.map((q) => choiceFields(q, fieldText(q, step.required), recommended(q))),
+        ),
+        ...(required.length > 0 ? { required } : {}),
       },
     },
-    questions: step.questions.map((q) => toInteraction(q, step.required)),
+    questions: step.questions.map((q) => choiceQuestion(q, questionWhy(q), step.required, recommended(q))),
     requiredConfirmPhrase: null,
     actionDigest: computeActionDigest(['elicit', featureId, ...ids], projectRoot),
   };
 }
+
+/** A proposal's questions are the agent's own; only a legacy record is answered against the bank. */
+function questionBank(record: ElicitationRecord): Parameters<typeof recordAnswer>[1] {
+  return record.schemaVersion === 2 && record.proposal ? record.proposal.questions : QUESTION_BANK;
+}
+
+type Recorded =
+  | { ok: true; record: ElicitationRecord; unaskedFor?: 'feature' | 'session' }
+  | { ok: false; error: string };
 
 function recordStep(
   record: ElicitationRecord,
   step: ElicitStep,
   content: Record<string, unknown>,
   relayedBy: string | undefined,
-): { ok: true; record: ElicitationRecord } | { ok: false; error: string } {
+  recommendations: Recommendations,
+): Recorded {
   let current = record;
+  let unaskedFor: 'feature' | 'session' | undefined;
   for (const q of step.questions) {
-    const value = content[q.id];
-    if (typeof value !== 'string' || value.trim() === '') continue;
-    const res = recordAnswer(current, QUESTION_BANK, q.id, value, 'user', new Date(), relayedBy);
+    const picked = readPick(q, content, recommendationFor(q, recommendations));
+    if (picked.kind === 'none') continue;
+    if (picked.kind === 'error') return { ok: false, error: picked.error };
+    const bank = questionBank(record);
+    const { value, fromRecommendation } = picked;
+    const res = recordAnswer(current, bank, q.id, value, 'user', new Date(), relayedBy, fromRecommendation);
     if (!res.ok) return { ok: false, error: `Invalid answer for '${q.id}': ${JSON.stringify(res.error)}` };
     current = res.record;
+    if (unaskedFor !== 'session') unaskedFor = picked.unaskedFor ?? unaskedFor;
   }
   if (step.required && current === record) return { ok: false, error: `No answer for '${step.questions[0]!.id}'` };
-  return { ok: true, record: current };
+  return { ok: true, record: current, ...(unaskedFor ? { unaskedFor } : {}) };
 }
 
 async function saveAnswers(projectRoot: string, record: ElicitationRecord): Promise<void> {
@@ -207,10 +235,17 @@ export async function runKitElicit(
   if (!drafted.ok) return { ok: false, error: `${drafted.error} (nothing asked, nothing saved)` };
   if (drafted.record !== loaded.value) await saveAnswers(projectRoot, drafted.record);
   const notice = isV2 ? null : draftNotice(drafted.record, Object.keys(input.drafts ?? {}));
+  const recommendations = input.recommendations ?? {};
   // The drafts are saved now, so an answer the assistant passes on repeats the call without them.
-  const again: ToolContextLike = { ...ctx, call: { name: 'kit_elicit', args: { featureId, drafts: {} } } };
-  const asking = { featureId, applicable, notice, recommendations: input.recommendations ?? {} };
-  return withNotice(await askQuestions(asking, drafted.record, again, projectRoot), notice);
+  const again: ToolContextLike = {
+    ...ctx,
+    call: { name: 'kit_elicit', args: { featureId, drafts: {}, recommendations } },
+  };
+  const asking = { featureId, applicable, notice, recommendations };
+  const result = await askQuestions(asking, drafted.record, again, projectRoot);
+  const saved = await loadElicitationRecord(projectRoot, featureId);
+  const notices = [notice, saved.ok ? unaskedNotice(saved.value) : null].filter((n) => n !== null);
+  return withNotice(result, notices.length > 0 ? notices.join('\n\n') : null);
 }
 
 interface Asking {
@@ -218,8 +253,8 @@ interface Asking {
   readonly applicable: readonly ApplicableQuestion[];
   /** What was filled in for the user. The first question of a call shows it. */
   readonly notice: string | null;
-  /** The answer the assistant would pick, by question id. Shown, never recorded. */
-  readonly recommendations: Readonly<Record<string, string>>;
+  /** The answer the assistant would pick, by question id. Recorded only when the user picks it. */
+  readonly recommendations: Recommendations;
 }
 
 /** The host calls again with each answer, so every pass saves one step and asks for the next. */
@@ -236,13 +271,24 @@ async function askQuestions(
     return { ok: true, value: { featureId, status: 'no-pending-questions' } };
   }
   for (let step = nextStep(featureId, applicable, record); step; step = nextStep(featureId, applicable, record)) {
-    const asked = await askStep(ctx, shown(step, asking, ctx), featureId, projectRoot);
+    const taken = takeRecommendations(ctx, asking, step, record);
+    if (taken !== record) {
+      record = taken;
+      await saveAnswers(projectRoot, record);
+      continue;
+    }
+    const asked = await askStep(ctx, shown(step, asking, ctx), asking, projectRoot);
     if (asked === null) break;
     if (asked.kind === 'return') return withProgress(asked.result, featureId, applicable, record);
-    const saved = recordStep(record, step, asked.content, ctx.relayed === true ? resolveHostName(ctx) : undefined);
+    const relayedBy = ctx.relayed === true ? resolveHostName(ctx) : undefined;
+    const saved = recordStep(record, step, asked.content, relayedBy, asking.recommendations);
     if (!saved.ok) return { ok: false, error: `${saved.error} (earlier answers are saved)` };
     record = saved.record;
     await saveAnswers(projectRoot, record);
+    if (saved.unaskedFor !== undefined) {
+      const scope = saved.unaskedFor === 'session' ? EVERY_FEATURE : featureId;
+      ctx.unasked?.set(scope, relayedBy === undefined ? {} : { relayedBy });
+    }
     if (!step.required) break;
   }
   const left = gateStatus(applicable, record).missingBlocking;
@@ -250,10 +296,24 @@ async function askQuestions(
   return { ok: true, value: { featureId, answered: record.answers.length, host: resolveHostName(ctx), ...next } };
 }
 
+/** The record after "don't ask again": the recommendations for this step, unless the user is answering it. */
+function takeRecommendations(
+  ctx: ToolContextLike,
+  { featureId, recommendations }: Asking,
+  step: ElicitStep,
+  record: ElicitationRecord,
+): ElicitationRecord {
+  if (ctx.inputResponses?.[step.key] !== undefined) return record;
+  const chosen = ctx.unasked?.get(featureId) ?? ctx.unasked?.get(EVERY_FEATURE);
+  if (chosen === undefined) return record;
+  return applyUnasked(record, questionBank(record), step.questions, recommendations, chosen.relayedBy);
+}
+
 function shown(step: ElicitStep, { notice, recommendations }: Asking, ctx: ToolContextLike): ElicitStep {
-  const picks = step.questions
-    .filter((q) => Object.hasOwn(recommendations, q.id))
-    .map((q) => `Recommended: ${escapeControls(recommendations[q.id]!)}`);
+  const picks = step.questions.flatMap((q) => {
+    const value = suggested(q, recommendations);
+    return value === undefined ? [] : [`Recommended: ${escapeControls(value)}`];
+  });
   const extra = [...picks, ...(notice === null || (ctx.round ?? 0) > 0 ? [] : [notice])];
   return extra.length === 0 ? step : { ...step, message: [step.message, ...extra].join('\n\n') };
 }
@@ -269,12 +329,12 @@ function withNotice(result: ApprovalToolResult, notice: string | null): Approval
 async function askStep(
   ctx: ToolContextLike,
   step: ElicitStep,
-  featureId: string,
+  { featureId, recommendations }: Asking,
   projectRoot: string,
 ): Promise<Awaited<ReturnType<typeof requestApproval>> | null> {
   const answering = ctx.inputResponses?.[step.key] !== undefined;
   if (!answering && (ctx.round ?? 0) >= QUESTIONS_PER_CALL) return null;
-  return requestApproval(ctx, stepSpec(featureId, step, projectRoot));
+  return requestApproval(ctx, stepSpec(featureId, step, projectRoot, recommendations));
 }
 
 /** What is saved so far, so a stop half way loses nothing and the caller knows what is left. */

@@ -1,6 +1,6 @@
 # ADR-0060: In-Session Human Approval, Standing Grants, and Native Host Interaction
 
-Status: Accepted (2026-12-26), amended (2026-12-26 to 2026-12-28, see Amendments 1 to 7)
+Status: Accepted (2026-12-26), amended (2026-12-26 to 2027-01-02, see Amendments 1 to 8)
 Amends: ADR-0021, ADR-0029, ADR-0040
 
 ## Context
@@ -136,3 +136,14 @@ A Red exception had a form and no command, so a host without forms, OpenCode inc
 - **Only the user types it.** The approver and the reason are the user's words, and an agent that ran the command would have written them. So `sdlc-guard` refuses the call instead of asking, as for `verdict-key rotate`, and the CLI refuses a declared agent even with a host approval (Mechanism B). No standing approval applies.
 - An answer in OpenCode's chat still cannot approve it.
 - The limit is the one ADR-0021 states: on a host without `sdlc-guard`, an agent that runs the command and does not declare itself counts as the user. The guard reads the command text, so a variable that holds the command name gets past it.
+
+## Amendment 8 (2027-01-02): multiple choice, recommendations, and relay in Cursor and Antigravity
+
+The user asked for single and multiple choice questions inside every AI tool, with "continue with the recommendation" and "don't ask again".
+
+- **Multiple choice.** A proposed question may set `multiSelect: true`. A form shows one box per option, which needs no newer protocol revision than a single choice does. The stored answer is the picked options joined with commas, in option order, so a multiple-choice option cannot contain a comma.
+- **Recommendation.** Where the assistant gave one (`recommendations` or `proposedAnswer`) that is a valid answer, the question also offers "Continue with the recommendation". It is a pick the user makes. No timeout, dismissal or unshown form takes it. The record says `fromRecommendation: picked`.
+- **Don't ask again**, for the rest of this feature or of this session, takes the recommendation for later clarification questions that have one. The rest are still asked. These records say `fromRecommendation: unasked`, and the result's `notice` lists them. The choice lives in the memory of the MCP session only, so no file in a project can switch questions off. It does not apply to approvals, whose forms keep their own `session` and `always` scopes.
+- **Cursor and Antigravity** may relay like OpenCode (Amendment 6), for the same operations, when the client names itself `cursor-vscode` or `antigravity-client` and shows no form. Both declare forms that do not always draw, so a form turned down before anyone could read it counts as no form for the rest of the session. A form the user had time to decline opens no relay. A relayed answer still never adds a standing approval, and never answers a high-impact or quality-gate approval.
+
+Not confirmed: `cursor-vscode` is the Cursor editor's name as published by others. The Cursor CLI's name is not known, and a client that does not match keeps the typed line. `kit_submit_approval`'s refusal names the connected client, so a mismatch can be reported. Neither tool's question tool was run with a real model.

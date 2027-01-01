@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.24.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.23.0...v2.24.0) (2027-01-01)
+
+
+### Features
+
+* **approvals:** multiple choice questions, recommendation picks, Cursor and Antigravity relay ([#649](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/649)) ([d7dd333](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/d7dd333dd080742deea34bf0a981cecb34510c31))
+* **llm:** add optional Ollama assist adapter and kit llm command ([#646](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/646)) ([352b04f](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/352b04fe33431b397b73436446282457556956a5))
+
+
+### Bug Fixes
+
+* **host-instructions:** make elicitation context-aware and skip no/none questions ([#645](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/645)) ([06d273a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/06d273afdfe67bf762cf5f32289711723c6d7df3))
+
 ## [2.23.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.22.1...v2.23.0) (2026-12-30)
 
 

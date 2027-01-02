@@ -194,3 +194,45 @@ describe('sensorFailureReason', () => {
     ).toBe('bad-output');
   });
 });
+// Compatibility with the external rubycritic-live gate (shubhamtaywade82/rubycritic-live, kit-sensor.json).
+// The manifest below is that file; the outputs are what `rubycritic-live-gate --sensor` prints and exits with.
+describe('rubycritic-live-gate sensor compatibility', () => {
+  const rubycriticManifest = {
+    schemaVersion: 1,
+    id: 'rubycritic-live-gate',
+    kind: 'deterministic',
+    command: ['rubycritic-live-gate', '--project', '.', '--sensor'],
+    defaultSeverity: 'advisory',
+    description: 'RubyCritic quality gate for a Rails project.',
+    fireOn: 'gate',
+    timeoutSeconds: 600,
+    limitations: ['Needs ruby and the rubycritic gem on PATH.'],
+  };
+
+  it('accepts the published sensor manifest', () => {
+    expect(parseSensorManifest(rubycriticManifest).ok).toBe(true);
+  });
+
+  it('reads a passing gate as passed and a failing gate as failed, both with exit 0', () => {
+    const passed = execution({
+      stdout: JSON.stringify({ pass: true, status: 'pass', score: 99.72 }),
+    });
+    const failed = execution({
+      stdout: JSON.stringify({ pass: false, status: 'fail', score: 40 }),
+    });
+    expect(classifySensorOutcome(passed)).toBe('passed');
+    expect(classifySensorOutcome(failed)).toBe('failed');
+  });
+
+  it('reads exit 2 (the gate could not run) as could_not_run and a missing command as tool_unavailable', () => {
+    expect(classifySensorOutcome(execution({ exitCode: 2, stdout: '' }))).toBe('could_not_run');
+    expect(classifySensorOutcome(execution({ exitCode: 127, stdout: '' }))).toBe(
+      'tool_unavailable',
+    );
+  });
+
+  it('would misread a failed gate as could_not_run if the tool exited 1, which is why --sensor exists', () => {
+    const plainFailure = execution({ exitCode: 1, stdout: JSON.stringify({ pass: false }) });
+    expect(classifySensorOutcome(plainFailure)).toBe('could_not_run');
+  });
+});

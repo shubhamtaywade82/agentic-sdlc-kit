@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-29",
+  "updated": "2027-01-02",
   "inventoryEvidence": {
     "scanDate": "2026-12-24",
     "coverage": "Public repositories under shubhamtaywade82 that are evidence-linked in the ecosystem reusability plan (baseline section 2 and source references section 22). The GitHub account has 197 public repositories; this registry records only the evidence-linked subset and does not claim a complete inventory of them.",
@@ -648,6 +648,36 @@
       ],
       "confidence": "high",
       "notes": "Pilot complete in PR #9: .ai-kit/project.yml, .nemesis/ci-agent.yml, engineering-workflows node-ci.yml with bun 1.4.4, and ai-review.yml verified and merged. Internal workbench; not a published package."
+    },
+    {
+      "name": "rubycritic-live",
+      "role": "quality-tool",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/rubycritic-live",
+      "summary": "Live RubyCritic dashboard and headless quality gate for Rails projects. Works standalone; exposes the gate as a kit verification sensor.",
+      "distributions": [],
+      "consumers": [],
+      "dependencies": [
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "planned",
+          "requirement": "Gate output follows the kit sensor protocol (exit 0 plus JSON pass; kit-sensor.json). Compatibility is tested in the kit (sensor-manifest.test.ts); the kit has no CLI loader for sensor manifests yet, so no run is wired."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "not-applicable",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "planned",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/rubycritic-live",
+        "https://github.com/shubhamtaywade82/rubycritic-live/pull/7",
+        "https://github.com/shubhamtaywade82/rubycritic-live/pull/8"
+      ],
+      "confidence": "medium",
+      "notes": "Private npm package (not published). Standalone use needs ruby and the rubycritic gem. Not marked verified: nothing in the kit runs the sensor yet."
     },
     {
       "name": "claude-config",

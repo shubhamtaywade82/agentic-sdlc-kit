@@ -136,7 +136,7 @@ export const TOOLS = [
   },
   {
     name: 'kit_elicit',
-    description: 'Collect clarification answers for a feature. Pass `drafts` with what the ticket says about the users, the done outcome and the rollback; the user is shown them and asked the rest. `recommendations` (question id to answer, commas between several) are shown with those questions, and the user may pick to continue with them. A proposed question with `multiSelect: true` takes several options. Returns needs_human when the host cannot ask.',
+    description: 'Collect clarification answers for a feature. Pass `drafts` with what the ticket says about the users, the done outcome and the rollback; the user is shown them and asked the rest. `recommendations` (question id to answer, commas between several) are shown with those questions, and the user may pick to continue with them. A proposed question with `multiSelect: true` takes several options. Give one about auth, production, the schema or data its `riskTags`: it is then asked even after "don\'t ask again". Returns needs_human when the host cannot ask.',
     inputSchema: KitElicitInputSchema,
   },
   {

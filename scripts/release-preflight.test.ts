@@ -5,6 +5,7 @@
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import {
   parseRegistryLookup,
   planReleasePreflight,
@@ -158,5 +159,35 @@ describe('parseRegistryLookup', () => {
 
   test('a successful answer for a different version is an error', () => {
     assert.equal(parseRegistryLookup({ exitCode: 0, stdout: '"0.9.1"\n', stderr: '' }, '0.9.2').kind, 'error');
+  });
+});
+
+// The preflight refuses a release whose packages differ from its tag. A package missing from either list
+// below stops every publish, and only at release time: v2.24.0 and v2.24.1 never reached npm that way.
+describe('the repository\u2019s publishable kit packages', () => {
+  const read = (file: string): string => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const json = (file: string) => JSON.parse(read(file)) as Record<string, unknown>;
+  const config = json('release-please-config.json') as { packages: { '.': { 'extra-files': { path: string }[] } } };
+  const bumped = new Set(config.packages['.']['extra-files'].map((file) => file.path));
+  const publishable = readdirSync(new URL('../packages', import.meta.url), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => ({ file: `packages/${entry.name}/package.json` }))
+    .map(({ file }) => ({ file, manifest: json(file) as { name: string; version: string; private?: boolean } }))
+    .filter(({ manifest }) => manifest.name.startsWith('@agentic-sdlc-kit/') && manifest.private !== true);
+
+  test('are versioned by release-please, at the kit version', () => {
+    for (const { file, manifest } of publishable) {
+      assert.ok(bumped.has(file), `${file} is not in release-please-config.json extra-files`);
+      assert.equal(manifest.version, json('package.json').version, file);
+    }
+  });
+
+  test('are packed by the publish job and the clean consumer check', () => {
+    for (const workflow of ['.github/workflows/publish.yml', '.github/workflows/package-consumer.yml']) {
+      const text = read(workflow);
+      for (const { manifest } of publishable) {
+        assert.ok(text.includes(`--filter ${manifest.name} `), `${workflow} does not pack ${manifest.name}`);
+      }
+    }
   });
 });

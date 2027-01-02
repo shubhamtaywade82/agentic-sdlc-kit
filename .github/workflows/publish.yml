@@ -7,7 +7,7 @@
 #
 # Two jobs, so the OIDC token is never in a job that runs repository code:
 #   verify  - no id-token. Runs the preflight, the full verification, and the pack, then checksums
-#             and uploads the seven tarballs.
+#             and uploads the eight tarballs.
 #   publish - id-token only. Downloads the tarballs, checks the checksums, and publishes those exact
 #             files with --ignore-scripts. It checks out nothing and installs nothing.
 #   release-assets - contents: write only. Attaches the same verified tarballs and SHA256SUMS to the
@@ -84,7 +84,7 @@ jobs:
         run: pnpm run verify
 
       - name: Pack the kit packages
-        # Explicit list, the same seven as release-please-config.json. A wildcard would also pack the
+        # Explicit list, the same eight as release-please-config.json. A wildcard would also pack the
         # @agentic-sdlc-kit/plugin-* packages under plugins/, which ship through the plugin
         # marketplace and are not published to npm.
         run: |
@@ -198,7 +198,15 @@ jobs:
             # fall off the end and inherit an unrelated status.
             return 1
           }
+          # Trusted publishing cannot create a package: npm needs it to exist before a publisher can be
+          # attached. A package npm does not know goes last, so its failure cannot leave the others unpublished.
+          known=()
+          unknown=()
           for tarball in "${tarballs[@]}"; do
+            name=$(tar -xOzf "./$tarball" package/package.json | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).name)')
+            if npm view "$name" name >/dev/null 2>&1; then known+=("$tarball"); else unknown+=("$tarball"); fi
+          done
+          for tarball in "${known[@]}" "${unknown[@]}"; do
             if [ "$RESUME" = "true" ]; then
               # Name and version come from the tarball itself; only an exact match on npm skips it.
               spec=$(tar -xOzf "./$tarball" package/package.json | node -e 'const p=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write(`${p.name}@${p.version}`)')

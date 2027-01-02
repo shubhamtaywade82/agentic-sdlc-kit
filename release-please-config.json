@@ -10,6 +10,7 @@
         { "type": "json", "path": "packages/cli/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/contracts/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/core/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/llm/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/mod-sdk/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "packages/testing/package.json", "jsonpath": "$.version" }
       ]

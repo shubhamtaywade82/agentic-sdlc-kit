@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.24.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.24.0...v2.24.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **host-instructions:** wait for the user's answer instead of defaulting after 30s ([#648](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/648)) ([9dcd6ec](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/9dcd6ec136c3cf82db1b7a4eaaa94c7d3d3c0169))
+
 ## [2.24.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.23.0...v2.24.0) (2027-01-01)
 
 

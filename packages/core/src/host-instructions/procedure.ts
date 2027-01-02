@@ -77,6 +77,8 @@ export function protocolBlock(host: string): string {
     '     own blocking question (exit 3).',
     '   - Give a question `multiSelect: true` when several options can apply, and `proposedAnswer` (or `recommendations`',
     '     on `kit_elicit`) with what you would pick: the user may choose to continue with it.',
+    '     Give a question about auth, production, the schema or data its `riskTags` (`auth`, `production`,',
+    '     `schema`, `data-sensitivity`): Kit then asks it even after the user says not to ask again.',
     '   - Approvals: `kit_accept_changes`, `kit_elicit_exempt`, `kit_lesson_decide`, `kit_tune_decide`,',
     '     `kit_admin_action`, `kit_approvals_add`, `kit_approve_red_exception` or `kit_review_waive`. The user answers in the form.',
     '   - If a result has `notice`, or a command prints what it did for the user, repeat that to the user.',

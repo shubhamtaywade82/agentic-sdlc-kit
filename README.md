@@ -487,7 +487,7 @@ When the host cannot show a form, the tool approves nothing and returns a `route
 
 In OpenCode, Cursor and Antigravity the assistant asks you with its own question tool instead and passes your answer on. Kit cannot check that you said it, so it records the answer as relayed (`relayedBy`, or `relayed by <client>` on a lesson). Cursor is matched by the name `cursor-vscode`; a Cursor CLI that gives another name keeps the typed line. This covers the clarification questions, `lesson encode`, `tune apply` and `tune keep`, each for that one time. `accept-changes`, a Red exception, a review waiver, `elicit --exempt`, `mod-profile`, `config init`, `bootstrap`, `verdict-key rotate` and `approvals add` still need the line you type (ADR-0060 Amendments 6 and 8).
 
-A clarification question takes one option, or several where it is marked `multiSelect`. Where the assistant recommends an answer you can pick "Continue with the recommendation", or stop being asked for the rest of the feature or the session. Nothing is taken for you after a timeout.
+A clarification question takes one option, or several where it is marked `multiSelect`. Where the assistant recommends an answer you can pick "Continue with the recommendation", or stop being asked for the rest of the feature or the session. Questions about auth, production, the schema or data are asked all the same (a proposed one needs its `riskTags`). Nothing is taken for you after a timeout.
 
 Your `always` approvals are kept in `.config/agentic-sdlc-kit/approvals.json` in your account's home directory. `XDG_CONFIG_HOME` does not move that file, because a project can set it. `kit approvals list` says so if you have approvals elsewhere.
 

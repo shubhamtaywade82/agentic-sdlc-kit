@@ -919,6 +919,37 @@ describe('clarification choices (ADR-0060 Amendment 8)', () => {
     });
   });
 
+  describe('risk questions after "don\u2019t ask again"', () => {
+    const tagged = [
+      ask('rollout', ['flag', 'all-at-once'], { proposedAnswer: 'flag' }),
+      ask('login', ['keep', 'replace'], { proposedAnswer: 'keep', riskTags: ['auth'] }),
+      ask('format', ['json', 'csv'], { proposedAnswer: 'json' }),
+    ];
+
+    it('still asks a tagged one, says why, and applies the rest', async () => {
+      const replies: Reply['content'][] = [{ rollout: USE_FOR_SESSION }, { login: 'replace' }];
+      const h = await host('claude-code', () => ({ action: 'accept', content: replies.shift()! }));
+      await h.elicit('FEATURE-001', tagged);
+      expect(h.forms).toHaveLength(2);
+      expect((h.forms[1] as unknown as { message: string }).message).toContain('Kit still asks this');
+      expect(values(await saved())).toEqual([
+        ['rollout', 'flag', 'picked'],
+        ['login', 'replace', undefined],
+        ['format', 'json', 'unasked'],
+      ]);
+    });
+
+    it('still asks the legacy bank\u2019s data, auth and production questions', async () => {
+      const h = await host('opencode');
+      const recommendations = { 'data-sensitivity': 'none', 'auth-change': 'no', 'production-impact': 'no' };
+      const drafts = { users: 'Merchants', done: 'x', rollback: 'revert-deploy' };
+      const open = asked(await h.call('kit_elicit', { featureId: 'FEATURE-001', drafts, recommendations }));
+      const next = await h.submit(open, { 'data-sensitivity': USE_FOR_FEATURE });
+      expect(asked(next).questions.map((q) => q.id)).toEqual(['auth-change']);
+      expect((await saved()).some((a) => a.fromRecommendation === 'unasked')).toBe(false);
+    });
+  });
+
   describe.each(['cursor-vscode', 'antigravity-client'])('relayed by %s', (name) => {
     it('asks with the assistant, takes a list, and records it as relayed', async () => {
       const h = await host(name);

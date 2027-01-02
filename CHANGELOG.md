@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.25.0](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.24.1...v2.25.0) (2027-01-02)
+
+
+### Features
+
+* **ecosystem:** register agent-tui and supercode-workflows, correct two records ([#657](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/657)) ([31f1e0e](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/31f1e0e71f1f43bec1efa0a9ae759fe04169319c))
+* **ecosystem:** register ruby-agent-skills-local-pack as a skill evaluation lab ([#656](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/656)) ([4cfad4a](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/4cfad4a1d6b6a0df1996a6a875f2393793952876))
+* **ecosystem:** register rubycritic-live and test its kit sensor compatibility ([#655](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/655)) ([e958c30](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/e958c30e134b842703856b7ea45cf631a6084823))
+
+
+### Bug Fixes
+
+* **approvals:** keep asking risk questions after "don't ask again" ([#651](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/651)) ([bdb7889](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/bdb7889000ce70d9a3bb1568b87ae226b509a81a))
+* **release:** version the llm package with the kit so npm publishing passes ([#652](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/652)) ([605e99d](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/605e99dc55702da6677c1eed5aa6264ba424bed4))
+* **work:** compatibility check must compare the target revision ([#654](https://github.com/shubhamtaywade82/agentic-sdlc-kit/issues/654)) ([cb9c1e9](https://github.com/shubhamtaywade82/agentic-sdlc-kit/commit/cb9c1e91fa82224cff26f935993045b3939f5460))
+
 ## [2.24.1](https://github.com/shubhamtaywade82/agentic-sdlc-kit/compare/v2.24.0...v2.24.1) (2027-01-02)
 
 

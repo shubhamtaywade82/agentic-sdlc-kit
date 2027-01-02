@@ -21,24 +21,28 @@ export interface ValidateCompatibilityInput {
 }
 
 /**
- * Validate compatibility between two components based on their contract
- * relationship and revision binding. Returns compatible only when revisions
- * match and no violations are found.
+ * Validate compatibility between two components from their contract relationship
+ * and revision binding. A revision or evidence mismatch is incompatible. Contract
+ * content is not compared yet, so matching revisions are inconclusive.
  */
 export function validateCompatibility(input: ValidateCompatibilityInput): Result<CompatibilityValidation> {
   const violations: string[] = [];
   const limitations = [...(input.limitations ?? [])];
 
   // revision binding check
-  if (input.relationship.revision.commitSha !== input.sourceRevisionSha) {
-    violations.push(`source revision mismatch: relationship bound to ${input.relationship.revision.commitSha}, source is ${input.sourceRevisionSha}`);
+  const boundSha = input.relationship.revision.commitSha;
+  if (boundSha !== input.sourceRevisionSha) {
+    violations.push(`source revision mismatch: relationship bound to ${boundSha}, source is ${input.sourceRevisionSha}`);
   }
-  if (input.relationship.evidence.commitSha !== input.relationship.revision.commitSha) {
+  if (boundSha !== input.targetRevisionSha) {
+    violations.push(`target revision mismatch: relationship bound to ${boundSha}, target is ${input.targetRevisionSha}`);
+  }
+  if (input.relationship.evidence.commitSha !== boundSha) {
     violations.push('evidence commit does not match revision commit');
   }
 
   const result: CompatibilityResult =
-    violations.length === 0 ? 'compatible' : 'incompatible';
+    violations.length === 0 ? 'inconclusive' : 'incompatible';
 
   const candidate: CompatibilityValidation = {
     sourceComponent: input.sourceComponent,

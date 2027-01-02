@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2027-01-02",
+  "updated": "2027-01-03",
   "inventoryEvidence": {
     "scanDate": "2026-12-24",
     "coverage": "Public repositories under shubhamtaywade82 that are evidence-linked in the ecosystem reusability plan (baseline section 2 and source references section 22). The GitHub account has 197 public repositories; this registry records only the evidence-linked subset and does not claim a complete inventory of them.",
@@ -241,7 +241,7 @@
           "publicPackages": ["@nemesis-oss/ollama-sdk"]
         }
       ],
-      "consumers": ["ci-agent", "agentic-runtime"],
+      "consumers": ["ci-agent", "agentic-runtime", "agent-tui"],
       "dependencies": [
         {
           "name": "ci-agent",
@@ -351,7 +351,7 @@
           "type": "npm"
         }
       ],
-      "consumers": [],
+      "consumers": ["agent-tui"],
       "dependencies": [
         {
           "name": "ollama-sdk",
@@ -413,6 +413,51 @@
       ],
       "confidence": "low",
       "notes": "PR #115 (.ai-kit/project.yml + SHA-pinned workflows) and PR #116 (.nemesis/ci-agent.yml + ai-review.yml) have passing CI (3/3 each) and are open awaiting required maintainer review. Kit-protocol dependency range check (NEX-001) remains unverified until merged."
+    },
+    {
+      "name": "agent-tui",
+      "role": "agent-host-tui",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/agent-tui",
+      "summary": "Terminal, headless CLI and HTTP agent host built on ollama-sdk and agentic-runtime. Works standalone; mounts kit mcp as an MCP server when kit is on PATH.",
+      "distributions": [],
+      "consumers": [],
+      "dependencies": [
+        {
+          "name": "ollama-sdk",
+          "integrationStatus": "verified",
+          "requirement": "@nemesis-oss/ollama-sdk ^1.32.1, imported across src; agent-tui CI typechecks, builds and tests against it."
+        },
+        {
+          "name": "agentic-runtime",
+          "integrationStatus": "verified",
+          "requirement": "@nemesis-oss/agentic-runtime ^0.2.1 provides the MCP client and stdio transport. 0.2.1 crashes the host when an MCP command exits early; fixed on agentic-runtime main (PR #6), not yet released."
+        },
+        {
+          "name": "binance-sdk",
+          "integrationStatus": "unverified",
+          "requirement": "Spawned as an optional MCP server from node_modules, not imported; not exercised by agent-tui tests."
+        },
+        {
+          "name": "agentic-sdlc-kit",
+          "integrationStatus": "unverified",
+          "requirement": "Optional: `kit mcp` is enabled only when kit is on PATH (PR #68). Tested with a fake stdio server in CI and once by hand against kit 2.22.1; no CI job runs a real kit session."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "not-applicable",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "unverified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/agent-tui",
+        "https://github.com/shubhamtaywade82/agent-tui/pull/68",
+        "https://github.com/shubhamtaywade82/agent-tui/pull/69"
+      ],
+      "confidence": "medium",
+      "notes": "Package name agentic-tui, not published. The kit stays the authority on lifecycle and completion; agent-tui only exposes kit tools to its model. Not marked verified: no automated test runs a real kit MCP session."
     },
     {
       "name": "binance-sdk",
@@ -654,14 +699,14 @@
       "role": "quality-tool",
       "ownership": "canonical",
       "repository": "shubhamtaywade82/rubycritic-live",
-      "summary": "Live RubyCritic dashboard and headless quality gate for Rails projects. Works standalone; exposes the gate as a kit verification sensor.",
+      "summary": "Live RubyCritic dashboard and headless quality gate for Rails projects. Works standalone; ships a kit sensor manifest (kit-sensor.json) that nothing in the kit runs yet.",
       "distributions": [],
       "consumers": [],
       "dependencies": [
         {
           "name": "agentic-sdlc-kit",
           "integrationStatus": "planned",
-          "requirement": "Gate output follows the kit sensor protocol (exit 0 plus JSON pass; kit-sensor.json). Compatibility is tested in the kit (sensor-manifest.test.ts); the kit has no CLI loader for sensor manifests yet, so no run is wired."
+          "requirement": "Gate output follows the kit sensor protocol (exit 0 plus JSON pass; kit-sensor.json). Compatibility is tested in the kit (sensor-manifest.test.ts) against a copied manifest and synthetic outputs, not the published file or a real gate run; the kit has no CLI loader for sensor manifests yet, so no run is wired."
         }
       ],
       "releaseAuthority": "self",
@@ -674,7 +719,8 @@
       "evidence": [
         "https://github.com/shubhamtaywade82/rubycritic-live",
         "https://github.com/shubhamtaywade82/rubycritic-live/pull/7",
-        "https://github.com/shubhamtaywade82/rubycritic-live/pull/8"
+        "https://github.com/shubhamtaywade82/rubycritic-live/pull/8",
+        "https://github.com/shubhamtaywade82/rubycritic-live/pull/9"
       ],
       "confidence": "medium",
       "notes": "Private npm package (not published). Standalone use needs ruby and the rubycritic gem. Not marked verified: nothing in the kit runs the sensor yet."
@@ -754,7 +800,7 @@
         {
           "name": "agentic-rails-pack",
           "integrationStatus": "planned",
-          "requirement": "Draft skills are candidates for promotion into agentic-rails-pack after evaluation. About ten topics overlap with its ruby-* skills under different names; no promotion path or shared case format exists yet."
+          "requirement": "Draft skills are candidates for promotion into agentic-rails-pack after evaluation. About 20 of its 28 skills overlap a ruby-* skill there in topic (about 14 directly), under different names; no promotion path or shared case format exists yet."
         }
       ],
       "releaseAuthority": "self",
@@ -764,11 +810,9 @@
       "visibility": "public",
       "archived": false,
       "integrationStatus": "planned",
-      "evidence": [
-        "https://github.com/shubhamtaywade82/ruby-agent-skills-local-pack"
-      ],
+      "evidence": ["https://github.com/shubhamtaywade82/ruby-agent-skills-local-pack"],
       "confidence": "medium",
-      "notes": "Standalone: scripts/verify.sh passes and runs in its own CI. The evaluation cases are keyed to its own 28 skill names and cannot yet evaluate agentic-rails-pack skills. Not marked verified: nothing in the kit or agentic-rails-pack consumes it."
+      "notes": "Standalone: scripts/verify.sh passes and runs in its own CI. The evaluation cases are keyed to its own 28 skill names and cannot yet evaluate agentic-rails-pack skills. No agent evaluation has run (0 of 244 planned runs); the activation prompts are copied from the skills' own text and need independent cases before results can support promotion. Not marked verified: nothing in the kit or agentic-rails-pack consumes it."
     },
     {
       "name": "node-agent-skills",
@@ -894,6 +938,29 @@
       ],
       "confidence": "low",
       "notes": "Adjacent only: PR #1 SHA-pins workflows and passes CI/test and GitGuardian, but external Workers Builds preview check fails (excluded from governance audit scope)."
+    },
+    {
+      "name": "supercode-workflows",
+      "role": "workflow-executor",
+      "ownership": "adjacent",
+      "repository": "shubhamtaywade82/supercode-workflows",
+      "summary": "Standalone step executor for AI coding agent workflows (CLI and MCP server; Claude Code and Codex headless hosts). Not part of the kit lifecycle.",
+      "distributions": [],
+      "consumers": [],
+      "dependencies": [],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "not-applicable",
+      "adoptionStatus": "not-applicable",
+      "audit": false,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "unverified",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/supercode-workflows",
+        "https://github.com/shubhamtaywade82/supercode-workflows/blob/main/README.md"
+      ],
+      "confidence": "medium",
+      "notes": "Adjacent: no ecosystem repository consumes it, and it does not own or replace kit lifecycle, verification or completion authority. Unpublished. Provenance, per its README: an independent implementation of workflow semantics described in public Supercode product documentation, with no Supercode source copied or vendored, and not affiliated with or endorsed by supercode.sh. That is the repository's own statement, not verified here."
     },
     {
       "name": "rails-flow-explorer",

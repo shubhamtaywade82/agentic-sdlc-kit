@@ -22,6 +22,14 @@
       "npm": []
     },
     {
+      "name": "agent-tui",
+      "repository": "shubhamtaywade82/agent-tui",
+      "defaultBranch": "main",
+      "headSha": "383f5c3747d5d09f69cb75cfc19b31a92301828a",
+      "latestRelease": null,
+      "npm": []
+    },
+    {
       "name": "agentic-mods",
       "repository": "shubhamtaywade82/agentic-mods",
       "defaultBranch": "main",
@@ -52,7 +60,7 @@
       "name": "agentic-runtime",
       "repository": "shubhamtaywade82/agentic-runtime",
       "defaultBranch": "main",
-      "headSha": "b3d8fe74102e49eda00c56b6e92a8dadd9bd303b",
+      "headSha": "0d0f96b271f55d6428cbafded2da7e001054b19d",
       "latestRelease": null,
       "npm": []
     },
@@ -188,7 +196,7 @@
       "name": "nexum",
       "repository": "shubhamtaywade82/nexum",
       "defaultBranch": "main",
-      "headSha": "d5bd5a3e1669a3e412f1c5a62cfb1c9c9f6fbcc7",
+      "headSha": "d70ca82f950521e89c62eb3a8949edabc7a99cfd",
       "latestRelease": {
         "tag": "v3.0.0",
         "version": "3.0.0"
@@ -305,7 +313,15 @@
       "name": "rubycritic-live",
       "repository": "shubhamtaywade82/rubycritic-live",
       "defaultBranch": "main",
-      "headSha": "cb1bed38c923364d39cdab556674d4e687b95cf0",
+      "headSha": "ede98365b344acb7ef7b4d0f5b02d1b7bb31cfe5",
+      "latestRelease": null,
+      "npm": []
+    },
+    {
+      "name": "supercode-workflows",
+      "repository": "shubhamtaywade82/supercode-workflows",
+      "defaultBranch": "main",
+      "headSha": "d313a7b18c2d497174fc7cb0c16cfd739f67bffd",
       "latestRelease": null,
       "npm": []
     },

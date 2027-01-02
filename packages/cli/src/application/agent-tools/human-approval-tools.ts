@@ -14,6 +14,7 @@ import {
   elicitationRecordPath,
   escapeControls,
   gateStatus,
+  isRiskQuestion,
   loadElicitationRecord,
   loadFeatureRunState,
   loadReviewRunState,
@@ -309,12 +310,16 @@ function takeRecommendations(
   return applyUnasked(record, questionBank(record), step.questions, recommendations, chosen.relayedBy);
 }
 
-function shown(step: ElicitStep, { notice, recommendations }: Asking, ctx: ToolContextLike): ElicitStep {
+const STILL_ASKED = 'Kit still asks this: questions about auth, production, the schema or data are always asked.';
+
+function shown(step: ElicitStep, { featureId, notice, recommendations }: Asking, ctx: ToolContextLike): ElicitStep {
   const picks = step.questions.flatMap((q) => {
     const value = suggested(q, recommendations);
     return value === undefined ? [] : [`Recommended: ${escapeControls(value)}`];
   });
-  const extra = [...picks, ...(notice === null || (ctx.round ?? 0) > 0 ? [] : [notice])];
+  const optedOut = ctx.unasked?.has(featureId) === true || ctx.unasked?.has(EVERY_FEATURE) === true;
+  const why = optedOut && step.questions.some(isRiskQuestion) ? [STILL_ASKED] : [];
+  const extra = [...picks, ...why, ...(notice === null || (ctx.round ?? 0) > 0 ? [] : [notice])];
   return extra.length === 0 ? step : { ...step, message: [step.message, ...extra].join('\n\n') };
 }
 

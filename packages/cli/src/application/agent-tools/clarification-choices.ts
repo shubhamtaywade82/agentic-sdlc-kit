@@ -5,6 +5,7 @@
 import {
   canonicalAnswer,
   escapeControls,
+  isRiskQuestion,
   RECOMMENDATION_CHOICES,
   recordAnswer,
   shellLine,
@@ -21,6 +22,7 @@ export interface Askable {
   readonly options: readonly string[];
   readonly multiSelect?: boolean;
   readonly proposedAnswer?: string;
+  readonly riskTags?: readonly string[];
 }
 
 export type Recommendations = Readonly<Record<string, string>>;
@@ -135,7 +137,10 @@ export function readPick(q: Askable, content: Record<string, unknown>, recommend
   };
 }
 
-/** The record with the recommendation for every question here that has one. Unchanged when none does. */
+/**
+ * The record with the recommendation for every question here that has one and is not a risk question.
+ * Unchanged when there is none.
+ */
 export function applyUnasked(
   record: ElicitationRecord,
   bank: Parameters<typeof recordAnswer>[1],
@@ -146,7 +151,7 @@ export function applyUnasked(
   let current = record;
   for (const q of questions) {
     const value = recommendationFor(q, recommendations);
-    if (value === null) continue;
+    if (value === null || isRiskQuestion(q)) continue;
     const res = recordAnswer(current, bank, q.id, value, 'user', new Date(), relayedBy, 'unasked');
     if (res.ok) current = res.record;
   }

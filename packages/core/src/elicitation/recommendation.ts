@@ -9,6 +9,24 @@ export const USE_FOR_SESSION = "Use recommendations for the rest of this session
 
 export const RECOMMENDATION_CHOICES: readonly string[] = [USE_RECOMMENDATION, USE_FOR_FEATURE, USE_FOR_SESSION];
 
+/** The legacy bank's questions about authentication, production, the schema and data. */
+const RISK_QUESTION_IDS: ReadonlySet<string> = new Set([
+  'data-sensitivity',
+  'auth-change',
+  'production-impact',
+  'schema-change',
+]);
+
+/**
+ * A question "don't ask again" never answers: a bank question above, or a proposed one with `riskTags`.
+ * A proposal arrives unparsed, so any tags but an empty list count.
+ */
+export function isRiskQuestion(question: { readonly id: string; readonly riskTags?: readonly string[] }): boolean {
+  const tags: unknown = question.riskTags;
+  const untagged = tags === undefined || (Array.isArray(tags) && tags.length === 0);
+  return RISK_QUESTION_IDS.has(question.id) || !untagged;
+}
+
 export interface ChoiceQuestion {
   readonly options?: readonly string[];
   readonly multiSelect?: boolean;

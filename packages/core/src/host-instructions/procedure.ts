@@ -64,9 +64,8 @@ export function protocolBlock(host: string): string {
     '   Run `kit validate-spec` and `kit validate-plan`. Everything a human decides stays in this session:',
     '   - Kit questions: derive them from the ticket, SPEC, plan and repo context. Propose only questions',
     '     with genuine ambiguity and evidence refs; skip any whose answer is already known or is "no/none".',
-    '     Prefer 2-4 option MCQs with a recommended option first. Ask them in-session with the native tool;',
-    '     if there is no answer within 30s, continue with the recommended option and record it as an',
-    '     assumption. Pass `kit_elicit` the `drafts` the ticket answers (users, done, rollback).',
+    '     Prefer 2-4 option MCQs with a recommended option first. Ask them in-session with the native tool.',
+    '     Pass `kit_elicit` the `drafts` the ticket answers (users, done, rollback).',
     '   - Optional LLM assist: when configured (`kit llm status`), use `kit llm complete "<prompt>"` for',
     '     a second opinion on requirements, plans, tests, debugging or review. It is advisory only; the kit',
     '     remains the authority for verification and completion.',
@@ -83,8 +82,10 @@ export function protocolBlock(host: string): string {
     '   - If a result has `notice`, or a command prints what it did for the user, repeat that to the user.',
     ...unshownForm(host),
     `   - Any other question: ask with ${nativeTool}, offering options.`,
-    '   Except for those drafts, the answers are the user\'s: never answer for them, never assume blocking',
-    '   answers or send the user to a separate terminal.',
+    '   Except for those drafts, the answers are the user\'s: never answer for them, never assume an',
+    '   answer or send the user to a separate terminal. A recommended option is not an answer until the',
+    '   user picks it. If a question gets no answer, is dismissed or cancelled, or cannot be shown, stop',
+    '   and say which questions are open, even when the host says to continue without an answer.',
     "3. With the kit_workflow MCP tool (preferred): kit_workflow({ featureId: <ID>, operation: 'start' }),",
     '   then loop: perform the returned next.requiredAction, then call next.nextTool exactly as given',
     "   (advance, or at feature.verify kit_workflow({ featureId: <ID>, operation: 'finalize' })), and repeat",
@@ -114,7 +115,7 @@ export function protocolBlock(host: string): string {
 function commonTail(host: string): string {
   return [
     `The kit gates decide completion, never your own output. Declare KIT_HOST=${host}.`,
-    'If anything below is ambiguous, ask me; do not guess blocking answers.',
+    'If anything below is ambiguous, ask me and wait; do not guess or assume my answer.',
   ].join('\n');
 }
 

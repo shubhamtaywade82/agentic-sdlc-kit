@@ -46,8 +46,8 @@ implementation:
   migrationRequirements: []
 
 verification:
-  positiveScenarios: ['validateCompatibility returns compatible when revisions match (packages/core/src/work/compatibility-validation.test.ts)']
-  negativeScenarios: ['incompatible when source revision mismatches', 'incompatible when evidence commit mismatches revision']
+  positiveScenarios: ['validateCompatibility returns inconclusive when revisions match and no contract evidence is compared (packages/core/src/work/compatibility-validation.test.ts)']
+  negativeScenarios: ['incompatible when source revision mismatches', 'incompatible when target revision mismatches', 'incompatible when evidence commit mismatches revision']
   degradedScenarios: []
   recoveryScenarios: []
   rollbackScenarios: []

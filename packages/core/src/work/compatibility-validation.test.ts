@@ -19,7 +19,7 @@ const REL = {
 };
 
 describe('validateCompatibility', () => {
-  it('compatible when revisions match', () => {
+  it('inconclusive when revisions match but no contract evidence is compared', () => {
     const r = validateCompatibility({
       sourceComponent: 'producer',
       targetComponent: 'consumer',
@@ -29,8 +29,35 @@ describe('validateCompatibility', () => {
     });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.value.result).toBe('compatible');
+    expect(r.value.result).toBe('inconclusive');
     expect(r.value.violations).toEqual([]);
+  });
+
+  it('incompatible when target revision mismatches', () => {
+    const r = validateCompatibility({
+      sourceComponent: 'producer',
+      targetComponent: 'consumer',
+      relationship: REL,
+      sourceRevisionSha: REV.commitSha,
+      targetRevisionSha: 'e'.repeat(40),
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.result).toBe('incompatible');
+    expect(r.value.violations).toEqual([expect.stringContaining('e'.repeat(40))]);
+  });
+
+  it('reports both source and target mismatches', () => {
+    const r = validateCompatibility({
+      sourceComponent: 'producer',
+      targetComponent: 'consumer',
+      relationship: REL,
+      sourceRevisionSha: 'c'.repeat(40),
+      targetRevisionSha: 'e'.repeat(40),
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.violations).toHaveLength(2);
   });
 
   it('incompatible when source revision mismatches', () => {

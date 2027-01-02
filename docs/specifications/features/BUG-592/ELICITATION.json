@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-592",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Developers who use the Kit core compatibility validation (no package calls it yet)",
+      "source": "assumption",
+      "answeredAt": "2027-01-02T06:04:24.514Z"
+    },
+    {
+      "questionId": "done",
+      "value": "A wrong target revision is incompatible, and an uncompared contract is inconclusive (issue 592)",
+      "source": "assumption",
+      "answeredAt": "2027-01-02T06:04:24.516Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "assumption",
+      "answeredAt": "2027-01-02T06:04:24.516Z"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "featureId": "BUG-592",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Check the target revision and return inconclusive when no contract evidence is compared",
+      "acceptanceCriteria": [
+        "ACC-001: A target revision mismatch returns incompatible and a violation that contains the target revision.",
+        "ACC-002: Matching revisions with no contract evidence return inconclusive with no violations.",
+        "ACC-003: The core package tests and typecheck pass."
+      ],
+      "verification": {
+        "command": ["pnpm", "--dir", "packages/core", "exec", "vitest", "run", "src/work/compatibility-validation.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core/src/work/compatibility-validation.ts",
+        "packages/core/src/work/compatibility-validation.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}

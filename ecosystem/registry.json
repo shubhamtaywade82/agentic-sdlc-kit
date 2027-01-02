@@ -743,6 +743,34 @@
       "notes": "Skill pack manifests validated and GitHub Actions SHA-pinned."
     },
     {
+      "name": "ruby-agent-skills-local-pack",
+      "role": "skill-evaluation-lab",
+      "ownership": "canonical",
+      "repository": "shubhamtaywade82/ruby-agent-skills-local-pack",
+      "summary": "Local execution, evaluation and certification pack for Ruby agent skills: 28 draft Ruby skills, evaluation corpora, run plans and a result validator. A candidate and evaluation lab, not a second canonical skill pack.",
+      "distributions": [],
+      "consumers": [],
+      "dependencies": [
+        {
+          "name": "agentic-rails-pack",
+          "integrationStatus": "planned",
+          "requirement": "Draft skills are candidates for promotion into agentic-rails-pack after evaluation. About ten topics overlap with its ruby-* skills under different names; no promotion path or shared case format exists yet."
+        }
+      ],
+      "releaseAuthority": "self",
+      "releaseAuthorityStatus": "not-applicable",
+      "adoptionStatus": "not-adopted",
+      "audit": true,
+      "visibility": "public",
+      "archived": false,
+      "integrationStatus": "planned",
+      "evidence": [
+        "https://github.com/shubhamtaywade82/ruby-agent-skills-local-pack"
+      ],
+      "confidence": "medium",
+      "notes": "Standalone: scripts/verify.sh passes and runs in its own CI. The evaluation cases are keyed to its own 28 skill names and cannot yet evaluate agentic-rails-pack skills. Not marked verified: nothing in the kit or agentic-rails-pack consumes it."
+    },
+    {
       "name": "node-agent-skills",
       "role": "skill-pack",
       "ownership": "canonical",

@@ -294,6 +294,14 @@
       "npm": []
     },
     {
+      "name": "ruby-agent-skills-local-pack",
+      "repository": "shubhamtaywade82/ruby-agent-skills-local-pack",
+      "defaultBranch": "main",
+      "headSha": "7b90195e77ef81270492cadfc6c2b7798c733e0e",
+      "latestRelease": null,
+      "npm": []
+    },
+    {
       "name": "rubycritic-live",
       "repository": "shubhamtaywade82/rubycritic-live",
       "defaultBranch": "main",
